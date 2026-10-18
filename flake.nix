@@ -31,12 +31,7 @@
           version = "0.0.0-alfa";
           src = ./.;
           vendorHash = null;
-          nativeBuildInput = with pkgs; [
-            go
-            gopls
-            gotools
-            go-tools
-          ];
+          subPackages = [ "cmd/api" ];
         };
         devShells = {
           default = pkgs.mkShell {
