@@ -14,6 +14,8 @@ import (
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
 	"lum/ent/schema"
+	"lum/ent/user"
+	"lum/ent/userpassword"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
 	"time"
@@ -584,6 +586,118 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	userMixin := schema.User{}.Mixin()
+	userHooks := schema.User{}.Hooks()
+	user.Hooks[0] = userHooks[0]
+	userMixinFields0 := userMixin[0].Fields()
+	_ = userMixinFields0
+	userFields := schema.User{}.Fields()
+	_ = userFields
+	// userDescCreatedAt is the schema descriptor for created_at field.
+	userDescCreatedAt := userMixinFields0[1].Descriptor()
+	// user.DefaultCreatedAt holds the default value on creation for the created_at field.
+	user.DefaultCreatedAt = userDescCreatedAt.Default.(func() time.Time)
+	// userDescUpdatedAt is the schema descriptor for updated_at field.
+	userDescUpdatedAt := userMixinFields0[2].Descriptor()
+	// user.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	user.DefaultUpdatedAt = userDescUpdatedAt.Default.(func() time.Time)
+	// user.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	user.UpdateDefaultUpdatedAt = userDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// userDescUsername is the schema descriptor for username field.
+	userDescUsername := userFields[0].Descriptor()
+	// user.UsernameValidator is a validator for the "username" field. It is called by the builders before save.
+	user.UsernameValidator = func() func(string) error {
+		validators := userDescUsername.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(username string) error {
+			for _, fn := range fns {
+				if err := fn(username); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userDescName is the schema descriptor for name field.
+	userDescName := userFields[1].Descriptor()
+	// user.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	user.NameValidator = func() func(string) error {
+		validators := userDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userDescBio is the schema descriptor for bio field.
+	userDescBio := userFields[2].Descriptor()
+	// user.BioValidator is a validator for the "bio" field. It is called by the builders before save.
+	user.BioValidator = func() func(string) error {
+		validators := userDescBio.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(bio string) error {
+			for _, fn := range fns {
+				if err := fn(bio); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userDescID is the schema descriptor for id field.
+	userDescID := userMixinFields0[0].Descriptor()
+	// user.DefaultID holds the default value on creation for the id field.
+	user.DefaultID = userDescID.Default.(func() uuid.UUID)
+	userpasswordMixin := schema.UserPassword{}.Mixin()
+	userpasswordMixinFields0 := userpasswordMixin[0].Fields()
+	_ = userpasswordMixinFields0
+	userpasswordFields := schema.UserPassword{}.Fields()
+	_ = userpasswordFields
+	// userpasswordDescCreatedAt is the schema descriptor for created_at field.
+	userpasswordDescCreatedAt := userpasswordMixinFields0[1].Descriptor()
+	// userpassword.DefaultCreatedAt holds the default value on creation for the created_at field.
+	userpassword.DefaultCreatedAt = userpasswordDescCreatedAt.Default.(func() time.Time)
+	// userpasswordDescUpdatedAt is the schema descriptor for updated_at field.
+	userpasswordDescUpdatedAt := userpasswordMixinFields0[2].Descriptor()
+	// userpassword.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	userpassword.DefaultUpdatedAt = userpasswordDescUpdatedAt.Default.(func() time.Time)
+	// userpassword.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	userpassword.UpdateDefaultUpdatedAt = userpasswordDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// userpasswordDescHash is the schema descriptor for hash field.
+	userpasswordDescHash := userpasswordFields[1].Descriptor()
+	// userpassword.HashValidator is a validator for the "hash" field. It is called by the builders before save.
+	userpassword.HashValidator = func() func(string) error {
+		validators := userpasswordDescHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(hash string) error {
+			for _, fn := range fns {
+				if err := fn(hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// userpasswordDescID is the schema descriptor for id field.
+	userpasswordDescID := userpasswordMixinFields0[0].Descriptor()
+	// userpassword.DefaultID holds the default value on creation for the id field.
+	userpassword.DefaultID = userpasswordDescID.Default.(func() uuid.UUID)
 	workMixin := schema.Work{}.Mixin()
 	workMixinHooks1 := workMixin[1].Hooks()
 	work.Hooks[0] = workMixinHooks1[0]
@@ -705,6 +819,6 @@ func init() {
 }
 
 const (
-	Version = "v0.14.6"                                         // Version of ent codegen.
-	Sum     = "h1:/f2696BpwuWAEEG6PVGWflg6+Inrpq4pRWuNlWz/Skk=" // Sum of ent codegen.
+	Version = "0.14.6"                                              // Version of ent codegen.
+	Sum     = "sha256-pkD8MYyinvuKCtSpHGfFE9y8GRP40qdeyjhB32yeiK4=" // Sum of ent codegen.
 )

@@ -14,6 +14,7 @@ The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flak
 go run ./cmd/lum                  # start the API on :8080
 go build ./...
 go vet ./...
+go test ./...
 go generate ./ent                 # regenerate Ent code after editing ent/schema/*
 go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
 nix build                         # build the cmd/lum package
@@ -22,6 +23,10 @@ nix build                         # build the cmd/lum package
 ### Vendoring
 
 `vendor/` is committed, and the Nix build depends on it (`vendorHash = null`). Whenever `go.mod` changes, including when `go generate` pulls in new Ent dependencies, run `go mod tidy && go mod vendor`. While `vendor/` is out of sync, `go build` and gopls report missing `entgo.io/ent/dialect/...` packages even though the code is fine. In that case, `GOFLAGS=-mod=mod` works as a temporary bypass.
+
+## Examples and test data
+
+In comments, documentation, examples and tests, use fictional names or historical figures (Machado de Assis, Ada Lovelace…), never real names of contributors, users or other living private people. This applies to usernames, account names and any personal data in fixtures as well.
 
 ## Ent: what to edit and what is generated
 
@@ -50,6 +55,7 @@ Every FK sets its `OnDelete` explicitly with `entsql.OnDelete` on the `edge.To` 
 
 - **Cascade** applies to rows that have no meaning without their parent: contributions (when the agent or the target is deleted), a Work's Expressions, and a Manifestation's identifiers. Ent's join tables always cascade.
 - **SetNull** applies to rows that stand on their own: Documents when their Manifestation is deleted (a file outlives its catalog record), and country references.
+- A `User` and its `UserPassword` are cascaded (a credential has no meaning without its account). A User's Documents use **SetNull** for now, so deleting a user keeps their files without an owner. This is a placeholder: the intended behavior is configurable (per instance or per document), and since an FK cannot read a setting, it will be application-level deletion logic.
 - Removing *orphans*, such as an Agent no longer referenced by anything, is **not** an FK cascade, because FKs cascade from parent to child, never back up. Orphan removal will be an explicit application-level cleanup, decided once the multi-user model exists.
 
 ## Domain model (FRBR-based)
@@ -77,6 +83,8 @@ Agent ─1:N─ AgentRelation ─N:1─ Agent           (source → target, type
 Agent ─1:N─ AgentName                         (variant names)
 Work ─N:1─ Country                            (origin_country)
 ManifestationContribution ─N:N─ Country       (publication_countries; publisher role only)
+User ─1:N─ Document                         (owner; optional on the Document side)
+User ─1:1─ UserPassword
 ```
 
 - An Expression realizes exactly one Work. Expression ↔ Manifestation is N:N because one edition can embody several expressions (omnibus or collected editions) and one expression is published in many editions.
@@ -98,6 +106,14 @@ ManifestationContribution ─N:N─ Country       (publication_countries; publis
 - `role` enums follow the Library of Congress **MARC Code List for Relators**: the full term in snake_case, with the MARC code in a comment. Add new roles from that list. Use `contributor` (ctb) when the role is unknown and `other` (oth) for a known role that is not in the list.
 - `role_description` is free text for detail, mainly with `other`. It defaults to `""` instead of being nullable because it is part of the unique index `(agent_id, <target>_id, role, role_description)`, and NULLs would bypass that uniqueness.
 - `Country` is reference data from ISO 3166-1, and its primary key is the alpha-2 code (`BR`) rather than a UUID. An agent's nationalities are an N:N edge to it, which covers multiple citizenship. Every other country-valued attribute is an edge to `Country` too, never a string. Localized country names and demonyms ("brasileiro") are not stored; they come from CLDR on the frontend. The table needs seeding (no seed mechanism exists yet).
+
+## Users and authentication
+
+- `User` is the account: `username` (login), `name` (real name) and `bio`. Keep it lean. Preferences such as the locale belong to a separate user-settings entity, not to `User`. There is no email for now.
+- `username` is normalized by a hook with the PRECIS **UsernameCaseMapped** profile (RFC 8265): NFC, width mapping and lowercasing, so `Machado` and `machado` collide in the unique index. Spaces and other disallowed characters are rejected.
+- `name` is the person's real name as one free-form field in natural order, following the W3C guidance on personal names (no given/family split). A hook normalizes it with the PRECIS **Nickname** profile (RFC 8266), which trims and collapses spaces.
+- Credentials live outside `User`, one entity per kind, so login methods can be added (OpenID Connect, passkeys) without touching the account. `UserPassword` (one per user) stores only the hash, marked `Sensitive()`, and its `updated_at` is the last password change.
+- Planned, for when the login service is written: hash with **Argon2id** (RFC 9106) with the OWASP minimum parameters (19 MiB, t=2, p=1), a random 16-byte salt and the **PHC string format**, which carries the parameters. After a successful login, rehash when the stored parameters are older than the current ones. Normalize the password with PRECIS **OpaqueString** before hashing and apply the NIST SP 800-63B policy: at least 15 characters (8 once MFA exists), up to 256, no composition rules. Hashing happens in the API layer, never in an Ent hook, because Ent should never see the plain password.
 
 ## International standards
 
@@ -181,3 +197,7 @@ Status: **adopted** means the codebase already follows it. **planned** means it 
 | **OpenAPI 3.1** and **JSON Schema** (2020-12) | adopted | Huma generates the OpenAPI document and JSON Schemas from the Go handler types. Keep request and response structs well documented, because they *are* the API spec. |
 | **Problem Details for HTTP APIs** (RFC 9457) | adopted | Standard error body (`application/problem+json` with `type`, `title`, `status`, `detail`). Huma emits it by default, so return Huma errors (`huma.Error404NotFound`…) rather than custom error shapes. |
 | **OAuth 2.0** (RFC 6749) and **OpenID Connect** | planned | The authorization and authentication standards for the multi-user system. OIDC also enables login through external identity providers. |
+| **PRECIS** (RFC 8264; profiles RFC 8265 and RFC 8266) | adopted | Framework for preparing and comparing internationalized strings. `UsernameCaseMapped` normalizes `User.username`, `Nickname` normalizes `User.name`, and `OpaqueString` is the profile to normalize passwords before hashing. Implemented by `golang.org/x/text/secure/precis`. |
+| **Argon2** (RFC 9106) and the **PHC string format** | planned | Argon2id is the password hashing function (memory-hard, OWASP's first choice; bcrypt truncates at 72 bytes). Hashes are stored as `$argon2id$v=19$m=…,t=…,p=…$salt$hash`, so the cost can be raised later. |
+| **NIST SP 800-63B** (Digital Identity Guidelines, Authentication) | planned | Password policy: length over composition rules, a 15-character minimum for single-factor passwords, at least 64 accepted, Unicode normalization before hashing. Checking against breached-password lists is planned. |
+| **WebAuthn** (W3C) / **FIDO2** passkeys | planned | Phishing-resistant login. It would be another credential entity next to `UserPassword`. |

@@ -21,6 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
 	EdgeManifestation = "manifestation"
+	// EdgeOwner holds the string denoting the owner edge name in mutations.
+	EdgeOwner = "owner"
 	// Table holds the table name of the document in the database.
 	Table = "documents"
 	// ManifestationTable is the table that holds the manifestation relation/edge.
@@ -30,6 +32,13 @@ const (
 	ManifestationInverseTable = "manifestations"
 	// ManifestationColumn is the table column denoting the manifestation relation/edge.
 	ManifestationColumn = "manifestation_documents"
+	// OwnerTable is the table that holds the owner relation/edge.
+	OwnerTable = "documents"
+	// OwnerInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	OwnerInverseTable = "users"
+	// OwnerColumn is the table column denoting the owner relation/edge.
+	OwnerColumn = "user_documents"
 )
 
 // Columns holds all SQL columns for document fields.
@@ -43,6 +52,7 @@ var Columns = []string{
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"manifestation_documents",
+	"user_documents",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -95,10 +105,24 @@ func ByManifestationField(field string, opts ...sql.OrderTermOption) OrderOption
 		sqlgraph.OrderByNeighborTerms(s, newManifestationStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByOwnerField orders the results by owner field.
+func ByOwnerField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newOwnerStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newManifestationStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ManifestationInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ManifestationTable, ManifestationColumn),
+	)
+}
+func newOwnerStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(OwnerInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, OwnerTable, OwnerColumn),
 	)
 }

@@ -9,6 +9,7 @@ import (
 	"lum/ent/document"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
+	"lum/ent/user"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -55,6 +56,25 @@ func (_u *DocumentUpdate) SetManifestation(v *Manifestation) *DocumentUpdate {
 	return _u.SetManifestationID(v.ID)
 }
 
+// SetOwnerID sets the "owner" edge to the User entity by ID.
+func (_u *DocumentUpdate) SetOwnerID(id uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetOwnerID(id)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdate {
+	if id != nil {
+		_u = _u.SetOwnerID(*id)
+	}
+	return _u
+}
+
+// SetOwner sets the "owner" edge to the User entity.
+func (_u *DocumentUpdate) SetOwner(v *User) *DocumentUpdate {
+	return _u.SetOwnerID(v.ID)
+}
+
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdate) Mutation() *DocumentMutation {
 	return _u.mutation
@@ -63,6 +83,12 @@ func (_u *DocumentUpdate) Mutation() *DocumentMutation {
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdate) ClearManifestation() *DocumentUpdate {
 	_u.mutation.ClearManifestation()
+	return _u
+}
+
+// ClearOwner clears the "owner" edge to the User entity.
+func (_u *DocumentUpdate) ClearOwner() *DocumentUpdate {
+	_u.mutation.ClearOwner()
 	return _u
 }
 
@@ -143,6 +169,35 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.OwnerCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.OwnerTable,
+			Columns: []string{document.OwnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.OwnerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.OwnerTable,
+			Columns: []string{document.OwnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{document.Label}
@@ -188,6 +243,25 @@ func (_u *DocumentUpdateOne) SetManifestation(v *Manifestation) *DocumentUpdateO
 	return _u.SetManifestationID(v.ID)
 }
 
+// SetOwnerID sets the "owner" edge to the User entity by ID.
+func (_u *DocumentUpdateOne) SetOwnerID(id uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetOwnerID(id)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdateOne {
+	if id != nil {
+		_u = _u.SetOwnerID(*id)
+	}
+	return _u
+}
+
+// SetOwner sets the "owner" edge to the User entity.
+func (_u *DocumentUpdateOne) SetOwner(v *User) *DocumentUpdateOne {
+	return _u.SetOwnerID(v.ID)
+}
+
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdateOne) Mutation() *DocumentMutation {
 	return _u.mutation
@@ -196,6 +270,12 @@ func (_u *DocumentUpdateOne) Mutation() *DocumentMutation {
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdateOne) ClearManifestation() *DocumentUpdateOne {
 	_u.mutation.ClearManifestation()
+	return _u
+}
+
+// ClearOwner clears the "owner" edge to the User entity.
+func (_u *DocumentUpdateOne) ClearOwner() *DocumentUpdateOne {
+	_u.mutation.ClearOwner()
 	return _u
 }
 
@@ -299,6 +379,35 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.OwnerCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.OwnerTable,
+			Columns: []string{document.OwnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.OwnerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.OwnerTable,
+			Columns: []string{document.OwnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
