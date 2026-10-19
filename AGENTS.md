@@ -4,7 +4,19 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` only serves a `/hello` endpoint on `:8080`, and nothing wires an Ent client or a database driver yet. There are no tests.
+lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` opens a SQLite database (`modernc.org/sqlite`, file `lum.db`) through Ent and serves the API on `:8080`. Unit tests cover the infrastructure services in `internal/infra` (pure Go, no database).
+
+## Architecture
+
+The project is designed with **Domain-Driven Design** in mind, and the Ent schemas *are* the domain model:
+
+- **Ubiquitous language**: entity and field names come from the standards (FRBR / IFLA LRM, RDA, MARC, BIBFRAME…). Use them in code, API and docs, and do not invent synonyms.
+- **Entities**: the Ent entities. They are not copied into separate domain structs. Read them from the generated structs, and change them only through Ent builders (`u.Update().SetName(…).Save(ctx)`), so validators and hooks always run.
+- **Value objects**: field-level rules (normalization, validation, formatting) live in Ent validators and hooks. Field types with real behavior (ISBN, EDTF date, username…) can become Go types with methods, bound to the field through `GoType`.
+- **Invariants**: rules that span several fields or entities and must hold for every write (no self-relation, no reverse relation…) are Ent hooks or CHECK constraints.
+- **Application services**: use-case rules (permissions, multi-step workflows in a `client.Tx`) live in the services, as plain functions on Ent entities. Add a repository only where it encapsulates real access logic, never as a generic CRUD wrapper over what Ent already generates. Queries must apply the same normalization as writes (for example PRECIS on a username before `Where`), because hooks run only on mutations.
+- **Domain copies are the exception**: an entity becomes a separate domain struct only when it gains behavior that Ent builders cannot express (for example state transitions validated in memory). Do it per entity, not across the board.
+- **API layer (Huma)**: never return or accept Ent structs. Each entity has one response body type plus one constructor (`UserBody` / `newUserBody(*ent.User)`), reused by every endpoint. Each operation has its own input struct, because create and update accept different fields. DTO fields carry `doc:` tags, since they define the OpenAPI contract.
 
 ## Environment and commands
 
