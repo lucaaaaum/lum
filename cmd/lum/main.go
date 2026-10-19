@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"time"
 
 	"charm.land/log/v2"
 	"entgo.io/ent/dialect"
@@ -15,6 +16,8 @@ import (
 	"lum/cmd/lum/handlers"
 	"lum/ent"
 	_ "lum/ent/runtime"
+	"lum/internal/infra/auth/jwt"
+	"lum/internal/infra/hashing/argon"
 )
 
 type helloOutput struct {
@@ -50,8 +53,15 @@ func main() {
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("lum", "0.1.0"))
 
+	jwtService, err := jwt.NewJwtService("shhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh it's a secret", time.Hour*24)
+	if err != nil {
+		log.Fatalf("Failed to create JWT service: %v", err)
+	}
+	argonService := argon.NewArgonHashService()
+
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(client).MapEndpoints(api)
+	handlers.NewAuthHandler(client, argonService, jwtService).MapEndpoints(api)
 
 	log.Info("Starting the server on port 8080...")
 	err = http.ListenAndServe(":8080", mux)
