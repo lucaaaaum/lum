@@ -31,7 +31,7 @@
           version = "0.0.0-alfa";
           src = ./.;
           vendorHash = null;
-          subPackages = [ "cmd/api" ];
+          subPackages = [ "cmd/lum" ];
         };
         devShells = {
           default = pkgs.mkShell {
