@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
-	"time"
 
 	"charm.land/log/v2"
 	"entgo.io/ent/dialect"
@@ -17,26 +17,22 @@ import (
 	"lum/ent"
 	_ "lum/ent/runtime"
 	"lum/internal/infra/auth/jwt"
+	"lum/internal/infra/config"
 	"lum/internal/infra/hashing/argon"
 )
-
-type helloOutput struct {
-	ContentType string `header:"Content-Type"`
-	Body        []byte
-}
-
-func NewHelloOutput() *helloOutput {
-	return &helloOutput{
-		ContentType: "text/plain",
-		Body:        []byte("Hello, World!"),
-	}
-}
 
 func main() {
 	log.Info("Starting lum...")
 
-	log.Info("Opening database connection...")
-	db, err := sql.Open("sqlite", "file:lum.db?_pragma=foreign_keys(1)")
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Invalid configuration:\n%v", err)
+	}
+	log.SetLevel(cfg.LogLevel)
+
+	log.Info("Opening database connection...", "path", cfg.DBPath)
+	// Foreign keys are not configurable: the OnDelete rules depend on them.
+	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)", cfg.DBPath))
 	if err != nil {
 		log.Fatalf("Failed to open database: %v", err)
 	}
@@ -53,7 +49,7 @@ func main() {
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("lum", "0.1.0"))
 
-	jwtService, err := jwt.NewJwtService("shhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh it's a secret", time.Hour*24)
+	jwtService, err := jwt.NewJwtService(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {
 		log.Fatalf("Failed to create JWT service: %v", err)
 	}
@@ -63,8 +59,8 @@ func main() {
 	handlers.NewUsersHandler(client).MapEndpoints(api)
 	handlers.NewAuthHandler(client, argonService, jwtService).MapEndpoints(api)
 
-	log.Info("Starting the server on port 8080...")
-	err = http.ListenAndServe(":8080", mux)
+	log.Info("Starting the server...", "addr", cfg.Addr)
+	err = http.ListenAndServe(cfg.Addr, mux)
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
