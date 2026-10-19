@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
@@ -21,10 +22,14 @@ func NewHelloOutput() *helloOutput {
 }
 
 func main() {
+	log.Info("Bootstrapping Huma API server...")
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("lum", "0.1.0"))
+	log.Info("Setting up the handlers...")
 	huma.Get(api, "/hello", func(ctx context.Context, _ *struct{}) (*helloOutput, error) {
 		return NewHelloOutput(), nil
 	})
+	log.Info("Starting the server on port 8080...")
 	http.ListenAndServe(":8080", mux)
+	log.Info("Server stopped.")
 }
