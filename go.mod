@@ -2,11 +2,14 @@ module lum
 
 go 1.26.8
 
-require github.com/danielgtaylor/huma/v2 v2.39.1
+require (
+	charm.land/log/v2 v2.0.1
+	entgo.io/ent v0.14.6
+	github.com/danielgtaylor/huma/v2 v2.39.1
+)
 
 require (
 	charm.land/lipgloss/v2 v2.0.5 // indirect
-	charm.land/log/v2 v2.0.1 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/ultraviolet v0.0.0-20251205161215-1948445e3318 // indirect
 	github.com/charmbracelet/x/ansi v0.11.7 // indirect

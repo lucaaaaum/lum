@@ -4,6 +4,13 @@ charm.land/lipgloss/v2
 # charm.land/log/v2 v2.0.1
 ## explicit; go 1.25.8
 charm.land/log/v2
+# entgo.io/ent v0.14.6
+## explicit; go 1.24
+entgo.io/ent
+entgo.io/ent/schema
+entgo.io/ent/schema/edge
+entgo.io/ent/schema/field
+entgo.io/ent/schema/index
 # github.com/charmbracelet/colorprofile v0.4.3
 ## explicit; go 1.25.0
 github.com/charmbracelet/colorprofile

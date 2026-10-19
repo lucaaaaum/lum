@@ -23,6 +23,7 @@
           gopls
           gotools
           go-tools
+          ent-go
         ];
       in
       {
