@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
+	// Publisher is the client for interacting with the Publisher builders.
+	Publisher *PublisherClient
 
 	// lazily loaded.
 	client     *Client
@@ -146,6 +148,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Document = NewDocumentClient(tx.config)
+	tx.Publisher = NewPublisherClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

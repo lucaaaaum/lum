@@ -4,6 +4,7 @@ package ent
 
 import (
 	"lum/ent/document"
+	"lum/ent/publisher"
 	"lum/ent/schema"
 
 	"github.com/google/uuid"
@@ -18,7 +19,21 @@ func init() {
 	// documentDescTitle is the schema descriptor for title field.
 	documentDescTitle := documentFields[1].Descriptor()
 	// document.TitleValidator is a validator for the "title" field. It is called by the builders before save.
-	document.TitleValidator = documentDescTitle.Validators[0].(func(string) error)
+	document.TitleValidator = func() func(string) error {
+		validators := documentDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// documentDescDescription is the schema descriptor for description field.
 	documentDescDescription := documentFields[2].Descriptor()
 	// document.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
@@ -27,4 +42,28 @@ func init() {
 	documentDescID := documentFields[0].Descriptor()
 	// document.DefaultID holds the default value on creation for the id field.
 	document.DefaultID = documentDescID.Default.(func() uuid.UUID)
+	publisherFields := schema.Publisher{}.Fields()
+	_ = publisherFields
+	// publisherDescName is the schema descriptor for name field.
+	publisherDescName := publisherFields[1].Descriptor()
+	// publisher.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	publisher.NameValidator = func() func(string) error {
+		validators := publisherDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// publisherDescID is the schema descriptor for id field.
+	publisherDescID := publisherFields[0].Descriptor()
+	// publisher.DefaultID holds the default value on creation for the id field.
+	publisher.DefaultID = publisherDescID.Default.(func() uuid.UUID)
 }

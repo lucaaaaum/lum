@@ -24,5 +24,6 @@ func (Document) Fields() []ent.Field {
 
 // Edges of the Document.
 func (Document) Edges() []ent.Edge {
-	return nil
+	return []ent.Edge{
+	}
 }

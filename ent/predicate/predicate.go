@@ -8,3 +8,6 @@ import (
 
 // Document is the predicate function for document builders.
 type Document func(*sql.Selector)
+
+// Publisher is the predicate function for publisher builders.
+type Publisher func(*sql.Selector)
