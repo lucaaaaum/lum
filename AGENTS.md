@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` only serves a `/hello` endpoint on `:8080`, and nothing wires an Ent client or a database driver yet. There are no tests.
+lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` opens a SQLite database (`modernc.org/sqlite`, file `lum.db`) through Ent and serves the API on `:8080`. Unit tests cover the infrastructure services in `internal/infra` (pure Go, no database).
 
 ## Architecture
 
