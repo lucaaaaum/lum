@@ -6,6 +6,7 @@ require (
 	charm.land/log/v2 v2.0.1
 	entgo.io/ent v0.14.6
 	github.com/danielgtaylor/huma/v2 v2.39.1
+	github.com/google/uuid v1.6.0
 )
 
 require (
