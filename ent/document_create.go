@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/manifestation"
+	"lum/ent/user"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -81,6 +82,25 @@ func (_c *DocumentCreate) SetNillableManifestationID(id *uuid.UUID) *DocumentCre
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_c *DocumentCreate) SetManifestation(v *Manifestation) *DocumentCreate {
 	return _c.SetManifestationID(v.ID)
+}
+
+// SetOwnerID sets the "owner" edge to the User entity by ID.
+func (_c *DocumentCreate) SetOwnerID(id uuid.UUID) *DocumentCreate {
+	_c.mutation.SetOwnerID(id)
+	return _c
+}
+
+// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOwnerID(id *uuid.UUID) *DocumentCreate {
+	if id != nil {
+		_c = _c.SetOwnerID(*id)
+	}
+	return _c
+}
+
+// SetOwner sets the "owner" edge to the User entity.
+func (_c *DocumentCreate) SetOwner(v *User) *DocumentCreate {
+	return _c.SetOwnerID(v.ID)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -198,6 +218,23 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.manifestation_documents = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.OwnerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.OwnerTable,
+			Columns: []string{document.OwnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.user_documents = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

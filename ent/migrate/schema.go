@@ -164,6 +164,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
+		{Name: "user_documents", Type: field.TypeUUID, Nullable: true},
 	}
 	// DocumentsTable holds the schema information for the "documents" table.
 	DocumentsTable = &schema.Table{
@@ -175,6 +176,12 @@ var (
 				Symbol:     "documents_manifestations_documents",
 				Columns:    []*schema.Column{DocumentsColumns[3]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "documents_users_documents",
+				Columns:    []*schema.Column{DocumentsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
@@ -346,6 +353,43 @@ var (
 				Name:    "manifestationidentifier_scheme_identifier",
 				Unique:  true,
 				Columns: []*schema.Column{ManifestationIdentifiersColumns[3], ManifestationIdentifiersColumns[4]},
+			},
+		},
+	}
+	// UsersColumns holds the columns for the "users" table.
+	UsersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "username", Type: field.TypeString, Unique: true, Size: 100},
+		{Name: "name", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "bio", Type: field.TypeString, Nullable: true, Size: 500},
+	}
+	// UsersTable holds the schema information for the "users" table.
+	UsersTable = &schema.Table{
+		Name:       "users",
+		Columns:    UsersColumns,
+		PrimaryKey: []*schema.Column{UsersColumns[0]},
+	}
+	// UserPasswordsColumns holds the columns for the "user_passwords" table.
+	UserPasswordsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "hash", Type: field.TypeString, Size: 255},
+		{Name: "user_id", Type: field.TypeUUID, Unique: true},
+	}
+	// UserPasswordsTable holds the schema information for the "user_passwords" table.
+	UserPasswordsTable = &schema.Table{
+		Name:       "user_passwords",
+		Columns:    UserPasswordsColumns,
+		PrimaryKey: []*schema.Column{UserPasswordsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_passwords_users_password",
+				Columns:    []*schema.Column{UserPasswordsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
 			},
 		},
 	}
@@ -534,6 +578,8 @@ var (
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
+		UsersTable,
+		UserPasswordsTable,
 		WorksTable,
 		WorkContributionsTable,
 		AgentNationalitiesTable,
@@ -555,12 +601,14 @@ func init() {
 		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
 	}
 	DocumentsTable.ForeignKeys[0].RefTable = ManifestationsTable
+	DocumentsTable.ForeignKeys[1].RefTable = UsersTable
 	ExpressionsTable.ForeignKeys[0].RefTable = WorksTable
 	ExpressionContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ExpressionContributionsTable.ForeignKeys[1].RefTable = ExpressionsTable
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable
 	WorkContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	WorkContributionsTable.ForeignKeys[1].RefTable = WorksTable

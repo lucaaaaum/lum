@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/manifestation"
+	"lum/ent/user"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type Document struct {
 	// The values are being populated by the DocumentQuery when eager-loading is set.
 	Edges                   DocumentEdges `json:"edges"`
 	manifestation_documents *uuid.UUID
+	user_documents          *uuid.UUID
 	selectValues            sql.SelectValues
 }
 
@@ -34,9 +36,11 @@ type Document struct {
 type DocumentEdges struct {
 	// Manifestation holds the value of the manifestation edge.
 	Manifestation *Manifestation `json:"manifestation,omitempty"`
+	// Owner holds the value of the owner edge.
+	Owner *User `json:"owner,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ManifestationOrErr returns the Manifestation value or an error if the edge
@@ -50,6 +54,17 @@ func (e DocumentEdges) ManifestationOrErr() (*Manifestation, error) {
 	return nil, &NotLoadedError{edge: "manifestation"}
 }
 
+// OwnerOrErr returns the Owner value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e DocumentEdges) OwnerOrErr() (*User, error) {
+	if e.Owner != nil {
+		return e.Owner, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "owner"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Document) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -60,6 +75,8 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 		case document.FieldID:
 			values[i] = new(uuid.UUID)
 		case document.ForeignKeys[0]: // manifestation_documents
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case document.ForeignKeys[1]: // user_documents
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -101,6 +118,13 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 				_m.manifestation_documents = new(uuid.UUID)
 				*_m.manifestation_documents = *value.S.(*uuid.UUID)
 			}
+		case document.ForeignKeys[1]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field user_documents", values[i])
+			} else if value.Valid {
+				_m.user_documents = new(uuid.UUID)
+				*_m.user_documents = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -117,6 +141,11 @@ func (_m *Document) Value(name string) (ent.Value, error) {
 // QueryManifestation queries the "manifestation" edge of the Document entity.
 func (_m *Document) QueryManifestation() *ManifestationQuery {
 	return NewDocumentClient(_m.config).QueryManifestation(_m)
+}
+
+// QueryOwner queries the "owner" edge of the Document entity.
+func (_m *Document) QueryOwner() *UserQuery {
+	return NewDocumentClient(_m.config).QueryOwner(_m)
 }
 
 // Update returns a builder for updating this Document.

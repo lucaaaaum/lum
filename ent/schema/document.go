@@ -24,5 +24,6 @@ func (Document) Fields() []ent.Field {
 func (Document) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("manifestation", Manifestation.Type).Ref("documents").Unique(),
+		edge.From("owner", User.Type).Ref("documents").Unique(),
 	}
 }

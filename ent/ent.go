@@ -16,6 +16,8 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/user"
+	"lum/ent/userpassword"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
 	"reflect"
@@ -94,6 +96,8 @@ func checkColumn(t, c string) error {
 			manifestation.Table:             manifestation.ValidColumn,
 			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
+			user.Table:                      user.ValidColumn,
+			userpassword.Table:              userpassword.ValidColumn,
 			work.Table:                      work.ValidColumn,
 			workcontribution.Table:          workcontribution.ValidColumn,
 		})
