@@ -17,7 +17,7 @@ func (Document) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).
 			Default(func() uuid.UUID { return uuid.Must(uuid.NewV7()) }).
 			Immutable(),
-		field.String("title").NotEmpty(),
+		field.String("title").NotEmpty().MaxLen(200),
 		field.String("description").MaxLen(4000),
 	}
 }
