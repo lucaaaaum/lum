@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` opens a SQLite database (`modernc.org/sqlite`, file `lum.db`) through Ent and serves the API on `:8080`. Unit tests cover the infrastructure services in `internal/infra` (pure Go, no database).
+lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), opens a SQLite database (`modernc.org/sqlite`, `lum.db` by default) through Ent and serves the API (`:8080` by default). Unit tests cover the infrastructure services in `internal/infra`, configuration loader included (pure Go, no database).
 
 ## Architecture
 
@@ -18,12 +18,20 @@ The project is designed with **Domain-Driven Design** in mind, and the Ent schem
 - **Domain copies are the exception**: an entity becomes a separate domain struct only when it gains behavior that Ent builders cannot express (for example state transitions validated in memory). Do it per entity, not across the board.
 - **API layer (Huma)**: never return or accept Ent structs. Each entity has one response body type plus one constructor (`UserBody` / `newUserBody(*ent.User)`), reused by every endpoint. Each operation has its own input struct, because create and update accept different fields. DTO fields carry `doc:` tags, since they define the OpenAPI contract.
 
+### Source layout
+
+`internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:
+
+- `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`).
+- `internal/application/`: application services (use cases).
+- `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, and configuration loading (`internal/infra/config`).
+
 ## Environment and commands
 
 The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flake`). It provides `go`, `gopls`, `gotools`, `go-tools` and `ent-go`.
 
 ```bash
-go run ./cmd/lum                  # start the API on :8080
+go run ./cmd/lum                  # start the API (needs LUM_JWT_SECRET, see below)
 go build ./...
 go vet ./...
 go test ./...
@@ -32,9 +40,33 @@ go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
 nix build                         # build the cmd/lum package
 ```
 
+### Configuration
+
+The API reads its settings only from environment variables, through `config.Load()` in `internal/infra/config`. There is no config file for now. A file can be layered in later, with precedence default < file < environment.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LUM_JWT_SECRET` / `LUM_JWT_SECRET_FILE` | none, required | HS256 signing secret, at least 32 bytes. The `_FILE` form reads it from a file (Docker secrets, systemd `LoadCredential=`, agenix/sops-nix); setting both is an error. |
+| `LUM_ADDR` | `:8080` | Listen address. |
+| `LUM_DB_PATH` | `lum.db` | SQLite database file. The `foreign_keys` pragma is always on and is not configurable. |
+| `LUM_JWT_TTL` | `24h` | Token lifetime, in Go duration syntax. |
+| `LUM_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `fatal`. |
+
+- Every variable is prefixed with `LUM_`. Every secret also accepts a `_FILE` variant, and secrets never have a default: a missing secret stops startup.
+- Only `main` calls `config.Load()`. Other packages receive the values through their constructors and never read the environment themselves.
+- `Load()` reports every invalid setting at once (`errors.Join`). Add new settings to the `Config` struct, `load()`, the tests, `.env.example` and this table.
+- For development, copy `.env.example` to `.env` (git-ignored). The `.envrc` loads it with `dotenv_if_exists`.
+
 ### Vendoring
 
 `vendor/` is committed, and the Nix build depends on it (`vendorHash = null`). Whenever `go.mod` changes, including when `go generate` pulls in new Ent dependencies, run `go mod tidy && go mod vendor`. While `vendor/` is out of sync, `go build` and gopls report missing `entgo.io/ent/dialect/...` packages even though the code is fine. In that case, `GOFLAGS=-mod=mod` works as a temporary bypass.
+
+## Code style
+
+- **Clarity over comments.** Avoid writing code comments as much as you possibly can. Make the code explain itself through names, small functions and plain control flow. Before adding a comment, check whether a better name or a clearer structure would make it unnecessary.
+- **Comments explain *why*, never *how*.** When a comment is truly needed, it records the reason behind a decision that the code cannot show on its own: a standard being followed, a constraint, or a non-obvious trade-off. Never write a comment that describes what the code does or how it works. Struct tags such as Huma's `doc:` are not comments: they define the OpenAPI contract and stay.
+- **Production code never knows tests exist.** Write code that is testable by design, for example by taking its dependencies as plain function parameters, but never shape it, name it or comment it around tests. Do not wrap parameters in a struct just to inject them; pass the functions directly.
+- **Order functions and methods by call order, depth first.** A function comes right before the functions it calls, in the order it calls them, and each callee is followed by its own callees before the caller's next callee. If A calls B and D, and B calls C, the order in the file is A, B, C, D. A function called from several places goes after its first caller in that order.
 
 ## Examples and test data
 
