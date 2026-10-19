@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"lum/ent/bookidentifier"
 	"lum/ent/document"
 	"lum/ent/publisher"
 	"lum/ent/schema"
@@ -14,6 +15,48 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	bookidentifierFields := schema.BookIdentifier{}.Fields()
+	_ = bookidentifierFields
+	// bookidentifierDescProvider is the schema descriptor for provider field.
+	bookidentifierDescProvider := bookidentifierFields[1].Descriptor()
+	// bookidentifier.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	bookidentifier.ProviderValidator = func() func(string) error {
+		validators := bookidentifierDescProvider.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider string) error {
+			for _, fn := range fns {
+				if err := fn(provider); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// bookidentifierDescIdentifier is the schema descriptor for identifier field.
+	bookidentifierDescIdentifier := bookidentifierFields[2].Descriptor()
+	// bookidentifier.IdentifierValidator is a validator for the "identifier" field. It is called by the builders before save.
+	bookidentifier.IdentifierValidator = func() func(string) error {
+		validators := bookidentifierDescIdentifier.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(identifier string) error {
+			for _, fn := range fns {
+				if err := fn(identifier); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// bookidentifierDescID is the schema descriptor for id field.
+	bookidentifierDescID := bookidentifierFields[0].Descriptor()
+	// bookidentifier.DefaultID holds the default value on creation for the id field.
+	bookidentifier.DefaultID = bookidentifierDescID.Default.(func() uuid.UUID)
 	documentFields := schema.Document{}.Fields()
 	_ = documentFields
 	// documentDescTitle is the schema descriptor for title field.

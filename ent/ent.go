@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lum/ent/bookidentifier"
 	"lum/ent/document"
 	"lum/ent/publisher"
 	"reflect"
@@ -74,8 +75,9 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			document.Table:  document.ValidColumn,
-			publisher.Table: publisher.ValidColumn,
+			bookidentifier.Table: bookidentifier.ValidColumn,
+			document.Table:       document.ValidColumn,
+			publisher.Table:      publisher.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

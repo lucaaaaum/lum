@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// BookIdentifier is the client for interacting with the BookIdentifier builders.
+	BookIdentifier *BookIdentifierClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
 	// Publisher is the client for interacting with the Publisher builders.
@@ -147,6 +149,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.BookIdentifier = NewBookIdentifierClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.Publisher = NewPublisherClient(tx.config)
 }
@@ -158,7 +161,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Document.QueryXXX(), the query will be executed
+// applies a query, for example: BookIdentifier.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

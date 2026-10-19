@@ -11,6 +11,7 @@ import (
 
 	"lum/ent/migrate"
 
+	"lum/ent/bookidentifier"
 	"lum/ent/document"
 	"lum/ent/publisher"
 
@@ -25,6 +26,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// BookIdentifier is the client for interacting with the BookIdentifier builders.
+	BookIdentifier *BookIdentifierClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
 	// Publisher is the client for interacting with the Publisher builders.
@@ -40,6 +43,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.BookIdentifier = NewBookIdentifierClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.Publisher = NewPublisherClient(c.config)
 }
@@ -132,10 +136,11 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:       ctx,
-		config:    cfg,
-		Document:  NewDocumentClient(cfg),
-		Publisher: NewPublisherClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		BookIdentifier: NewBookIdentifierClient(cfg),
+		Document:       NewDocumentClient(cfg),
+		Publisher:      NewPublisherClient(cfg),
 	}, nil
 }
 
@@ -153,17 +158,18 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:       ctx,
-		config:    cfg,
-		Document:  NewDocumentClient(cfg),
-		Publisher: NewPublisherClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		BookIdentifier: NewBookIdentifierClient(cfg),
+		Document:       NewDocumentClient(cfg),
+		Publisher:      NewPublisherClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Document.
+//		BookIdentifier.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -185,6 +191,7 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.BookIdentifier.Use(hooks...)
 	c.Document.Use(hooks...)
 	c.Publisher.Use(hooks...)
 }
@@ -192,6 +199,7 @@ func (c *Client) Use(hooks ...Hook) {
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.BookIdentifier.Intercept(interceptors...)
 	c.Document.Intercept(interceptors...)
 	c.Publisher.Intercept(interceptors...)
 }
@@ -199,12 +207,147 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *BookIdentifierMutation:
+		return c.BookIdentifier.mutate(ctx, m)
 	case *DocumentMutation:
 		return c.Document.mutate(ctx, m)
 	case *PublisherMutation:
 		return c.Publisher.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// BookIdentifierClient is a client for the BookIdentifier schema.
+type BookIdentifierClient struct {
+	config
+}
+
+// NewBookIdentifierClient returns a client for the BookIdentifier from the given config.
+func NewBookIdentifierClient(c config) *BookIdentifierClient {
+	return &BookIdentifierClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `bookidentifier.Hooks(f(g(h())))`.
+func (c *BookIdentifierClient) Use(hooks ...Hook) {
+	c.hooks.BookIdentifier = append(c.hooks.BookIdentifier, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `bookidentifier.Intercept(f(g(h())))`.
+func (c *BookIdentifierClient) Intercept(interceptors ...Interceptor) {
+	c.inters.BookIdentifier = append(c.inters.BookIdentifier, interceptors...)
+}
+
+// Create returns a builder for creating a BookIdentifier entity.
+func (c *BookIdentifierClient) Create() *BookIdentifierCreate {
+	mutation := newBookIdentifierMutation(c.config, OpCreate)
+	return &BookIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of BookIdentifier entities.
+func (c *BookIdentifierClient) CreateBulk(builders ...*BookIdentifierCreate) *BookIdentifierCreateBulk {
+	return &BookIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *BookIdentifierClient) MapCreateBulk(slice any, setFunc func(*BookIdentifierCreate, int)) *BookIdentifierCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &BookIdentifierCreateBulk{err: fmt.Errorf("calling to BookIdentifierClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*BookIdentifierCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &BookIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for BookIdentifier.
+func (c *BookIdentifierClient) Update() *BookIdentifierUpdate {
+	mutation := newBookIdentifierMutation(c.config, OpUpdate)
+	return &BookIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *BookIdentifierClient) UpdateOne(_m *BookIdentifier) *BookIdentifierUpdateOne {
+	mutation := newBookIdentifierMutation(c.config, OpUpdateOne, withBookIdentifier(_m))
+	return &BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *BookIdentifierClient) UpdateOneID(id uuid.UUID) *BookIdentifierUpdateOne {
+	mutation := newBookIdentifierMutation(c.config, OpUpdateOne, withBookIdentifierID(id))
+	return &BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for BookIdentifier.
+func (c *BookIdentifierClient) Delete() *BookIdentifierDelete {
+	mutation := newBookIdentifierMutation(c.config, OpDelete)
+	return &BookIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *BookIdentifierClient) DeleteOne(_m *BookIdentifier) *BookIdentifierDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *BookIdentifierClient) DeleteOneID(id uuid.UUID) *BookIdentifierDeleteOne {
+	builder := c.Delete().Where(bookidentifier.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &BookIdentifierDeleteOne{builder}
+}
+
+// Query returns a query builder for BookIdentifier.
+func (c *BookIdentifierClient) Query() *BookIdentifierQuery {
+	return &BookIdentifierQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeBookIdentifier},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a BookIdentifier entity by its id.
+func (c *BookIdentifierClient) Get(ctx context.Context, id uuid.UUID) (*BookIdentifier, error) {
+	return c.Query().Where(bookidentifier.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *BookIdentifierClient) GetX(ctx context.Context, id uuid.UUID) *BookIdentifier {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *BookIdentifierClient) Hooks() []Hook {
+	return c.hooks.BookIdentifier
+}
+
+// Interceptors returns the client interceptors.
+func (c *BookIdentifierClient) Interceptors() []Interceptor {
+	return c.inters.BookIdentifier
+}
+
+func (c *BookIdentifierClient) mutate(ctx context.Context, m *BookIdentifierMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&BookIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&BookIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&BookIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown BookIdentifier mutation op: %q", m.Op())
 	}
 }
 
@@ -477,9 +620,9 @@ func (c *PublisherClient) mutate(ctx context.Context, m *PublisherMutation) (Val
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Document, Publisher []ent.Hook
+		BookIdentifier, Document, Publisher []ent.Hook
 	}
 	inters struct {
-		Document, Publisher []ent.Interceptor
+		BookIdentifier, Document, Publisher []ent.Interceptor
 	}
 )

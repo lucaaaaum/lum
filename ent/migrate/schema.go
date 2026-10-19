@@ -8,6 +8,18 @@ import (
 )
 
 var (
+	// BookIdentifiersColumns holds the columns for the "book_identifiers" table.
+	BookIdentifiersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "provider", Type: field.TypeString, Size: 100},
+		{Name: "identifier", Type: field.TypeString, Size: 500},
+	}
+	// BookIdentifiersTable holds the schema information for the "book_identifiers" table.
+	BookIdentifiersTable = &schema.Table{
+		Name:       "book_identifiers",
+		Columns:    BookIdentifiersColumns,
+		PrimaryKey: []*schema.Column{BookIdentifiersColumns[0]},
+	}
 	// DocumentsColumns holds the columns for the "documents" table.
 	DocumentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -33,6 +45,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		BookIdentifiersTable,
 		DocumentsTable,
 		PublishersTable,
 	}

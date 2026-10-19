@@ -8,6 +8,18 @@ import (
 	"lum/ent"
 )
 
+// The BookIdentifierFunc type is an adapter to allow the use of ordinary
+// function as BookIdentifier mutator.
+type BookIdentifierFunc func(context.Context, *ent.BookIdentifierMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f BookIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.BookIdentifierMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BookIdentifierMutation", m)
+}
+
 // The DocumentFunc type is an adapter to allow the use of ordinary
 // function as Document mutator.
 type DocumentFunc func(context.Context, *ent.DocumentMutation) (ent.Value, error)
