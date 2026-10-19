@@ -22,6 +22,9 @@ func NewUsersHandler(entClient *ent.Client) *UsersHandler {
 
 func (h *UsersHandler) MapEndpoints(api huma.API) {
 	users := huma.NewGroup(api, "/users")
+	users.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Users")
+	})
 	huma.Get(users, "", h.GetUsers)
 }
 

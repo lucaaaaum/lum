@@ -59,6 +59,9 @@ type LoginResponse struct {
 
 func (h *AuthHandler) MapEndpoints(api huma.API) {
 	authGroup := huma.NewGroup(api, "/auth")
+	authGroup.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Auth")
+	})
 	huma.Post(authGroup, "/register", h.Register, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
 	})
