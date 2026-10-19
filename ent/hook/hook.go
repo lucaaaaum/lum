@@ -8,16 +8,52 @@ import (
 	"lum/ent"
 )
 
-// The BookIdentifierFunc type is an adapter to allow the use of ordinary
-// function as BookIdentifier mutator.
-type BookIdentifierFunc func(context.Context, *ent.BookIdentifierMutation) (ent.Value, error)
+// The AgentFunc type is an adapter to allow the use of ordinary
+// function as Agent mutator.
+type AgentFunc func(context.Context, *ent.AgentMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f BookIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.BookIdentifierMutation); ok {
+func (f AgentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BookIdentifierMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentMutation", m)
+}
+
+// The AgentNameFunc type is an adapter to allow the use of ordinary
+// function as AgentName mutator.
+type AgentNameFunc func(context.Context, *ent.AgentNameMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentNameFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentNameMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentNameMutation", m)
+}
+
+// The AgentRelationFunc type is an adapter to allow the use of ordinary
+// function as AgentRelation mutator.
+type AgentRelationFunc func(context.Context, *ent.AgentRelationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentRelationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentRelationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentRelationMutation", m)
+}
+
+// The CountryFunc type is an adapter to allow the use of ordinary
+// function as Country mutator.
+type CountryFunc func(context.Context, *ent.CountryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CountryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CountryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CountryMutation", m)
 }
 
 // The DocumentFunc type is an adapter to allow the use of ordinary
@@ -32,16 +68,88 @@ func (f DocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentMutation", m)
 }
 
-// The PublisherFunc type is an adapter to allow the use of ordinary
-// function as Publisher mutator.
-type PublisherFunc func(context.Context, *ent.PublisherMutation) (ent.Value, error)
+// The ExpressionFunc type is an adapter to allow the use of ordinary
+// function as Expression mutator.
+type ExpressionFunc func(context.Context, *ent.ExpressionMutation) (ent.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f PublisherFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.PublisherMutation); ok {
+func (f ExpressionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ExpressionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PublisherMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ExpressionMutation", m)
+}
+
+// The ExpressionContributionFunc type is an adapter to allow the use of ordinary
+// function as ExpressionContribution mutator.
+type ExpressionContributionFunc func(context.Context, *ent.ExpressionContributionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ExpressionContributionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ExpressionContributionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ExpressionContributionMutation", m)
+}
+
+// The ManifestationFunc type is an adapter to allow the use of ordinary
+// function as Manifestation mutator.
+type ManifestationFunc func(context.Context, *ent.ManifestationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ManifestationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ManifestationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationMutation", m)
+}
+
+// The ManifestationContributionFunc type is an adapter to allow the use of ordinary
+// function as ManifestationContribution mutator.
+type ManifestationContributionFunc func(context.Context, *ent.ManifestationContributionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ManifestationContributionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ManifestationContributionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationContributionMutation", m)
+}
+
+// The ManifestationIdentifierFunc type is an adapter to allow the use of ordinary
+// function as ManifestationIdentifier mutator.
+type ManifestationIdentifierFunc func(context.Context, *ent.ManifestationIdentifierMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ManifestationIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ManifestationIdentifierMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationIdentifierMutation", m)
+}
+
+// The WorkFunc type is an adapter to allow the use of ordinary
+// function as Work mutator.
+type WorkFunc func(context.Context, *ent.WorkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WorkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WorkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkMutation", m)
+}
+
+// The WorkContributionFunc type is an adapter to allow the use of ordinary
+// function as WorkContribution mutator.
+type WorkContributionFunc func(context.Context, *ent.WorkContributionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WorkContributionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WorkContributionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WorkContributionMutation", m)
 }
 
 // Condition is a hook condition function.

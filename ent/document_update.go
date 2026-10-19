@@ -7,11 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/manifestation"
 	"lum/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // DocumentUpdate is the builder for updating Document entities.
@@ -27,32 +30,29 @@ func (_u *DocumentUpdate) Where(ps ...predicate.Document) *DocumentUpdate {
 	return _u
 }
 
-// SetTitle sets the "title" field.
-func (_u *DocumentUpdate) SetTitle(v string) *DocumentUpdate {
-	_u.mutation.SetTitle(v)
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *DocumentUpdate) SetUpdatedAt(v time.Time) *DocumentUpdate {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// SetNillableTitle sets the "title" field if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableTitle(v *string) *DocumentUpdate {
-	if v != nil {
-		_u.SetTitle(*v)
+// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
+func (_u *DocumentUpdate) SetManifestationID(id uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetManifestationID(id)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdate {
+	if id != nil {
+		_u = _u.SetManifestationID(*id)
 	}
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *DocumentUpdate) SetDescription(v string) *DocumentUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableDescription(v *string) *DocumentUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
+// SetManifestation sets the "manifestation" edge to the Manifestation entity.
+func (_u *DocumentUpdate) SetManifestation(v *Manifestation) *DocumentUpdate {
+	return _u.SetManifestationID(v.ID)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -60,8 +60,15 @@ func (_u *DocumentUpdate) Mutation() *DocumentMutation {
 	return _u.mutation
 }
 
+// ClearManifestation clears the "manifestation" edge to the Manifestation entity.
+func (_u *DocumentUpdate) ClearManifestation() *DocumentUpdate {
+	_u.mutation.ClearManifestation()
+	return _u
+}
+
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *DocumentUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -87,25 +94,15 @@ func (_u *DocumentUpdate) ExecX(ctx context.Context) {
 	}
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *DocumentUpdate) check() error {
-	if v, ok := _u.mutation.Title(); ok {
-		if err := document.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Document.title": %w`, err)}
-		}
+// defaults sets the default values of the builder before save.
+func (_u *DocumentUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := document.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
-		}
-	}
-	return nil
 }
 
 func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(document.Table, document.Columns, sqlgraph.NewFieldSpec(document.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -114,11 +111,37 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.Title(); ok {
-		_spec.SetField(document.FieldTitle, field.TypeString, value)
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	if _u.mutation.ManifestationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.ManifestationTable,
+			Columns: []string{document.ManifestationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ManifestationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.ManifestationTable,
+			Columns: []string{document.ManifestationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -140,37 +163,40 @@ type DocumentUpdateOne struct {
 	mutation *DocumentMutation
 }
 
-// SetTitle sets the "title" field.
-func (_u *DocumentUpdateOne) SetTitle(v string) *DocumentUpdateOne {
-	_u.mutation.SetTitle(v)
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *DocumentUpdateOne) SetUpdatedAt(v time.Time) *DocumentUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// SetNillableTitle sets the "title" field if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableTitle(v *string) *DocumentUpdateOne {
-	if v != nil {
-		_u.SetTitle(*v)
+// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
+func (_u *DocumentUpdateOne) SetManifestationID(id uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetManifestationID(id)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdateOne {
+	if id != nil {
+		_u = _u.SetManifestationID(*id)
 	}
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *DocumentUpdateOne) SetDescription(v string) *DocumentUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableDescription(v *string) *DocumentUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
+// SetManifestation sets the "manifestation" edge to the Manifestation entity.
+func (_u *DocumentUpdateOne) SetManifestation(v *Manifestation) *DocumentUpdateOne {
+	return _u.SetManifestationID(v.ID)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdateOne) Mutation() *DocumentMutation {
 	return _u.mutation
+}
+
+// ClearManifestation clears the "manifestation" edge to the Manifestation entity.
+func (_u *DocumentUpdateOne) ClearManifestation() *DocumentUpdateOne {
+	_u.mutation.ClearManifestation()
+	return _u
 }
 
 // Where appends a list predicates to the DocumentUpdate builder.
@@ -188,6 +214,7 @@ func (_u *DocumentUpdateOne) Select(field string, fields ...string) *DocumentUpd
 
 // Save executes the query and returns the updated Document entity.
 func (_u *DocumentUpdateOne) Save(ctx context.Context) (*Document, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -213,25 +240,15 @@ func (_u *DocumentUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *DocumentUpdateOne) check() error {
-	if v, ok := _u.mutation.Title(); ok {
-		if err := document.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Document.title": %w`, err)}
-		}
+// defaults sets the default values of the builder before save.
+func (_u *DocumentUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := document.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
-		}
-	}
-	return nil
 }
 
 func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(document.Table, document.Columns, sqlgraph.NewFieldSpec(document.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -257,11 +274,37 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 			}
 		}
 	}
-	if value, ok := _u.mutation.Title(); ok {
-		_spec.SetField(document.FieldTitle, field.TypeString, value)
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	if _u.mutation.ManifestationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.ManifestationTable,
+			Columns: []string{document.ManifestationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ManifestationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.ManifestationTable,
+			Columns: []string{document.ManifestationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Document{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/manifestation"
+	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -20,15 +22,31 @@ type DocumentCreate struct {
 	hooks    []Hook
 }
 
-// SetTitle sets the "title" field.
-func (_c *DocumentCreate) SetTitle(v string) *DocumentCreate {
-	_c.mutation.SetTitle(v)
+// SetCreatedAt sets the "created_at" field.
+func (_c *DocumentCreate) SetCreatedAt(v time.Time) *DocumentCreate {
+	_c.mutation.SetCreatedAt(v)
 	return _c
 }
 
-// SetDescription sets the "description" field.
-func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
-	_c.mutation.SetDescription(v)
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableCreatedAt(v *time.Time) *DocumentCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *DocumentCreate) SetUpdatedAt(v time.Time) *DocumentCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableUpdatedAt(v *time.Time) *DocumentCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
 	return _c
 }
 
@@ -44,6 +62,25 @@ func (_c *DocumentCreate) SetNillableID(v *uuid.UUID) *DocumentCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
+func (_c *DocumentCreate) SetManifestationID(id uuid.UUID) *DocumentCreate {
+	_c.mutation.SetManifestationID(id)
+	return _c
+}
+
+// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
+func (_c *DocumentCreate) SetNillableManifestationID(id *uuid.UUID) *DocumentCreate {
+	if id != nil {
+		_c = _c.SetManifestationID(*id)
+	}
+	return _c
+}
+
+// SetManifestation sets the "manifestation" edge to the Manifestation entity.
+func (_c *DocumentCreate) SetManifestation(v *Manifestation) *DocumentCreate {
+	return _c.SetManifestationID(v.ID)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -81,6 +118,14 @@ func (_c *DocumentCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *DocumentCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := document.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := document.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -89,21 +134,11 @@ func (_c *DocumentCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *DocumentCreate) check() error {
-	if _, ok := _c.mutation.Title(); !ok {
-		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Document.title"`)}
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Document.created_at"`)}
 	}
-	if v, ok := _c.mutation.Title(); ok {
-		if err := document.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Document.title": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Description(); !ok {
-		return &ValidationError{Name: "description", err: errors.New(`ent: missing required field "Document.description"`)}
-	}
-	if v, ok := _c.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
-		}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Document.updated_at"`)}
 	}
 	return nil
 }
@@ -140,13 +175,30 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.Title(); ok {
-		_spec.SetField(document.FieldTitle, field.TypeString, value)
-		_node.Title = value
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(document.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
 	}
-	if value, ok := _c.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
-		_node.Description = value
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
+	}
+	if nodes := _c.mutation.ManifestationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.ManifestationTable,
+			Columns: []string{document.ManifestationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(manifestation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.manifestation_documents = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

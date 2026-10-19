@@ -12,12 +12,30 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
-	// BookIdentifier is the client for interacting with the BookIdentifier builders.
-	BookIdentifier *BookIdentifierClient
+	// Agent is the client for interacting with the Agent builders.
+	Agent *AgentClient
+	// AgentName is the client for interacting with the AgentName builders.
+	AgentName *AgentNameClient
+	// AgentRelation is the client for interacting with the AgentRelation builders.
+	AgentRelation *AgentRelationClient
+	// Country is the client for interacting with the Country builders.
+	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
-	// Publisher is the client for interacting with the Publisher builders.
-	Publisher *PublisherClient
+	// Expression is the client for interacting with the Expression builders.
+	Expression *ExpressionClient
+	// ExpressionContribution is the client for interacting with the ExpressionContribution builders.
+	ExpressionContribution *ExpressionContributionClient
+	// Manifestation is the client for interacting with the Manifestation builders.
+	Manifestation *ManifestationClient
+	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
+	ManifestationContribution *ManifestationContributionClient
+	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
+	ManifestationIdentifier *ManifestationIdentifierClient
+	// Work is the client for interacting with the Work builders.
+	Work *WorkClient
+	// WorkContribution is the client for interacting with the WorkContribution builders.
+	WorkContribution *WorkContributionClient
 
 	// lazily loaded.
 	client     *Client
@@ -149,9 +167,18 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
-	tx.BookIdentifier = NewBookIdentifierClient(tx.config)
+	tx.Agent = NewAgentClient(tx.config)
+	tx.AgentName = NewAgentNameClient(tx.config)
+	tx.AgentRelation = NewAgentRelationClient(tx.config)
+	tx.Country = NewCountryClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
-	tx.Publisher = NewPublisherClient(tx.config)
+	tx.Expression = NewExpressionClient(tx.config)
+	tx.ExpressionContribution = NewExpressionContributionClient(tx.config)
+	tx.Manifestation = NewManifestationClient(tx.config)
+	tx.ManifestationContribution = NewManifestationContributionClient(tx.config)
+	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
+	tx.Work = NewWorkClient(tx.config)
+	tx.WorkContribution = NewWorkContributionClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.
@@ -161,7 +188,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: BookIdentifier.QueryXXX(), the query will be executed
+// applies a query, for example: Agent.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

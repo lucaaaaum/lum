@@ -6,11 +6,38 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// BookIdentifier is the predicate function for bookidentifier builders.
-type BookIdentifier func(*sql.Selector)
+// Agent is the predicate function for agent builders.
+type Agent func(*sql.Selector)
+
+// AgentName is the predicate function for agentname builders.
+type AgentName func(*sql.Selector)
+
+// AgentRelation is the predicate function for agentrelation builders.
+type AgentRelation func(*sql.Selector)
+
+// Country is the predicate function for country builders.
+type Country func(*sql.Selector)
 
 // Document is the predicate function for document builders.
 type Document func(*sql.Selector)
 
-// Publisher is the predicate function for publisher builders.
-type Publisher func(*sql.Selector)
+// Expression is the predicate function for expression builders.
+type Expression func(*sql.Selector)
+
+// ExpressionContribution is the predicate function for expressioncontribution builders.
+type ExpressionContribution func(*sql.Selector)
+
+// Manifestation is the predicate function for manifestation builders.
+type Manifestation func(*sql.Selector)
+
+// ManifestationContribution is the predicate function for manifestationcontribution builders.
+type ManifestationContribution func(*sql.Selector)
+
+// ManifestationIdentifier is the predicate function for manifestationidentifier builders.
+type ManifestationIdentifier func(*sql.Selector)
+
+// Work is the predicate function for work builders.
+type Work func(*sql.Selector)
+
+// WorkContribution is the predicate function for workcontribution builders.
+type WorkContribution func(*sql.Selector)

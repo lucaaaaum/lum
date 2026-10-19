@@ -5,7 +5,9 @@ package ent
 import (
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/manifestation"
 	"strings"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -17,11 +19,35 @@ type Document struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// Title holds the value of the "title" field.
-	Title string `json:"title,omitempty"`
-	// Description holds the value of the "description" field.
-	Description  string `json:"description,omitempty"`
-	selectValues sql.SelectValues
+	// CreatedAt holds the value of the "created_at" field.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the DocumentQuery when eager-loading is set.
+	Edges                   DocumentEdges `json:"edges"`
+	manifestation_documents *uuid.UUID
+	selectValues            sql.SelectValues
+}
+
+// DocumentEdges holds the relations/edges for other nodes in the graph.
+type DocumentEdges struct {
+	// Manifestation holds the value of the manifestation edge.
+	Manifestation *Manifestation `json:"manifestation,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// ManifestationOrErr returns the Manifestation value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e DocumentEdges) ManifestationOrErr() (*Manifestation, error) {
+	if e.Manifestation != nil {
+		return e.Manifestation, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: manifestation.Label}
+	}
+	return nil, &NotLoadedError{edge: "manifestation"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -29,10 +55,12 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case document.FieldTitle, document.FieldDescription:
-			values[i] = new(sql.NullString)
+		case document.FieldCreatedAt, document.FieldUpdatedAt:
+			values[i] = new(sql.NullTime)
 		case document.FieldID:
 			values[i] = new(uuid.UUID)
+		case document.ForeignKeys[0]: // manifestation_documents
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -54,17 +82,24 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case document.FieldTitle:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field title", values[i])
+		case document.FieldCreatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
-				_m.Title = value.String
+				_m.CreatedAt = value.Time
 			}
-		case document.FieldDescription:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field description", values[i])
+		case document.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
-				_m.Description = value.String
+				_m.UpdatedAt = value.Time
+			}
+		case document.ForeignKeys[0]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field manifestation_documents", values[i])
+			} else if value.Valid {
+				_m.manifestation_documents = new(uuid.UUID)
+				*_m.manifestation_documents = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -77,6 +112,11 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Document) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryManifestation queries the "manifestation" edge of the Document entity.
+func (_m *Document) QueryManifestation() *ManifestationQuery {
+	return NewDocumentClient(_m.config).QueryManifestation(_m)
 }
 
 // Update returns a builder for updating this Document.
@@ -102,11 +142,11 @@ func (_m *Document) String() string {
 	var builder strings.Builder
 	builder.WriteString("Document(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("title=")
-	builder.WriteString(_m.Title)
+	builder.WriteString("created_at=")
+	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("description=")
-	builder.WriteString(_m.Description)
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }

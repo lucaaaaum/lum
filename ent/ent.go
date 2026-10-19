@@ -6,9 +6,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"lum/ent/bookidentifier"
+	"lum/ent/agent"
+	"lum/ent/agentname"
+	"lum/ent/agentrelation"
+	"lum/ent/country"
 	"lum/ent/document"
-	"lum/ent/publisher"
+	"lum/ent/expression"
+	"lum/ent/expressioncontribution"
+	"lum/ent/manifestation"
+	"lum/ent/manifestationcontribution"
+	"lum/ent/manifestationidentifier"
+	"lum/ent/work"
+	"lum/ent/workcontribution"
 	"reflect"
 	"sync"
 
@@ -75,9 +84,18 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			bookidentifier.Table: bookidentifier.ValidColumn,
-			document.Table:       document.ValidColumn,
-			publisher.Table:      publisher.ValidColumn,
+			agent.Table:                     agent.ValidColumn,
+			agentname.Table:                 agentname.ValidColumn,
+			agentrelation.Table:             agentrelation.ValidColumn,
+			country.Table:                   country.ValidColumn,
+			document.Table:                  document.ValidColumn,
+			expression.Table:                expression.ValidColumn,
+			expressioncontribution.Table:    expressioncontribution.ValidColumn,
+			manifestation.Table:             manifestation.ValidColumn,
+			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
+			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
+			work.Table:                      work.ValidColumn,
+			workcontribution.Table:          workcontribution.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

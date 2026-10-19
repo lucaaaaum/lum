@@ -11,13 +11,23 @@ import (
 
 	"lum/ent/migrate"
 
-	"lum/ent/bookidentifier"
+	"lum/ent/agent"
+	"lum/ent/agentname"
+	"lum/ent/agentrelation"
+	"lum/ent/country"
 	"lum/ent/document"
-	"lum/ent/publisher"
+	"lum/ent/expression"
+	"lum/ent/expressioncontribution"
+	"lum/ent/manifestation"
+	"lum/ent/manifestationcontribution"
+	"lum/ent/manifestationidentifier"
+	"lum/ent/work"
+	"lum/ent/workcontribution"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -26,12 +36,30 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
-	// BookIdentifier is the client for interacting with the BookIdentifier builders.
-	BookIdentifier *BookIdentifierClient
+	// Agent is the client for interacting with the Agent builders.
+	Agent *AgentClient
+	// AgentName is the client for interacting with the AgentName builders.
+	AgentName *AgentNameClient
+	// AgentRelation is the client for interacting with the AgentRelation builders.
+	AgentRelation *AgentRelationClient
+	// Country is the client for interacting with the Country builders.
+	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
-	// Publisher is the client for interacting with the Publisher builders.
-	Publisher *PublisherClient
+	// Expression is the client for interacting with the Expression builders.
+	Expression *ExpressionClient
+	// ExpressionContribution is the client for interacting with the ExpressionContribution builders.
+	ExpressionContribution *ExpressionContributionClient
+	// Manifestation is the client for interacting with the Manifestation builders.
+	Manifestation *ManifestationClient
+	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
+	ManifestationContribution *ManifestationContributionClient
+	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
+	ManifestationIdentifier *ManifestationIdentifierClient
+	// Work is the client for interacting with the Work builders.
+	Work *WorkClient
+	// WorkContribution is the client for interacting with the WorkContribution builders.
+	WorkContribution *WorkContributionClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -43,9 +71,18 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
-	c.BookIdentifier = NewBookIdentifierClient(c.config)
+	c.Agent = NewAgentClient(c.config)
+	c.AgentName = NewAgentNameClient(c.config)
+	c.AgentRelation = NewAgentRelationClient(c.config)
+	c.Country = NewCountryClient(c.config)
 	c.Document = NewDocumentClient(c.config)
-	c.Publisher = NewPublisherClient(c.config)
+	c.Expression = NewExpressionClient(c.config)
+	c.ExpressionContribution = NewExpressionContributionClient(c.config)
+	c.Manifestation = NewManifestationClient(c.config)
+	c.ManifestationContribution = NewManifestationContributionClient(c.config)
+	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
+	c.Work = NewWorkClient(c.config)
+	c.WorkContribution = NewWorkContributionClient(c.config)
 }
 
 type (
@@ -136,11 +173,20 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		BookIdentifier: NewBookIdentifierClient(cfg),
-		Document:       NewDocumentClient(cfg),
-		Publisher:      NewPublisherClient(cfg),
+		ctx:                       ctx,
+		config:                    cfg,
+		Agent:                     NewAgentClient(cfg),
+		AgentName:                 NewAgentNameClient(cfg),
+		AgentRelation:             NewAgentRelationClient(cfg),
+		Country:                   NewCountryClient(cfg),
+		Document:                  NewDocumentClient(cfg),
+		Expression:                NewExpressionClient(cfg),
+		ExpressionContribution:    NewExpressionContributionClient(cfg),
+		Manifestation:             NewManifestationClient(cfg),
+		ManifestationContribution: NewManifestationContributionClient(cfg),
+		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		Work:                      NewWorkClient(cfg),
+		WorkContribution:          NewWorkContributionClient(cfg),
 	}, nil
 }
 
@@ -158,18 +204,27 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		BookIdentifier: NewBookIdentifierClient(cfg),
-		Document:       NewDocumentClient(cfg),
-		Publisher:      NewPublisherClient(cfg),
+		ctx:                       ctx,
+		config:                    cfg,
+		Agent:                     NewAgentClient(cfg),
+		AgentName:                 NewAgentNameClient(cfg),
+		AgentRelation:             NewAgentRelationClient(cfg),
+		Country:                   NewCountryClient(cfg),
+		Document:                  NewDocumentClient(cfg),
+		Expression:                NewExpressionClient(cfg),
+		ExpressionContribution:    NewExpressionContributionClient(cfg),
+		Manifestation:             NewManifestationClient(cfg),
+		ManifestationContribution: NewManifestationContributionClient(cfg),
+		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		Work:                      NewWorkClient(cfg),
+		WorkContribution:          NewWorkContributionClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		BookIdentifier.
+//		Agent.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -191,134 +246,160 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
-	c.BookIdentifier.Use(hooks...)
-	c.Document.Use(hooks...)
-	c.Publisher.Use(hooks...)
+	for _, n := range []interface{ Use(...Hook) }{
+		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
+		c.ExpressionContribution, c.Manifestation, c.ManifestationContribution,
+		c.ManifestationIdentifier, c.Work, c.WorkContribution,
+	} {
+		n.Use(hooks...)
+	}
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
-	c.BookIdentifier.Intercept(interceptors...)
-	c.Document.Intercept(interceptors...)
-	c.Publisher.Intercept(interceptors...)
+	for _, n := range []interface{ Intercept(...Interceptor) }{
+		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
+		c.ExpressionContribution, c.Manifestation, c.ManifestationContribution,
+		c.ManifestationIdentifier, c.Work, c.WorkContribution,
+	} {
+		n.Intercept(interceptors...)
+	}
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
-	case *BookIdentifierMutation:
-		return c.BookIdentifier.mutate(ctx, m)
+	case *AgentMutation:
+		return c.Agent.mutate(ctx, m)
+	case *AgentNameMutation:
+		return c.AgentName.mutate(ctx, m)
+	case *AgentRelationMutation:
+		return c.AgentRelation.mutate(ctx, m)
+	case *CountryMutation:
+		return c.Country.mutate(ctx, m)
 	case *DocumentMutation:
 		return c.Document.mutate(ctx, m)
-	case *PublisherMutation:
-		return c.Publisher.mutate(ctx, m)
+	case *ExpressionMutation:
+		return c.Expression.mutate(ctx, m)
+	case *ExpressionContributionMutation:
+		return c.ExpressionContribution.mutate(ctx, m)
+	case *ManifestationMutation:
+		return c.Manifestation.mutate(ctx, m)
+	case *ManifestationContributionMutation:
+		return c.ManifestationContribution.mutate(ctx, m)
+	case *ManifestationIdentifierMutation:
+		return c.ManifestationIdentifier.mutate(ctx, m)
+	case *WorkMutation:
+		return c.Work.mutate(ctx, m)
+	case *WorkContributionMutation:
+		return c.WorkContribution.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
 }
 
-// BookIdentifierClient is a client for the BookIdentifier schema.
-type BookIdentifierClient struct {
+// AgentClient is a client for the Agent schema.
+type AgentClient struct {
 	config
 }
 
-// NewBookIdentifierClient returns a client for the BookIdentifier from the given config.
-func NewBookIdentifierClient(c config) *BookIdentifierClient {
-	return &BookIdentifierClient{config: c}
+// NewAgentClient returns a client for the Agent from the given config.
+func NewAgentClient(c config) *AgentClient {
+	return &AgentClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `bookidentifier.Hooks(f(g(h())))`.
-func (c *BookIdentifierClient) Use(hooks ...Hook) {
-	c.hooks.BookIdentifier = append(c.hooks.BookIdentifier, hooks...)
+// A call to `Use(f, g, h)` equals to `agent.Hooks(f(g(h())))`.
+func (c *AgentClient) Use(hooks ...Hook) {
+	c.hooks.Agent = append(c.hooks.Agent, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `bookidentifier.Intercept(f(g(h())))`.
-func (c *BookIdentifierClient) Intercept(interceptors ...Interceptor) {
-	c.inters.BookIdentifier = append(c.inters.BookIdentifier, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `agent.Intercept(f(g(h())))`.
+func (c *AgentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Agent = append(c.inters.Agent, interceptors...)
 }
 
-// Create returns a builder for creating a BookIdentifier entity.
-func (c *BookIdentifierClient) Create() *BookIdentifierCreate {
-	mutation := newBookIdentifierMutation(c.config, OpCreate)
-	return &BookIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a Agent entity.
+func (c *AgentClient) Create() *AgentCreate {
+	mutation := newAgentMutation(c.config, OpCreate)
+	return &AgentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of BookIdentifier entities.
-func (c *BookIdentifierClient) CreateBulk(builders ...*BookIdentifierCreate) *BookIdentifierCreateBulk {
-	return &BookIdentifierCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of Agent entities.
+func (c *AgentClient) CreateBulk(builders ...*AgentCreate) *AgentCreateBulk {
+	return &AgentCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *BookIdentifierClient) MapCreateBulk(slice any, setFunc func(*BookIdentifierCreate, int)) *BookIdentifierCreateBulk {
+func (c *AgentClient) MapCreateBulk(slice any, setFunc func(*AgentCreate, int)) *AgentCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &BookIdentifierCreateBulk{err: fmt.Errorf("calling to BookIdentifierClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &AgentCreateBulk{err: fmt.Errorf("calling to AgentClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*BookIdentifierCreate, rv.Len())
+	builders := make([]*AgentCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &BookIdentifierCreateBulk{config: c.config, builders: builders}
+	return &AgentCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for BookIdentifier.
-func (c *BookIdentifierClient) Update() *BookIdentifierUpdate {
-	mutation := newBookIdentifierMutation(c.config, OpUpdate)
-	return &BookIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for Agent.
+func (c *AgentClient) Update() *AgentUpdate {
+	mutation := newAgentMutation(c.config, OpUpdate)
+	return &AgentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *BookIdentifierClient) UpdateOne(_m *BookIdentifier) *BookIdentifierUpdateOne {
-	mutation := newBookIdentifierMutation(c.config, OpUpdateOne, withBookIdentifier(_m))
-	return &BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AgentClient) UpdateOne(_m *Agent) *AgentUpdateOne {
+	mutation := newAgentMutation(c.config, OpUpdateOne, withAgent(_m))
+	return &AgentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *BookIdentifierClient) UpdateOneID(id uuid.UUID) *BookIdentifierUpdateOne {
-	mutation := newBookIdentifierMutation(c.config, OpUpdateOne, withBookIdentifierID(id))
-	return &BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AgentClient) UpdateOneID(id uuid.UUID) *AgentUpdateOne {
+	mutation := newAgentMutation(c.config, OpUpdateOne, withAgentID(id))
+	return &AgentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for BookIdentifier.
-func (c *BookIdentifierClient) Delete() *BookIdentifierDelete {
-	mutation := newBookIdentifierMutation(c.config, OpDelete)
-	return &BookIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for Agent.
+func (c *AgentClient) Delete() *AgentDelete {
+	mutation := newAgentMutation(c.config, OpDelete)
+	return &AgentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *BookIdentifierClient) DeleteOne(_m *BookIdentifier) *BookIdentifierDeleteOne {
+func (c *AgentClient) DeleteOne(_m *Agent) *AgentDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *BookIdentifierClient) DeleteOneID(id uuid.UUID) *BookIdentifierDeleteOne {
-	builder := c.Delete().Where(bookidentifier.ID(id))
+func (c *AgentClient) DeleteOneID(id uuid.UUID) *AgentDeleteOne {
+	builder := c.Delete().Where(agent.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &BookIdentifierDeleteOne{builder}
+	return &AgentDeleteOne{builder}
 }
 
-// Query returns a query builder for BookIdentifier.
-func (c *BookIdentifierClient) Query() *BookIdentifierQuery {
-	return &BookIdentifierQuery{
+// Query returns a query builder for Agent.
+func (c *AgentClient) Query() *AgentQuery {
+	return &AgentQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeBookIdentifier},
+		ctx:    &QueryContext{Type: TypeAgent},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a BookIdentifier entity by its id.
-func (c *BookIdentifierClient) Get(ctx context.Context, id uuid.UUID) (*BookIdentifier, error) {
-	return c.Query().Where(bookidentifier.ID(id)).Only(ctx)
+// Get returns a Agent entity by its id.
+func (c *AgentClient) Get(ctx context.Context, id uuid.UUID) (*Agent, error) {
+	return c.Query().Where(agent.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *BookIdentifierClient) GetX(ctx context.Context, id uuid.UUID) *BookIdentifier {
+func (c *AgentClient) GetX(ctx context.Context, id uuid.UUID) *Agent {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -326,28 +407,733 @@ func (c *BookIdentifierClient) GetX(ctx context.Context, id uuid.UUID) *BookIden
 	return obj
 }
 
+// QueryWorkContributions queries the work_contributions edge of a Agent.
+func (c *AgentClient) QueryWorkContributions(_m *Agent) *WorkContributionQuery {
+	query := (&WorkContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(workcontribution.Table, workcontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.WorkContributionsTable, agent.WorkContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExpressionContributions queries the expression_contributions edge of a Agent.
+func (c *AgentClient) QueryExpressionContributions(_m *Agent) *ExpressionContributionQuery {
+	query := (&ExpressionContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(expressioncontribution.Table, expressioncontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.ExpressionContributionsTable, agent.ExpressionContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryManifestationContributions queries the manifestation_contributions edge of a Agent.
+func (c *AgentClient) QueryManifestationContributions(_m *Agent) *ManifestationContributionQuery {
+	query := (&ManifestationContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(manifestationcontribution.Table, manifestationcontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.ManifestationContributionsTable, agent.ManifestationContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVariantNames queries the variant_names edge of a Agent.
+func (c *AgentClient) QueryVariantNames(_m *Agent) *AgentNameQuery {
+	query := (&AgentNameClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(agentname.Table, agentname.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.VariantNamesTable, agent.VariantNamesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOutgoingRelations queries the outgoing_relations edge of a Agent.
+func (c *AgentClient) QueryOutgoingRelations(_m *Agent) *AgentRelationQuery {
+	query := (&AgentRelationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(agentrelation.Table, agentrelation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.OutgoingRelationsTable, agent.OutgoingRelationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryIncomingRelations queries the incoming_relations edge of a Agent.
+func (c *AgentClient) QueryIncomingRelations(_m *Agent) *AgentRelationQuery {
+	query := (&AgentRelationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(agentrelation.Table, agentrelation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.IncomingRelationsTable, agent.IncomingRelationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNationalities queries the nationalities edge of a Agent.
+func (c *AgentClient) QueryNationalities(_m *Agent) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, agent.NationalitiesTable, agent.NationalitiesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryResidenceCountries queries the residence_countries edge of a Agent.
+func (c *AgentClient) QueryResidenceCountries(_m *Agent) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, agent.ResidenceCountriesTable, agent.ResidenceCountriesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBeginCountry queries the begin_country edge of a Agent.
+func (c *AgentClient) QueryBeginCountry(_m *Agent) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agent.BeginCountryTable, agent.BeginCountryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndCountry queries the end_country edge of a Agent.
+func (c *AgentClient) QueryEndCountry(_m *Agent) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agent.EndCountryTable, agent.EndCountryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
-func (c *BookIdentifierClient) Hooks() []Hook {
-	return c.hooks.BookIdentifier
+func (c *AgentClient) Hooks() []Hook {
+	hooks := c.hooks.Agent
+	return append(hooks[:len(hooks):len(hooks)], agent.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *BookIdentifierClient) Interceptors() []Interceptor {
-	return c.inters.BookIdentifier
+func (c *AgentClient) Interceptors() []Interceptor {
+	return c.inters.Agent
 }
 
-func (c *BookIdentifierClient) mutate(ctx context.Context, m *BookIdentifierMutation) (Value, error) {
+func (c *AgentClient) mutate(ctx context.Context, m *AgentMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&BookIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AgentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&BookIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AgentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&BookIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AgentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&BookIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&AgentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("ent: unknown BookIdentifier mutation op: %q", m.Op())
+		return nil, fmt.Errorf("ent: unknown Agent mutation op: %q", m.Op())
+	}
+}
+
+// AgentNameClient is a client for the AgentName schema.
+type AgentNameClient struct {
+	config
+}
+
+// NewAgentNameClient returns a client for the AgentName from the given config.
+func NewAgentNameClient(c config) *AgentNameClient {
+	return &AgentNameClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentname.Hooks(f(g(h())))`.
+func (c *AgentNameClient) Use(hooks ...Hook) {
+	c.hooks.AgentName = append(c.hooks.AgentName, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentname.Intercept(f(g(h())))`.
+func (c *AgentNameClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentName = append(c.inters.AgentName, interceptors...)
+}
+
+// Create returns a builder for creating a AgentName entity.
+func (c *AgentNameClient) Create() *AgentNameCreate {
+	mutation := newAgentNameMutation(c.config, OpCreate)
+	return &AgentNameCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentName entities.
+func (c *AgentNameClient) CreateBulk(builders ...*AgentNameCreate) *AgentNameCreateBulk {
+	return &AgentNameCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentNameClient) MapCreateBulk(slice any, setFunc func(*AgentNameCreate, int)) *AgentNameCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentNameCreateBulk{err: fmt.Errorf("calling to AgentNameClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentNameCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentNameCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentName.
+func (c *AgentNameClient) Update() *AgentNameUpdate {
+	mutation := newAgentNameMutation(c.config, OpUpdate)
+	return &AgentNameUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentNameClient) UpdateOne(_m *AgentName) *AgentNameUpdateOne {
+	mutation := newAgentNameMutation(c.config, OpUpdateOne, withAgentName(_m))
+	return &AgentNameUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentNameClient) UpdateOneID(id uuid.UUID) *AgentNameUpdateOne {
+	mutation := newAgentNameMutation(c.config, OpUpdateOne, withAgentNameID(id))
+	return &AgentNameUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentName.
+func (c *AgentNameClient) Delete() *AgentNameDelete {
+	mutation := newAgentNameMutation(c.config, OpDelete)
+	return &AgentNameDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentNameClient) DeleteOne(_m *AgentName) *AgentNameDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentNameClient) DeleteOneID(id uuid.UUID) *AgentNameDeleteOne {
+	builder := c.Delete().Where(agentname.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentNameDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentName.
+func (c *AgentNameClient) Query() *AgentNameQuery {
+	return &AgentNameQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentName},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentName entity by its id.
+func (c *AgentNameClient) Get(ctx context.Context, id uuid.UUID) (*AgentName, error) {
+	return c.Query().Where(agentname.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentNameClient) GetX(ctx context.Context, id uuid.UUID) *AgentName {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a AgentName.
+func (c *AgentNameClient) QueryAgent(_m *AgentName) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentname.Table, agentname.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentname.AgentTable, agentname.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentNameClient) Hooks() []Hook {
+	return c.hooks.AgentName
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentNameClient) Interceptors() []Interceptor {
+	return c.inters.AgentName
+}
+
+func (c *AgentNameClient) mutate(ctx context.Context, m *AgentNameMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentNameCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentNameUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentNameUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentNameDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentName mutation op: %q", m.Op())
+	}
+}
+
+// AgentRelationClient is a client for the AgentRelation schema.
+type AgentRelationClient struct {
+	config
+}
+
+// NewAgentRelationClient returns a client for the AgentRelation from the given config.
+func NewAgentRelationClient(c config) *AgentRelationClient {
+	return &AgentRelationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentrelation.Hooks(f(g(h())))`.
+func (c *AgentRelationClient) Use(hooks ...Hook) {
+	c.hooks.AgentRelation = append(c.hooks.AgentRelation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentrelation.Intercept(f(g(h())))`.
+func (c *AgentRelationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentRelation = append(c.inters.AgentRelation, interceptors...)
+}
+
+// Create returns a builder for creating a AgentRelation entity.
+func (c *AgentRelationClient) Create() *AgentRelationCreate {
+	mutation := newAgentRelationMutation(c.config, OpCreate)
+	return &AgentRelationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentRelation entities.
+func (c *AgentRelationClient) CreateBulk(builders ...*AgentRelationCreate) *AgentRelationCreateBulk {
+	return &AgentRelationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentRelationClient) MapCreateBulk(slice any, setFunc func(*AgentRelationCreate, int)) *AgentRelationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentRelationCreateBulk{err: fmt.Errorf("calling to AgentRelationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentRelationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentRelationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentRelation.
+func (c *AgentRelationClient) Update() *AgentRelationUpdate {
+	mutation := newAgentRelationMutation(c.config, OpUpdate)
+	return &AgentRelationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentRelationClient) UpdateOne(_m *AgentRelation) *AgentRelationUpdateOne {
+	mutation := newAgentRelationMutation(c.config, OpUpdateOne, withAgentRelation(_m))
+	return &AgentRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentRelationClient) UpdateOneID(id uuid.UUID) *AgentRelationUpdateOne {
+	mutation := newAgentRelationMutation(c.config, OpUpdateOne, withAgentRelationID(id))
+	return &AgentRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentRelation.
+func (c *AgentRelationClient) Delete() *AgentRelationDelete {
+	mutation := newAgentRelationMutation(c.config, OpDelete)
+	return &AgentRelationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentRelationClient) DeleteOne(_m *AgentRelation) *AgentRelationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentRelationClient) DeleteOneID(id uuid.UUID) *AgentRelationDeleteOne {
+	builder := c.Delete().Where(agentrelation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentRelationDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentRelation.
+func (c *AgentRelationClient) Query() *AgentRelationQuery {
+	return &AgentRelationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentRelation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentRelation entity by its id.
+func (c *AgentRelationClient) Get(ctx context.Context, id uuid.UUID) (*AgentRelation, error) {
+	return c.Query().Where(agentrelation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentRelationClient) GetX(ctx context.Context, id uuid.UUID) *AgentRelation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySource queries the source edge of a AgentRelation.
+func (c *AgentRelationClient) QuerySource(_m *AgentRelation) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentrelation.Table, agentrelation.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentrelation.SourceTable, agentrelation.SourceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTarget queries the target edge of a AgentRelation.
+func (c *AgentRelationClient) QueryTarget(_m *AgentRelation) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentrelation.Table, agentrelation.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentrelation.TargetTable, agentrelation.TargetColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentRelationClient) Hooks() []Hook {
+	hooks := c.hooks.AgentRelation
+	return append(hooks[:len(hooks):len(hooks)], agentrelation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentRelationClient) Interceptors() []Interceptor {
+	return c.inters.AgentRelation
+}
+
+func (c *AgentRelationClient) mutate(ctx context.Context, m *AgentRelationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentRelationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentRelationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentRelationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentRelation mutation op: %q", m.Op())
+	}
+}
+
+// CountryClient is a client for the Country schema.
+type CountryClient struct {
+	config
+}
+
+// NewCountryClient returns a client for the Country from the given config.
+func NewCountryClient(c config) *CountryClient {
+	return &CountryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `country.Hooks(f(g(h())))`.
+func (c *CountryClient) Use(hooks ...Hook) {
+	c.hooks.Country = append(c.hooks.Country, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `country.Intercept(f(g(h())))`.
+func (c *CountryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Country = append(c.inters.Country, interceptors...)
+}
+
+// Create returns a builder for creating a Country entity.
+func (c *CountryClient) Create() *CountryCreate {
+	mutation := newCountryMutation(c.config, OpCreate)
+	return &CountryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Country entities.
+func (c *CountryClient) CreateBulk(builders ...*CountryCreate) *CountryCreateBulk {
+	return &CountryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CountryClient) MapCreateBulk(slice any, setFunc func(*CountryCreate, int)) *CountryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CountryCreateBulk{err: fmt.Errorf("calling to CountryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CountryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CountryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Country.
+func (c *CountryClient) Update() *CountryUpdate {
+	mutation := newCountryMutation(c.config, OpUpdate)
+	return &CountryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CountryClient) UpdateOne(_m *Country) *CountryUpdateOne {
+	mutation := newCountryMutation(c.config, OpUpdateOne, withCountry(_m))
+	return &CountryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CountryClient) UpdateOneID(id string) *CountryUpdateOne {
+	mutation := newCountryMutation(c.config, OpUpdateOne, withCountryID(id))
+	return &CountryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Country.
+func (c *CountryClient) Delete() *CountryDelete {
+	mutation := newCountryMutation(c.config, OpDelete)
+	return &CountryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CountryClient) DeleteOne(_m *Country) *CountryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CountryClient) DeleteOneID(id string) *CountryDeleteOne {
+	builder := c.Delete().Where(country.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CountryDeleteOne{builder}
+}
+
+// Query returns a query builder for Country.
+func (c *CountryClient) Query() *CountryQuery {
+	return &CountryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCountry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Country entity by its id.
+func (c *CountryClient) Get(ctx context.Context, id string) (*Country, error) {
+	return c.Query().Where(country.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CountryClient) GetX(ctx context.Context, id string) *Country {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryNationals queries the nationals edge of a Country.
+func (c *CountryClient) QueryNationals(_m *Country) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, country.NationalsTable, country.NationalsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryResidents queries the residents edge of a Country.
+func (c *CountryClient) QueryResidents(_m *Country) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, country.ResidentsTable, country.ResidentsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBegunAgents queries the begun_agents edge of a Country.
+func (c *CountryClient) QueryBegunAgents(_m *Country) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, country.BegunAgentsTable, country.BegunAgentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEndedAgents queries the ended_agents edge of a Country.
+func (c *CountryClient) QueryEndedAgents(_m *Country) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, country.EndedAgentsTable, country.EndedAgentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOriginWorks queries the origin_works edge of a Country.
+func (c *CountryClient) QueryOriginWorks(_m *Country) *WorkQuery {
+	query := (&WorkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(work.Table, work.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, country.OriginWorksTable, country.OriginWorksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPublisherContributions queries the publisher_contributions edge of a Country.
+func (c *CountryClient) QueryPublisherContributions(_m *Country) *ManifestationContributionQuery {
+	query := (&ManifestationContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(country.Table, country.FieldID, id),
+			sqlgraph.To(manifestationcontribution.Table, manifestationcontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, country.PublisherContributionsTable, country.PublisherContributionsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CountryClient) Hooks() []Hook {
+	return c.hooks.Country
+}
+
+// Interceptors returns the client interceptors.
+func (c *CountryClient) Interceptors() []Interceptor {
+	return c.inters.Country
+}
+
+func (c *CountryClient) mutate(ctx context.Context, m *CountryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CountryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CountryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CountryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CountryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Country mutation op: %q", m.Op())
 	}
 }
 
@@ -459,6 +1245,22 @@ func (c *DocumentClient) GetX(ctx context.Context, id uuid.UUID) *Document {
 	return obj
 }
 
+// QueryManifestation queries the manifestation edge of a Document.
+func (c *DocumentClient) QueryManifestation(_m *Document) *ManifestationQuery {
+	query := (&ManifestationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, id),
+			sqlgraph.To(manifestation.Table, manifestation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, document.ManifestationTable, document.ManifestationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *DocumentClient) Hooks() []Hook {
 	return c.hooks.Document
@@ -484,107 +1286,107 @@ func (c *DocumentClient) mutate(ctx context.Context, m *DocumentMutation) (Value
 	}
 }
 
-// PublisherClient is a client for the Publisher schema.
-type PublisherClient struct {
+// ExpressionClient is a client for the Expression schema.
+type ExpressionClient struct {
 	config
 }
 
-// NewPublisherClient returns a client for the Publisher from the given config.
-func NewPublisherClient(c config) *PublisherClient {
-	return &PublisherClient{config: c}
+// NewExpressionClient returns a client for the Expression from the given config.
+func NewExpressionClient(c config) *ExpressionClient {
+	return &ExpressionClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `publisher.Hooks(f(g(h())))`.
-func (c *PublisherClient) Use(hooks ...Hook) {
-	c.hooks.Publisher = append(c.hooks.Publisher, hooks...)
+// A call to `Use(f, g, h)` equals to `expression.Hooks(f(g(h())))`.
+func (c *ExpressionClient) Use(hooks ...Hook) {
+	c.hooks.Expression = append(c.hooks.Expression, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `publisher.Intercept(f(g(h())))`.
-func (c *PublisherClient) Intercept(interceptors ...Interceptor) {
-	c.inters.Publisher = append(c.inters.Publisher, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `expression.Intercept(f(g(h())))`.
+func (c *ExpressionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Expression = append(c.inters.Expression, interceptors...)
 }
 
-// Create returns a builder for creating a Publisher entity.
-func (c *PublisherClient) Create() *PublisherCreate {
-	mutation := newPublisherMutation(c.config, OpCreate)
-	return &PublisherCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a Expression entity.
+func (c *ExpressionClient) Create() *ExpressionCreate {
+	mutation := newExpressionMutation(c.config, OpCreate)
+	return &ExpressionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of Publisher entities.
-func (c *PublisherClient) CreateBulk(builders ...*PublisherCreate) *PublisherCreateBulk {
-	return &PublisherCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of Expression entities.
+func (c *ExpressionClient) CreateBulk(builders ...*ExpressionCreate) *ExpressionCreateBulk {
+	return &ExpressionCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *PublisherClient) MapCreateBulk(slice any, setFunc func(*PublisherCreate, int)) *PublisherCreateBulk {
+func (c *ExpressionClient) MapCreateBulk(slice any, setFunc func(*ExpressionCreate, int)) *ExpressionCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &PublisherCreateBulk{err: fmt.Errorf("calling to PublisherClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &ExpressionCreateBulk{err: fmt.Errorf("calling to ExpressionClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*PublisherCreate, rv.Len())
+	builders := make([]*ExpressionCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &PublisherCreateBulk{config: c.config, builders: builders}
+	return &ExpressionCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for Publisher.
-func (c *PublisherClient) Update() *PublisherUpdate {
-	mutation := newPublisherMutation(c.config, OpUpdate)
-	return &PublisherUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for Expression.
+func (c *ExpressionClient) Update() *ExpressionUpdate {
+	mutation := newExpressionMutation(c.config, OpUpdate)
+	return &ExpressionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *PublisherClient) UpdateOne(_m *Publisher) *PublisherUpdateOne {
-	mutation := newPublisherMutation(c.config, OpUpdateOne, withPublisher(_m))
-	return &PublisherUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ExpressionClient) UpdateOne(_m *Expression) *ExpressionUpdateOne {
+	mutation := newExpressionMutation(c.config, OpUpdateOne, withExpression(_m))
+	return &ExpressionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *PublisherClient) UpdateOneID(id uuid.UUID) *PublisherUpdateOne {
-	mutation := newPublisherMutation(c.config, OpUpdateOne, withPublisherID(id))
-	return &PublisherUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ExpressionClient) UpdateOneID(id uuid.UUID) *ExpressionUpdateOne {
+	mutation := newExpressionMutation(c.config, OpUpdateOne, withExpressionID(id))
+	return &ExpressionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for Publisher.
-func (c *PublisherClient) Delete() *PublisherDelete {
-	mutation := newPublisherMutation(c.config, OpDelete)
-	return &PublisherDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for Expression.
+func (c *ExpressionClient) Delete() *ExpressionDelete {
+	mutation := newExpressionMutation(c.config, OpDelete)
+	return &ExpressionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *PublisherClient) DeleteOne(_m *Publisher) *PublisherDeleteOne {
+func (c *ExpressionClient) DeleteOne(_m *Expression) *ExpressionDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *PublisherClient) DeleteOneID(id uuid.UUID) *PublisherDeleteOne {
-	builder := c.Delete().Where(publisher.ID(id))
+func (c *ExpressionClient) DeleteOneID(id uuid.UUID) *ExpressionDeleteOne {
+	builder := c.Delete().Where(expression.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &PublisherDeleteOne{builder}
+	return &ExpressionDeleteOne{builder}
 }
 
-// Query returns a query builder for Publisher.
-func (c *PublisherClient) Query() *PublisherQuery {
-	return &PublisherQuery{
+// Query returns a query builder for Expression.
+func (c *ExpressionClient) Query() *ExpressionQuery {
+	return &ExpressionQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypePublisher},
+		ctx:    &QueryContext{Type: TypeExpression},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a Publisher entity by its id.
-func (c *PublisherClient) Get(ctx context.Context, id uuid.UUID) (*Publisher, error) {
-	return c.Query().Where(publisher.ID(id)).Only(ctx)
+// Get returns a Expression entity by its id.
+func (c *ExpressionClient) Get(ctx context.Context, id uuid.UUID) (*Expression, error) {
+	return c.Query().Where(expression.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *PublisherClient) GetX(ctx context.Context, id uuid.UUID) *Publisher {
+func (c *ExpressionClient) GetX(ctx context.Context, id uuid.UUID) *Expression {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -592,37 +1394,1131 @@ func (c *PublisherClient) GetX(ctx context.Context, id uuid.UUID) *Publisher {
 	return obj
 }
 
+// QueryWork queries the work edge of a Expression.
+func (c *ExpressionClient) QueryWork(_m *Expression) *WorkQuery {
+	query := (&WorkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(expression.Table, expression.FieldID, id),
+			sqlgraph.To(work.Table, work.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, expression.WorkTable, expression.WorkColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryContributions queries the contributions edge of a Expression.
+func (c *ExpressionClient) QueryContributions(_m *Expression) *ExpressionContributionQuery {
+	query := (&ExpressionContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(expression.Table, expression.FieldID, id),
+			sqlgraph.To(expressioncontribution.Table, expressioncontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, expression.ContributionsTable, expression.ContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryManifestations queries the manifestations edge of a Expression.
+func (c *ExpressionClient) QueryManifestations(_m *Expression) *ManifestationQuery {
+	query := (&ManifestationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(expression.Table, expression.FieldID, id),
+			sqlgraph.To(manifestation.Table, manifestation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, expression.ManifestationsTable, expression.ManifestationsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
-func (c *PublisherClient) Hooks() []Hook {
-	return c.hooks.Publisher
+func (c *ExpressionClient) Hooks() []Hook {
+	hooks := c.hooks.Expression
+	return append(hooks[:len(hooks):len(hooks)], expression.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *PublisherClient) Interceptors() []Interceptor {
-	return c.inters.Publisher
+func (c *ExpressionClient) Interceptors() []Interceptor {
+	return c.inters.Expression
 }
 
-func (c *PublisherClient) mutate(ctx context.Context, m *PublisherMutation) (Value, error) {
+func (c *ExpressionClient) mutate(ctx context.Context, m *ExpressionMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&PublisherCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ExpressionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&PublisherUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ExpressionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&PublisherUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ExpressionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&PublisherDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&ExpressionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("ent: unknown Publisher mutation op: %q", m.Op())
+		return nil, fmt.Errorf("ent: unknown Expression mutation op: %q", m.Op())
+	}
+}
+
+// ExpressionContributionClient is a client for the ExpressionContribution schema.
+type ExpressionContributionClient struct {
+	config
+}
+
+// NewExpressionContributionClient returns a client for the ExpressionContribution from the given config.
+func NewExpressionContributionClient(c config) *ExpressionContributionClient {
+	return &ExpressionContributionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `expressioncontribution.Hooks(f(g(h())))`.
+func (c *ExpressionContributionClient) Use(hooks ...Hook) {
+	c.hooks.ExpressionContribution = append(c.hooks.ExpressionContribution, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `expressioncontribution.Intercept(f(g(h())))`.
+func (c *ExpressionContributionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ExpressionContribution = append(c.inters.ExpressionContribution, interceptors...)
+}
+
+// Create returns a builder for creating a ExpressionContribution entity.
+func (c *ExpressionContributionClient) Create() *ExpressionContributionCreate {
+	mutation := newExpressionContributionMutation(c.config, OpCreate)
+	return &ExpressionContributionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ExpressionContribution entities.
+func (c *ExpressionContributionClient) CreateBulk(builders ...*ExpressionContributionCreate) *ExpressionContributionCreateBulk {
+	return &ExpressionContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ExpressionContributionClient) MapCreateBulk(slice any, setFunc func(*ExpressionContributionCreate, int)) *ExpressionContributionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ExpressionContributionCreateBulk{err: fmt.Errorf("calling to ExpressionContributionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ExpressionContributionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ExpressionContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ExpressionContribution.
+func (c *ExpressionContributionClient) Update() *ExpressionContributionUpdate {
+	mutation := newExpressionContributionMutation(c.config, OpUpdate)
+	return &ExpressionContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ExpressionContributionClient) UpdateOne(_m *ExpressionContribution) *ExpressionContributionUpdateOne {
+	mutation := newExpressionContributionMutation(c.config, OpUpdateOne, withExpressionContribution(_m))
+	return &ExpressionContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ExpressionContributionClient) UpdateOneID(id uuid.UUID) *ExpressionContributionUpdateOne {
+	mutation := newExpressionContributionMutation(c.config, OpUpdateOne, withExpressionContributionID(id))
+	return &ExpressionContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ExpressionContribution.
+func (c *ExpressionContributionClient) Delete() *ExpressionContributionDelete {
+	mutation := newExpressionContributionMutation(c.config, OpDelete)
+	return &ExpressionContributionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ExpressionContributionClient) DeleteOne(_m *ExpressionContribution) *ExpressionContributionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ExpressionContributionClient) DeleteOneID(id uuid.UUID) *ExpressionContributionDeleteOne {
+	builder := c.Delete().Where(expressioncontribution.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ExpressionContributionDeleteOne{builder}
+}
+
+// Query returns a query builder for ExpressionContribution.
+func (c *ExpressionContributionClient) Query() *ExpressionContributionQuery {
+	return &ExpressionContributionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeExpressionContribution},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ExpressionContribution entity by its id.
+func (c *ExpressionContributionClient) Get(ctx context.Context, id uuid.UUID) (*ExpressionContribution, error) {
+	return c.Query().Where(expressioncontribution.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ExpressionContributionClient) GetX(ctx context.Context, id uuid.UUID) *ExpressionContribution {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a ExpressionContribution.
+func (c *ExpressionContributionClient) QueryAgent(_m *ExpressionContribution) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(expressioncontribution.Table, expressioncontribution.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, expressioncontribution.AgentTable, expressioncontribution.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExpression queries the expression edge of a ExpressionContribution.
+func (c *ExpressionContributionClient) QueryExpression(_m *ExpressionContribution) *ExpressionQuery {
+	query := (&ExpressionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(expressioncontribution.Table, expressioncontribution.FieldID, id),
+			sqlgraph.To(expression.Table, expression.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, expressioncontribution.ExpressionTable, expressioncontribution.ExpressionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ExpressionContributionClient) Hooks() []Hook {
+	return c.hooks.ExpressionContribution
+}
+
+// Interceptors returns the client interceptors.
+func (c *ExpressionContributionClient) Interceptors() []Interceptor {
+	return c.inters.ExpressionContribution
+}
+
+func (c *ExpressionContributionClient) mutate(ctx context.Context, m *ExpressionContributionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ExpressionContributionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ExpressionContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ExpressionContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ExpressionContributionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ExpressionContribution mutation op: %q", m.Op())
+	}
+}
+
+// ManifestationClient is a client for the Manifestation schema.
+type ManifestationClient struct {
+	config
+}
+
+// NewManifestationClient returns a client for the Manifestation from the given config.
+func NewManifestationClient(c config) *ManifestationClient {
+	return &ManifestationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `manifestation.Hooks(f(g(h())))`.
+func (c *ManifestationClient) Use(hooks ...Hook) {
+	c.hooks.Manifestation = append(c.hooks.Manifestation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `manifestation.Intercept(f(g(h())))`.
+func (c *ManifestationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Manifestation = append(c.inters.Manifestation, interceptors...)
+}
+
+// Create returns a builder for creating a Manifestation entity.
+func (c *ManifestationClient) Create() *ManifestationCreate {
+	mutation := newManifestationMutation(c.config, OpCreate)
+	return &ManifestationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Manifestation entities.
+func (c *ManifestationClient) CreateBulk(builders ...*ManifestationCreate) *ManifestationCreateBulk {
+	return &ManifestationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ManifestationClient) MapCreateBulk(slice any, setFunc func(*ManifestationCreate, int)) *ManifestationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ManifestationCreateBulk{err: fmt.Errorf("calling to ManifestationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ManifestationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ManifestationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Manifestation.
+func (c *ManifestationClient) Update() *ManifestationUpdate {
+	mutation := newManifestationMutation(c.config, OpUpdate)
+	return &ManifestationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ManifestationClient) UpdateOne(_m *Manifestation) *ManifestationUpdateOne {
+	mutation := newManifestationMutation(c.config, OpUpdateOne, withManifestation(_m))
+	return &ManifestationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ManifestationClient) UpdateOneID(id uuid.UUID) *ManifestationUpdateOne {
+	mutation := newManifestationMutation(c.config, OpUpdateOne, withManifestationID(id))
+	return &ManifestationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Manifestation.
+func (c *ManifestationClient) Delete() *ManifestationDelete {
+	mutation := newManifestationMutation(c.config, OpDelete)
+	return &ManifestationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ManifestationClient) DeleteOne(_m *Manifestation) *ManifestationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ManifestationClient) DeleteOneID(id uuid.UUID) *ManifestationDeleteOne {
+	builder := c.Delete().Where(manifestation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ManifestationDeleteOne{builder}
+}
+
+// Query returns a query builder for Manifestation.
+func (c *ManifestationClient) Query() *ManifestationQuery {
+	return &ManifestationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeManifestation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Manifestation entity by its id.
+func (c *ManifestationClient) Get(ctx context.Context, id uuid.UUID) (*Manifestation, error) {
+	return c.Query().Where(manifestation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ManifestationClient) GetX(ctx context.Context, id uuid.UUID) *Manifestation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryExpressions queries the expressions edge of a Manifestation.
+func (c *ManifestationClient) QueryExpressions(_m *Manifestation) *ExpressionQuery {
+	query := (&ExpressionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestation.Table, manifestation.FieldID, id),
+			sqlgraph.To(expression.Table, expression.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, manifestation.ExpressionsTable, manifestation.ExpressionsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryContributions queries the contributions edge of a Manifestation.
+func (c *ManifestationClient) QueryContributions(_m *Manifestation) *ManifestationContributionQuery {
+	query := (&ManifestationContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestation.Table, manifestation.FieldID, id),
+			sqlgraph.To(manifestationcontribution.Table, manifestationcontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, manifestation.ContributionsTable, manifestation.ContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryIdentifiers queries the identifiers edge of a Manifestation.
+func (c *ManifestationClient) QueryIdentifiers(_m *Manifestation) *ManifestationIdentifierQuery {
+	query := (&ManifestationIdentifierClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestation.Table, manifestation.FieldID, id),
+			sqlgraph.To(manifestationidentifier.Table, manifestationidentifier.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, manifestation.IdentifiersTable, manifestation.IdentifiersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDocuments queries the documents edge of a Manifestation.
+func (c *ManifestationClient) QueryDocuments(_m *Manifestation) *DocumentQuery {
+	query := (&DocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestation.Table, manifestation.FieldID, id),
+			sqlgraph.To(document.Table, document.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, manifestation.DocumentsTable, manifestation.DocumentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ManifestationClient) Hooks() []Hook {
+	hooks := c.hooks.Manifestation
+	return append(hooks[:len(hooks):len(hooks)], manifestation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ManifestationClient) Interceptors() []Interceptor {
+	return c.inters.Manifestation
+}
+
+func (c *ManifestationClient) mutate(ctx context.Context, m *ManifestationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ManifestationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ManifestationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ManifestationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ManifestationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Manifestation mutation op: %q", m.Op())
+	}
+}
+
+// ManifestationContributionClient is a client for the ManifestationContribution schema.
+type ManifestationContributionClient struct {
+	config
+}
+
+// NewManifestationContributionClient returns a client for the ManifestationContribution from the given config.
+func NewManifestationContributionClient(c config) *ManifestationContributionClient {
+	return &ManifestationContributionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `manifestationcontribution.Hooks(f(g(h())))`.
+func (c *ManifestationContributionClient) Use(hooks ...Hook) {
+	c.hooks.ManifestationContribution = append(c.hooks.ManifestationContribution, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `manifestationcontribution.Intercept(f(g(h())))`.
+func (c *ManifestationContributionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ManifestationContribution = append(c.inters.ManifestationContribution, interceptors...)
+}
+
+// Create returns a builder for creating a ManifestationContribution entity.
+func (c *ManifestationContributionClient) Create() *ManifestationContributionCreate {
+	mutation := newManifestationContributionMutation(c.config, OpCreate)
+	return &ManifestationContributionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ManifestationContribution entities.
+func (c *ManifestationContributionClient) CreateBulk(builders ...*ManifestationContributionCreate) *ManifestationContributionCreateBulk {
+	return &ManifestationContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ManifestationContributionClient) MapCreateBulk(slice any, setFunc func(*ManifestationContributionCreate, int)) *ManifestationContributionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ManifestationContributionCreateBulk{err: fmt.Errorf("calling to ManifestationContributionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ManifestationContributionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ManifestationContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ManifestationContribution.
+func (c *ManifestationContributionClient) Update() *ManifestationContributionUpdate {
+	mutation := newManifestationContributionMutation(c.config, OpUpdate)
+	return &ManifestationContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ManifestationContributionClient) UpdateOne(_m *ManifestationContribution) *ManifestationContributionUpdateOne {
+	mutation := newManifestationContributionMutation(c.config, OpUpdateOne, withManifestationContribution(_m))
+	return &ManifestationContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ManifestationContributionClient) UpdateOneID(id uuid.UUID) *ManifestationContributionUpdateOne {
+	mutation := newManifestationContributionMutation(c.config, OpUpdateOne, withManifestationContributionID(id))
+	return &ManifestationContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ManifestationContribution.
+func (c *ManifestationContributionClient) Delete() *ManifestationContributionDelete {
+	mutation := newManifestationContributionMutation(c.config, OpDelete)
+	return &ManifestationContributionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ManifestationContributionClient) DeleteOne(_m *ManifestationContribution) *ManifestationContributionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ManifestationContributionClient) DeleteOneID(id uuid.UUID) *ManifestationContributionDeleteOne {
+	builder := c.Delete().Where(manifestationcontribution.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ManifestationContributionDeleteOne{builder}
+}
+
+// Query returns a query builder for ManifestationContribution.
+func (c *ManifestationContributionClient) Query() *ManifestationContributionQuery {
+	return &ManifestationContributionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeManifestationContribution},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ManifestationContribution entity by its id.
+func (c *ManifestationContributionClient) Get(ctx context.Context, id uuid.UUID) (*ManifestationContribution, error) {
+	return c.Query().Where(manifestationcontribution.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ManifestationContributionClient) GetX(ctx context.Context, id uuid.UUID) *ManifestationContribution {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a ManifestationContribution.
+func (c *ManifestationContributionClient) QueryAgent(_m *ManifestationContribution) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestationcontribution.Table, manifestationcontribution.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, manifestationcontribution.AgentTable, manifestationcontribution.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryManifestation queries the manifestation edge of a ManifestationContribution.
+func (c *ManifestationContributionClient) QueryManifestation(_m *ManifestationContribution) *ManifestationQuery {
+	query := (&ManifestationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestationcontribution.Table, manifestationcontribution.FieldID, id),
+			sqlgraph.To(manifestation.Table, manifestation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, manifestationcontribution.ManifestationTable, manifestationcontribution.ManifestationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPublicationCountries queries the publication_countries edge of a ManifestationContribution.
+func (c *ManifestationContributionClient) QueryPublicationCountries(_m *ManifestationContribution) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestationcontribution.Table, manifestationcontribution.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, manifestationcontribution.PublicationCountriesTable, manifestationcontribution.PublicationCountriesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ManifestationContributionClient) Hooks() []Hook {
+	return c.hooks.ManifestationContribution
+}
+
+// Interceptors returns the client interceptors.
+func (c *ManifestationContributionClient) Interceptors() []Interceptor {
+	return c.inters.ManifestationContribution
+}
+
+func (c *ManifestationContributionClient) mutate(ctx context.Context, m *ManifestationContributionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ManifestationContributionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ManifestationContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ManifestationContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ManifestationContributionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ManifestationContribution mutation op: %q", m.Op())
+	}
+}
+
+// ManifestationIdentifierClient is a client for the ManifestationIdentifier schema.
+type ManifestationIdentifierClient struct {
+	config
+}
+
+// NewManifestationIdentifierClient returns a client for the ManifestationIdentifier from the given config.
+func NewManifestationIdentifierClient(c config) *ManifestationIdentifierClient {
+	return &ManifestationIdentifierClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `manifestationidentifier.Hooks(f(g(h())))`.
+func (c *ManifestationIdentifierClient) Use(hooks ...Hook) {
+	c.hooks.ManifestationIdentifier = append(c.hooks.ManifestationIdentifier, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `manifestationidentifier.Intercept(f(g(h())))`.
+func (c *ManifestationIdentifierClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ManifestationIdentifier = append(c.inters.ManifestationIdentifier, interceptors...)
+}
+
+// Create returns a builder for creating a ManifestationIdentifier entity.
+func (c *ManifestationIdentifierClient) Create() *ManifestationIdentifierCreate {
+	mutation := newManifestationIdentifierMutation(c.config, OpCreate)
+	return &ManifestationIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ManifestationIdentifier entities.
+func (c *ManifestationIdentifierClient) CreateBulk(builders ...*ManifestationIdentifierCreate) *ManifestationIdentifierCreateBulk {
+	return &ManifestationIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ManifestationIdentifierClient) MapCreateBulk(slice any, setFunc func(*ManifestationIdentifierCreate, int)) *ManifestationIdentifierCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ManifestationIdentifierCreateBulk{err: fmt.Errorf("calling to ManifestationIdentifierClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ManifestationIdentifierCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ManifestationIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ManifestationIdentifier.
+func (c *ManifestationIdentifierClient) Update() *ManifestationIdentifierUpdate {
+	mutation := newManifestationIdentifierMutation(c.config, OpUpdate)
+	return &ManifestationIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ManifestationIdentifierClient) UpdateOne(_m *ManifestationIdentifier) *ManifestationIdentifierUpdateOne {
+	mutation := newManifestationIdentifierMutation(c.config, OpUpdateOne, withManifestationIdentifier(_m))
+	return &ManifestationIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ManifestationIdentifierClient) UpdateOneID(id uuid.UUID) *ManifestationIdentifierUpdateOne {
+	mutation := newManifestationIdentifierMutation(c.config, OpUpdateOne, withManifestationIdentifierID(id))
+	return &ManifestationIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ManifestationIdentifier.
+func (c *ManifestationIdentifierClient) Delete() *ManifestationIdentifierDelete {
+	mutation := newManifestationIdentifierMutation(c.config, OpDelete)
+	return &ManifestationIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ManifestationIdentifierClient) DeleteOne(_m *ManifestationIdentifier) *ManifestationIdentifierDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ManifestationIdentifierClient) DeleteOneID(id uuid.UUID) *ManifestationIdentifierDeleteOne {
+	builder := c.Delete().Where(manifestationidentifier.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ManifestationIdentifierDeleteOne{builder}
+}
+
+// Query returns a query builder for ManifestationIdentifier.
+func (c *ManifestationIdentifierClient) Query() *ManifestationIdentifierQuery {
+	return &ManifestationIdentifierQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeManifestationIdentifier},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ManifestationIdentifier entity by its id.
+func (c *ManifestationIdentifierClient) Get(ctx context.Context, id uuid.UUID) (*ManifestationIdentifier, error) {
+	return c.Query().Where(manifestationidentifier.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ManifestationIdentifierClient) GetX(ctx context.Context, id uuid.UUID) *ManifestationIdentifier {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryManifestation queries the manifestation edge of a ManifestationIdentifier.
+func (c *ManifestationIdentifierClient) QueryManifestation(_m *ManifestationIdentifier) *ManifestationQuery {
+	query := (&ManifestationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(manifestationidentifier.Table, manifestationidentifier.FieldID, id),
+			sqlgraph.To(manifestation.Table, manifestation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, manifestationidentifier.ManifestationTable, manifestationidentifier.ManifestationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ManifestationIdentifierClient) Hooks() []Hook {
+	hooks := c.hooks.ManifestationIdentifier
+	return append(hooks[:len(hooks):len(hooks)], manifestationidentifier.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ManifestationIdentifierClient) Interceptors() []Interceptor {
+	return c.inters.ManifestationIdentifier
+}
+
+func (c *ManifestationIdentifierClient) mutate(ctx context.Context, m *ManifestationIdentifierMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ManifestationIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ManifestationIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ManifestationIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ManifestationIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ManifestationIdentifier mutation op: %q", m.Op())
+	}
+}
+
+// WorkClient is a client for the Work schema.
+type WorkClient struct {
+	config
+}
+
+// NewWorkClient returns a client for the Work from the given config.
+func NewWorkClient(c config) *WorkClient {
+	return &WorkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `work.Hooks(f(g(h())))`.
+func (c *WorkClient) Use(hooks ...Hook) {
+	c.hooks.Work = append(c.hooks.Work, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `work.Intercept(f(g(h())))`.
+func (c *WorkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Work = append(c.inters.Work, interceptors...)
+}
+
+// Create returns a builder for creating a Work entity.
+func (c *WorkClient) Create() *WorkCreate {
+	mutation := newWorkMutation(c.config, OpCreate)
+	return &WorkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Work entities.
+func (c *WorkClient) CreateBulk(builders ...*WorkCreate) *WorkCreateBulk {
+	return &WorkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WorkClient) MapCreateBulk(slice any, setFunc func(*WorkCreate, int)) *WorkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WorkCreateBulk{err: fmt.Errorf("calling to WorkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WorkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WorkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Work.
+func (c *WorkClient) Update() *WorkUpdate {
+	mutation := newWorkMutation(c.config, OpUpdate)
+	return &WorkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WorkClient) UpdateOne(_m *Work) *WorkUpdateOne {
+	mutation := newWorkMutation(c.config, OpUpdateOne, withWork(_m))
+	return &WorkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WorkClient) UpdateOneID(id uuid.UUID) *WorkUpdateOne {
+	mutation := newWorkMutation(c.config, OpUpdateOne, withWorkID(id))
+	return &WorkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Work.
+func (c *WorkClient) Delete() *WorkDelete {
+	mutation := newWorkMutation(c.config, OpDelete)
+	return &WorkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WorkClient) DeleteOne(_m *Work) *WorkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WorkClient) DeleteOneID(id uuid.UUID) *WorkDeleteOne {
+	builder := c.Delete().Where(work.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WorkDeleteOne{builder}
+}
+
+// Query returns a query builder for Work.
+func (c *WorkClient) Query() *WorkQuery {
+	return &WorkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWork},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Work entity by its id.
+func (c *WorkClient) Get(ctx context.Context, id uuid.UUID) (*Work, error) {
+	return c.Query().Where(work.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WorkClient) GetX(ctx context.Context, id uuid.UUID) *Work {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryContributions queries the contributions edge of a Work.
+func (c *WorkClient) QueryContributions(_m *Work) *WorkContributionQuery {
+	query := (&WorkContributionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(work.Table, work.FieldID, id),
+			sqlgraph.To(workcontribution.Table, workcontribution.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, work.ContributionsTable, work.ContributionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExpressions queries the expressions edge of a Work.
+func (c *WorkClient) QueryExpressions(_m *Work) *ExpressionQuery {
+	query := (&ExpressionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(work.Table, work.FieldID, id),
+			sqlgraph.To(expression.Table, expression.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, work.ExpressionsTable, work.ExpressionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOriginCountry queries the origin_country edge of a Work.
+func (c *WorkClient) QueryOriginCountry(_m *Work) *CountryQuery {
+	query := (&CountryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(work.Table, work.FieldID, id),
+			sqlgraph.To(country.Table, country.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, work.OriginCountryTable, work.OriginCountryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *WorkClient) Hooks() []Hook {
+	hooks := c.hooks.Work
+	return append(hooks[:len(hooks):len(hooks)], work.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *WorkClient) Interceptors() []Interceptor {
+	return c.inters.Work
+}
+
+func (c *WorkClient) mutate(ctx context.Context, m *WorkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WorkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WorkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WorkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WorkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Work mutation op: %q", m.Op())
+	}
+}
+
+// WorkContributionClient is a client for the WorkContribution schema.
+type WorkContributionClient struct {
+	config
+}
+
+// NewWorkContributionClient returns a client for the WorkContribution from the given config.
+func NewWorkContributionClient(c config) *WorkContributionClient {
+	return &WorkContributionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `workcontribution.Hooks(f(g(h())))`.
+func (c *WorkContributionClient) Use(hooks ...Hook) {
+	c.hooks.WorkContribution = append(c.hooks.WorkContribution, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `workcontribution.Intercept(f(g(h())))`.
+func (c *WorkContributionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WorkContribution = append(c.inters.WorkContribution, interceptors...)
+}
+
+// Create returns a builder for creating a WorkContribution entity.
+func (c *WorkContributionClient) Create() *WorkContributionCreate {
+	mutation := newWorkContributionMutation(c.config, OpCreate)
+	return &WorkContributionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WorkContribution entities.
+func (c *WorkContributionClient) CreateBulk(builders ...*WorkContributionCreate) *WorkContributionCreateBulk {
+	return &WorkContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WorkContributionClient) MapCreateBulk(slice any, setFunc func(*WorkContributionCreate, int)) *WorkContributionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WorkContributionCreateBulk{err: fmt.Errorf("calling to WorkContributionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WorkContributionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WorkContributionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WorkContribution.
+func (c *WorkContributionClient) Update() *WorkContributionUpdate {
+	mutation := newWorkContributionMutation(c.config, OpUpdate)
+	return &WorkContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WorkContributionClient) UpdateOne(_m *WorkContribution) *WorkContributionUpdateOne {
+	mutation := newWorkContributionMutation(c.config, OpUpdateOne, withWorkContribution(_m))
+	return &WorkContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WorkContributionClient) UpdateOneID(id uuid.UUID) *WorkContributionUpdateOne {
+	mutation := newWorkContributionMutation(c.config, OpUpdateOne, withWorkContributionID(id))
+	return &WorkContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WorkContribution.
+func (c *WorkContributionClient) Delete() *WorkContributionDelete {
+	mutation := newWorkContributionMutation(c.config, OpDelete)
+	return &WorkContributionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WorkContributionClient) DeleteOne(_m *WorkContribution) *WorkContributionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WorkContributionClient) DeleteOneID(id uuid.UUID) *WorkContributionDeleteOne {
+	builder := c.Delete().Where(workcontribution.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WorkContributionDeleteOne{builder}
+}
+
+// Query returns a query builder for WorkContribution.
+func (c *WorkContributionClient) Query() *WorkContributionQuery {
+	return &WorkContributionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWorkContribution},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WorkContribution entity by its id.
+func (c *WorkContributionClient) Get(ctx context.Context, id uuid.UUID) (*WorkContribution, error) {
+	return c.Query().Where(workcontribution.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WorkContributionClient) GetX(ctx context.Context, id uuid.UUID) *WorkContribution {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a WorkContribution.
+func (c *WorkContributionClient) QueryAgent(_m *WorkContribution) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workcontribution.Table, workcontribution.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, workcontribution.AgentTable, workcontribution.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWork queries the work edge of a WorkContribution.
+func (c *WorkContributionClient) QueryWork(_m *WorkContribution) *WorkQuery {
+	query := (&WorkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workcontribution.Table, workcontribution.FieldID, id),
+			sqlgraph.To(work.Table, work.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, workcontribution.WorkTable, workcontribution.WorkColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *WorkContributionClient) Hooks() []Hook {
+	return c.hooks.WorkContribution
+}
+
+// Interceptors returns the client interceptors.
+func (c *WorkContributionClient) Interceptors() []Interceptor {
+	return c.inters.WorkContribution
+}
+
+func (c *WorkContributionClient) mutate(ctx context.Context, m *WorkContributionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WorkContributionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WorkContributionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WorkContributionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WorkContributionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown WorkContribution mutation op: %q", m.Op())
 	}
 }
 
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		BookIdentifier, Document, Publisher []ent.Hook
+		Agent, AgentName, AgentRelation, Country, Document, Expression,
+		ExpressionContribution, Manifestation, ManifestationContribution,
+		ManifestationIdentifier, Work, WorkContribution []ent.Hook
 	}
 	inters struct {
-		BookIdentifier, Document, Publisher []ent.Interceptor
+		Agent, AgentName, AgentRelation, Country, Document, Expression,
+		ExpressionContribution, Manifestation, ManifestationContribution,
+		ManifestationIdentifier, Work, WorkContribution []ent.Interceptor
 	}
 )

@@ -3,53 +3,573 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
 
 var (
-	// BookIdentifiersColumns holds the columns for the "book_identifiers" table.
-	BookIdentifiersColumns = []*schema.Column{
+	// AgentsColumns holds the columns for the "agents" table.
+	AgentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "provider", Type: field.TypeString, Size: 100},
-		{Name: "identifier", Type: field.TypeString, Size: 500},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "begin_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "begin_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "end_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "end_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"person", "family", "organization", "meeting", "jurisdiction"}, Default: "person"},
+		{Name: "name", Type: field.TypeString, Size: 500},
+		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "fuller_name", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "gender", Type: field.TypeEnum, Nullable: true, Enums: []string{"male", "female"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "country_begun_agents", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "country_ended_agents", Type: field.TypeString, Nullable: true, Size: 2},
 	}
-	// BookIdentifiersTable holds the schema information for the "book_identifiers" table.
-	BookIdentifiersTable = &schema.Table{
-		Name:       "book_identifiers",
-		Columns:    BookIdentifiersColumns,
-		PrimaryKey: []*schema.Column{BookIdentifiersColumns[0]},
+	// AgentsTable holds the schema information for the "agents" table.
+	AgentsTable = &schema.Table{
+		Name:       "agents",
+		Columns:    AgentsColumns,
+		PrimaryKey: []*schema.Column{AgentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agents_countries_begun_agents",
+				Columns:    []*schema.Column{AgentsColumns[13]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "agents_countries_ended_agents",
+				Columns:    []*schema.Column{AgentsColumns[14]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agent_begin_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[4]},
+			},
+			{
+				Name:    "agent_end_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[6]},
+			},
+		},
+	}
+	// AgentNamesColumns holds the columns for the "agent_names" table.
+	AgentNamesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 500},
+		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
+		{Name: "agent_id", Type: field.TypeUUID},
+	}
+	// AgentNamesTable holds the schema information for the "agent_names" table.
+	AgentNamesTable = &schema.Table{
+		Name:       "agent_names",
+		Columns:    AgentNamesColumns,
+		PrimaryKey: []*schema.Column{AgentNamesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_names_agents_variant_names",
+				Columns:    []*schema.Column{AgentNamesColumns[6]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agentname_agent_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{AgentNamesColumns[6], AgentNamesColumns[3]},
+			},
+			{
+				Name:    "agentname_name",
+				Unique:  false,
+				Columns: []*schema.Column{AgentNamesColumns[3]},
+			},
+		},
+	}
+	// AgentRelationsColumns holds the columns for the "agent_relations" table.
+	AgentRelationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "begin_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "begin_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "end_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "end_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"alternate_identity_of", "hierarchical_subordinate_of", "predecessor_of", "member_of", "employee_of", "founder_of", "related_to", "parent_of", "spouse_of", "sibling_of"}},
+		{Name: "description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "source_id", Type: field.TypeUUID},
+		{Name: "target_id", Type: field.TypeUUID},
+	}
+	// AgentRelationsTable holds the schema information for the "agent_relations" table.
+	AgentRelationsTable = &schema.Table{
+		Name:       "agent_relations",
+		Columns:    AgentRelationsColumns,
+		PrimaryKey: []*schema.Column{AgentRelationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_relations_agents_outgoing_relations",
+				Columns:    []*schema.Column{AgentRelationsColumns[9]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "agent_relations_agents_incoming_relations",
+				Columns:    []*schema.Column{AgentRelationsColumns[10]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agentrelation_begin_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{AgentRelationsColumns[4]},
+			},
+			{
+				Name:    "agentrelation_end_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{AgentRelationsColumns[6]},
+			},
+			{
+				Name:    "agentrelation_source_id_target_id_type_description",
+				Unique:  true,
+				Columns: []*schema.Column{AgentRelationsColumns[9], AgentRelationsColumns[10], AgentRelationsColumns[7], AgentRelationsColumns[8]},
+			},
+		},
+	}
+	// CountriesColumns holds the columns for the "countries" table.
+	CountriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 2},
+		{Name: "alpha3", Type: field.TypeString, Unique: true, Size: 3},
+		{Name: "name", Type: field.TypeString, Size: 100},
+	}
+	// CountriesTable holds the schema information for the "countries" table.
+	CountriesTable = &schema.Table{
+		Name:       "countries",
+		Columns:    CountriesColumns,
+		PrimaryKey: []*schema.Column{CountriesColumns[0]},
 	}
 	// DocumentsColumns holds the columns for the "documents" table.
 	DocumentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "title", Type: field.TypeString, Size: 200},
-		{Name: "description", Type: field.TypeString, Size: 4000},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
 	}
 	// DocumentsTable holds the schema information for the "documents" table.
 	DocumentsTable = &schema.Table{
 		Name:       "documents",
 		Columns:    DocumentsColumns,
 		PrimaryKey: []*schema.Column{DocumentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "documents_manifestations_documents",
+				Columns:    []*schema.Column{DocumentsColumns[3]},
+				RefColumns: []*schema.Column{ManifestationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 	}
-	// PublishersColumns holds the columns for the "publishers" table.
-	PublishersColumns = []*schema.Column{
+	// ExpressionsColumns holds the columns for the "expressions" table.
+	ExpressionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "language", Type: field.TypeString, Size: 35, Default: "und"},
+		{Name: "work_expressions", Type: field.TypeUUID},
 	}
-	// PublishersTable holds the schema information for the "publishers" table.
-	PublishersTable = &schema.Table{
-		Name:       "publishers",
-		Columns:    PublishersColumns,
-		PrimaryKey: []*schema.Column{PublishersColumns[0]},
+	// ExpressionsTable holds the schema information for the "expressions" table.
+	ExpressionsTable = &schema.Table{
+		Name:       "expressions",
+		Columns:    ExpressionsColumns,
+		PrimaryKey: []*schema.Column{ExpressionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "expressions_works_expressions",
+				Columns:    []*schema.Column{ExpressionsColumns[8]},
+				RefColumns: []*schema.Column{WorksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "expression_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{ExpressionsColumns[4]},
+			},
+		},
+	}
+	// ExpressionContributionsColumns holds the columns for the "expression_contributions" table.
+	ExpressionContributionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"translator", "editor", "abridger", "annotator", "commentator_for_written_text", "narrator", "contributor", "other"}},
+		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "position", Type: field.TypeInt, Nullable: true},
+		{Name: "agent_id", Type: field.TypeUUID},
+		{Name: "expression_id", Type: field.TypeUUID},
+	}
+	// ExpressionContributionsTable holds the schema information for the "expression_contributions" table.
+	ExpressionContributionsTable = &schema.Table{
+		Name:       "expression_contributions",
+		Columns:    ExpressionContributionsColumns,
+		PrimaryKey: []*schema.Column{ExpressionContributionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "expression_contributions_agents_expression_contributions",
+				Columns:    []*schema.Column{ExpressionContributionsColumns[7]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "expression_contributions_expressions_contributions",
+				Columns:    []*schema.Column{ExpressionContributionsColumns[8]},
+				RefColumns: []*schema.Column{ExpressionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "expressioncontribution_agent_id_expression_id_role_role_description",
+				Unique:  true,
+				Columns: []*schema.Column{ExpressionContributionsColumns[7], ExpressionContributionsColumns[8], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4]},
+			},
+		},
+	}
+	// ManifestationsColumns holds the columns for the "manifestations" table.
+	ManifestationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "publication_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "publication_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title", Type: field.TypeString, Size: 1000},
+		{Name: "subtitle", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "part_number", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "part_name", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "edition_statement", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "format", Type: field.TypeString, Nullable: true, Size: 100},
+	}
+	// ManifestationsTable holds the schema information for the "manifestations" table.
+	ManifestationsTable = &schema.Table{
+		Name:       "manifestations",
+		Columns:    ManifestationsColumns,
+		PrimaryKey: []*schema.Column{ManifestationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "manifestation_publication_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{ManifestationsColumns[4]},
+			},
+		},
+	}
+	// ManifestationContributionsColumns holds the columns for the "manifestation_contributions" table.
+	ManifestationContributionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"publisher", "editor_of_compilation", "compiler", "writer_of_introduction", "writer_of_preface", "author_of_afterword", "writer_of_supplementary_textual_content", "illustrator", "cover_designer", "book_designer", "proofreader", "contributor", "other"}},
+		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "position", Type: field.TypeInt, Nullable: true},
+		{Name: "agent_id", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID},
+	}
+	// ManifestationContributionsTable holds the schema information for the "manifestation_contributions" table.
+	ManifestationContributionsTable = &schema.Table{
+		Name:       "manifestation_contributions",
+		Columns:    ManifestationContributionsColumns,
+		PrimaryKey: []*schema.Column{ManifestationContributionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "manifestation_contributions_agents_manifestation_contributions",
+				Columns:    []*schema.Column{ManifestationContributionsColumns[7]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "manifestation_contributions_manifestations_contributions",
+				Columns:    []*schema.Column{ManifestationContributionsColumns[8]},
+				RefColumns: []*schema.Column{ManifestationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "manifestationcontribution_agent_id_manifestation_id_role_role_description",
+				Unique:  true,
+				Columns: []*schema.Column{ManifestationContributionsColumns[7], ManifestationContributionsColumns[8], ManifestationContributionsColumns[3], ManifestationContributionsColumns[4]},
+			},
+		},
+	}
+	// ManifestationIdentifiersColumns holds the columns for the "manifestation_identifiers" table.
+	ManifestationIdentifiersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "scheme", Type: field.TypeEnum, Enums: []string{"isbn", "issn", "doi", "lccn", "oclc", "asin", "google_books", "open_library", "goodreads"}},
+		{Name: "identifier", Type: field.TypeString, Size: 500},
+		{Name: "manifestation_identifiers", Type: field.TypeUUID},
+	}
+	// ManifestationIdentifiersTable holds the schema information for the "manifestation_identifiers" table.
+	ManifestationIdentifiersTable = &schema.Table{
+		Name:       "manifestation_identifiers",
+		Columns:    ManifestationIdentifiersColumns,
+		PrimaryKey: []*schema.Column{ManifestationIdentifiersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "manifestation_identifiers_manifestations_identifiers",
+				Columns:    []*schema.Column{ManifestationIdentifiersColumns[5]},
+				RefColumns: []*schema.Column{ManifestationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "manifestationidentifier_scheme_identifier",
+				Unique:  true,
+				Columns: []*schema.Column{ManifestationIdentifiersColumns[3], ManifestationIdentifiersColumns[4]},
+			},
+		},
+	}
+	// WorksColumns holds the columns for the "works" table.
+	WorksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "origin_date", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "origin_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title", Type: field.TypeString, Size: 1000},
+		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "original_language", Type: field.TypeString, Nullable: true, Size: 35},
+		{Name: "country_origin_works", Type: field.TypeString, Nullable: true, Size: 2},
+	}
+	// WorksTable holds the schema information for the "works" table.
+	WorksTable = &schema.Table{
+		Name:       "works",
+		Columns:    WorksColumns,
+		PrimaryKey: []*schema.Column{WorksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "works_countries_origin_works",
+				Columns:    []*schema.Column{WorksColumns[9]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "work_origin_date_sort",
+				Unique:  false,
+				Columns: []*schema.Column{WorksColumns[4]},
+			},
+		},
+	}
+	// WorkContributionsColumns holds the columns for the "work_contributions" table.
+	WorkContributionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"author", "adapter", "illustrator", "artist", "colorist", "photographer", "cartographer", "interviewer", "interviewee", "contributor", "other"}},
+		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "position", Type: field.TypeInt, Nullable: true},
+		{Name: "agent_id", Type: field.TypeUUID},
+		{Name: "work_id", Type: field.TypeUUID},
+	}
+	// WorkContributionsTable holds the schema information for the "work_contributions" table.
+	WorkContributionsTable = &schema.Table{
+		Name:       "work_contributions",
+		Columns:    WorkContributionsColumns,
+		PrimaryKey: []*schema.Column{WorkContributionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "work_contributions_agents_work_contributions",
+				Columns:    []*schema.Column{WorkContributionsColumns[7]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "work_contributions_works_contributions",
+				Columns:    []*schema.Column{WorkContributionsColumns[8]},
+				RefColumns: []*schema.Column{WorksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "workcontribution_agent_id_work_id_role_role_description",
+				Unique:  true,
+				Columns: []*schema.Column{WorkContributionsColumns[7], WorkContributionsColumns[8], WorkContributionsColumns[3], WorkContributionsColumns[4]},
+			},
+		},
+	}
+	// AgentNationalitiesColumns holds the columns for the "agent_nationalities" table.
+	AgentNationalitiesColumns = []*schema.Column{
+		{Name: "agent_id", Type: field.TypeUUID},
+		{Name: "country_id", Type: field.TypeString, Size: 2},
+	}
+	// AgentNationalitiesTable holds the schema information for the "agent_nationalities" table.
+	AgentNationalitiesTable = &schema.Table{
+		Name:       "agent_nationalities",
+		Columns:    AgentNationalitiesColumns,
+		PrimaryKey: []*schema.Column{AgentNationalitiesColumns[0], AgentNationalitiesColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_nationalities_agent_id",
+				Columns:    []*schema.Column{AgentNationalitiesColumns[0]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "agent_nationalities_country_id",
+				Columns:    []*schema.Column{AgentNationalitiesColumns[1]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// AgentResidenceCountriesColumns holds the columns for the "agent_residence_countries" table.
+	AgentResidenceCountriesColumns = []*schema.Column{
+		{Name: "agent_id", Type: field.TypeUUID},
+		{Name: "country_id", Type: field.TypeString, Size: 2},
+	}
+	// AgentResidenceCountriesTable holds the schema information for the "agent_residence_countries" table.
+	AgentResidenceCountriesTable = &schema.Table{
+		Name:       "agent_residence_countries",
+		Columns:    AgentResidenceCountriesColumns,
+		PrimaryKey: []*schema.Column{AgentResidenceCountriesColumns[0], AgentResidenceCountriesColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_residence_countries_agent_id",
+				Columns:    []*schema.Column{AgentResidenceCountriesColumns[0]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "agent_residence_countries_country_id",
+				Columns:    []*schema.Column{AgentResidenceCountriesColumns[1]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// ExpressionManifestationsColumns holds the columns for the "expression_manifestations" table.
+	ExpressionManifestationsColumns = []*schema.Column{
+		{Name: "expression_id", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID},
+	}
+	// ExpressionManifestationsTable holds the schema information for the "expression_manifestations" table.
+	ExpressionManifestationsTable = &schema.Table{
+		Name:       "expression_manifestations",
+		Columns:    ExpressionManifestationsColumns,
+		PrimaryKey: []*schema.Column{ExpressionManifestationsColumns[0], ExpressionManifestationsColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "expression_manifestations_expression_id",
+				Columns:    []*schema.Column{ExpressionManifestationsColumns[0]},
+				RefColumns: []*schema.Column{ExpressionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "expression_manifestations_manifestation_id",
+				Columns:    []*schema.Column{ExpressionManifestationsColumns[1]},
+				RefColumns: []*schema.Column{ManifestationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// ManifestationContributionPublicationCountriesColumns holds the columns for the "manifestation_contribution_publication_countries" table.
+	ManifestationContributionPublicationCountriesColumns = []*schema.Column{
+		{Name: "manifestation_contribution_id", Type: field.TypeUUID},
+		{Name: "country_id", Type: field.TypeString, Size: 2},
+	}
+	// ManifestationContributionPublicationCountriesTable holds the schema information for the "manifestation_contribution_publication_countries" table.
+	ManifestationContributionPublicationCountriesTable = &schema.Table{
+		Name:       "manifestation_contribution_publication_countries",
+		Columns:    ManifestationContributionPublicationCountriesColumns,
+		PrimaryKey: []*schema.Column{ManifestationContributionPublicationCountriesColumns[0], ManifestationContributionPublicationCountriesColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "manifestation_contribution_publication_countries_manifestation_contribution_id",
+				Columns:    []*schema.Column{ManifestationContributionPublicationCountriesColumns[0]},
+				RefColumns: []*schema.Column{ManifestationContributionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "manifestation_contribution_publication_countries_country_id",
+				Columns:    []*schema.Column{ManifestationContributionPublicationCountriesColumns[1]},
+				RefColumns: []*schema.Column{CountriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
-		BookIdentifiersTable,
+		AgentsTable,
+		AgentNamesTable,
+		AgentRelationsTable,
+		CountriesTable,
 		DocumentsTable,
-		PublishersTable,
+		ExpressionsTable,
+		ExpressionContributionsTable,
+		ManifestationsTable,
+		ManifestationContributionsTable,
+		ManifestationIdentifiersTable,
+		WorksTable,
+		WorkContributionsTable,
+		AgentNationalitiesTable,
+		AgentResidenceCountriesTable,
+		ExpressionManifestationsTable,
+		ManifestationContributionPublicationCountriesTable,
 	}
 )
 
 func init() {
+	AgentsTable.ForeignKeys[0].RefTable = CountriesTable
+	AgentsTable.ForeignKeys[1].RefTable = CountriesTable
+	AgentNamesTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentRelationsTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentRelationsTable.ForeignKeys[1].RefTable = AgentsTable
+	AgentRelationsTable.Annotation = &entsql.Annotation{}
+	AgentRelationsTable.Annotation.Checks = map[string]string{
+		"agent_relation_not_self":        "source_id <> target_id",
+		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
+	}
+	DocumentsTable.ForeignKeys[0].RefTable = ManifestationsTable
+	ExpressionsTable.ForeignKeys[0].RefTable = WorksTable
+	ExpressionContributionsTable.ForeignKeys[0].RefTable = AgentsTable
+	ExpressionContributionsTable.ForeignKeys[1].RefTable = ExpressionsTable
+	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
+	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
+	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	WorksTable.ForeignKeys[0].RefTable = CountriesTable
+	WorkContributionsTable.ForeignKeys[0].RefTable = AgentsTable
+	WorkContributionsTable.ForeignKeys[1].RefTable = WorksTable
+	AgentNationalitiesTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentNationalitiesTable.ForeignKeys[1].RefTable = CountriesTable
+	AgentResidenceCountriesTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentResidenceCountriesTable.ForeignKeys[1].RefTable = CountriesTable
+	ExpressionManifestationsTable.ForeignKeys[0].RefTable = ExpressionsTable
+	ExpressionManifestationsTable.ForeignKeys[1].RefTable = ManifestationsTable
+	ManifestationContributionPublicationCountriesTable.ForeignKeys[0].RefTable = ManifestationContributionsTable
+	ManifestationContributionPublicationCountriesTable.ForeignKeys[1].RefTable = CountriesTable
 }
