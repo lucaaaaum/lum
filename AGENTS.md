@@ -6,6 +6,8 @@ This file provides guidance to coding agents working with code in this repositor
 
 lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), opens a SQLite database (`modernc.org/sqlite`, `lum.db` by default) through Ent and serves the API (`:8080` by default). Unit tests cover the infrastructure services in `internal/infra`, configuration loader included (pure Go, no database).
 
+Planned work and design decisions not yet implemented are in [ROADMAP.md](ROADMAP.md). Read it before designing a feature it covers, record new decisions there, and when an item ships, move its rules into this file and remove it from the roadmap.
+
 ## Architecture
 
 The project is designed with **Domain-Driven Design** in mind, and the Ent schemas *are* the domain model:
@@ -98,6 +100,7 @@ In comments, documentation, examples and tests, use fictional names or historica
 Every FK sets its `OnDelete` explicitly with `entsql.OnDelete` on the `edge.To` side:
 
 - **Cascade** applies to rows that have no meaning without their parent: contributions (when the agent or the target is deleted), a Work's Expressions, and a Manifestation's identifiers. Ent's join tables always cascade.
+- **Restrict** applies to a File while Documents reference it, because other Documents may share the same bytes. Deleting a Document never deletes its File; removing unreferenced Files is application-level cleanup, like orphan Agents.
 - **SetNull** applies to rows that stand on their own: Documents when their Manifestation is deleted (a file outlives its catalog record), and country references.
 - A `User` and its `UserPassword` are cascaded (a credential has no meaning without its account). A User's Documents use **SetNull** for now, so deleting a user keeps their files without an owner. This is a placeholder: the intended behavior is configurable (per instance or per document), and since an FK cannot read a setting, it will be application-level deletion logic.
 - Removing *orphans*, such as an Agent no longer referenced by anything, is **not** an FK cascade, because FKs cascade from parent to child, never back up. Orphan removal will be an explicit application-level cleanup, decided once the multi-user model exists.
@@ -110,6 +113,7 @@ The catalog follows the library model FRBR (*Functional Requirements for Bibliog
 - **Expression**: one specific realization of a Work. Examples are Machado's original Portuguese text, a particular English translation, an abridgement or an audiobook narration. Translation-level data lives here: the language, the translated title, and the translator, abridger and narrator. Because of that, a translation reprinted by several publishers is recorded once and reused.
 - **Manifestation**: a concrete publication or edition, such as a given publisher's 2019 paperback. It holds the publication date, format and identifiers such as the ISBN. Publishers are Agents linked through the `publisher` role (MARC `pbl`) on `ManifestationContribution`, so self-publishing (a person as publisher) needs nothing special. Places of publication belong to each publisher contribution, not to the Manifestation, as in RDA: "London: Penguin; New York: Viking" is two contributions with one country each, and "Oxford; New York: Oxford University Press" is one contribution with two countries.
 - **Document**: the actual file (PDF, EPUB…). It stands in for FRBR's "Item" and is deliberately agnostic: a user-created PDF has no Manifestation, so the edge is optional.
+- **File**: the stored bytes behind a Document, with `size`, `media_type` (IANA, detected from the contents) and a unique `sha256` digest. Identical uploads share one File, so a Document holds the user-facing data (`description`, owner, Manifestation) and a File holds only the content. `path` is a human-readable location relative to the storage root, slash-separated, built from the catalog the way Calibre and Lidarr lay out a library (author / work / file). Since it derives from mutable metadata, the application moves the file and updates `path` when that metadata changes. When several Documents share a File (two users adding the same bytes by accident), the path follows the oldest Document and the others only reference it; the digest stays fixed and checks integrity. The storage backend (local disk, S3…) is instance configuration, never a column.
 
 Relations:
 
@@ -120,6 +124,7 @@ Agent ─1:N─ ExpressionContribution ─N:1─ Expression
 Agent ─1:N─ ManifestationContribution ─N:1─ Manifestation
 Manifestation ─1:N─ ManifestationIdentifier   (unique on scheme + identifier, e.g. ISBN)
 Manifestation ─1:N─ Document                  (optional on the Document side)
+File ─1:N─ Document                           (required on the Document side)
 Agent ─N:N─ Country                          (nationalities)
 Agent ─N:N─ Country                          (residence_countries)
 Agent ─N:1─ Country                          (begin_country, end_country)
