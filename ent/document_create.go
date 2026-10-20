@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/user"
 	"time"
@@ -51,6 +52,20 @@ func (_c *DocumentCreate) SetNillableUpdatedAt(v *time.Time) *DocumentCreate {
 	return _c
 }
 
+// SetDescription sets the "description" field.
+func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
+	_c.mutation.SetDescription(v)
+	return _c
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableDescription(v *string) *DocumentCreate {
+	if v != nil {
+		_c.SetDescription(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -63,6 +78,17 @@ func (_c *DocumentCreate) SetNillableID(v *uuid.UUID) *DocumentCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetFileID sets the "file" edge to the File entity by ID.
+func (_c *DocumentCreate) SetFileID(id uuid.UUID) *DocumentCreate {
+	_c.mutation.SetFileID(id)
+	return _c
+}
+
+// SetFile sets the "file" edge to the File entity.
+func (_c *DocumentCreate) SetFile(v *File) *DocumentCreate {
+	return _c.SetFileID(v.ID)
 }
 
 // SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
@@ -160,6 +186,14 @@ func (_c *DocumentCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Document.updated_at"`)}
 	}
+	if v, ok := _c.mutation.Description(); ok {
+		if err := document.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+		}
+	}
+	if len(_c.mutation.FileIDs()) == 0 {
+		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
+	}
 	return nil
 }
 
@@ -202,6 +236,27 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.Description(); ok {
+		_spec.SetField(document.FieldDescription, field.TypeString, value)
+		_node.Description = value
+	}
+	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.FileTable,
+			Columns: []string{document.FileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.file_documents = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ManifestationIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

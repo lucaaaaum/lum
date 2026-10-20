@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
 	"lum/ent/user"
@@ -35,6 +36,37 @@ func (_u *DocumentUpdate) Where(ps ...predicate.Document) *DocumentUpdate {
 func (_u *DocumentUpdate) SetUpdatedAt(v time.Time) *DocumentUpdate {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
+}
+
+// SetDescription sets the "description" field.
+func (_u *DocumentUpdate) SetDescription(v string) *DocumentUpdate {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableDescription(v *string) *DocumentUpdate {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (_u *DocumentUpdate) ClearDescription() *DocumentUpdate {
+	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetFileID sets the "file" edge to the File entity by ID.
+func (_u *DocumentUpdate) SetFileID(id uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetFileID(id)
+	return _u
+}
+
+// SetFile sets the "file" edge to the File entity.
+func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
+	return _u.SetFileID(v.ID)
 }
 
 // SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
@@ -78,6 +110,12 @@ func (_u *DocumentUpdate) SetOwner(v *User) *DocumentUpdate {
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdate) Mutation() *DocumentMutation {
 	return _u.mutation
+}
+
+// ClearFile clears the "file" edge to the File entity.
+func (_u *DocumentUpdate) ClearFile() *DocumentUpdate {
+	_u.mutation.ClearFile()
+	return _u
 }
 
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
@@ -128,7 +166,23 @@ func (_u *DocumentUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *DocumentUpdate) check() error {
+	if v, ok := _u.mutation.Description(); ok {
+		if err := document.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+		}
+	}
+	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Document.file"`)
+	}
+	return nil
+}
+
 func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(document.Table, document.Columns, sqlgraph.NewFieldSpec(document.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -139,6 +193,41 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(document.FieldDescription, field.TypeString)
+	}
+	if _u.mutation.FileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.FileTable,
+			Columns: []string{document.FileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.FileTable,
+			Columns: []string{document.FileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ManifestationCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -224,6 +313,37 @@ func (_u *DocumentUpdateOne) SetUpdatedAt(v time.Time) *DocumentUpdateOne {
 	return _u
 }
 
+// SetDescription sets the "description" field.
+func (_u *DocumentUpdateOne) SetDescription(v string) *DocumentUpdateOne {
+	_u.mutation.SetDescription(v)
+	return _u
+}
+
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableDescription(v *string) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetDescription(*v)
+	}
+	return _u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (_u *DocumentUpdateOne) ClearDescription() *DocumentUpdateOne {
+	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetFileID sets the "file" edge to the File entity by ID.
+func (_u *DocumentUpdateOne) SetFileID(id uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetFileID(id)
+	return _u
+}
+
+// SetFile sets the "file" edge to the File entity.
+func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
+	return _u.SetFileID(v.ID)
+}
+
 // SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
 func (_u *DocumentUpdateOne) SetManifestationID(id uuid.UUID) *DocumentUpdateOne {
 	_u.mutation.SetManifestationID(id)
@@ -265,6 +385,12 @@ func (_u *DocumentUpdateOne) SetOwner(v *User) *DocumentUpdateOne {
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdateOne) Mutation() *DocumentMutation {
 	return _u.mutation
+}
+
+// ClearFile clears the "file" edge to the File entity.
+func (_u *DocumentUpdateOne) ClearFile() *DocumentUpdateOne {
+	_u.mutation.ClearFile()
+	return _u
 }
 
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
@@ -328,7 +454,23 @@ func (_u *DocumentUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *DocumentUpdateOne) check() error {
+	if v, ok := _u.mutation.Description(); ok {
+		if err := document.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+		}
+	}
+	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Document.file"`)
+	}
+	return nil
+}
+
 func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(document.Table, document.Columns, sqlgraph.NewFieldSpec(document.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -356,6 +498,41 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(document.FieldDescription, field.TypeString)
+	}
+	if _u.mutation.FileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.FileTable,
+			Columns: []string{document.FileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   document.FileTable,
+			Columns: []string{document.FileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ManifestationCleared() {
 		edge := &sqlgraph.EdgeSpec{

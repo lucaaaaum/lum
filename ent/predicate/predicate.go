@@ -27,6 +27,9 @@ type Expression func(*sql.Selector)
 // ExpressionContribution is the predicate function for expressioncontribution builders.
 type ExpressionContribution func(*sql.Selector)
 
+// File is the predicate function for file builders.
+type File func(*sql.Selector)
+
 // Manifestation is the predicate function for manifestation builders.
 type Manifestation func(*sql.Selector)
 

@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
 	"lum/ent/user"
@@ -25,6 +26,7 @@ type DocumentQuery struct {
 	order             []document.OrderOption
 	inters            []Interceptor
 	predicates        []predicate.Document
+	withFile          *FileQuery
 	withManifestation *ManifestationQuery
 	withOwner         *UserQuery
 	withFKs           bool
@@ -62,6 +64,28 @@ func (_q *DocumentQuery) Unique(unique bool) *DocumentQuery {
 func (_q *DocumentQuery) Order(o ...document.OrderOption) *DocumentQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryFile chains the current query on the "file" edge.
+func (_q *DocumentQuery) QueryFile() *FileQuery {
+	query := (&FileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, selector),
+			sqlgraph.To(file.Table, file.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, document.FileTable, document.FileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryManifestation chains the current query on the "manifestation" edge.
@@ -300,12 +324,24 @@ func (_q *DocumentQuery) Clone() *DocumentQuery {
 		order:             append([]document.OrderOption{}, _q.order...),
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Document{}, _q.predicates...),
+		withFile:          _q.withFile.Clone(),
 		withManifestation: _q.withManifestation.Clone(),
 		withOwner:         _q.withOwner.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithFile tells the query-builder to eager-load the nodes that are connected to
+// the "file" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DocumentQuery) WithFile(opts ...func(*FileQuery)) *DocumentQuery {
+	query := (&FileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withFile = query
+	return _q
 }
 
 // WithManifestation tells the query-builder to eager-load the nodes that are connected to
@@ -409,12 +445,13 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 		nodes       = []*Document{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
+			_q.withFile != nil,
 			_q.withManifestation != nil,
 			_q.withOwner != nil,
 		}
 	)
-	if _q.withManifestation != nil || _q.withOwner != nil {
+	if _q.withFile != nil || _q.withManifestation != nil || _q.withOwner != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -438,6 +475,12 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withFile; query != nil {
+		if err := _q.loadFile(ctx, query, nodes, nil,
+			func(n *Document, e *File) { n.Edges.File = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withManifestation; query != nil {
 		if err := _q.loadManifestation(ctx, query, nodes, nil,
 			func(n *Document, e *Manifestation) { n.Edges.Manifestation = e }); err != nil {
@@ -453,6 +496,38 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 	return nodes, nil
 }
 
+func (_q *DocumentQuery) loadFile(ctx context.Context, query *FileQuery, nodes []*Document, init func(*Document), assign func(*Document, *File)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Document)
+	for i := range nodes {
+		if nodes[i].file_documents == nil {
+			continue
+		}
+		fk := *nodes[i].file_documents
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(file.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "file_documents" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *DocumentQuery) loadManifestation(ctx context.Context, query *ManifestationQuery, nodes []*Document, init func(*Document), assign func(*Document, *Manifestation)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)

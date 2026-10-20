@@ -163,6 +163,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "file_documents", Type: field.TypeUUID},
 		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_documents", Type: field.TypeUUID, Nullable: true},
 	}
@@ -173,14 +175,20 @@ var (
 		PrimaryKey: []*schema.Column{DocumentsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "documents_files_documents",
+				Columns:    []*schema.Column{DocumentsColumns[4]},
+				RefColumns: []*schema.Column{FilesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[3]},
+				Columns:    []*schema.Column{DocumentsColumns[5]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[4]},
+				Columns:    []*schema.Column{DocumentsColumns[6]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -257,6 +265,22 @@ var (
 				Columns: []*schema.Column{ExpressionContributionsColumns[7], ExpressionContributionsColumns[8], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4]},
 			},
 		},
+	}
+	// FilesColumns holds the columns for the "files" table.
+	FilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "path", Type: field.TypeString, Unique: true, Size: 4096},
+		{Name: "sha256", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "size", Type: field.TypeInt64},
+		{Name: "media_type", Type: field.TypeString, Size: 255},
+	}
+	// FilesTable holds the schema information for the "files" table.
+	FilesTable = &schema.Table{
+		Name:       "files",
+		Columns:    FilesColumns,
+		PrimaryKey: []*schema.Column{FilesColumns[0]},
 	}
 	// ManifestationsColumns holds the columns for the "manifestations" table.
 	ManifestationsColumns = []*schema.Column{
@@ -575,6 +599,7 @@ var (
 		DocumentsTable,
 		ExpressionsTable,
 		ExpressionContributionsTable,
+		FilesTable,
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
@@ -600,8 +625,9 @@ func init() {
 		"agent_relation_not_self":        "source_id <> target_id",
 		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
 	}
-	DocumentsTable.ForeignKeys[0].RefTable = ManifestationsTable
-	DocumentsTable.ForeignKeys[1].RefTable = UsersTable
+	DocumentsTable.ForeignKeys[0].RefTable = FilesTable
+	DocumentsTable.ForeignKeys[1].RefTable = ManifestationsTable
+	DocumentsTable.ForeignKeys[2].RefTable = UsersTable
 	ExpressionsTable.ForeignKeys[0].RefTable = WorksTable
 	ExpressionContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ExpressionContributionsTable.ForeignKeys[1].RefTable = ExpressionsTable
