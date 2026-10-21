@@ -51,6 +51,7 @@ The API reads its settings only from environment variables, through `config.Load
 | `LUM_JWT_SECRET` / `LUM_JWT_SECRET_FILE` | none, required | HS256 signing secret, at least 32 bytes. The `_FILE` form reads it from a file (Docker secrets, systemd `LoadCredential=`, agenix/sops-nix); setting both is an error. |
 | `LUM_ADDR` | `:8080` | Listen address. |
 | `LUM_DB_PATH` | `lum.db` | SQLite database file. The `foreign_keys` pragma is always on and is not configurable. |
+| `LUM_DATA_DIR` | `data` | Root directory of the local file storage. Every `File.path` is relative to it. |
 | `LUM_JWT_TTL` | `24h` | Token lifetime, in Go duration syntax. |
 | `LUM_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `fatal`. |
 

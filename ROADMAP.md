@@ -15,17 +15,17 @@ Machado de Assis/
     Dom Casmurro (en, 1997, Oxford University Press).pdf
 ```
 
-- `File.path` is relative to the storage root and slash-separated, so it works on local disk and object storage alike. The backend (local, S3…) is instance configuration (`LUM_STORAGE_*`), behind a storage interface in `internal/domain`, implemented in `internal/infra`.
+- `File.path` is relative to the storage root and slash-separated, so it works on local disk and object storage alike. The backend (local, S3…) is instance configuration, behind a storage interface in `internal/domain`, implemented in `internal/infra`. The local backend exists, rooted at `LUM_DATA_DIR`.
 - The path is derived from the catalog, so the application moves the file and updates `path` when the metadata changes. Renaming on metadata change is a setting (like Lidarr's "Rename Books"), so lum does not undo a layout the user arranged by hand.
 - The path is built by a pure function in the application layer; it can later become a configurable naming template.
-- A Document has no stored file name. The name shown and sent on download (`Content-Disposition`) comes from the same naming function applied to that Document's own catalog data, falling back to the base name of `path` when it has no Manifestation. Taking it from `path` alone would give a Document the name chosen for another Document that shares its File. The name of an uncataloged upload only seeds its first `path`.
+- The name shown and sent on download (`Content-Disposition`) comes from the same naming function applied to that Document's own catalog data, falling back to `Document.original_filename` (the name it was uploaded with) when it has no Manifestation. Taking it from `path` would give a Document the name chosen for another Document that shares its File, and `File` never holds the upload name for the same reason.
 - File names must be valid everywhere: strip `/ \ : * ? " < > |`, cap each component at 255 bytes, normalize to NFC, and suffix collisions (`(2)`), keeping case-insensitive filesystems in mind.
 
 Open decisions:
 
 - [ ] Author directory from `name` or `sort_name`.
 - [ ] Second level: Work or Expression.
-- [ ] Directory for Documents without a Manifestation, and moving them once cataloged.
+- [ ] Moving uncataloged files into the library once cataloged. They are stored as `uncataloged/<UUIDv7>.<ext>`, a sibling of the catalog tree so no author directory can collide with it.
 - [ ] Rules for several authors, no author (anthologies) and omnibus editions.
 
 ### Two-way sync with the folder
@@ -58,6 +58,11 @@ This guards against accidental or manual edits, not against an attacker who can 
 ### Shared files
 
 `File` → `Document` is 1:N. Two users adding the same bytes by accident get two Documents on one File, found through the unique `sha256`. The path follows the oldest Document. The API never exposes `path` and never reveals that the file already existed, so another user's private Document stays private.
+
+### Upload and cataloging
+
+- [ ] The client sends only the file (and an optional description), never a Manifestation. The Manifestation is derived from the file: lum reads its embedded metadata (EPUB OPF with Dublin Core, PDF XMP and info dictionary), matches identifiers such as the ISBN against existing Manifestations, and creates the catalog records when there is no match.
+- [ ] What cannot be matched with confidence leaves the Document uncataloged and queues it for review, the same path as files found by the folder scan.
 
 ## Users and sharing
 
