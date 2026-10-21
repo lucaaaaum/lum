@@ -11,6 +11,7 @@ import (
 	gen "lum/ent"
 	"lum/ent/hook"
 	"lum/ent/manifestationidentifier"
+	"lum/internal/domain/identifiers"
 )
 
 // ManifestationIdentifier holds the schema definition for the ManifestationIdentifier entity.
@@ -76,9 +77,9 @@ func (ManifestationIdentifier) Hooks() []ent.Hook {
 				var normalize func(string) (string, error)
 				switch scheme {
 				case manifestationidentifier.SchemeIsbn:
-					normalize = normalizeISBN
+					normalize = identifiers.NormalizeISBN
 				case manifestationidentifier.SchemeIssn:
-					normalize = normalizeISSN
+					normalize = identifiers.NormalizeISSN
 				default:
 					return next.Mutate(ctx, m)
 				}

@@ -1,4 +1,4 @@
-package schema
+package identifiers
 
 import (
 	"errors"
@@ -16,9 +16,9 @@ func stripIdentifier(s string) string {
 	return strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(s))
 }
 
-// normalizeISBN validates an ISBN-10 or ISBN-13 (ISO 2108) and returns it as
+// NormalizeISBN validates an ISBN-10 or ISBN-13 (ISO 2108) and returns it as
 // ISBN-13 digits without hyphens, the form identifiers are stored in.
-func normalizeISBN(s string) (string, error) {
+func NormalizeISBN(s string) (string, error) {
 	s = stripIdentifier(s)
 	switch len(s) {
 	case 10:
@@ -70,9 +70,9 @@ func isbn13CheckDigit(body string) int {
 	return (10 - sum%10) % 10
 }
 
-// normalizeISSN validates an ISSN (ISO 3297) and returns it in its standard
+// NormalizeISSN validates an ISSN (ISO 3297) and returns it in its standard
 // "NNNN-NNNC" form.
-func normalizeISSN(s string) (string, error) {
+func NormalizeISSN(s string) (string, error) {
 	s = stripIdentifier(s)
 	if len(s) != 8 {
 		return "", ErrInvalidISSN
