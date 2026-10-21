@@ -13,6 +13,7 @@ import (
 type Config struct {
 	Addr      string
 	DBPath    string
+	DataDir   string
 	JWTSecret string
 	JWTTTL    time.Duration
 	LogLevel  log.Level
@@ -21,6 +22,7 @@ type Config struct {
 const (
 	envAddr      = "LUM_ADDR"
 	envDBPath    = "LUM_DB_PATH"
+	envDataDir   = "LUM_DATA_DIR"
 	envJWTSecret = "LUM_JWT_SECRET"
 	envJWTTTL    = "LUM_JWT_TTL"
 	envLogLevel  = "LUM_LOG_LEVEL"
@@ -29,6 +31,7 @@ const (
 const (
 	defaultAddr     = ":8080"
 	defaultDBPath   = "lum.db"
+	defaultDataDir  = "data"
 	defaultJWTTTL   = 24 * time.Hour
 	defaultLogLevel = log.InfoLevel
 )
@@ -41,6 +44,7 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 	cfg := Config{
 		Addr:     defaultAddr,
 		DBPath:   defaultDBPath,
+		DataDir:  defaultDataDir,
 		JWTTTL:   defaultJWTTTL,
 		LogLevel: defaultLogLevel,
 	}
@@ -51,6 +55,9 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 	}
 	if v := getenv(envDBPath); v != "" {
 		cfg.DBPath = v
+	}
+	if v := getenv(envDataDir); v != "" {
+		cfg.DataDir = v
 	}
 
 	if secret, err := requiredSecret(getenv, readFile, envJWTSecret); err != nil {
