@@ -20,6 +20,7 @@ func (Document) Mixin() []ent.Mixin {
 func (Document) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("description").MaxLen(4000).Optional(),
+		field.String("original_filename").MaxLen(255).Optional().Immutable(),
 	}
 }
 
