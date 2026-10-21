@@ -71,6 +71,11 @@ func Description(v string) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldDescription, v))
 }
 
+// OriginalFilename applies equality check predicate on the "original_filename" field. It's identical to OriginalFilenameEQ.
+func OriginalFilename(v string) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOriginalFilename, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldCreatedAt, v))
@@ -224,6 +229,81 @@ func DescriptionEqualFold(v string) predicate.Document {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Document {
 	return predicate.Document(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// OriginalFilenameEQ applies the EQ predicate on the "original_filename" field.
+func OriginalFilenameEQ(v string) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameNEQ applies the NEQ predicate on the "original_filename" field.
+func OriginalFilenameNEQ(v string) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameIn applies the In predicate on the "original_filename" field.
+func OriginalFilenameIn(vs ...string) predicate.Document {
+	return predicate.Document(sql.FieldIn(FieldOriginalFilename, vs...))
+}
+
+// OriginalFilenameNotIn applies the NotIn predicate on the "original_filename" field.
+func OriginalFilenameNotIn(vs ...string) predicate.Document {
+	return predicate.Document(sql.FieldNotIn(FieldOriginalFilename, vs...))
+}
+
+// OriginalFilenameGT applies the GT predicate on the "original_filename" field.
+func OriginalFilenameGT(v string) predicate.Document {
+	return predicate.Document(sql.FieldGT(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameGTE applies the GTE predicate on the "original_filename" field.
+func OriginalFilenameGTE(v string) predicate.Document {
+	return predicate.Document(sql.FieldGTE(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameLT applies the LT predicate on the "original_filename" field.
+func OriginalFilenameLT(v string) predicate.Document {
+	return predicate.Document(sql.FieldLT(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameLTE applies the LTE predicate on the "original_filename" field.
+func OriginalFilenameLTE(v string) predicate.Document {
+	return predicate.Document(sql.FieldLTE(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameContains applies the Contains predicate on the "original_filename" field.
+func OriginalFilenameContains(v string) predicate.Document {
+	return predicate.Document(sql.FieldContains(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameHasPrefix applies the HasPrefix predicate on the "original_filename" field.
+func OriginalFilenameHasPrefix(v string) predicate.Document {
+	return predicate.Document(sql.FieldHasPrefix(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameHasSuffix applies the HasSuffix predicate on the "original_filename" field.
+func OriginalFilenameHasSuffix(v string) predicate.Document {
+	return predicate.Document(sql.FieldHasSuffix(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameIsNil applies the IsNil predicate on the "original_filename" field.
+func OriginalFilenameIsNil() predicate.Document {
+	return predicate.Document(sql.FieldIsNull(FieldOriginalFilename))
+}
+
+// OriginalFilenameNotNil applies the NotNil predicate on the "original_filename" field.
+func OriginalFilenameNotNil() predicate.Document {
+	return predicate.Document(sql.FieldNotNull(FieldOriginalFilename))
+}
+
+// OriginalFilenameEqualFold applies the EqualFold predicate on the "original_filename" field.
+func OriginalFilenameEqualFold(v string) predicate.Document {
+	return predicate.Document(sql.FieldEqualFold(FieldOriginalFilename, v))
+}
+
+// OriginalFilenameContainsFold applies the ContainsFold predicate on the "original_filename" field.
+func OriginalFilenameContainsFold(v string) predicate.Document {
+	return predicate.Document(sql.FieldContainsFold(FieldOriginalFilename, v))
 }
 
 // HasFile applies the HasEdge predicate on the "file" edge.

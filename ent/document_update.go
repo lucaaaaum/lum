@@ -200,6 +200,9 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(document.FieldDescription, field.TypeString)
 	}
+	if _u.mutation.OriginalFilenameCleared() {
+		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
+	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -504,6 +507,9 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(document.FieldDescription, field.TypeString)
+	}
+	if _u.mutation.OriginalFilenameCleared() {
+		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{

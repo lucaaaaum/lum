@@ -21,6 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldOriginalFilename holds the string denoting the original_filename field in the database.
+	FieldOriginalFilename = "original_filename"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
@@ -58,6 +60,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldDescription,
+	FieldOriginalFilename,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "documents"
@@ -92,6 +95,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
+	OriginalFilenameValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -117,6 +122,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByOriginalFilename orders the results by the original_filename field.
+func ByOriginalFilename(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginalFilename, opts...).ToFunc()
 }
 
 // ByFileField orders the results by file field.

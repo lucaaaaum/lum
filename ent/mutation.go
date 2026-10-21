@@ -4668,6 +4668,7 @@ type DocumentMutation struct {
 	created_at           *time.Time
 	updated_at           *time.Time
 	description          *string
+	original_filename    *string
 	clearedFields        map[string]struct{}
 	file                 *uuid.UUID
 	clearedfile          bool
@@ -4905,6 +4906,55 @@ func (m *DocumentMutation) ResetDescription() {
 	delete(m.clearedFields, document.FieldDescription)
 }
 
+// SetOriginalFilename sets the "original_filename" field.
+func (m *DocumentMutation) SetOriginalFilename(s string) {
+	m.original_filename = &s
+}
+
+// OriginalFilename returns the value of the "original_filename" field in the mutation.
+func (m *DocumentMutation) OriginalFilename() (r string, exists bool) {
+	v := m.original_filename
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalFilename returns the old "original_filename" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldOriginalFilename(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalFilename is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalFilename requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalFilename: %w", err)
+	}
+	return oldValue.OriginalFilename, nil
+}
+
+// ClearOriginalFilename clears the value of the "original_filename" field.
+func (m *DocumentMutation) ClearOriginalFilename() {
+	m.original_filename = nil
+	m.clearedFields[document.FieldOriginalFilename] = struct{}{}
+}
+
+// OriginalFilenameCleared returns if the "original_filename" field was cleared in this mutation.
+func (m *DocumentMutation) OriginalFilenameCleared() bool {
+	_, ok := m.clearedFields[document.FieldOriginalFilename]
+	return ok
+}
+
+// ResetOriginalFilename resets all changes to the "original_filename" field.
+func (m *DocumentMutation) ResetOriginalFilename() {
+	m.original_filename = nil
+	delete(m.clearedFields, document.FieldOriginalFilename)
+}
+
 // SetFileID sets the "file" edge to the File entity by id.
 func (m *DocumentMutation) SetFileID(id uuid.UUID) {
 	m.file = &id
@@ -5056,7 +5106,7 @@ func (m *DocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DocumentMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 4)
 	if m.created_at != nil {
 		fields = append(fields, document.FieldCreatedAt)
 	}
@@ -5065,6 +5115,9 @@ func (m *DocumentMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, document.FieldDescription)
+	}
+	if m.original_filename != nil {
+		fields = append(fields, document.FieldOriginalFilename)
 	}
 	return fields
 }
@@ -5080,6 +5133,8 @@ func (m *DocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case document.FieldDescription:
 		return m.Description()
+	case document.FieldOriginalFilename:
+		return m.OriginalFilename()
 	}
 	return nil, false
 }
@@ -5095,6 +5150,8 @@ func (m *DocumentMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldUpdatedAt(ctx)
 	case document.FieldDescription:
 		return m.OldDescription(ctx)
+	case document.FieldOriginalFilename:
+		return m.OldOriginalFilename(ctx)
 	}
 	return nil, fmt.Errorf("unknown Document field %s", name)
 }
@@ -5124,6 +5181,13 @@ func (m *DocumentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case document.FieldOriginalFilename:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalFilename(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Document field %s", name)
@@ -5158,6 +5222,9 @@ func (m *DocumentMutation) ClearedFields() []string {
 	if m.FieldCleared(document.FieldDescription) {
 		fields = append(fields, document.FieldDescription)
 	}
+	if m.FieldCleared(document.FieldOriginalFilename) {
+		fields = append(fields, document.FieldOriginalFilename)
+	}
 	return fields
 }
 
@@ -5175,6 +5242,9 @@ func (m *DocumentMutation) ClearField(name string) error {
 	case document.FieldDescription:
 		m.ClearDescription()
 		return nil
+	case document.FieldOriginalFilename:
+		m.ClearOriginalFilename()
+		return nil
 	}
 	return fmt.Errorf("unknown Document nullable field %s", name)
 }
@@ -5191,6 +5261,9 @@ func (m *DocumentMutation) ResetField(name string) error {
 		return nil
 	case document.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case document.FieldOriginalFilename:
+		m.ResetOriginalFilename()
 		return nil
 	}
 	return fmt.Errorf("unknown Document field %s", name)

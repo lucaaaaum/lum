@@ -326,6 +326,10 @@ func init() {
 	documentDescDescription := documentFields[0].Descriptor()
 	// document.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	document.DescriptionValidator = documentDescDescription.Validators[0].(func(string) error)
+	// documentDescOriginalFilename is the schema descriptor for original_filename field.
+	documentDescOriginalFilename := documentFields[1].Descriptor()
+	// document.OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
+	document.OriginalFilenameValidator = documentDescOriginalFilename.Validators[0].(func(string) error)
 	// documentDescID is the schema descriptor for id field.
 	documentDescID := documentMixinFields0[0].Descriptor()
 	// document.DefaultID holds the default value on creation for the id field.
@@ -901,6 +905,6 @@ func init() {
 }
 
 const (
-	Version = "0.14.6"                                              // Version of ent codegen.
-	Sum     = "sha256-pkD8MYyinvuKCtSpHGfFE9y8GRP40qdeyjhB32yeiK4=" // Sum of ent codegen.
+	Version = "v0.14.6"                                         // Version of ent codegen.
+	Sum     = "h1:/f2696BpwuWAEEG6PVGWflg6+Inrpq4pRWuNlWz/Skk=" // Sum of ent codegen.
 )

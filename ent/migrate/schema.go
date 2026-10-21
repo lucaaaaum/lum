@@ -164,6 +164,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "file_documents", Type: field.TypeUUID},
 		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_documents", Type: field.TypeUUID, Nullable: true},
@@ -176,19 +177,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[4]},
+				Columns:    []*schema.Column{DocumentsColumns[5]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[5]},
+				Columns:    []*schema.Column{DocumentsColumns[6]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[6]},
+				Columns:    []*schema.Column{DocumentsColumns[7]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},

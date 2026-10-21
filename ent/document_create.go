@@ -66,6 +66,20 @@ func (_c *DocumentCreate) SetNillableDescription(v *string) *DocumentCreate {
 	return _c
 }
 
+// SetOriginalFilename sets the "original_filename" field.
+func (_c *DocumentCreate) SetOriginalFilename(v string) *DocumentCreate {
+	_c.mutation.SetOriginalFilename(v)
+	return _c
+}
+
+// SetNillableOriginalFilename sets the "original_filename" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOriginalFilename(v *string) *DocumentCreate {
+	if v != nil {
+		_c.SetOriginalFilename(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -191,6 +205,11 @@ func (_c *DocumentCreate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.OriginalFilename(); ok {
+		if err := document.OriginalFilenameValidator(v); err != nil {
+			return &ValidationError{Name: "original_filename", err: fmt.Errorf(`ent: validator failed for field "Document.original_filename": %w`, err)}
+		}
+	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
 	}
@@ -240,6 +259,10 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(document.FieldDescription, field.TypeString, value)
 		_node.Description = value
+	}
+	if value, ok := _c.mutation.OriginalFilename(); ok {
+		_spec.SetField(document.FieldOriginalFilename, field.TypeString, value)
+		_node.OriginalFilename = value
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
