@@ -18,6 +18,7 @@ import (
 	_ "lum/ent/runtime"
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/config"
+	"lum/internal/infra/documents/filesystem"
 	"lum/internal/infra/hashing/argon"
 )
 
@@ -55,9 +56,16 @@ func main() {
 	}
 	argonService := argon.NewArgonHashService()
 
+	filesystemStorageService, err := filesystem.NewFilesystemStorageService(cfg.DataDir)
+	if err != nil {
+		log.Fatalf("Failed to open data directory: %v", err)
+	}
+	defer filesystemStorageService.Close()
+
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(client).MapEndpoints(api)
 	handlers.NewAuthHandler(client, argonService, jwtService).MapEndpoints(api)
+	handlers.NewDocumentsHandler(client, filesystemStorageService).MapEndpoints(api)
 
 	log.Info("Starting the server...", "addr", cfg.Addr)
 	err = http.ListenAndServe(cfg.Addr, mux)

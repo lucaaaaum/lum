@@ -5,6 +5,7 @@ package ent
 import (
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/user"
 	"strings"
@@ -24,9 +25,14 @@ type Document struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Description holds the value of the "description" field.
+	Description string `json:"description,omitempty"`
+	// OriginalFilename holds the value of the "original_filename" field.
+	OriginalFilename string `json:"original_filename,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DocumentQuery when eager-loading is set.
 	Edges                   DocumentEdges `json:"edges"`
+	file_documents          *uuid.UUID
 	manifestation_documents *uuid.UUID
 	user_documents          *uuid.UUID
 	selectValues            sql.SelectValues
@@ -34,13 +40,26 @@ type Document struct {
 
 // DocumentEdges holds the relations/edges for other nodes in the graph.
 type DocumentEdges struct {
+	// File holds the value of the file edge.
+	File *File `json:"file,omitempty"`
 	// Manifestation holds the value of the manifestation edge.
 	Manifestation *Manifestation `json:"manifestation,omitempty"`
 	// Owner holds the value of the owner edge.
 	Owner *User `json:"owner,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
+}
+
+// FileOrErr returns the File value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e DocumentEdges) FileOrErr() (*File, error) {
+	if e.File != nil {
+		return e.File, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: file.Label}
+	}
+	return nil, &NotLoadedError{edge: "file"}
 }
 
 // ManifestationOrErr returns the Manifestation value or an error if the edge
@@ -48,7 +67,7 @@ type DocumentEdges struct {
 func (e DocumentEdges) ManifestationOrErr() (*Manifestation, error) {
 	if e.Manifestation != nil {
 		return e.Manifestation, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: manifestation.Label}
 	}
 	return nil, &NotLoadedError{edge: "manifestation"}
@@ -59,7 +78,7 @@ func (e DocumentEdges) ManifestationOrErr() (*Manifestation, error) {
 func (e DocumentEdges) OwnerOrErr() (*User, error) {
 	if e.Owner != nil {
 		return e.Owner, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "owner"}
@@ -70,13 +89,17 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case document.FieldDescription, document.FieldOriginalFilename:
+			values[i] = new(sql.NullString)
 		case document.FieldCreatedAt, document.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		case document.FieldID:
 			values[i] = new(uuid.UUID)
-		case document.ForeignKeys[0]: // manifestation_documents
+		case document.ForeignKeys[0]: // file_documents
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case document.ForeignKeys[1]: // user_documents
+		case document.ForeignKeys[1]: // manifestation_documents
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case document.ForeignKeys[2]: // user_documents
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -111,14 +134,33 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case document.FieldDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description", values[i])
+			} else if value.Valid {
+				_m.Description = value.String
+			}
+		case document.FieldOriginalFilename:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field original_filename", values[i])
+			} else if value.Valid {
+				_m.OriginalFilename = value.String
+			}
 		case document.ForeignKeys[0]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field file_documents", values[i])
+			} else if value.Valid {
+				_m.file_documents = new(uuid.UUID)
+				*_m.file_documents = *value.S.(*uuid.UUID)
+			}
+		case document.ForeignKeys[1]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field manifestation_documents", values[i])
 			} else if value.Valid {
 				_m.manifestation_documents = new(uuid.UUID)
 				*_m.manifestation_documents = *value.S.(*uuid.UUID)
 			}
-		case document.ForeignKeys[1]:
+		case document.ForeignKeys[2]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field user_documents", values[i])
 			} else if value.Valid {
@@ -136,6 +178,11 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Document) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryFile queries the "file" edge of the Document entity.
+func (_m *Document) QueryFile() *FileQuery {
+	return NewDocumentClient(_m.config).QueryFile(_m)
 }
 
 // QueryManifestation queries the "manifestation" edge of the Document entity.
@@ -176,6 +223,12 @@ func (_m *Document) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("description=")
+	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	builder.WriteString("original_filename=")
+	builder.WriteString(_m.OriginalFilename)
 	builder.WriteByte(')')
 	return builder.String()
 }

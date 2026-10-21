@@ -20,6 +20,7 @@ func TestLoadDefaults(t *testing.T) {
 	want := Config{
 		Addr:      defaultAddr,
 		DBPath:    defaultDBPath,
+		DataDir:   defaultDataDir,
 		JWTSecret: testSecret,
 		JWTTTL:    defaultJWTTTL,
 		LogLevel:  defaultLogLevel,
@@ -49,6 +50,7 @@ func TestLoadOverrides(t *testing.T) {
 	cfg, err := load(env(map[string]string{
 		"LUM_ADDR":       "127.0.0.1:9000",
 		"LUM_DB_PATH":    "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":   "/var/lib/lum/data",
 		"LUM_JWT_SECRET": testSecret,
 		"LUM_JWT_TTL":    "90m",
 		"LUM_LOG_LEVEL":  "DEBUG",
@@ -59,6 +61,7 @@ func TestLoadOverrides(t *testing.T) {
 	want := Config{
 		Addr:      "127.0.0.1:9000",
 		DBPath:    "/var/lib/lum/lum.db",
+		DataDir:   "/var/lib/lum/data",
 		JWTSecret: testSecret,
 		JWTTTL:    90 * time.Minute,
 		LogLevel:  log.DebugLevel,

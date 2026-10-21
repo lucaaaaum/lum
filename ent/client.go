@@ -18,6 +18,7 @@ import (
 	"lum/ent/document"
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
+	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -52,6 +53,8 @@ type Client struct {
 	Expression *ExpressionClient
 	// ExpressionContribution is the client for interacting with the ExpressionContribution builders.
 	ExpressionContribution *ExpressionContributionClient
+	// File is the client for interacting with the File builders.
+	File *FileClient
 	// Manifestation is the client for interacting with the Manifestation builders.
 	Manifestation *ManifestationClient
 	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
@@ -84,6 +87,7 @@ func (c *Client) init() {
 	c.Document = NewDocumentClient(c.config)
 	c.Expression = NewExpressionClient(c.config)
 	c.ExpressionContribution = NewExpressionContributionClient(c.config)
+	c.File = NewFileClient(c.config)
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
@@ -190,6 +194,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
 		ExpressionContribution:    NewExpressionContributionClient(cfg),
+		File:                      NewFileClient(cfg),
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
@@ -223,6 +228,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
 		ExpressionContribution:    NewExpressionContributionClient(cfg),
+		File:                      NewFileClient(cfg),
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
@@ -260,7 +266,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
-		c.ExpressionContribution, c.Manifestation, c.ManifestationContribution,
+		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
 		c.ManifestationIdentifier, c.User, c.UserPassword, c.Work, c.WorkContribution,
 	} {
 		n.Use(hooks...)
@@ -272,7 +278,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
-		c.ExpressionContribution, c.Manifestation, c.ManifestationContribution,
+		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
 		c.ManifestationIdentifier, c.User, c.UserPassword, c.Work, c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
@@ -296,6 +302,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Expression.mutate(ctx, m)
 	case *ExpressionContributionMutation:
 		return c.ExpressionContribution.mutate(ctx, m)
+	case *FileMutation:
+		return c.File.mutate(ctx, m)
 	case *ManifestationMutation:
 		return c.Manifestation.mutate(ctx, m)
 	case *ManifestationContributionMutation:
@@ -1261,6 +1269,22 @@ func (c *DocumentClient) GetX(ctx context.Context, id uuid.UUID) *Document {
 	return obj
 }
 
+// QueryFile queries the file edge of a Document.
+func (c *DocumentClient) QueryFile(_m *Document) *FileQuery {
+	query := (&FileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, id),
+			sqlgraph.To(file.Table, file.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, document.FileTable, document.FileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryManifestation queries the manifestation edge of a Document.
 func (c *DocumentClient) QueryManifestation(_m *Document) *ManifestationQuery {
 	query := (&ManifestationClient{config: c.config}).Query()
@@ -1662,6 +1686,155 @@ func (c *ExpressionContributionClient) mutate(ctx context.Context, m *Expression
 		return (&ExpressionContributionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ExpressionContribution mutation op: %q", m.Op())
+	}
+}
+
+// FileClient is a client for the File schema.
+type FileClient struct {
+	config
+}
+
+// NewFileClient returns a client for the File from the given config.
+func NewFileClient(c config) *FileClient {
+	return &FileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `file.Hooks(f(g(h())))`.
+func (c *FileClient) Use(hooks ...Hook) {
+	c.hooks.File = append(c.hooks.File, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `file.Intercept(f(g(h())))`.
+func (c *FileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.File = append(c.inters.File, interceptors...)
+}
+
+// Create returns a builder for creating a File entity.
+func (c *FileClient) Create() *FileCreate {
+	mutation := newFileMutation(c.config, OpCreate)
+	return &FileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of File entities.
+func (c *FileClient) CreateBulk(builders ...*FileCreate) *FileCreateBulk {
+	return &FileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FileClient) MapCreateBulk(slice any, setFunc func(*FileCreate, int)) *FileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FileCreateBulk{err: fmt.Errorf("calling to FileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for File.
+func (c *FileClient) Update() *FileUpdate {
+	mutation := newFileMutation(c.config, OpUpdate)
+	return &FileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FileClient) UpdateOne(_m *File) *FileUpdateOne {
+	mutation := newFileMutation(c.config, OpUpdateOne, withFile(_m))
+	return &FileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FileClient) UpdateOneID(id uuid.UUID) *FileUpdateOne {
+	mutation := newFileMutation(c.config, OpUpdateOne, withFileID(id))
+	return &FileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for File.
+func (c *FileClient) Delete() *FileDelete {
+	mutation := newFileMutation(c.config, OpDelete)
+	return &FileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FileClient) DeleteOne(_m *File) *FileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FileClient) DeleteOneID(id uuid.UUID) *FileDeleteOne {
+	builder := c.Delete().Where(file.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FileDeleteOne{builder}
+}
+
+// Query returns a query builder for File.
+func (c *FileClient) Query() *FileQuery {
+	return &FileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a File entity by its id.
+func (c *FileClient) Get(ctx context.Context, id uuid.UUID) (*File, error) {
+	return c.Query().Where(file.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FileClient) GetX(ctx context.Context, id uuid.UUID) *File {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryDocuments queries the documents edge of a File.
+func (c *FileClient) QueryDocuments(_m *File) *DocumentQuery {
+	query := (&DocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, id),
+			sqlgraph.To(document.Table, document.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, file.DocumentsTable, file.DocumentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *FileClient) Hooks() []Hook {
+	return c.hooks.File
+}
+
+// Interceptors returns the client interceptors.
+func (c *FileClient) Interceptors() []Interceptor {
+	return c.inters.File
+}
+
+func (c *FileClient) mutate(ctx context.Context, m *FileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown File mutation op: %q", m.Op())
 	}
 }
 
@@ -2860,12 +3033,12 @@ func (c *WorkContributionClient) mutate(ctx context.Context, m *WorkContribution
 type (
 	hooks struct {
 		Agent, AgentName, AgentRelation, Country, Document, Expression,
-		ExpressionContribution, Manifestation, ManifestationContribution,
+		ExpressionContribution, File, Manifestation, ManifestationContribution,
 		ManifestationIdentifier, User, UserPassword, Work, WorkContribution []ent.Hook
 	}
 	inters struct {
 		Agent, AgentName, AgentRelation, Country, Document, Expression,
-		ExpressionContribution, Manifestation, ManifestationContribution,
+		ExpressionContribution, File, Manifestation, ManifestationContribution,
 		ManifestationIdentifier, User, UserPassword, Work,
 		WorkContribution []ent.Interceptor
 	}
