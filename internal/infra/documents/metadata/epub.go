@@ -23,6 +23,10 @@ const (
 type EPubMetadataExtractor struct {
 }
 
+func NewEPUBMetadataExtractor() *EPubMetadataExtractor {
+	return &EPubMetadataExtractor{}
+}
+
 func (me EPubMetadataExtractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (*documents.Metadata, error) {
 	archive, err := zip.NewReader(r, size)
 	if err != nil {
