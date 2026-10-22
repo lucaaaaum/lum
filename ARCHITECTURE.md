@@ -49,7 +49,7 @@ The Documents domain is responsible for managing files and their associated meta
 #### Domain Rules
 
 - The client sends a file (and an optional description), but only ever gets to see the `Document` entity;
-- The client never sends a `Manifestation`, so an uploaded `Document` starts uncataloged;
+- The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
 - Only EPUB and PDF files are accepted. The format is detected from the file's bytes, never from the declared `Content-Type` or the extension, and anything else is rejected with `415`;
 - An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
 - New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`);
@@ -57,7 +57,9 @@ The Documents domain is responsible for managing files and their associated meta
 - The disk is not part of the database transaction, so when the commit fails, the stored bytes are deleted;
 - The API never exposes where a file is stored, because a shared `File` would reveal another user's choices;
 - Deleting a `Document` never deletes its `File`, since other Documents may share it. Deleting a `Manifestation` unlinks its Documents, and deleting a user keeps their Documents without an owner;
-- The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It reads EPUB 2 and EPUB 3 in one go, because many files mix both, and it is not called by the upload yet.
+- The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
+- Before mapping, the metadata is cleaned: spaces are collapsed, empty values and duplicates are dropped, language tags are canonicalized, timestamps are cut to a calendar date, and identifiers with an unknown scheme or a wrong check digit are dropped. ISBNs are converted to ISBN-13;
+- The first ISBN identifies the `Manifestation`: an existing one with that ISBN is reused, otherwise one is created with the file's title, subtitle and description, and the ISBN is attached to it. A file with no ISBN or no title stays uncataloged.
 
 #### Standards
 
