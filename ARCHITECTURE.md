@@ -1,0 +1,170 @@
+# Architecture
+
+## Project Structure
+
+The project follows a [DDD (Domain-Driven Design)](https://en.wikipedia.org/wiki/Domain-driven_design) kind of pattern, with a clear separation of concerns between the domain, application, and infrastructure layers. We do not follow a strict DDD approach, but we do try to keep the domain layer free of infrastructure concerns.
+
+The project is structured as follows:
+
+- `cmd/`: Contains application entry points;
+- `ent/`: Contains entities and the generated code for the database schema, using the [Ent framework](https://entgo.io/);
+- `internal/`: Contains the application code, organized into domain, application, and infrastructure layers;
+    - `internal/domain/`: Contains the domain layer, which defines the core business logic and interfaces for the application and infrastructure layers;
+    - `internal/application/`: Contains the application layer, which orchestrates the domain logic and handles application-specific concerns;
+    - `internal/infra/`: Contains the infrastructure layer, which provides implementations for the domain and application layers, such as database access, file storage, and external services.
+
+## Adherence to standards
+
+Because the domains surrounding libraries are well established, we try to adhere to existing standards instead of coming up with our own designs. Each domain below lists the standards it follows.
+
+## Domains
+
+### Common
+
+Rules shared by every entity, whatever its domain.
+
+#### Domain Rules
+
+- Every entity has a UUIDv7 primary key and `created_at` / `updated_at` timestamps, always in UTC;
+- Every text field has a maximum length;
+- Bibliographic dates (birth, publication…) are EDTF strings, not timestamps, because they are often partial or uncertain (`1564?`, `156X`). Each one has a sortable `<name>_sort` column, kept in sync automatically;
+- Language fields only accept canonical BCP 47 tags (`pt-BR`, not `pt_br`), and `und` when the language is unknown;
+- Validation and normalization run on every write, so no entity is saved in an invalid state.
+
+#### Standards
+
+- [UUID](https://www.rfc-editor.org/rfc/rfc9562) (RFC 9562): Primary keys, version 7;
+- [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339): Timestamps;
+- [EDTF](https://www.loc.gov/standards/datetime/) (ISO 8601-2): Bibliographic dates;
+- [BCP 47](https://www.rfc-editor.org/info/bcp47) (RFC 5646): Language tags.
+
+### Documents
+
+The Documents domain is responsible for managing files and their associated metadata. It provides the following entities:
+
+- `File`: The stored bytes of a document, with their size, media type and SHA-256 digest. Identical uploads share one `File`;
+- `Document`: What a user actually adds to the library: a `File`, plus an optional description, owner and the name the file was uploaded with;
+- `Manifestation`: A concrete publication, such as a given publisher's 2019 paperback, with its title, publication date and identifiers. A `Document` embodies at most one `Manifestation`.
+
+#### Domain Rules
+
+- The client sends a file (and an optional description), but only ever gets to see the `Document` entity;
+- The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
+- Only EPUB and PDF files are accepted. The format is detected from the file's bytes, never from the declared `Content-Type` or the extension, and anything else is rejected with `415`;
+- An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
+- New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`);
+- The storage never overwrites a file, never shows a partial write under the final name, and no path can escape its root;
+- The disk is not part of the database transaction, so when the commit fails, the stored bytes are deleted;
+- The API never exposes where a file is stored, because a shared `File` would reveal another user's choices;
+- Deleting a `Document` never deletes its `File`, since other Documents may share it. Deleting a `Manifestation` unlinks its Documents, and deleting a user keeps their Documents without an owner;
+- The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
+- Before mapping, the metadata is cleaned: spaces are collapsed, empty values and duplicates are dropped, language tags are canonicalized, timestamps are cut to a calendar date, and identifiers with an unknown scheme or a wrong check digit are dropped. ISBNs are converted to ISBN-13;
+- The first ISBN identifies the `Manifestation`: an existing one with that ISBN is reused, otherwise one is created with the file's title, subtitle and description, and the ISBN is attached to it. A file with no ISBN or no title stays uncataloged.
+
+#### Standards
+
+- [FRBR](https://repository.ifla.org/handle/20.500.14598/811) and [IFLA LRM](https://repository.ifla.org/handle/20.500.14598/40): `Manifestation` is FRBR's Manifestation, and `Document` stands in for its Item;
+- [RDA](https://www.rdatoolkit.org/) and [MARC 21](https://www.loc.gov/marc/bibliographic/) field 245: The title elements of a `Manifestation` (title, subtitle, part number and part name) and its edition statement (field 250);
+- [EDTF](https://www.loc.gov/standards/datetime/) (ISO 8601-2): The publication date, which is often partial or uncertain;
+- [IANA Media Types](https://www.iana.org/assignments/media-types/) (RFC 6838): How a file's format is identified and stored;
+- [EPUB 3](https://www.w3.org/TR/epub-33/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/): The EPUB package metadata the extractor reads;
+- [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles the extractor keeps; roles from other schemes are dropped;
+- [ONIX code list 5](https://www.editeur.org/14/Code-Lists/): Identifier types some EPUBs declare for their ISBN or DOI.
+
+### Auth
+
+The Auth domain is responsible for user accounts and for proving who a user is. It provides the following entities:
+
+- `User`: The account, with a username, a real name and a bio;
+- `UserPassword`: The password credential of a `User`, which stores only the hash.
+
+#### Domain Rules
+
+- A user registers with a username and a password, and may add a name and a bio;
+- The username is normalized before saving, so `Machado` and `machado` are the same account, and a taken username is rejected with `409`;
+- The name is a single free-form field in natural order, with no given/family split. Extra spaces are trimmed and collapsed;
+- A password must have between 15 and 256 characters, with no composition rules;
+- Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
+- Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
+- A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
+- No endpoint requires a token so far.
+
+#### Standards
+
+- [PRECIS](https://www.rfc-editor.org/rfc/rfc8264) (RFC 8264): The username follows the UsernameCaseMapped profile (RFC 8265), and the name follows the Nickname profile (RFC 8266);
+- [W3C Personal names around the world](https://www.w3.org/International/questions/qa-personal-names): Why the name is a single field;
+- [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html): The password length policy;
+- [JWT](https://www.rfc-editor.org/rfc/rfc7519) (RFC 7519), signed with HS256 (RFC 7518) and following the JWT best practices (RFC 8725);
+- [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Every error response.
+
+### Hashing
+
+The Hashing domain is responsible for turning passwords into hashes that are safe to store, and for checking a password against them.
+
+#### Domain Rules
+
+- Passwords are hashed with Argon2id, using the OWASP minimum parameters (19 MiB of memory, 2 passes, 1 lane), a random 16-byte salt and a 32-byte key;
+- The hash is stored as a single string that carries its own parameters, so they can be raised later without invalidating existing hashes;
+- Passwords are normalized before hashing, so a composed and a decomposed accent give the same hash;
+- Checking a password uses the parameters stored in its hash, and the comparison takes constant time;
+- Hashing happens in the API layer, never in an Ent hook, so Ent never sees the plain password.
+
+#### Standards
+
+- [Argon2](https://www.rfc-editor.org/rfc/rfc9106) (RFC 9106): The hashing function;
+- [PHC string format](https://github.com/P-H-C/phc-string-format/blob/master/phc-sf-spec.md): How the hash and its parameters are stored (`$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`);
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): The minimum parameters;
+- [PRECIS](https://www.rfc-editor.org/rfc/rfc8265) OpaqueString profile (RFC 8265): The password normalization.
+
+### Identifiers
+
+The Identifiers domain is responsible for the identifiers of a `Manifestation`. It provides the following entity:
+
+- `ManifestationIdentifier`: One identifier of a `Manifestation`, made of a scheme (ISBN, ISSN, DOI…) and a value.
+
+#### Domain Rules
+
+- The accepted schemes are a fixed list: the standard ones (`isbn`, `issn`, `doi`, `lccn`, `oclc`) and provider-specific ones (`asin`, `google_books`, `open_library`, `goodreads`);
+- The same scheme and value can only exist once, and an identifier is deleted along with its `Manifestation`;
+- An ISBN can be written as ISBN-10 or ISBN-13, with or without hyphens and spaces. Its check digit is validated, and it is always stored as ISBN-13 digits without hyphens, so the same ISBN typed differently is caught as a duplicate;
+- An ISSN has its check digit validated and is stored as `NNNN-NNNC`;
+- Values of the other schemes are stored as given;
+- Scheme and value cannot change: fixing a typo means replacing the identifier;
+- Normalization only runs when an identifier is written, so queries must normalize their input the same way before searching. The rules live in `internal/domain/identifiers` so both can use them.
+
+#### Standards
+
+- [ISBN](https://www.isbn-international.org/) (ISO 2108): Identifies a `Manifestation`, never a work, and each format of an edition gets its own;
+- [GTIN / EAN-13](https://www.gs1.org/standards/barcodes/ean-upc) (GS1): An ISBN-13 is an EAN-13 with prefix 978 or 979, and shares its check digit;
+- [ISSN](https://www.issn.org/) (ISO 3297): Identifies serials;
+- [DOI](https://www.doi.org/) (ISO 26324): Persistent identifier, mostly for scholarly books and chapters;
+- [LCCN](https://www.loc.gov/marc/lccn.html) and [OCLC](https://www.oclc.org/) numbers: Library catalog identifiers.
+
+## Web API 
+
+### Conventions
+
+- The OpenAPI document is generated from the handlers' request and response types, so those types are the API contract;
+- Entities are never sent or received as they are stored: each one has its own response type, and each operation its own input;
+- Errors are always Problem Details bodies;
+- Lists are paginated with `limit` (1 to 100, 20 by default) and `offset`, and return the items with a `total_count`;
+- Creating something returns `201`.
+
+### Standards
+
+- [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) and [JSON Schema](https://json-schema.org/) (2020-12): The API contract;
+- [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (RFC 9110): Methods and status codes;
+- [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Error bodies.
+
+## Startup Routine
+
+The startup routine is responsible for initializing the application and its dependencies. It performs the following steps:
+
+1. Load the configuration from environment variables, stopping with every invalid setting listed at once;
+2. Set the log level;
+3. Open the SQLite database, always with foreign keys on, and let Ent create or update the schema;
+4. Create the token and hashing services;
+5. Open the storage root, creating the directory if it does not exist;
+6. Register the handlers on the API;
+7. Start the HTTP server and listen for incoming requests.
+

@@ -11,6 +11,7 @@ import (
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/internal/domain/documents"
+	"lum/internal/infra/documents/metadata"
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
@@ -19,14 +20,16 @@ import (
 )
 
 type DocumentsHandler struct {
-	entClient      *ent.Client
-	storageService documents.StorageService
+	entClient              *ent.Client
+	storageService         documents.StorageService
+	metadataToEntityMapper documents.MetadataToEntityMapper
 }
 
 func NewDocumentsHandler(entClient *ent.Client, storageService documents.StorageService) *DocumentsHandler {
 	return &DocumentsHandler{
-		entClient:      entClient,
-		storageService: storageService,
+		entClient:              entClient,
+		storageService:         storageService,
+		metadataToEntityMapper: documents.NewMetadataToEntityMapper(),
 	}
 }
 
@@ -192,6 +195,19 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 	doc.Edges.File = file
 
+	manifestation, err := h.catalog(ctx, tx.Client(), mt.String(), formFile, formFile.Size)
+	if err != nil {
+		log.Errorf("failed to get manifestation from metadata: %v", err)
+		return nil, huma.Error500InternalServerError("Failed to create document")
+	}
+	if manifestation != nil {
+		if _, err := tx.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx); err != nil {
+			log.Errorf("failed to update document with manifestation: %v", err)
+			return nil, huma.Error500InternalServerError("Failed to create document")
+		}
+		doc.Edges.Manifestation = manifestation
+	}
+
 	if err := tx.Commit(); err != nil {
 		log.Errorf("failed to commit document: %v", err)
 		return nil, huma.Error500InternalServerError("Failed to create document")
@@ -203,6 +219,25 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 
 	return response, nil
+}
+
+// A file whose metadata cannot be read is still a valid upload; it just stays
+// uncataloged.
+func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, mediaType string, r io.ReaderAt, size int64) (*ent.Manifestation, error) {
+	var extractor documents.MetadataExtractor
+	switch mediaType {
+	case "application/epub+zip":
+		extractor = metadata.NewEPUBMetadataExtractor()
+	default:
+		return nil, nil
+	}
+	meta, err := extractor.Extract(ctx, r, size)
+	if err != nil {
+		log.Warnf("failed to extract metadata, leaving the document uncataloged: %v", err)
+		return nil, nil
+	}
+	meta.CleanAndFormat()
+	return h.metadataToEntityMapper.GetManifestationFromMetadata(ctx, client, *meta)
 }
 
 func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentDTO, error) {
