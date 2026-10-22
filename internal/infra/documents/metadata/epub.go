@@ -1,0 +1,256 @@
+package metadata
+
+import (
+	"archive/zip"
+	"context"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"slices"
+	"strings"
+
+	"lum/internal/domain/documents"
+)
+
+const (
+	containerPath           = "META-INF/container.xml"
+	packageDocumentType     = "application/oebps-package+xml"
+	maxPackageDocumentBytes = 16 << 20
+)
+
+type EPubMetadataExtractor struct {
+}
+
+func (me EPubMetadataExtractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (*documents.Metadata, error) {
+	archive, err := zip.NewReader(r, size)
+	if err != nil {
+		return nil, fmt.Errorf("epub: open archive: %w", err)
+	}
+	packagePath, err := findPackageDocument(archive)
+	if err != nil {
+		return nil, err
+	}
+	var pkg opfPackage
+	if err := decodeXML(archive, packagePath, &pkg); err != nil {
+		return nil, fmt.Errorf("epub: read package document: %w", err)
+	}
+	return toMetadata(pkg.Metadata), nil
+}
+
+type container struct {
+	Rootfiles []struct {
+		FullPath  string `xml:"full-path,attr"`
+		MediaType string `xml:"media-type,attr"`
+	} `xml:"rootfiles>rootfile"`
+}
+
+func findPackageDocument(archive fs.FS) (string, error) {
+	var c container
+	if err := decodeXML(archive, containerPath, &c); err != nil {
+		return "", fmt.Errorf("epub: read container: %w", err)
+	}
+	for _, rootfile := range c.Rootfiles {
+		if rootfile.MediaType == packageDocumentType && rootfile.FullPath != "" {
+			return rootfile.FullPath, nil
+		}
+	}
+	return "", errors.New("epub: container declares no package document")
+}
+
+// The archive comes from an upload, so a small entry could inflate to
+// gigabytes; the cap stops a decompression bomb before it fills memory.
+func decodeXML(archive fs.FS, name string, v any) error {
+	f, err := archive.Open(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return xml.NewDecoder(io.LimitReader(f, maxPackageDocumentBytes)).Decode(v)
+}
+
+type opfPackage struct {
+	Metadata opfMetadata `xml:"metadata"`
+}
+
+type opfMetadata struct {
+	Titles       []dcElement `xml:"http://purl.org/dc/elements/1.1/ title"`
+	Creators     []dcElement `xml:"http://purl.org/dc/elements/1.1/ creator"`
+	Contributors []dcElement `xml:"http://purl.org/dc/elements/1.1/ contributor"`
+	Languages    []dcElement `xml:"http://purl.org/dc/elements/1.1/ language"`
+	Publishers   []dcElement `xml:"http://purl.org/dc/elements/1.1/ publisher"`
+	Dates        []dcElement `xml:"http://purl.org/dc/elements/1.1/ date"`
+	Identifiers  []dcElement `xml:"http://purl.org/dc/elements/1.1/ identifier"`
+	Descriptions []dcElement `xml:"http://purl.org/dc/elements/1.1/ description"`
+	Metas        []opfMeta   `xml:"meta"`
+}
+
+// EPUB 2 qualifies Dublin Core elements with opf: attributes, EPUB 3 with
+// <meta refines="#id"> elements, so both are read.
+type dcElement struct {
+	ID     string `xml:"id,attr"`
+	Role   string `xml:"http://www.idpf.org/2007/opf role,attr"`
+	FileAs string `xml:"http://www.idpf.org/2007/opf file-as,attr"`
+	Scheme string `xml:"http://www.idpf.org/2007/opf scheme,attr"`
+	Event  string `xml:"http://www.idpf.org/2007/opf event,attr"`
+	Value  string `xml:",chardata"`
+}
+
+type opfMeta struct {
+	Refines  string `xml:"refines,attr"`
+	Property string `xml:"property,attr"`
+	Scheme   string `xml:"scheme,attr"`
+	Value    string `xml:",chardata"`
+}
+
+func toMetadata(m opfMetadata) *documents.Metadata {
+	refinements := indexRefinements(m.Metas)
+	md := &documents.Metadata{
+		Publisher:   firstValue(m.Publishers),
+		Date:        publicationDate(m.Dates),
+		Description: strings.TrimSpace(firstValue(m.Descriptions)),
+	}
+	for _, title := range m.Titles {
+		value := collapseSpaces(title.Value)
+		if value == "" {
+			continue
+		}
+		if titleType, _ := refinements.lookup(title.ID, "title-type"); titleType.Value == "subtitle" {
+			if md.Subtitle == "" {
+				md.Subtitle = value
+			}
+			continue
+		}
+		md.Titles = append(md.Titles, value)
+	}
+	for _, creator := range slices.Concat(m.Creators, m.Contributors) {
+		if c, ok := toContributor(creator, refinements); ok {
+			md.Contributors = append(md.Contributors, c)
+		}
+	}
+	for _, language := range m.Languages {
+		if value := collapseSpaces(language.Value); value != "" {
+			md.Languages = append(md.Languages, value)
+		}
+	}
+	for _, identifier := range m.Identifiers {
+		if id, ok := toIdentifier(identifier, refinements); ok {
+			md.Identifiers = append(md.Identifiers, id)
+		}
+	}
+	return md
+}
+
+type refinements map[string]map[string]opfMeta
+
+func indexRefinements(metas []opfMeta) refinements {
+	index := refinements{}
+	for _, meta := range metas {
+		id, ok := strings.CutPrefix(meta.Refines, "#")
+		if !ok || meta.Property == "" {
+			continue
+		}
+		if index[id] == nil {
+			index[id] = map[string]opfMeta{}
+		}
+		if _, seen := index[id][meta.Property]; !seen {
+			meta.Value = collapseSpaces(meta.Value)
+			index[id][meta.Property] = meta
+		}
+	}
+	return index
+}
+
+func collapseSpaces(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+func firstValue(elements []dcElement) string {
+	for _, e := range elements {
+		if value := collapseSpaces(e.Value); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+// EPUB 2 files often list several dates (creation, modification) told apart by
+// opf:event; only the publication date describes the edition.
+func publicationDate(dates []dcElement) string {
+	for _, date := range dates {
+		if date.Event == "" || strings.EqualFold(date.Event, "publication") {
+			if value := collapseSpaces(date.Value); value != "" {
+				return value
+			}
+		}
+	}
+	return ""
+}
+
+func (r refinements) lookup(id, property string) (opfMeta, bool) {
+	if id == "" {
+		return opfMeta{}, false
+	}
+	meta, ok := r[id][property]
+	return meta, ok
+}
+
+func toContributor(e dcElement, refinements refinements) (documents.Contributor, bool) {
+	name := collapseSpaces(e.Value)
+	if name == "" {
+		return documents.Contributor{}, false
+	}
+	c := documents.Contributor{
+		Name:     name,
+		SortName: collapseSpaces(e.FileAs),
+		Role:     collapseSpaces(e.Role),
+	}
+	if fileAs, ok := refinements.lookup(e.ID, "file-as"); ok && fileAs.Value != "" {
+		c.SortName = fileAs.Value
+	}
+	// Role codes from other schemes (ONIX) would read as MARC relators downstream.
+	if role, ok := refinements.lookup(e.ID, "role"); ok && role.Scheme == "marc:relators" && role.Value != "" {
+		c.Role = role.Value
+	}
+	return c, true
+}
+
+var identifierPrefixes = []struct {
+	prefix string
+	scheme string
+}{
+	{"urn:isbn:", "isbn"},
+	{"isbn:", "isbn"},
+	{"urn:issn:", "issn"},
+	{"urn:doi:", "doi"},
+	{"doi:", "doi"},
+	{"urn:uuid:", "uuid"},
+}
+
+// ONIX code list 5: 02 is ISBN-10, 15 is ISBN-13, 06 is DOI.
+var onixIdentifierTypes = map[string]string{
+	"02": "isbn",
+	"15": "isbn",
+	"06": "doi",
+}
+
+func toIdentifier(e dcElement, refinements refinements) (documents.Identifier, bool) {
+	value := collapseSpaces(e.Value)
+	if value == "" {
+		return documents.Identifier{}, false
+	}
+	lower := strings.ToLower(value)
+	for _, p := range identifierPrefixes {
+		if strings.HasPrefix(lower, p.prefix) {
+			return documents.Identifier{Scheme: p.scheme, Value: value[len(p.prefix):]}, true
+		}
+	}
+	if e.Scheme != "" {
+		return documents.Identifier{Scheme: strings.ToLower(e.Scheme), Value: value}, true
+	}
+	if idType, ok := refinements.lookup(e.ID, "identifier-type"); ok && idType.Scheme == "onix:codelist5" {
+		return documents.Identifier{Scheme: onixIdentifierTypes[idType.Value], Value: value}, true
+	}
+	return documents.Identifier{Value: value}, true
+}
