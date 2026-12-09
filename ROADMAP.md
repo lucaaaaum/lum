@@ -17,7 +17,7 @@
 ### Releases
 
 - [x] CI on every PR: `nix build` and `go test ./...`.
-- [ ] Release rules check on PRs into `main` and `support/vN`.
+- [x] Release rules check on PRs into `main` and `support/vN`.
 - [ ] Release workflow: version tag and binaries on merge.
 
 ## Documents

@@ -7,6 +7,18 @@ permissions:
   contents: read
 
 jobs:
+  branch:
+    name: Release branch
+    if: github.base_ref == 'main' || startsWith(github.base_ref, 'support/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the branch releases a version greater than the last one of its line
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: .github/scripts/release-version.sh "$BASE_REF" "$HEAD_REF"
+
   # Skipping builds and tests in the jobs rather than with paths-ignore, since
   # a workflow that never starts never reports the checks a ruleset requires.
   changes:

@@ -109,9 +109,10 @@ Tests use the standard library only (table-driven, no assertion library) and liv
 
 The repository follows Git Flow without a `develop` branch. Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`, branched from `main`. `main` only takes those two kinds of branch, and every merge into it is a release. From 1.0 on, a major that still needs fixes after the next one is out gets a `support/vN` branch, which only takes `hotfix/vN.Y.Z` branches created from it; 0.x gets none. Never bump a version by hand: the branch name is the version.
 
-- `.github/workflows/ci.yml` runs on every PR: `nix build .#lum` on `x86_64-linux` and `aarch64-linux` (so a release never builds a system for the first time after its tag is out) and `nix develop .#ci --command go test ./...`, both skipped when the PR only changes Markdown files at the root. The skips happen inside the jobs, not through `paths-ignore`, so the checks a ruleset requires are always reported.
+- `.github/scripts/release-version.sh` holds the release rules: `main` takes `release/` and `hotfix/` branches of a version greater than every tag, `support/vN` (N ≥ 1) only `hotfix/vN.Y.Z` of a version greater than every `vN.*` tag. It prints the version, the previous tag of the line (where release notes start) and whether the release is the latest, as step outputs.
+- `.github/workflows/ci.yml` runs on every PR: `nix build .#lum` on `x86_64-linux` and `aarch64-linux` (so a release never builds a system for the first time after its tag is out) and `nix develop .#ci --command go test ./...`, both skipped when the PR only changes Markdown files at the root, and, for PRs into `main` or `support/vN`, the release rules. The skips happen inside the jobs, not through `paths-ignore`, so the checks a ruleset requires are always reported.
 
-The release rules on PRs into `main` or `support/vN` and the release workflow (tag `vX.Y.Z` and publish the binaries when such a PR is merged) are not implemented yet (see ROADMAP.md).
+The release workflow (tag `vX.Y.Z` and publish the binaries when such a PR is merged) is not implemented yet (see ROADMAP.md).
 
 ## Code style
 
