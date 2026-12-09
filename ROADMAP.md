@@ -77,7 +77,7 @@
 - [ ] Similarity (fuzzy) matching of Agent names.
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
-- [ ] Move the metadata mapper out of `internal/domain` into `internal/application`.
+- [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 

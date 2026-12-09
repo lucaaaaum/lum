@@ -10,6 +10,7 @@ import (
 	"lum/ent"
 	"lum/ent/document"
 	"lum/ent/file"
+	appdocuments "lum/internal/application/documents"
 	"lum/internal/domain/documents"
 	"lum/internal/infra/documents/metadata"
 
@@ -22,14 +23,14 @@ import (
 type DocumentsHandler struct {
 	entClient              *ent.Client
 	storageService         documents.StorageService
-	metadataToEntityMapper documents.MetadataToEntityMapper
+	metadataToEntityMapper appdocuments.MetadataToEntityMapper
 }
 
 func NewDocumentsHandler(entClient *ent.Client, storageService documents.StorageService) *DocumentsHandler {
 	return &DocumentsHandler{
 		entClient:              entClient,
 		storageService:         storageService,
-		metadataToEntityMapper: documents.NewMetadataToEntityMapper(),
+		metadataToEntityMapper: appdocuments.NewMetadataToEntityMapper(),
 	}
 }
 

@@ -2,11 +2,7 @@ package documents
 
 import (
 	"context"
-	"fmt"
 	"io"
-	"lum/ent"
-	"lum/ent/manifestation"
-	"lum/ent/manifestationidentifier"
 	"lum/internal/domain/identifiers"
 	"slices"
 	"strings"
@@ -54,65 +50,6 @@ type Identifier struct {
 
 type MetadataExtractor interface {
 	Extract(ctx context.Context, r io.ReaderAt, size int64) (*Metadata, error)
-}
-
-type MetadataToEntityMapper struct {
-	metadataServices []MetadataService
-}
-
-func NewMetadataToEntityMapper() MetadataToEntityMapper {
-	return MetadataToEntityMapper{
-		metadataServices: []MetadataService{},
-	}
-}
-
-func (mem MetadataToEntityMapper) GetManifestationFromMetadata(ctx context.Context, entClient *ent.Client, meta Metadata) (*ent.Manifestation, error) {
-	isbn := meta.GetISBN()
-	title := meta.GetTitle()
-	if isbn == "" || title == "" {
-		return nil, nil
-	}
-
-	existing, err := entClient.Manifestation.
-		Query().
-		Where(manifestation.HasIdentifiersWith(
-			manifestationidentifier.SchemeEQ(identifiers.SchemeISBN),
-			manifestationidentifier.IdentifierEQ(isbn),
-		)).
-		Only(ctx)
-	if err == nil {
-		return existing, nil
-	}
-	if !ent.IsNotFound(err) {
-		return nil, fmt.Errorf("failed to query manifestation by ISBN: %w", err)
-	}
-
-	created, err := entClient.Manifestation.Create().
-		SetTitle(title).
-		SetNillableSubtitle(nonEmpty(meta.Subtitle)).
-		SetNillableDescription(nonEmpty(meta.Description)).
-		Save(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create manifestation: %w", err)
-	}
-
-	if _, err := entClient.ManifestationIdentifier.Create().
-		SetManifestation(created).
-		SetScheme(identifiers.SchemeISBN).
-		SetIdentifier(isbn).
-		Save(ctx); err != nil {
-		return nil, fmt.Errorf("failed to create manifestation ISBN: %w", err)
-	}
-
-	return created, nil
-}
-
-// Unknown values stay NULL, never "".
-func nonEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 func (m *Metadata) GetISBN() string {
