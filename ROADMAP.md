@@ -6,7 +6,7 @@
 
 - [x] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
 - [x] DTOs and their entity constructors in `internal/application`.
-- [ ] `Id` instead of `ID` in hand-written identifiers.
+- [x] `Id` instead of `ID` in hand-written identifiers.
 - [x] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
 - [x] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
 
@@ -62,7 +62,7 @@
 
 - [ ] Size limit on multipart uploads.
 - [ ] 422 instead of 500 for upload file names over 255 bytes.
-- [ ] `original_filename` in `DocumentDTO`.
+- [ ] `original_filename` in `DocumentDto`.
 - [x] `GetDocument` response with a `Body`.
 
 ## Auth

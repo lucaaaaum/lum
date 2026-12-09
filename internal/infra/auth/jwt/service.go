@@ -35,14 +35,14 @@ func NewJwtService(secret string, expirationTime time.Duration) (*JwtService, er
 	}, nil
 }
 
-func (js JwtService) GenerateToken(userID string) (string, error) {
+func (js JwtService) GenerateToken(userId string) (string, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return "", err
 	}
 	now := time.Now().UTC()
 	claims := jwt.RegisteredClaims{
-		Subject:   userID,
+		Subject:   userId,
 		Issuer:    issuer,
 		Audience:  jwt.ClaimStrings{issuer},
 		IssuedAt:  jwt.NewNumericDate(now),
@@ -52,10 +52,10 @@ func (js JwtService) GenerateToken(userID string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(js.secret)
 }
 
-// GetUserIDFromToken returns the user ID (the "sub" claim) of a token, after
+// GetUserIdFromToken returns the user ID (the "sub" claim) of a token, after
 // checking that it is a JWT signed by this service, for this issuer and
 // audience, and not expired. When it is not, the error says why.
-func (js JwtService) GetUserIDFromToken(token string) (string, error) {
+func (js JwtService) GetUserIdFromToken(token string) (string, error) {
 	claims := &jwt.RegisteredClaims{}
 	_, err := jwt.ParseWithClaims(token, claims,
 		func(*jwt.Token) (any, error) { return js.secret, nil },

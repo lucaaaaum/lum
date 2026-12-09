@@ -54,7 +54,7 @@ type GetDocumentRequest struct {
 }
 
 type DocumentPath struct {
-	DocumentID uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
+	DocumentId uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
 }
 
 func (h *DocumentsHandler) MapEndpoints(api huma.API) {
@@ -194,7 +194,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	}
 
 	document, err := client.Document.Query().
-		Where(document.IDEQ(request.DocumentID)).
+		Where(document.IDEQ(request.DocumentId)).
 		WithFile().
 		Only(ctx)
 	if ent.IsNotFound(err) {

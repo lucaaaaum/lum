@@ -9,10 +9,10 @@ import (
 )
 
 type DocumentDto struct {
-	ID              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
+	Id              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
 	Description     string     `json:"description,omitempty" doc:"Free-text description of the document"`
-	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
-	OwnerID         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
+	ManifestationId *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
+	OwnerId         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
 	File            FileDto    `json:"file" doc:"File containing the document's contents"`
 	CreatedAt       time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
 	UpdatedAt       time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
@@ -28,10 +28,10 @@ type FileDto struct {
 // another user's catalog choices.
 func FromEntity(d *ent.Document) *DocumentDto {
 	return &DocumentDto{
-		ID:              d.ID,
+		Id:              d.ID,
 		Description:     d.Description,
-		ManifestationID: d.ManifestationID,
-		OwnerID:         d.OwnerID,
+		ManifestationId: d.ManifestationID,
+		OwnerId:         d.OwnerID,
 		File: FileDto{
 			MediaType: d.Edges.File.MediaType,
 			Size:      d.Edges.File.Size,

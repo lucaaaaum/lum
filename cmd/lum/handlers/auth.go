@@ -43,7 +43,7 @@ type RegisterRequest struct {
 
 type RegisterResponse struct {
 	Body struct {
-		ID uuid.UUID `json:"id" doc:"Unique identifier of the newly registered user"`
+		Id uuid.UUID `json:"id" doc:"Unique identifier of the newly registered user"`
 	}
 }
 
@@ -108,7 +108,7 @@ func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*
 	}
 
 	response := &RegisterResponse{}
-	response.Body.ID = user.ID
+	response.Body.Id = user.ID
 	return response, nil
 }
 
