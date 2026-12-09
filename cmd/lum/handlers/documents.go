@@ -50,7 +50,7 @@ type DocumentResponse struct {
 }
 
 type GetDocumentRequest struct {
-	DocumentPath DocumentPath
+	DocumentPath
 }
 
 type DocumentPath struct {
@@ -194,7 +194,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	}
 
 	document, err := client.Document.Query().
-		Where(document.IDEQ(request.DocumentPath.DocumentID)).
+		Where(document.IDEQ(request.DocumentID)).
 		WithFile().
 		Only(ctx)
 	if ent.IsNotFound(err) {
