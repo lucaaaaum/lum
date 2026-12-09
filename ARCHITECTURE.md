@@ -163,7 +163,7 @@ The startup routine is responsible for initializing the application and its depe
 
 1. Load the configuration from environment variables, stopping with every invalid setting listed at once;
 2. Set the log level;
-3. Open the SQLite database, always with foreign keys on, and let Ent create or update the schema;
+3. Apply the database migrations the SQLite database has not run yet, stopping if one fails or leaves a row without its parent, then open the database, always with foreign keys on;
 4. Create the token and hashing services;
 5. Open the storage root, creating the directory if it does not exist;
 6. Register the handlers on the API;

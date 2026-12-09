@@ -12,7 +12,7 @@
 
 ### Database
 
-- [ ] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
+- [x] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
 
 ### Releases
 

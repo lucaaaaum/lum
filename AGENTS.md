@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), opens a SQLite database (`modernc.org/sqlite`, `lum.db` by default) through Ent, opens the local file storage (`data/` by default) and serves the API (`:8080` by default). The endpoints are `POST /auth/register`, `POST /auth/login`, `GET /users`, and for documents `POST /documents` (multipart upload), `GET /documents` and `GET /documents/{document_id}`. Unit tests cover the infrastructure services in `internal/infra`, configuration loader, file storage and EPUB metadata extractor included (pure Go, no database).
+lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), migrates and opens a SQLite database (`internal/infra/database`, `modernc.org/sqlite`, `lum.db` by default), opens the local file storage (`data/` by default) and serves the API (`:8080` by default). The endpoints are `POST /auth/register`, `POST /auth/login`, `GET /users`, and for documents `POST /documents` (multipart upload), `GET /documents` and `GET /documents/{document_id}`. Unit tests cover the identifier rules, the unit of work, the migrations and the infrastructure services (configuration loader, JWT, Argon2id, file storage and EPUB metadata extractor). The ones that need a database run SQLite in memory or in a temporary directory, so `go test ./...` needs nothing installed.
 
 [ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented.
 
@@ -33,13 +33,13 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 
 - `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), value objects and enums bound to Ent fields (`identifiers.Scheme`, the contribution roles in `catalog`), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`, `Scheme.Normalize`).
 - `internal/application/`: application services (use cases), such as the metadata mapper (`internal/application/documents`), the DTOs with their entity→DTO constructors (`documents.DocumentDto`, `users.UserDto`), and the unit of work (`internal/application/uow`).
-- `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
+- `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), the database connection and its migrations (`internal/infra/database`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
 
 ### Unit of work
 
 Every HTTP operation runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.
 
-- Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `cmd/lum/handlers/routes.go` (`get`, `post`, `patch`…, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` asks for a read-only transaction, which the SQLite driver (`modernc.org/sqlite`) does not enforce, but it opens it with a plain `BEGIN`; `Manager.Write` gets `BEGIN IMMEDIATE` from the DSN's `_txlock=immediate`, so write units queue on `busy_timeout` instead of failing with `SQLITE_BUSY` when a read turns into a write. Creating operations set `o.DefaultStatus = http.StatusCreated`.
+- Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `cmd/lum/handlers/routes.go` (`get`, `post`, `patch`…, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` asks for a read-only transaction, which the SQLite driver (`modernc.org/sqlite`) does not enforce, but it opens it with a plain `BEGIN`; `Manager.Write` gets `BEGIN IMMEDIATE` from the `_txlock=immediate` in the DSN `database.Open` builds, so write units queue on `busy_timeout` instead of failing with `SQLITE_BUSY` when a read turns into a write. Creating operations set `o.DefaultStatus = http.StatusCreated`.
 - An operation is `func(context.Context, *Input) (*Output, error)`. Huma binds and validates `Input` before the wrapper runs; the wrapper then runs the operation in the transaction and commits before Huma writes the response, so a failed commit never reaches the client as a success.
 - Errors map to HTTP in `toStatusError`: a `huma.StatusError` (e.g. `huma.Error404NotFound(...)`) passes through, Ent not-found → 404, Ent validation errors → 422, unique-constraint violations → 409, other constraint errors (such as a missing referenced row) → 422, anything else → logged and 500.
 - The unit of work opens the `*sql.Tx` itself and binds an Ent client to it (with a driver that makes Ent's own multi-statement transactions join it). Handlers get that client with `uow.Client(ctx)` and hold no `*ent.Client` of their own.
@@ -56,9 +56,28 @@ go build ./...
 go vet ./...
 go test ./...
 go generate ./ent                 # regenerate Ent code after editing ent/schema/*
+go run ./cmd/migrations <name>    # write the migration for a schema change, e.g. add_series
 go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
 nix build                         # build the cmd/lum package
 ```
+
+### Changing the schema
+
+After changing anything under `ent/schema/`, regenerate Ent and write the migration for the change:
+
+```bash
+go generate ./ent
+go mod tidy && go mod vendor     # always: generation leaves the Ent CLI's deps in go.sum
+go run ./cmd/migrations <name>   # e.g. add_series
+```
+
+Migrations are versioned SQL files under `internal/infra/database/migrations/`, embedded in the binary and applied at boot by `database.Migrate` (golang-migrate). `cmd/migrations` diffs the Ent schema against what the existing files describe, by replaying them with Atlas on a throwaway in-memory SQLite database, and writes a new `<timestamp>_<name>.up.sql` plus `atlas.sum`. The schema only rolls forward: there are no down migrations, so undo a change with a new migration. Never edit a committed migration (`atlas.sum` makes the next generation fail if one changes), and review the generated SQL before committing it. When a change needs existing data handled (renaming a column, which Atlas plans as a drop and an add, or a new required column on a table with rows), edit the new, uncommitted file by hand, rewrite `atlas.sum` with `go run ./cmd/migrations -hash`, and check that `go run ./cmd/migrations <name>` then reports that the migrations already match the Ent schema.
+
+SQLite alters most columns by rebuilding the table (create a new one, copy, drop the old, rename). `database.Migrate` therefore runs with foreign keys off, on a connection of its own, since SQLite ignores `PRAGMA foreign_keys` inside the transaction each migration runs in, and dropping the old table with them on would cascade into its children. It runs `PRAGMA foreign_key_check` once every migration is in and stops the boot if a row lost its parent.
+
+A migration that fails midway leaves golang-migrate's `schema_migrations` row marked dirty, and the API refuses to boot until it is cleared: undo or finish the failed statements by hand, then set the row to the last fully applied version with `dirty = 0`.
+
+Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and `ent/<entity>*.go` by hand before regenerating. Nor does the generated migration drop tables, including the join table of a removed many-to-many edge: add the `DROP TABLE` to it by hand, as above.
 
 ### Configuration
 
@@ -118,7 +137,7 @@ In comments, documentation, examples and tests, use fictional names or historica
   - FK columns are named after their edge, `<edge>_id` (`agent_id`, `manifestation_id`, `source_id`), declared as edge fields (`field.UUID("manifestation_id", uuid.UUID{})` plus `.Field("manifestation_id")` on the edge) instead of the names Ent derives (`manifestation_documents`). The edge is usually named after the entity, and after its role when the table references that entity more than once, or itself (`source_id` / `target_id`).
   - Comments are in English.
 - Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: Ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
-- The schema is applied at startup with `client.Schema.Create` (auto-migration) for now. Versioned migrations are planned (see ROADMAP.md); until then, a change that needs existing data handled (renaming a column, a new required column on a table with rows) has no safe path, so avoid one or handle it by hand.
+- `ent/generate.go` holds the `go:generate` directive and enables the `sql/versioned-migration` feature, which `cmd/migrations` needs. Never apply the schema with `client.Schema.Create`: every change goes through a migration (see *Changing the schema*).
 - Because schemas declare hooks, Ent registers hooks, defaults and validators in the separate package `lum/ent/runtime`. Any program that creates an Ent client **must** `import _ "lum/ent/runtime"`; without it, UUID defaults, timestamps, validators and hooks silently do nothing. Writes that bypass the Ent client (raw SQL) also skip the hooks.
 - Hooks use the generated, typed mutation API (`hook.On`, `*gen.<Entity>Mutation`, `m.Scheme()`), so the compiler checks field names. The catch: the schema then imports generated code. When you add a field and a hook that uses it, run `go generate` once **without** the hook first. When you rename or remove something a hook references, update the hook **before** running `go generate`, or comment it out, generate, and restore it. Otherwise the schema fails to compile and nothing gets generated.
 - Many-to-many relations with no extra columns use plain `edge.To` / `edge.From(...).Ref(...)`, and Ent creates the join table. The inverse `edge.From(...).Ref(...)` is required: without it Ent makes the edge one-to-many, with an FK on the target that lets each target row belong to a single owner.
