@@ -1,5 +1,25 @@
 # Roadmap
 
+## Foundations
+
+### Conventions
+
+- [ ] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
+- [ ] DTOs and their entity constructors in `internal/application`.
+- [ ] `Id` instead of `ID` in hand-written identifiers.
+- [ ] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
+- [ ] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
+
+### Database
+
+- [ ] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
+
+### Releases
+
+- [ ] CI on every PR: `nix build` and `go test ./...`.
+- [ ] Release rules check on PRs into `main` and `support/vN`.
+- [ ] Release workflow: version tag and binaries on merge.
+
 ## Documents
 
 ### Storage
@@ -57,7 +77,7 @@
 - [ ] Similarity (fuzzy) matching of Agent names.
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
-- [ ] Decide: where the mapper lives and whether it runs in the upload's transaction.
+- [ ] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 

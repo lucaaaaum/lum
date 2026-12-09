@@ -15,23 +15,38 @@ After every code change, reread ARCHITECTURE.md and ROADMAP.md and bring them in
 
 ## Architecture
 
-The project is designed with **Domain-Driven Design** in mind, and the Ent schemas *are* the domain model:
+This is a **Domain-Driven Design** codebase, and **the domain knows nothing of persistence**: Ent depends on the domain to map it into tables, never the other way.
 
 - **Ubiquitous language**: entity and field names come from the standards (FRBR / IFLA LRM, RDA, MARC, BIBFRAME…). Use them in code, API and docs, and do not invent synonyms.
-- **Entities**: the Ent entities. They are not copied into separate domain structs. Read them from the generated structs, and change them only through Ent builders (`u.Update().SetName(…).Save(ctx)`), so validators and hooks always run.
-- **Value objects**: field-level rules (normalization, validation, formatting) live in Ent validators and hooks. Field types with real behavior (ISBN, EDTF date, username…) can become Go types with methods, bound to the field through `GoType`.
+- **Domain**: `internal/domain` holds types, rules and contracts with no notion of storage or wire formats. It never imports Ent, and its structs carry no `json` or other encoding tags.
+- **Entities**: the Ent entities are the persistence model, used as they are by the application and the handlers. Read them from the generated structs, and change them only through Ent builders (`u.Update().SetName(…).Save(ctx)`), so validators, defaults and hooks always run.
+- **Value objects**: field types with real behavior, or whose values the domain needs (ISBN, EDTF date, username, contribution roles…), are Go types in `internal/domain` bound to the field through `GoType`. Field-level rules that only concern storage (normalization, formatting) live in Ent validators and hooks.
 - **Invariants**: rules that span several fields or entities and must hold for every write (no self-relation, no reverse relation…) are Ent hooks or CHECK constraints.
-- **Application services**: use-case rules (permissions, multi-step workflows in a `client.Tx`) live in the services, as plain functions on Ent entities. Add a repository only where it encapsulates real access logic, never as a generic CRUD wrapper over what Ent already generates. Queries must apply the same normalization as writes (for example PRECIS on a username, or `identifiers.NormalizeISBN` on an ISBN, before `Where`), because hooks run only on mutations.
-- **Domain copies are the exception**: an entity becomes a separate domain struct only when it gains behavior that Ent builders cannot express (for example state transitions validated in memory). Do it per entity, not across the board.
-- **API layer (Huma)**: never return or accept Ent structs. Each entity has one response body type plus one constructor (`UserBody` / `newUserBody(*ent.User)`), reused by every endpoint. Each operation has its own input struct, because create and update accept different fields. DTO fields carry `doc:` tags, since they define the OpenAPI contract.
+- **Application services**: use-case rules (permissions, multi-step workflows) live in `internal/application`, as plain functions on Ent entities. Add a repository only where it encapsulates real access logic, never as a generic CRUD wrapper over what Ent already generates. Queries must apply the same normalization as writes (for example PRECIS on a username, or `identifiers.NormalizeISBN` on an ISBN, before `Where`), because hooks run only on mutations.
+- **Crossing into the domain**: the domain never receives an entity. Its callers convert entities into domain structs at the boundary.
+- **Domain contracts**: `internal/domain` holds the interfaces the domain depends on and pure domain rules; `internal/infra` holds their concrete adapters. Third-party SDK types never cross into the domain or the application.
+- **API layer (Huma)**: never return or accept Ent structs. Each entity has one DTO plus one constructor from the entity, in its `internal/application/<context>` package (`documents.DocumentDto` / `documents.FromEntity(*ent.Document)`), reused by every endpoint. Each resource has one response type wrapping it (`DocumentResponse{Body *documents.DocumentDto}`), and each operation has its own input struct, because create and update accept different fields. DTO fields carry `doc:` (and `enum:` for Ent enums) tags, since they define the OpenAPI contract.
 
 ### Source layout
 
 `internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:
 
 - `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`).
-- `internal/application/`: application services (use cases). It does not exist yet.
+- `internal/application/`: application services (use cases), the DTOs with their entity→DTO constructors, and the unit of work (`internal/application/uow`). It does not exist yet.
 - `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
+
+### Unit of work
+
+Not implemented yet (see ROADMAP.md): today each handler opens its own `client.Tx`. Every new or changed operation must move toward this rule.
+
+Every HTTP operation runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.
+
+- Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `cmd/lum/handlers/routes.go` (`get`, `post`, `patch`…, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` asks for a read-only transaction, which the SQLite driver (`modernc.org/sqlite`) does not enforce. Creating operations set `o.DefaultStatus = http.StatusCreated`.
+- An operation is `func(context.Context, *Input) (*Output, error)`. Huma binds and validates `Input` before the wrapper runs; the wrapper then runs the operation in the transaction and commits before Huma writes the response, so a failed commit never reaches the client as a success.
+- Errors map to HTTP in `toStatusError`: a `huma.StatusError` (e.g. `huma.Error404NotFound(...)`) passes through, Ent not-found → 404, Ent validation errors → 422, unique-constraint violations → 409, other constraint errors (such as a missing referenced row) → 422, anything else → logged and 500.
+- The unit of work opens the `*sql.Tx` itself and binds an Ent client to it (with a driver that makes Ent's own multi-statement transactions join it). Handlers get that client with `uow.Client(ctx)` and hold no `*ent.Client` of their own.
+- Work outside the database that must follow the commit, such as storing or deleting a file, stays tied to it explicitly (as the `committed` flag in `CreateDocument` does today).
+- Never keep a transaction open across slow external calls (metadata APIs, for example): split the work into separate `Read` / `Write` units around them.
 
 ## Environment and commands
 
@@ -69,10 +84,21 @@ The API reads its settings only from environment variables, through `config.Load
 
 `vendor/` is committed, and the Nix build depends on it (`vendorHash = null`). Whenever `go.mod` changes, including when `go generate` pulls in new Ent dependencies, run `go mod tidy && go mod vendor`. While `vendor/` is out of sync, `go build` and gopls report missing `entgo.io/ent/dialect/...` packages even though the code is fine. In that case, `GOFLAGS=-mod=mod` works as a temporary bypass.
 
+### Tests
+
+Tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions are tested directly. Run them with `go test ./...`, or `go test ./path/to/pkg -run TestName` for a single test.
+
+### Branches and releases
+
+The repository follows Git Flow without a `develop` branch. Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`, branched from `main`. `main` only takes those two kinds of branch, and every merge into it is a release. From 1.0 on, a major that still needs fixes after the next one is out gets a `support/vN` branch, which only takes `hotfix/vN.Y.Z` branches created from it; 0.x gets none. Never bump a version by hand: the branch name is the version.
+
+The CI (`nix build` and `go test ./...` on every PR, plus the release rules on PRs into `main` or `support/vN`) and the release workflow (tag `vX.Y.Z` and publish the binaries when such a PR is merged) are not implemented yet (see ROADMAP.md).
+
 ## Code style
 
 - **Clarity over comments.** Avoid writing code comments as much as you possibly can. Make the code explain itself through names, small functions and plain control flow. Before adding a comment, check whether a better name or a clearer structure would make it unnecessary.
-- **Comments explain *why*, never *how*.** When a comment is truly needed, it records the reason behind a decision that the code cannot show on its own: a standard being followed, a constraint, or a non-obvious trade-off. Never write a comment that describes what the code does or how it works. Struct tags such as Huma's `doc:` are not comments: they define the OpenAPI contract and stay.
+- **Comments explain *why*, never *how*.** When a comment is truly needed, it records the reason behind a decision that the code cannot show on its own: a standard being followed, a constraint, or a non-obvious trade-off. Never write a comment that describes what the code does or how it works: if the code needs that, it is not clear enough, and adding a comment instead of fixing the design is sloppy design. Exported Go doc comments are the one other case, and they too state what the API promises and why, not how it is implemented. Keep comments short and true when the code changes, and never leave commented-out code, TODOs or notes about the change history. Struct tags such as Huma's `doc:` are not comments: they define the OpenAPI contract and stay.
+- **`Id`, never `ID`**, in the identifiers we write (`DocumentId`, `GetDocumentById`, `ownerId`). Only the code Ent generates keeps `ID` (`OwnerID`, `document.ByID`).
 - **Production code never knows tests exist.** Write code that is testable by design, for example by taking its dependencies as plain function parameters, but never shape it, name it or comment it around tests. Do not wrap parameters in a struct just to inject them; pass the functions directly.
 - **Order functions and methods by call order, depth first.** A function comes right before the functions it calls, in the order it calls them, and each callee is followed by its own callees before the caller's next callee. If A calls B and D, and B calls C, the order in the file is A, B, C, D. A function called from several places goes after its first caller in that order.
 
@@ -90,10 +116,14 @@ In comments, documentation, examples and tests, use fictional names or historica
   - A field is required only when the standards make it essential (for example the title, an agent's name, an identifier's value). Everything else is `Optional()`.
   - Language fields use `validateLanguageTag` (`language.go`).
   - Bibliographic dates are declared through `EDTFDateMixin{Name: ..., Comment: ...}` (`date.go`), never as plain fields. The mixin adds the EDTF string field, validates it, and adds an indexed `<name>_sort` column (Unix time of the earliest bound, or of the latest one for open starts such as `/1616`). A hook keeps that column in sync, so never set it directly; sort and range-query on it instead of on the string.
+  - Enums whose values the domain also needs (contribution roles, identifier schemes…) are declared in `internal/domain` with a `Values()` method and used through `field.Enum(...).GoType(...)`, never duplicated with `Values(...)`.
+  - FK columns are named after their edge, `<edge>_id` (`agent_id`, `manifestation_id`, `source_id`), declared as edge fields (`field.UUID("manifestation_id", uuid.UUID{})` plus `.Field("manifestation_id")` on the edge) instead of the names Ent derives (`manifestation_documents`). The edge is usually named after the entity, and after its role when the table references that entity more than once, or itself (`source_id` / `target_id`).
   - Comments are in English.
+- Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: Ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
+- The schema is applied at startup with `client.Schema.Create` (auto-migration) for now. Versioned migrations are planned (see ROADMAP.md); until then, a change that needs existing data handled (renaming a column, a new required column on a table with rows) has no safe path, so avoid one or handle it by hand.
 - Because schemas declare hooks, Ent registers hooks, defaults and validators in the separate package `lum/ent/runtime`. Any program that creates an Ent client **must** `import _ "lum/ent/runtime"`; without it, UUID defaults, timestamps, validators and hooks silently do nothing. Writes that bypass the Ent client (raw SQL) also skip the hooks.
 - Hooks use the generated, typed mutation API (`hook.On`, `*gen.<Entity>Mutation`, `m.Scheme()`), so the compiler checks field names. The catch: the schema then imports generated code. When you add a field and a hook that uses it, run `go generate` once **without** the hook first. When you rename or remove something a hook references, update the hook **before** running `go generate`, or comment it out, generate, and restore it. Otherwise the schema fails to compile and nothing gets generated.
-- Many-to-many relations with no extra columns use plain `edge.To` / `edge.From(...).Ref(...)`, and Ent creates the join table.
+- Many-to-many relations with no extra columns use plain `edge.To` / `edge.From(...).Ref(...)`, and Ent creates the join table. The inverse `edge.From(...).Ref(...)` is required: without it Ent makes the edge one-to-many, with an FK on the target that lets each target row belong to a single owner.
 - Relations that carry data (such as a role) are modeled as an ordinary entity with two 1:N edges. Do **not** use `edge.Through`: Ent forces a unique index on the edge pair, which would forbid the same agent having several roles on the same target.
 
 ### Dates and times
