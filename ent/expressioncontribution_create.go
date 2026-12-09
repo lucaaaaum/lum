@@ -9,6 +9,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -64,7 +65,7 @@ func (_c *ExpressionContributionCreate) SetExpressionID(v uuid.UUID) *Expression
 }
 
 // SetRole sets the "role" field.
-func (_c *ExpressionContributionCreate) SetRole(v expressioncontribution.Role) *ExpressionContributionCreate {
+func (_c *ExpressionContributionCreate) SetRole(v catalog.ExpressionRole) *ExpressionContributionCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }

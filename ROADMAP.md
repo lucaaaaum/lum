@@ -7,7 +7,7 @@
 - [ ] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
 - [ ] DTOs and their entity constructors in `internal/application`.
 - [ ] `Id` instead of `ID` in hand-written identifiers.
-- [ ] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
+- [x] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
 - [x] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
 
 ### Database

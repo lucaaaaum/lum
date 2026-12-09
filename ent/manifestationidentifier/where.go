@@ -4,6 +4,7 @@ package manifestationidentifier
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/identifiers"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -157,23 +158,33 @@ func UpdatedAtLTE(v time.Time) predicate.ManifestationIdentifier {
 }
 
 // SchemeEQ applies the EQ predicate on the "scheme" field.
-func SchemeEQ(v Scheme) predicate.ManifestationIdentifier {
-	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldScheme, v))
+func SchemeEQ(v identifiers.Scheme) predicate.ManifestationIdentifier {
+	vc := v
+	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldScheme, vc))
 }
 
 // SchemeNEQ applies the NEQ predicate on the "scheme" field.
-func SchemeNEQ(v Scheme) predicate.ManifestationIdentifier {
-	return predicate.ManifestationIdentifier(sql.FieldNEQ(FieldScheme, v))
+func SchemeNEQ(v identifiers.Scheme) predicate.ManifestationIdentifier {
+	vc := v
+	return predicate.ManifestationIdentifier(sql.FieldNEQ(FieldScheme, vc))
 }
 
 // SchemeIn applies the In predicate on the "scheme" field.
-func SchemeIn(vs ...Scheme) predicate.ManifestationIdentifier {
-	return predicate.ManifestationIdentifier(sql.FieldIn(FieldScheme, vs...))
+func SchemeIn(vs ...identifiers.Scheme) predicate.ManifestationIdentifier {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ManifestationIdentifier(sql.FieldIn(FieldScheme, v...))
 }
 
 // SchemeNotIn applies the NotIn predicate on the "scheme" field.
-func SchemeNotIn(vs ...Scheme) predicate.ManifestationIdentifier {
-	return predicate.ManifestationIdentifier(sql.FieldNotIn(FieldScheme, vs...))
+func SchemeNotIn(vs ...identifiers.Scheme) predicate.ManifestationIdentifier {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ManifestationIdentifier(sql.FieldNotIn(FieldScheme, v...))
 }
 
 // ManifestationIDEQ applies the EQ predicate on the "manifestation_id" field.

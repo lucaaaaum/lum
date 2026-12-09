@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationidentifier"
+	"lum/internal/domain/identifiers"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -51,7 +52,7 @@ func (_c *ManifestationIdentifierCreate) SetNillableUpdatedAt(v *time.Time) *Man
 }
 
 // SetScheme sets the "scheme" field.
-func (_c *ManifestationIdentifierCreate) SetScheme(v manifestationidentifier.Scheme) *ManifestationIdentifierCreate {
+func (_c *ManifestationIdentifierCreate) SetScheme(v identifiers.Scheme) *ManifestationIdentifierCreate {
 	_c.mutation.SetScheme(v)
 	return _c
 }

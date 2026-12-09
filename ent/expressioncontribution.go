@@ -7,6 +7,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
+	"lum/internal/domain/catalog"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ type ExpressionContribution struct {
 	// ExpressionID holds the value of the "expression_id" field.
 	ExpressionID uuid.UUID `json:"expression_id,omitempty"`
 	// Role holds the value of the "role" field.
-	Role expressioncontribution.Role `json:"role,omitempty"`
+	Role catalog.ExpressionRole `json:"role,omitempty"`
 	// RoleDescription holds the value of the "role_description" field.
 	RoleDescription string `json:"role_description,omitempty"`
 	// CreditedAs holds the value of the "credited_as" field.
@@ -137,7 +138,7 @@ func (_m *ExpressionContribution) assignValues(columns []string, values []any) e
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.Role = expressioncontribution.Role(value.String)
+				_m.Role = catalog.ExpressionRole(value.String)
 			}
 		case expressioncontribution.FieldRoleDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {

@@ -9,6 +9,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -64,7 +65,7 @@ func (_c *WorkContributionCreate) SetWorkID(v uuid.UUID) *WorkContributionCreate
 }
 
 // SetRole sets the "role" field.
-func (_c *WorkContributionCreate) SetRole(v workcontribution.Role) *WorkContributionCreate {
+func (_c *WorkContributionCreate) SetRole(v catalog.WorkRole) *WorkContributionCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }

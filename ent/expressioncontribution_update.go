@@ -10,6 +10,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/predicate"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -66,13 +67,13 @@ func (_u *ExpressionContributionUpdate) SetNillableExpressionID(v *uuid.UUID) *E
 }
 
 // SetRole sets the "role" field.
-func (_u *ExpressionContributionUpdate) SetRole(v expressioncontribution.Role) *ExpressionContributionUpdate {
+func (_u *ExpressionContributionUpdate) SetRole(v catalog.ExpressionRole) *ExpressionContributionUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ExpressionContributionUpdate) SetNillableRole(v *expressioncontribution.Role) *ExpressionContributionUpdate {
+func (_u *ExpressionContributionUpdate) SetNillableRole(v *catalog.ExpressionRole) *ExpressionContributionUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -383,13 +384,13 @@ func (_u *ExpressionContributionUpdateOne) SetNillableExpressionID(v *uuid.UUID)
 }
 
 // SetRole sets the "role" field.
-func (_u *ExpressionContributionUpdateOne) SetRole(v expressioncontribution.Role) *ExpressionContributionUpdateOne {
+func (_u *ExpressionContributionUpdateOne) SetRole(v catalog.ExpressionRole) *ExpressionContributionUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ExpressionContributionUpdateOne) SetNillableRole(v *expressioncontribution.Role) *ExpressionContributionUpdateOne {
+func (_u *ExpressionContributionUpdateOne) SetNillableRole(v *catalog.ExpressionRole) *ExpressionContributionUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}

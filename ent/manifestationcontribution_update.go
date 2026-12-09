@@ -11,6 +11,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/predicate"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -67,13 +68,13 @@ func (_u *ManifestationContributionUpdate) SetNillableManifestationID(v *uuid.UU
 }
 
 // SetRole sets the "role" field.
-func (_u *ManifestationContributionUpdate) SetRole(v manifestationcontribution.Role) *ManifestationContributionUpdate {
+func (_u *ManifestationContributionUpdate) SetRole(v catalog.ManifestationRole) *ManifestationContributionUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ManifestationContributionUpdate) SetNillableRole(v *manifestationcontribution.Role) *ManifestationContributionUpdate {
+func (_u *ManifestationContributionUpdate) SetNillableRole(v *catalog.ManifestationRole) *ManifestationContributionUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -465,13 +466,13 @@ func (_u *ManifestationContributionUpdateOne) SetNillableManifestationID(v *uuid
 }
 
 // SetRole sets the "role" field.
-func (_u *ManifestationContributionUpdateOne) SetRole(v manifestationcontribution.Role) *ManifestationContributionUpdateOne {
+func (_u *ManifestationContributionUpdateOne) SetRole(v catalog.ManifestationRole) *ManifestationContributionUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ManifestationContributionUpdateOne) SetNillableRole(v *manifestationcontribution.Role) *ManifestationContributionUpdateOne {
+func (_u *ManifestationContributionUpdateOne) SetNillableRole(v *catalog.ManifestationRole) *ManifestationContributionUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}

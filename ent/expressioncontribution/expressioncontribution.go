@@ -4,6 +4,7 @@ package expressioncontribution
 
 import (
 	"fmt"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -96,29 +97,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Role defines the type for the "role" enum field.
-type Role string
-
-// Role values.
-const (
-	RoleTranslator                Role = "translator"
-	RoleEditor                    Role = "editor"
-	RoleAbridger                  Role = "abridger"
-	RoleAnnotator                 Role = "annotator"
-	RoleCommentatorForWrittenText Role = "commentator_for_written_text"
-	RoleNarrator                  Role = "narrator"
-	RoleContributor               Role = "contributor"
-	RoleOther                     Role = "other"
-)
-
-func (r Role) String() string {
-	return string(r)
-}
-
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
-func RoleValidator(r Role) error {
+func RoleValidator(r catalog.ExpressionRole) error {
 	switch r {
-	case RoleTranslator, RoleEditor, RoleAbridger, RoleAnnotator, RoleCommentatorForWrittenText, RoleNarrator, RoleContributor, RoleOther:
+	case "translator", "editor", "abridger", "annotator", "commentator_for_written_text", "narrator", "contributor", "other":
 		return nil
 	default:
 		return fmt.Errorf("expressioncontribution: invalid enum value for role field: %q", r)

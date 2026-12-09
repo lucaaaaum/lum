@@ -31,7 +31,7 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 
 `internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:
 
-- `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`).
+- `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), value objects and enums bound to Ent fields (`identifiers.Scheme`, the contribution roles in `catalog`), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`, `Scheme.Normalize`).
 - `internal/application/`: application services (use cases), the DTOs with their entity→DTO constructors, and the unit of work (`internal/application/uow`). It does not exist yet.
 - `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
 
@@ -188,7 +188,7 @@ User ─1:1─ UserPassword
   - **Work**: creating the content. Roles: author, adapter, and illustrator, artist or colorist when the images are part of the creation (comics, picture books).
   - **Expression**: realizing a specific text. Roles: translator, editor of the text, abridger, annotator, narrator.
   - **Manifestation**: producing one edition. Roles: publisher, preface, introduction and afterword writers, compiler, cover and book designer, and illustrator of that edition only.
-- `role` enums follow the Library of Congress **MARC Code List for Relators**: the full term in snake_case, with the MARC code in a comment. Add new roles from that list. Use `contributor` (ctb) when the role is unknown and `other` (oth) for a known role that is not in the list.
+- `role` enums (`catalog.WorkRole`, `catalog.ExpressionRole`, `catalog.ManifestationRole` in `internal/domain/catalog`) follow the Library of Congress **MARC Code List for Relators**: the full term in snake_case, with the MARC code in a comment. Add new roles from that list. Use `contributor` (ctb) when the role is unknown and `other` (oth) for a known role that is not in the list.
 - `role_description` is free text for detail, mainly with `other`. It defaults to `""` instead of being nullable because it is part of the unique index `(agent_id, <target>_id, role, role_description)`, and NULLs would bypass that uniqueness.
 - `Country` is reference data from ISO 3166-1, and its primary key is the alpha-2 code (`BR`) rather than a UUID. An agent's nationalities are an N:N edge to it, which covers multiple citizenship. Every other country-valued attribute is an edge to `Country` too, never a string. Localized country names and demonyms ("brasileiro") are not stored; they come from CLDR on the frontend. The table needs seeding (no seed mechanism exists yet).
 
@@ -243,7 +243,7 @@ Status: **adopted** means the codebase already follows it. **planned** means it 
 | **ISTC** (ISO 21047) | reference | International Standard Text Code, designed to identify textual **Works**. Adoption is low, so in practice Works are identified by catalog IDs (OCLC Work ID, Open Library work ID, Wikidata QID). |
 | **DOI** (ISO 26324) | reference | Digital Object Identifier, a persistent identifier for scholarly articles, books and chapters. Store it as a `ManifestationIdentifier` when present. |
 
-`ManifestationIdentifier.scheme` is an enum: standard schemes (`isbn`, `issn`, `doi`, `lccn`, `oclc`) and provider-specific IDs (`asin`, `google_books`, `open_library`, `goodreads`). Add new schemes to the enum rather than storing free text.
+`ManifestationIdentifier.scheme` is the `identifiers.Scheme` enum: standard schemes (`isbn`, `issn`, `doi`, `lccn`, `oclc`) and provider-specific IDs (`asin`, `google_books`, `open_library`, `goodreads`). Add new schemes to it rather than storing free text, and give a scheme with a standard form its rule in `Scheme.Normalize`.
 
 ### Languages, places, dates and text
 

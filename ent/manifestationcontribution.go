@@ -7,6 +7,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
+	"lum/internal/domain/catalog"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ type ManifestationContribution struct {
 	// ManifestationID holds the value of the "manifestation_id" field.
 	ManifestationID uuid.UUID `json:"manifestation_id,omitempty"`
 	// Role holds the value of the "role" field.
-	Role manifestationcontribution.Role `json:"role,omitempty"`
+	Role catalog.ManifestationRole `json:"role,omitempty"`
 	// RoleDescription holds the value of the "role_description" field.
 	RoleDescription string `json:"role_description,omitempty"`
 	// CreditedAs holds the value of the "credited_as" field.
@@ -148,7 +149,7 @@ func (_m *ManifestationContribution) assignValues(columns []string, values []any
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.Role = manifestationcontribution.Role(value.String)
+				_m.Role = catalog.ManifestationRole(value.String)
 			}
 		case manifestationcontribution.FieldRoleDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {

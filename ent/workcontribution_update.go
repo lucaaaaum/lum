@@ -10,6 +10,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -66,13 +67,13 @@ func (_u *WorkContributionUpdate) SetNillableWorkID(v *uuid.UUID) *WorkContribut
 }
 
 // SetRole sets the "role" field.
-func (_u *WorkContributionUpdate) SetRole(v workcontribution.Role) *WorkContributionUpdate {
+func (_u *WorkContributionUpdate) SetRole(v catalog.WorkRole) *WorkContributionUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *WorkContributionUpdate) SetNillableRole(v *workcontribution.Role) *WorkContributionUpdate {
+func (_u *WorkContributionUpdate) SetNillableRole(v *catalog.WorkRole) *WorkContributionUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -383,13 +384,13 @@ func (_u *WorkContributionUpdateOne) SetNillableWorkID(v *uuid.UUID) *WorkContri
 }
 
 // SetRole sets the "role" field.
-func (_u *WorkContributionUpdateOne) SetRole(v workcontribution.Role) *WorkContributionUpdateOne {
+func (_u *WorkContributionUpdateOne) SetRole(v catalog.WorkRole) *WorkContributionUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *WorkContributionUpdateOne) SetNillableRole(v *workcontribution.Role) *WorkContributionUpdateOne {
+func (_u *WorkContributionUpdateOne) SetNillableRole(v *catalog.WorkRole) *WorkContributionUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}

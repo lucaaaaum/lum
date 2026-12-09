@@ -76,7 +76,7 @@ func (mem MetadataToEntityMapper) GetManifestationFromMetadata(ctx context.Conte
 	existing, err := entClient.Manifestation.
 		Query().
 		Where(manifestation.HasIdentifiersWith(
-			manifestationidentifier.SchemeEQ(manifestationidentifier.SchemeIsbn),
+			manifestationidentifier.SchemeEQ(identifiers.SchemeISBN),
 			manifestationidentifier.IdentifierEQ(isbn),
 		)).
 		Only(ctx)
@@ -98,7 +98,7 @@ func (mem MetadataToEntityMapper) GetManifestationFromMetadata(ctx context.Conte
 
 	if _, err := entClient.ManifestationIdentifier.Create().
 		SetManifestation(created).
-		SetScheme(manifestationidentifier.SchemeIsbn).
+		SetScheme(identifiers.SchemeISBN).
 		SetIdentifier(isbn).
 		Save(ctx); err != nil {
 		return nil, fmt.Errorf("failed to create manifestation ISBN: %w", err)
@@ -117,7 +117,7 @@ func nonEmpty(s string) *string {
 
 func (m *Metadata) GetISBN() string {
 	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "isbn" {
+		if identifier.Scheme == string(identifiers.SchemeISBN) {
 			return identifier.Value
 		}
 	}
@@ -126,7 +126,7 @@ func (m *Metadata) GetISBN() string {
 
 func (m *Metadata) GetISSN() string {
 	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "issn" {
+		if identifier.Scheme == string(identifiers.SchemeISSN) {
 			return identifier.Value
 		}
 	}
@@ -262,15 +262,11 @@ func cleanIdentifiers(identifiers []Identifier) []Identifier {
 func cleanIdentifier(id Identifier) (Identifier, bool) {
 	id.Scheme = strings.ToLower(strings.TrimSpace(id.Scheme))
 	id.Value = strings.TrimSpace(id.Value)
-	if id.Value == "" || manifestationidentifier.SchemeValidator(manifestationidentifier.Scheme(id.Scheme)) != nil {
+	scheme := identifiers.Scheme(id.Scheme)
+	if id.Value == "" || !scheme.IsValid() {
 		return Identifier{}, false
 	}
 	var err error
-	switch manifestationidentifier.Scheme(id.Scheme) {
-	case manifestationidentifier.SchemeIsbn:
-		id.Value, err = identifiers.NormalizeISBN(id.Value)
-	case manifestationidentifier.SchemeIssn:
-		id.Value, err = identifiers.NormalizeISSN(id.Value)
-	}
+	id.Value, err = scheme.Normalize(id.Value)
 	return id, err == nil
 }

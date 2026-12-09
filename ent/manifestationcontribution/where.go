@@ -4,6 +4,7 @@ package manifestationcontribution
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -212,23 +213,33 @@ func ManifestationIDNotIn(vs ...uuid.UUID) predicate.ManifestationContribution {
 }
 
 // RoleEQ applies the EQ predicate on the "role" field.
-func RoleEQ(v Role) predicate.ManifestationContribution {
-	return predicate.ManifestationContribution(sql.FieldEQ(FieldRole, v))
+func RoleEQ(v catalog.ManifestationRole) predicate.ManifestationContribution {
+	vc := v
+	return predicate.ManifestationContribution(sql.FieldEQ(FieldRole, vc))
 }
 
 // RoleNEQ applies the NEQ predicate on the "role" field.
-func RoleNEQ(v Role) predicate.ManifestationContribution {
-	return predicate.ManifestationContribution(sql.FieldNEQ(FieldRole, v))
+func RoleNEQ(v catalog.ManifestationRole) predicate.ManifestationContribution {
+	vc := v
+	return predicate.ManifestationContribution(sql.FieldNEQ(FieldRole, vc))
 }
 
 // RoleIn applies the In predicate on the "role" field.
-func RoleIn(vs ...Role) predicate.ManifestationContribution {
-	return predicate.ManifestationContribution(sql.FieldIn(FieldRole, vs...))
+func RoleIn(vs ...catalog.ManifestationRole) predicate.ManifestationContribution {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ManifestationContribution(sql.FieldIn(FieldRole, v...))
 }
 
 // RoleNotIn applies the NotIn predicate on the "role" field.
-func RoleNotIn(vs ...Role) predicate.ManifestationContribution {
-	return predicate.ManifestationContribution(sql.FieldNotIn(FieldRole, vs...))
+func RoleNotIn(vs ...catalog.ManifestationRole) predicate.ManifestationContribution {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ManifestationContribution(sql.FieldNotIn(FieldRole, v...))
 }
 
 // RoleDescriptionEQ applies the EQ predicate on the "role_description" field.

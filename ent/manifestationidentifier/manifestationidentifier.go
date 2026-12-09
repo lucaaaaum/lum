@@ -4,6 +4,7 @@ package manifestationidentifier
 
 import (
 	"fmt"
+	"lum/internal/domain/identifiers"
 	"time"
 
 	"entgo.io/ent"
@@ -79,30 +80,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Scheme defines the type for the "scheme" enum field.
-type Scheme string
-
-// Scheme values.
-const (
-	SchemeIsbn        Scheme = "isbn"
-	SchemeIssn        Scheme = "issn"
-	SchemeDoi         Scheme = "doi"
-	SchemeLccn        Scheme = "lccn"
-	SchemeOclc        Scheme = "oclc"
-	SchemeAsin        Scheme = "asin"
-	SchemeGoogleBooks Scheme = "google_books"
-	SchemeOpenLibrary Scheme = "open_library"
-	SchemeGoodreads   Scheme = "goodreads"
-)
-
-func (s Scheme) String() string {
-	return string(s)
-}
-
 // SchemeValidator is a validator for the "scheme" field enum values. It is called by the builders before save.
-func SchemeValidator(s Scheme) error {
+func SchemeValidator(s identifiers.Scheme) error {
 	switch s {
-	case SchemeIsbn, SchemeIssn, SchemeDoi, SchemeLccn, SchemeOclc, SchemeAsin, SchemeGoogleBooks, SchemeOpenLibrary, SchemeGoodreads:
+	case "isbn", "issn", "doi", "lccn", "oclc", "asin", "google_books", "open_library", "goodreads":
 		return nil
 	default:
 		return fmt.Errorf("manifestationidentifier: invalid enum value for scheme field: %q", s)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationidentifier"
+	"lum/internal/domain/identifiers"
 	"strings"
 	"time"
 
@@ -24,7 +25,7 @@ type ManifestationIdentifier struct {
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Scheme holds the value of the "scheme" field.
-	Scheme manifestationidentifier.Scheme `json:"scheme,omitempty"`
+	Scheme identifiers.Scheme `json:"scheme,omitempty"`
 	// ManifestationID holds the value of the "manifestation_id" field.
 	ManifestationID uuid.UUID `json:"manifestation_id,omitempty"`
 	// Identifier holds the value of the "identifier" field.
@@ -103,7 +104,7 @@ func (_m *ManifestationIdentifier) assignValues(columns []string, values []any) 
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field scheme", values[i])
 			} else if value.Valid {
-				_m.Scheme = manifestationidentifier.Scheme(value.String)
+				_m.Scheme = identifiers.Scheme(value.String)
 			}
 		case manifestationidentifier.FieldManifestationID:
 			if value, ok := values[i].(*uuid.UUID); !ok {

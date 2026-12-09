@@ -22,6 +22,8 @@ import (
 	"lum/ent/userpassword"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
+	"lum/internal/domain/identifiers"
 	"sync"
 	"time"
 
@@ -6716,7 +6718,7 @@ type ExpressionContributionMutation struct {
 	id                *uuid.UUID
 	created_at        *time.Time
 	updated_at        *time.Time
-	role              *expressioncontribution.Role
+	role              *catalog.ExpressionRole
 	role_description  *string
 	credited_as       *string
 	position          *int
@@ -6980,12 +6982,12 @@ func (m *ExpressionContributionMutation) ResetExpressionID() {
 }
 
 // SetRole sets the "role" field.
-func (m *ExpressionContributionMutation) SetRole(e expressioncontribution.Role) {
-	m.role = &e
+func (m *ExpressionContributionMutation) SetRole(cr catalog.ExpressionRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *ExpressionContributionMutation) Role() (r expressioncontribution.Role, exists bool) {
+func (m *ExpressionContributionMutation) Role() (r catalog.ExpressionRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -6996,7 +6998,7 @@ func (m *ExpressionContributionMutation) Role() (r expressioncontribution.Role, 
 // OldRole returns the old "role" field's value of the ExpressionContribution entity.
 // If the ExpressionContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ExpressionContributionMutation) OldRole(ctx context.Context) (v expressioncontribution.Role, err error) {
+func (m *ExpressionContributionMutation) OldRole(ctx context.Context) (v catalog.ExpressionRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -7370,7 +7372,7 @@ func (m *ExpressionContributionMutation) SetField(name string, value ent.Value) 
 		m.SetExpressionID(v)
 		return nil
 	case expressioncontribution.FieldRole:
-		v, ok := value.(expressioncontribution.Role)
+		v, ok := value.(catalog.ExpressionRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -9814,7 +9816,7 @@ type ManifestationContributionMutation struct {
 	id                           *uuid.UUID
 	created_at                   *time.Time
 	updated_at                   *time.Time
-	role                         *manifestationcontribution.Role
+	role                         *catalog.ManifestationRole
 	role_description             *string
 	credited_as                  *string
 	position                     *int
@@ -10081,12 +10083,12 @@ func (m *ManifestationContributionMutation) ResetManifestationID() {
 }
 
 // SetRole sets the "role" field.
-func (m *ManifestationContributionMutation) SetRole(value manifestationcontribution.Role) {
-	m.role = &value
+func (m *ManifestationContributionMutation) SetRole(cr catalog.ManifestationRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *ManifestationContributionMutation) Role() (r manifestationcontribution.Role, exists bool) {
+func (m *ManifestationContributionMutation) Role() (r catalog.ManifestationRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -10097,7 +10099,7 @@ func (m *ManifestationContributionMutation) Role() (r manifestationcontribution.
 // OldRole returns the old "role" field's value of the ManifestationContribution entity.
 // If the ManifestationContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ManifestationContributionMutation) OldRole(ctx context.Context) (v manifestationcontribution.Role, err error) {
+func (m *ManifestationContributionMutation) OldRole(ctx context.Context) (v catalog.ManifestationRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -10525,7 +10527,7 @@ func (m *ManifestationContributionMutation) SetField(name string, value ent.Valu
 		m.SetManifestationID(v)
 		return nil
 	case manifestationcontribution.FieldRole:
-		v, ok := value.(manifestationcontribution.Role)
+		v, ok := value.(catalog.ManifestationRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -10787,7 +10789,7 @@ type ManifestationIdentifierMutation struct {
 	id                   *uuid.UUID
 	created_at           *time.Time
 	updated_at           *time.Time
-	scheme               *manifestationidentifier.Scheme
+	scheme               *identifiers.Scheme
 	identifier           *string
 	clearedFields        map[string]struct{}
 	manifestation        *uuid.UUID
@@ -10974,12 +10976,12 @@ func (m *ManifestationIdentifierMutation) ResetUpdatedAt() {
 }
 
 // SetScheme sets the "scheme" field.
-func (m *ManifestationIdentifierMutation) SetScheme(value manifestationidentifier.Scheme) {
-	m.scheme = &value
+func (m *ManifestationIdentifierMutation) SetScheme(i identifiers.Scheme) {
+	m.scheme = &i
 }
 
 // Scheme returns the value of the "scheme" field in the mutation.
-func (m *ManifestationIdentifierMutation) Scheme() (r manifestationidentifier.Scheme, exists bool) {
+func (m *ManifestationIdentifierMutation) Scheme() (r identifiers.Scheme, exists bool) {
 	v := m.scheme
 	if v == nil {
 		return
@@ -10990,7 +10992,7 @@ func (m *ManifestationIdentifierMutation) Scheme() (r manifestationidentifier.Sc
 // OldScheme returns the old "scheme" field's value of the ManifestationIdentifier entity.
 // If the ManifestationIdentifier object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ManifestationIdentifierMutation) OldScheme(ctx context.Context) (v manifestationidentifier.Scheme, err error) {
+func (m *ManifestationIdentifierMutation) OldScheme(ctx context.Context) (v identifiers.Scheme, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldScheme is only allowed on UpdateOne operations")
 	}
@@ -11219,7 +11221,7 @@ func (m *ManifestationIdentifierMutation) SetField(name string, value ent.Value)
 		m.SetUpdatedAt(v)
 		return nil
 	case manifestationidentifier.FieldScheme:
-		v, ok := value.(manifestationidentifier.Scheme)
+		v, ok := value.(identifiers.Scheme)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -13818,7 +13820,7 @@ type WorkContributionMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
-	role             *workcontribution.Role
+	role             *catalog.WorkRole
 	role_description *string
 	credited_as      *string
 	position         *int
@@ -14082,12 +14084,12 @@ func (m *WorkContributionMutation) ResetWorkID() {
 }
 
 // SetRole sets the "role" field.
-func (m *WorkContributionMutation) SetRole(w workcontribution.Role) {
-	m.role = &w
+func (m *WorkContributionMutation) SetRole(cr catalog.WorkRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *WorkContributionMutation) Role() (r workcontribution.Role, exists bool) {
+func (m *WorkContributionMutation) Role() (r catalog.WorkRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -14098,7 +14100,7 @@ func (m *WorkContributionMutation) Role() (r workcontribution.Role, exists bool)
 // OldRole returns the old "role" field's value of the WorkContribution entity.
 // If the WorkContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *WorkContributionMutation) OldRole(ctx context.Context) (v workcontribution.Role, err error) {
+func (m *WorkContributionMutation) OldRole(ctx context.Context) (v catalog.WorkRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -14472,7 +14474,7 @@ func (m *WorkContributionMutation) SetField(name string, value ent.Value) error 
 		m.SetWorkID(v)
 		return nil
 	case workcontribution.FieldRole:
-		v, ok := value.(workcontribution.Role)
+		v, ok := value.(catalog.WorkRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
