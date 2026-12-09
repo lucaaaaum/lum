@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
@@ -46,23 +45,8 @@ type CreateDocumentRequest struct {
 	RawBody huma.MultipartFormFiles[CreateDocumentForm]
 }
 
-type CreateDocumentResponse struct {
-	Body DocumentDTO
-}
-
-type DocumentDTO struct {
-	ID              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
-	Description     string     `json:"description,omitempty" doc:"Free-text description of the document"`
-	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
-	OwnerID         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
-	File            FileDTO    `json:"file" doc:"File containing the document's contents"`
-	CreatedAt       time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
-	UpdatedAt       time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
-}
-
-type FileDTO struct {
-	MediaType string `json:"media_type" doc:"IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip"`
-	Size      int64  `json:"size" doc:"Size of the file in bytes"`
+type DocumentResponse struct {
+	Body *appdocuments.DocumentDto
 }
 
 type GetDocumentRequest struct {
@@ -71,28 +55,6 @@ type GetDocumentRequest struct {
 
 type DocumentPath struct {
 	DocumentID uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
-}
-
-// File.path is never exposed: on a shared File it follows the oldest Document,
-// so it would reveal another user's catalog choices.
-func fromDocument(d *ent.Document) DocumentDTO {
-	dto := DocumentDTO{
-		ID:          d.ID,
-		Description: d.Description,
-		File: FileDTO{
-			MediaType: d.Edges.File.MediaType,
-			Size:      d.Edges.File.Size,
-		},
-		CreatedAt: d.CreatedAt,
-		UpdatedAt: d.UpdatedAt,
-	}
-	if m := d.Edges.Manifestation; m != nil {
-		dto.ManifestationID = &m.ID
-	}
-	if o := d.Edges.Owner; o != nil {
-		dto.OwnerID = &o.ID
-	}
-	return dto
 }
 
 func (h *DocumentsHandler) MapEndpoints(api huma.API) {
@@ -108,7 +70,7 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "", h.GetDocuments)
 }
 
-func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*CreateDocumentResponse, error) {
+func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*DocumentResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -188,17 +150,14 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		return nil, fmt.Errorf("cataloging the document: %w", err)
 	}
 	if manifestation != nil {
-		if _, err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx); err != nil {
+		doc, err = client.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx)
+		if err != nil {
 			return nil, err
 		}
-		doc.Edges.Manifestation = manifestation
+		doc.Edges.File = file
 	}
 
-	response := &CreateDocumentResponse{
-		Body: fromDocument(doc),
-	}
-
-	return response, nil
+	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
 }
 
 // The disk is not part of the transaction, so a unit of work that does not
@@ -228,7 +187,7 @@ func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, medi
 	return h.metadataToEntityMapper.GetManifestationFromMetadata(ctx, client, *meta)
 }
 
-func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentDTO, error) {
+func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -237,8 +196,6 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	document, err := client.Document.Query().
 		Where(document.IDEQ(request.DocumentPath.DocumentID)).
 		WithFile().
-		WithManifestation().
-		WithOwner().
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("Document not found")
@@ -246,11 +203,10 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	dto := fromDocument(document)
-	return &dto, nil
+	return &DocumentResponse{Body: appdocuments.FromEntity(document)}, nil
 }
 
-func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[DocumentDTO], error) {
+func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -258,8 +214,6 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 
 	documents, err := client.Document.Query().
 		WithFile().
-		WithManifestation().
-		WithOwner().
 		Limit(request.Limit).
 		Offset(request.Offset).
 		Order(ent.Desc(document.FieldCreatedAt)).
@@ -267,15 +221,14 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	if err != nil {
 		return nil, err
 	}
-	dtoList := make([]DocumentDTO, len(documents))
+	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		dtoList[i] = fromDocument(doc)
+		items[i] = appdocuments.FromEntity(doc)
 	}
-	response := &PageResponse[DocumentDTO]{
-		Body: PageBody[DocumentDTO]{
-			TotalCount: len(dtoList),
-			Items:      dtoList,
+	return &PageResponse[*appdocuments.DocumentDto]{
+		Body: PageBody[*appdocuments.DocumentDto]{
+			TotalCount: len(items),
+			Items:      items,
 		},
-	}
-	return response, nil
+	}, nil
 }

@@ -1,0 +1,42 @@
+package documents
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+
+	"lum/ent"
+)
+
+type DocumentDto struct {
+	ID              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
+	Description     string     `json:"description,omitempty" doc:"Free-text description of the document"`
+	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
+	OwnerID         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
+	File            FileDto    `json:"file" doc:"File containing the document's contents"`
+	CreatedAt       time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
+	UpdatedAt       time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
+}
+
+type FileDto struct {
+	MediaType string `json:"media_type" doc:"IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip"`
+	Size      int64  `json:"size" doc:"Size of the file in bytes"`
+}
+
+// FromEntity needs the document's File edge loaded. File.path is never
+// exposed: on a shared File it follows the oldest Document, so it would reveal
+// another user's catalog choices.
+func FromEntity(d *ent.Document) *DocumentDto {
+	return &DocumentDto{
+		ID:              d.ID,
+		Description:     d.Description,
+		ManifestationID: d.ManifestationID,
+		OwnerID:         d.OwnerID,
+		File: FileDto{
+			MediaType: d.Edges.File.MediaType,
+			Size:      d.Edges.File.Size,
+		},
+		CreatedAt: d.CreatedAt,
+		UpdatedAt: d.UpdatedAt,
+	}
+}

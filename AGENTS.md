@@ -32,7 +32,7 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 `internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:
 
 - `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), value objects and enums bound to Ent fields (`identifiers.Scheme`, the contribution roles in `catalog`), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`, `Scheme.Normalize`).
-- `internal/application/`: application services (use cases), such as the metadata mapper (`internal/application/documents`), the DTOs with their entity→DTO constructors, and the unit of work (`internal/application/uow`).
+- `internal/application/`: application services (use cases), such as the metadata mapper (`internal/application/documents`), the DTOs with their entity→DTO constructors (`documents.DocumentDto`, `users.UserDto`), and the unit of work (`internal/application/uow`).
 - `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
 
 ### Unit of work

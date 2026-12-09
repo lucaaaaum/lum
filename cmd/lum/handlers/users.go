@@ -4,11 +4,10 @@ import (
 	"context"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/google/uuid"
 
-	"lum/ent"
 	"lum/ent/user"
 	"lum/internal/application/uow"
+	"lum/internal/application/users"
 )
 
 type UsersHandler struct {
@@ -30,23 +29,7 @@ func (h *UsersHandler) MapEndpoints(api huma.API) {
 	get(read, "", h.GetUsers)
 }
 
-type UserDTO struct {
-	ID       uuid.UUID `json:"id" doc:"Unique identifier of the user (UUIDv7)"`
-	Username string    `json:"username" doc:"Login name, normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
-	Name     string    `json:"name,omitempty" doc:"Real name of the person, in natural order"`
-	Bio      string    `json:"bio,omitempty" doc:"Short biography written by the user"`
-}
-
-func fromUser(u *ent.User) UserDTO {
-	return UserDTO{
-		ID:       u.ID,
-		Username: u.Username,
-		Name:     u.Name,
-		Bio:      u.Bio,
-	}
-}
-
-func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*PageResponse[UserDTO], error) {
+func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*PageResponse[*users.UserDto], error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -58,7 +41,7 @@ func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*Pag
 		return nil, err
 	}
 
-	users, err := query.
+	entities, err := query.
 		Order(user.ByID()).
 		Offset(request.Offset).
 		Limit(request.Limit).
@@ -67,14 +50,14 @@ func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*Pag
 		return nil, err
 	}
 
-	usersDTO := make([]UserDTO, len(users))
-	for i, u := range users {
-		usersDTO[i] = fromUser(u)
+	items := make([]*users.UserDto, len(entities))
+	for i, entity := range entities {
+		items[i] = users.FromEntity(entity)
 	}
-	return &PageResponse[UserDTO]{
-		Body: PageBody[UserDTO]{
+	return &PageResponse[*users.UserDto]{
+		Body: PageBody[*users.UserDto]{
 			TotalCount: totalCount,
-			Items:      usersDTO,
+			Items:      items,
 		},
 	}, nil
 }
