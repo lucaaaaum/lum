@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	log.Info("Starting lum...")
+	log.Info("Starting lum...", "version", buildVersion())
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -40,7 +40,7 @@ func main() {
 
 	log.Info("Bootstrapping Huma API server...")
 	mux := http.NewServeMux()
-	api := humago.New(mux, huma.DefaultConfig("lum", "0.1.0"))
+	api := humago.New(mux, huma.DefaultConfig("lum", buildVersion()))
 
 	jwtService, err := jwt.NewJwtService(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {

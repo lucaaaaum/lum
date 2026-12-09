@@ -48,7 +48,7 @@ Every HTTP operation runs in exactly one database transaction, opened and closed
 
 ## Environment and commands
 
-The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flake`). It provides `go`, `gopls`, `gotools`, `go-tools` and `ent-go`.
+The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flake`). Its `default` shell provides `go`, `gopls`, `gotools`, `go-tools` and `ent-go`; the `ci` shell brings only Go, what `go test` needs in CI. The package lives in `nix/packages/lum` (`.#lum`, also the default): a static binary (`CGO_ENABLED=0`) whose `version` attribute reaches `main.version` through `-ldflags`. It is `dev` everywhere but on release tags (see *Branches and releases*); builds without it report the module version Go records, `(devel)` for a local build.
 
 ```bash
 go run ./cmd/lum                  # start the API (needs LUM_JWT_SECRET, see below)
@@ -58,7 +58,7 @@ go test ./...
 go generate ./ent                 # regenerate Ent code after editing ent/schema/*
 go run ./cmd/migrations <name>    # write the migration for a schema change, e.g. add_series
 go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
-nix build                         # build the cmd/lum package
+nix build .#lum                    # build the static lum binary into result/
 ```
 
 ### Changing the schema
