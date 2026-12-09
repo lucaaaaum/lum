@@ -54,7 +54,7 @@ The Documents domain is responsible for managing files and their associated meta
 - An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
 - New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`);
 - The storage never overwrites a file, never shows a partial write under the final name, and no path can escape its root;
-- The disk is not part of the database transaction, so when the commit fails, the stored bytes are deleted;
+- The disk is not part of the database transaction, so when the upload does not commit, the stored bytes are deleted;
 - The API never exposes where a file is stored, because a shared `File` would reveal another user's choices;
 - Deleting a `Document` never deletes its `File`, since other Documents may share it. Deleting a `Manifestation` unlinks its Documents, and deleting a user keeps their Documents without an owner;
 - The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
@@ -146,7 +146,8 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 - The OpenAPI document is generated from the handlers' request and response types, so those types are the API contract;
 - Entities are never sent or received as they are stored: each one has its own response type, and each operation its own input;
-- Errors are always Problem Details bodies;
+- Errors are always Problem Details bodies. Unless an operation says otherwise, a missing resource is `404`, invalid data or a reference to a missing resource is `422`, a duplicate is `409`, and anything unexpected is logged and answered with a bare `500`;
+- Every operation runs in exactly one database transaction, committed before the response is written, so a client never sees a success that was not saved. Operations that only read run in a read transaction, and those that write take the write lock as they begin;
 - Lists are paginated with `limit` (1 to 100, 20 by default) and `offset`, and return the items with a `total_count`;
 - Creating something returns `201`.
 

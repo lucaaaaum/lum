@@ -2,21 +2,22 @@ package handlers
 
 import (
 	"context"
-	"lum/ent"
-	"lum/ent/user"
 
-	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/ent/user"
+	"lum/internal/application/uow"
 )
 
 type UsersHandler struct {
-	entClient *ent.Client
+	uow *uow.Manager
 }
 
-func NewUsersHandler(entClient *ent.Client) *UsersHandler {
+func NewUsersHandler(uow *uow.Manager) *UsersHandler {
 	return &UsersHandler{
-		entClient: entClient,
+		uow: uow,
 	}
 }
 
@@ -25,7 +26,8 @@ func (h *UsersHandler) MapEndpoints(api huma.API) {
 	users.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Users")
 	})
-	huma.Get(users, "", h.GetUsers)
+	read, _ := newReadWriteRouters(users, h.uow)
+	get(read, "", h.GetUsers)
 }
 
 type UserDTO struct {
@@ -45,11 +47,14 @@ func fromUser(u *ent.User) UserDTO {
 }
 
 func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*PageResponse[UserDTO], error) {
-	query := h.entClient.User.Query()
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	query := client.User.Query()
 	totalCount, err := query.Clone().Count(ctx)
 	if err != nil {
-		log.Errorf("failed to count users: %v", err)
-		err = huma.Error500InternalServerError("Failed to count users")
 		return nil, err
 	}
 
@@ -59,8 +64,6 @@ func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*Pag
 		Limit(request.Limit).
 		All(ctx)
 	if err != nil {
-		log.Errorf("failed to query users: %v", err)
-		err = huma.Error500InternalServerError("Failed to query users")
 		return nil, err
 	}
 

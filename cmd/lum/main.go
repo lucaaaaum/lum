@@ -16,6 +16,7 @@ import (
 	"lum/cmd/lum/handlers"
 	"lum/ent"
 	_ "lum/ent/runtime"
+	"lum/internal/application/uow"
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/config"
 	"lum/internal/infra/documents/filesystem"
@@ -33,7 +34,10 @@ func main() {
 
 	log.Info("Opening database connection...", "path", cfg.DBPath)
 	// Foreign keys are not configurable: the OnDelete rules depend on them.
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)", cfg.DBPath))
+	// Write units take the write lock when they begin (_txlock=immediate), so
+	// two of them wait on busy_timeout instead of failing when a read turns
+	// into a write.
+	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate", cfg.DBPath))
 	if err != nil {
 		log.Fatalf("Failed to open database: %v", err)
 	}
@@ -63,9 +67,10 @@ func main() {
 	defer filesystemStorageService.Close()
 
 	log.Info("Setting up the handlers...")
-	handlers.NewUsersHandler(client).MapEndpoints(api)
-	handlers.NewAuthHandler(client, argonService, jwtService).MapEndpoints(api)
-	handlers.NewDocumentsHandler(client, filesystemStorageService).MapEndpoints(api)
+	unitOfWorkManager := uow.NewManager(db)
+	handlers.NewUsersHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService).MapEndpoints(api)
 
 	log.Info("Starting the server...", "addr", cfg.Addr)
 	err = http.ListenAndServe(cfg.Addr, mux)

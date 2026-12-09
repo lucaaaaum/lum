@@ -4,7 +4,7 @@
 
 ### Conventions
 
-- [ ] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
+- [x] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
 - [ ] DTOs and their entity constructors in `internal/application`.
 - [ ] `Id` instead of `ID` in hand-written identifiers.
 - [x] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.

@@ -4,31 +4,34 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
+	"net/http"
 	"time"
-
-	"lum/ent"
-	"lum/ent/document"
-	"lum/ent/file"
-	appdocuments "lum/internal/application/documents"
-	"lum/internal/domain/documents"
-	"lum/internal/infra/documents/metadata"
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/ent/document"
+	"lum/ent/file"
+	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/uow"
+	"lum/internal/domain/documents"
+	"lum/internal/infra/documents/metadata"
 )
 
 type DocumentsHandler struct {
-	entClient              *ent.Client
+	uow                    *uow.Manager
 	storageService         documents.StorageService
 	metadataToEntityMapper appdocuments.MetadataToEntityMapper
 }
 
-func NewDocumentsHandler(entClient *ent.Client, storageService documents.StorageService) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService) *DocumentsHandler {
 	return &DocumentsHandler{
-		entClient:              entClient,
+		uow:                    uow,
 		storageService:         storageService,
 		metadataToEntityMapper: appdocuments.NewMetadataToEntityMapper(),
 	}
@@ -97,33 +100,30 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	documentsGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Documents")
 	})
-	huma.Post(documentsGroup, "", h.CreateDocument, func(o *huma.Operation) {
-		o.DefaultStatus = 201
+	read, write := newReadWriteRouters(documentsGroup, h.uow)
+	post(write, "", h.CreateDocument, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusCreated
 	})
-	huma.Get(documentsGroup, "/{document_id}", h.GetDocument)
-	huma.Get(documentsGroup, "", h.GetDocuments)
+	get(read, "/{document_id}", h.GetDocument)
+	get(read, "", h.GetDocuments)
 }
 
 func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*CreateDocumentResponse, error) {
-	tx, err := h.entClient.Tx(ctx)
+	client, err := uow.Client(ctx)
 	if err != nil {
-		log.Errorf("failed to start transaction: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
 	}
-	defer tx.Rollback()
 
 	form := request.RawBody.Data()
 	formFile := form.File
 	defer formFile.Close()
 
 	if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-		log.Errorf("failed to reset the reader to the start: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("rewinding the upload: %w", err)
 	}
 	mt, err := mimetype.DetectReader(formFile)
 	if err != nil {
-		log.Errorf("failed to detect mimetype: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("detecting the media type: %w", err)
 	}
 	switch mt.String() {
 	case "application/epub+zip", "application/pdf":
@@ -132,56 +132,44 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 
 	if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-		log.Errorf("failed to reset the reader to the start: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("rewinding the upload: %w", err)
 	}
 	hash := sha256.New()
 	if _, err := io.Copy(hash, formFile); err != nil {
-		log.Errorf("failed to copy the form file content to the shas256 buffer: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("hashing the upload: %w", err)
 	}
 	digest := hex.EncodeToString(hash.Sum(nil))
 
-	file, err := tx.File.Query().Where(file.Sha256EQ(digest)).Only(ctx)
+	file, err := client.File.Query().Where(file.Sha256EQ(digest)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
-		log.Errorf("failed to query file by sha256: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
 	}
 
-	committed := false
 	if file == nil {
 		if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-			log.Errorf("failed to reset the reader to the start: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, fmt.Errorf("rewinding the upload: %w", err)
 		}
 		path := "uncataloged/" + uuid.Must(uuid.NewV7()).String() + mt.Extension()
 		if err := h.storageService.Store(ctx, path, formFile); err != nil {
-			log.Errorf("failed to store file: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, fmt.Errorf("storing the upload: %w", err)
 		}
-		// The disk is not part of the transaction, so a failed commit must
-		// remove the bytes it would otherwise leave without a File row.
-		defer func() {
-			if !committed {
-				if err := h.storageService.Delete(context.WithoutCancel(ctx), path); err != nil {
-					log.Errorf("failed to remove stored file %q: %v", path, err)
-				}
-			}
-		}()
+		if err := uow.OnRollback(ctx, func() { h.removeStoredFile(ctx, path) }); err != nil {
+			h.removeStoredFile(ctx, path)
+			return nil, err
+		}
 
-		file, err = tx.File.Create().
+		file, err = client.File.Create().
 			SetMediaType(mt.String()).
 			SetSize(formFile.Size).
 			SetSha256(digest).
 			SetPath(path).
 			Save(ctx)
 		if err != nil {
-			log.Errorf("failed to create file: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, err
 		}
 	}
 
-	documentCreate := tx.Document.Create().
+	documentCreate := client.Document.Create().
 		SetFile(file)
 	if form.Description != "" {
 		documentCreate.SetDescription(form.Description)
@@ -191,35 +179,34 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 	doc, err := documentCreate.Save(ctx)
 	if err != nil {
-		log.Errorf("failed to create document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
 	}
 	doc.Edges.File = file
 
-	manifestation, err := h.catalog(ctx, tx.Client(), mt.String(), formFile, formFile.Size)
+	manifestation, err := h.catalog(ctx, client, mt.String(), formFile, formFile.Size)
 	if err != nil {
-		log.Errorf("failed to get manifestation from metadata: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("cataloging the document: %w", err)
 	}
 	if manifestation != nil {
-		if _, err := tx.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx); err != nil {
-			log.Errorf("failed to update document with manifestation: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+		if _, err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx); err != nil {
+			return nil, err
 		}
 		doc.Edges.Manifestation = manifestation
 	}
-
-	if err := tx.Commit(); err != nil {
-		log.Errorf("failed to commit document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
-	}
-	committed = true
 
 	response := &CreateDocumentResponse{
 		Body: fromDocument(doc),
 	}
 
 	return response, nil
+}
+
+// The disk is not part of the transaction, so a unit of work that does not
+// commit must remove the bytes it would otherwise leave without a File row.
+func (h *DocumentsHandler) removeStoredFile(ctx context.Context, path string) {
+	if err := h.storageService.Delete(context.WithoutCancel(ctx), path); err != nil {
+		log.Errorf("failed to remove stored file %q: %v", path, err)
+	}
 }
 
 // A file whose metadata cannot be read is still a valid upload; it just stays
@@ -242,25 +229,34 @@ func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, medi
 }
 
 func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentDTO, error) {
-	document, err := h.entClient.Document.Query().
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	document, err := client.Document.Query().
 		Where(document.IDEQ(request.DocumentPath.DocumentID)).
 		WithFile().
 		WithManifestation().
 		WithOwner().
 		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Document not found")
+	}
 	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, huma.Error404NotFound("Document not found")
-		}
-		log.Errorf("failed to query document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query document")
+		return nil, err
 	}
 	dto := fromDocument(document)
 	return &dto, nil
 }
 
 func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[DocumentDTO], error) {
-	documents, err := h.entClient.Document.Query().
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	documents, err := client.Document.Query().
 		WithFile().
 		WithManifestation().
 		WithOwner().
@@ -269,8 +265,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 		Order(ent.Desc(document.FieldCreatedAt)).
 		All(ctx)
 	if err != nil {
-		log.Errorf("failed to query documents: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query documents")
+		return nil, err
 	}
 	dtoList := make([]DocumentDTO, len(documents))
 	for i, doc := range documents {

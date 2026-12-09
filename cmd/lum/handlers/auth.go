@@ -2,28 +2,31 @@ package handlers
 
 import (
 	"context"
-	"lum/ent"
-	"lum/ent/user"
-	"lum/ent/userpassword"
-	"lum/internal/domain/auth"
-	"lum/internal/domain/hashing"
+	"fmt"
 	"net/http"
 
-	"charm.land/log/v2"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"golang.org/x/text/secure/precis"
+
+	"lum/ent"
+	"lum/ent/user"
+	"lum/ent/userpassword"
+	"lum/internal/application/uow"
+	"lum/internal/domain/auth"
+	"lum/internal/domain/hashing"
 )
 
 type AuthHandler struct {
-	entClient    *ent.Client
+	uow          *uow.Manager
 	hashService  hashing.HashService
 	tokenService auth.TokenService
 }
 
-func NewAuthHandler(entClient *ent.Client, hashService hashing.HashService, tokenService auth.TokenService) *AuthHandler {
+func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService) *AuthHandler {
 	return &AuthHandler{
-		entClient:    entClient,
+		uow:          uow,
 		hashService:  hashService,
 		tokenService: tokenService,
 	}
@@ -62,10 +65,11 @@ func (h *AuthHandler) MapEndpoints(api huma.API) {
 	authGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Auth")
 	})
-	huma.Post(authGroup, "/register", h.Register, func(o *huma.Operation) {
+	read, write := newReadWriteRouters(authGroup, h.uow)
+	post(write, "/register", h.Register, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
 	})
-	huma.Post(authGroup, "/login", h.Login)
+	post(read, "/login", h.Login)
 }
 
 func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*RegisterResponse, error) {
@@ -75,44 +79,32 @@ func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*
 
 	hashedPassword, err := h.hashService.Hash(request.Body.Password)
 	if err != nil {
-		log.Errorf("failed to hash password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, fmt.Errorf("hashing the password: %w", err)
 	}
 
-	tx, err := h.entClient.Tx(ctx)
+	client, err := uow.Client(ctx)
 	if err != nil {
-		log.Errorf("failed to start transaction: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, err
 	}
-	defer tx.Rollback()
 
-	user, err := tx.User.Create().
+	user, err := client.User.Create().
 		SetUsername(request.Body.Username).
 		SetNillableName(request.Body.Name).
 		SetNillableBio(request.Body.Bio).
 		Save(ctx)
-	switch {
-	case ent.IsConstraintError(err):
+	if sqlgraph.IsUniqueConstraintError(err) {
 		return nil, huma.Error409Conflict("Username already taken")
-	case ent.IsValidationError(err):
-		return nil, huma.Error422UnprocessableEntity("Invalid user data", err)
-	case err != nil:
-		log.Errorf("failed to create user: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	_, err = tx.UserPassword.Create().
+	_, err = client.UserPassword.Create().
 		SetUser(user).
 		SetHash(hashedPassword).
 		Save(ctx)
 	if err != nil {
-		log.Errorf("failed to create user password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
-	}
-
-	if err := tx.Commit(); err != nil {
-		log.Errorf("failed to commit registration: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, err
 	}
 
 	response := &RegisterResponse{}
@@ -121,46 +113,44 @@ func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*
 }
 
 func (h *AuthHandler) Login(ctx context.Context, request *LoginRequest) (*LoginResponse, error) {
-	user, err := h.entClient.User.
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := client.User.
 		Query().
 		Where(user.Username(request.Body.Username)).
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, getUnauthorizedErrorForLogin()
 	}
-
 	if err != nil {
-		log.Errorf("failed to query user: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query user")
+		return nil, err
 	}
 
-	password, err := h.entClient.UserPassword.
+	password, err := client.UserPassword.
 		Query().
 		Where(userpassword.UserID(user.ID)).
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, getUnauthorizedErrorForLogin()
 	}
-
 	if err != nil {
-		log.Errorf("failed to query user password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query user password")
+		return nil, err
 	}
 
 	valid, err := h.hashService.Verify(password.Hash, request.Body.Password)
 	if err != nil {
-		log.Errorf("failed to verify password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to verify password")
+		return nil, fmt.Errorf("verifying the password: %w", err)
 	}
-
 	if !valid {
 		return nil, getUnauthorizedErrorForLogin()
 	}
 
 	token, err := h.tokenService.GenerateToken(user.ID.String())
 	if err != nil {
-		log.Errorf("failed to generate token: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to generate token")
+		return nil, fmt.Errorf("generating the token: %w", err)
 	}
 
 	response := &LoginResponse{}
