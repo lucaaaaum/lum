@@ -24,6 +24,8 @@ const (
 	FieldDate = "date"
 	// FieldDateSort holds the string denoting the date_sort field in the database.
 	FieldDateSort = "date_sort"
+	// FieldWorkID holds the string denoting the work_id field in the database.
+	FieldWorkID = "work_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldSortTitle holds the string denoting the sort_title field in the database.
@@ -44,7 +46,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "work" package.
 	WorkInverseTable = "works"
 	// WorkColumn is the table column denoting the work relation/edge.
-	WorkColumn = "work_expressions"
+	WorkColumn = "work_id"
 	// ContributionsTable is the table that holds the contributions relation/edge.
 	ContributionsTable = "expression_contributions"
 	// ContributionsInverseTable is the table name for the ExpressionContribution entity.
@@ -66,15 +68,10 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDate,
 	FieldDateSort,
+	FieldWorkID,
 	FieldTitle,
 	FieldSortTitle,
 	FieldLanguage,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "expressions"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"work_expressions",
 }
 
 var (
@@ -87,11 +84,6 @@ var (
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -151,6 +143,11 @@ func ByDate(opts ...sql.OrderTermOption) OrderOption {
 // ByDateSort orders the results by the date_sort field.
 func ByDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateSort, opts...).ToFunc()
+}
+
+// ByWorkID orders the results by the work_id field.
+func ByWorkID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWorkID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

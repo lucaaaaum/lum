@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.ManifestationIdentifier {
 	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// ManifestationID applies equality check predicate on the "manifestation_id" field. It's identical to ManifestationIDEQ.
+func ManifestationID(v uuid.UUID) predicate.ManifestationIdentifier {
+	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldManifestationID, v))
+}
+
 // Identifier applies equality check predicate on the "identifier" field. It's identical to IdentifierEQ.
 func Identifier(v string) predicate.ManifestationIdentifier {
 	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldIdentifier, v))
@@ -169,6 +174,26 @@ func SchemeIn(vs ...Scheme) predicate.ManifestationIdentifier {
 // SchemeNotIn applies the NotIn predicate on the "scheme" field.
 func SchemeNotIn(vs ...Scheme) predicate.ManifestationIdentifier {
 	return predicate.ManifestationIdentifier(sql.FieldNotIn(FieldScheme, vs...))
+}
+
+// ManifestationIDEQ applies the EQ predicate on the "manifestation_id" field.
+func ManifestationIDEQ(v uuid.UUID) predicate.ManifestationIdentifier {
+	return predicate.ManifestationIdentifier(sql.FieldEQ(FieldManifestationID, v))
+}
+
+// ManifestationIDNEQ applies the NEQ predicate on the "manifestation_id" field.
+func ManifestationIDNEQ(v uuid.UUID) predicate.ManifestationIdentifier {
+	return predicate.ManifestationIdentifier(sql.FieldNEQ(FieldManifestationID, v))
+}
+
+// ManifestationIDIn applies the In predicate on the "manifestation_id" field.
+func ManifestationIDIn(vs ...uuid.UUID) predicate.ManifestationIdentifier {
+	return predicate.ManifestationIdentifier(sql.FieldIn(FieldManifestationID, vs...))
+}
+
+// ManifestationIDNotIn applies the NotIn predicate on the "manifestation_id" field.
+func ManifestationIDNotIn(vs ...uuid.UUID) predicate.ManifestationIdentifier {
+	return predicate.ManifestationIdentifier(sql.FieldNotIn(FieldManifestationID, vs...))
 }
 
 // IdentifierEQ applies the EQ predicate on the "identifier" field.

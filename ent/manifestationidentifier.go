@@ -25,13 +25,14 @@ type ManifestationIdentifier struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Scheme holds the value of the "scheme" field.
 	Scheme manifestationidentifier.Scheme `json:"scheme,omitempty"`
+	// ManifestationID holds the value of the "manifestation_id" field.
+	ManifestationID uuid.UUID `json:"manifestation_id,omitempty"`
 	// Identifier holds the value of the "identifier" field.
 	Identifier string `json:"identifier,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ManifestationIdentifierQuery when eager-loading is set.
-	Edges                     ManifestationIdentifierEdges `json:"edges"`
-	manifestation_identifiers *uuid.UUID
-	selectValues              sql.SelectValues
+	Edges        ManifestationIdentifierEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ManifestationIdentifierEdges holds the relations/edges for other nodes in the graph.
@@ -63,10 +64,8 @@ func (*ManifestationIdentifier) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case manifestationidentifier.FieldCreatedAt, manifestationidentifier.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case manifestationidentifier.FieldID:
+		case manifestationidentifier.FieldID, manifestationidentifier.FieldManifestationID:
 			values[i] = new(uuid.UUID)
-		case manifestationidentifier.ForeignKeys[0]: // manifestation_identifiers
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -106,18 +105,17 @@ func (_m *ManifestationIdentifier) assignValues(columns []string, values []any) 
 			} else if value.Valid {
 				_m.Scheme = manifestationidentifier.Scheme(value.String)
 			}
+		case manifestationidentifier.FieldManifestationID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field manifestation_id", values[i])
+			} else if value != nil {
+				_m.ManifestationID = *value
+			}
 		case manifestationidentifier.FieldIdentifier:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field identifier", values[i])
 			} else if value.Valid {
 				_m.Identifier = value.String
-			}
-		case manifestationidentifier.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field manifestation_identifiers", values[i])
-			} else if value.Valid {
-				_m.manifestation_identifiers = new(uuid.UUID)
-				*_m.manifestation_identifiers = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -168,6 +166,9 @@ func (_m *ManifestationIdentifier) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("scheme=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Scheme))
+	builder.WriteString(", ")
+	builder.WriteString("manifestation_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ManifestationID))
 	builder.WriteString(", ")
 	builder.WriteString("identifier=")
 	builder.WriteString(_m.Identifier)

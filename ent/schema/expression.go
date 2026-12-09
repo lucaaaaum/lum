@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // Expression holds the schema definition for the Expression entity.
@@ -30,6 +31,7 @@ func (Expression) Mixin() []ent.Mixin {
 // Fields of the Expression.
 func (Expression) Fields() []ent.Field {
 	return []ent.Field{
+		field.UUID("work_id", uuid.UUID{}),
 		// Title of this expression when it differs from the work's (e.g. a translated title).
 		field.String("title").MaxLen(titleMaxLen).Optional(),
 		field.String("sort_title").MaxLen(titleMaxLen).Optional(),
@@ -45,6 +47,7 @@ func (Expression) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("work", Work.Type).
 			Ref("expressions").
+			Field("work_id").
 			Unique().
 			Required(),
 		edge.To("contributions", ExpressionContribution.Type).

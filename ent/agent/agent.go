@@ -41,6 +41,10 @@ const (
 	FieldGender = "gender"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldBeginCountryID holds the string denoting the begin_country_id field in the database.
+	FieldBeginCountryID = "begin_country_id"
+	// FieldEndCountryID holds the string denoting the end_country_id field in the database.
+	FieldEndCountryID = "end_country_id"
 	// EdgeWorkContributions holds the string denoting the work_contributions edge name in mutations.
 	EdgeWorkContributions = "work_contributions"
 	// EdgeExpressionContributions holds the string denoting the expression_contributions edge name in mutations.
@@ -121,14 +125,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "country" package.
 	BeginCountryInverseTable = "countries"
 	// BeginCountryColumn is the table column denoting the begin_country relation/edge.
-	BeginCountryColumn = "country_begun_agents"
+	BeginCountryColumn = "begin_country_id"
 	// EndCountryTable is the table that holds the end_country relation/edge.
 	EndCountryTable = "agents"
 	// EndCountryInverseTable is the table name for the Country entity.
 	// It exists in this package in order to avoid circular dependency with the "country" package.
 	EndCountryInverseTable = "countries"
 	// EndCountryColumn is the table column denoting the end_country relation/edge.
-	EndCountryColumn = "country_ended_agents"
+	EndCountryColumn = "end_country_id"
 )
 
 // Columns holds all SQL columns for agent fields.
@@ -146,13 +150,8 @@ var Columns = []string{
 	FieldFullerName,
 	FieldGender,
 	FieldDescription,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "agents"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"country_begun_agents",
-	"country_ended_agents",
+	FieldBeginCountryID,
+	FieldEndCountryID,
 }
 
 var (
@@ -168,11 +167,6 @@ var (
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -204,6 +198,10 @@ var (
 	FullerNameValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// BeginCountryIDValidator is a validator for the "begin_country_id" field. It is called by the builders before save.
+	BeginCountryIDValidator func(string) error
+	// EndCountryIDValidator is a validator for the "end_country_id" field. It is called by the builders before save.
+	EndCountryIDValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -326,6 +324,16 @@ func ByGender(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByBeginCountryID orders the results by the begin_country_id field.
+func ByBeginCountryID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBeginCountryID, opts...).ToFunc()
+}
+
+// ByEndCountryID orders the results by the end_country_id field.
+func ByEndCountryID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndCountryID, opts...).ToFunc()
 }
 
 // ByWorkContributionsCount orders the results by work_contributions count.

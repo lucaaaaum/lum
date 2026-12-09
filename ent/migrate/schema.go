@@ -24,8 +24,8 @@ var (
 		{Name: "fuller_name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "gender", Type: field.TypeEnum, Nullable: true, Enums: []string{"male", "female"}},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
-		{Name: "country_begun_agents", Type: field.TypeString, Nullable: true, Size: 2},
-		{Name: "country_ended_agents", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "begin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "end_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
 	// AgentsTable holds the schema information for the "agents" table.
 	AgentsTable = &schema.Table{
@@ -165,9 +165,9 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
-		{Name: "file_documents", Type: field.TypeUUID},
-		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
-		{Name: "user_documents", Type: field.TypeUUID, Nullable: true},
+		{Name: "file_id", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// DocumentsTable holds the schema information for the "documents" table.
 	DocumentsTable = &schema.Table{
@@ -205,7 +205,7 @@ var (
 		{Name: "title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "language", Type: field.TypeString, Size: 35, Default: "und"},
-		{Name: "work_expressions", Type: field.TypeUUID},
+		{Name: "work_id", Type: field.TypeUUID},
 	}
 	// ExpressionsTable holds the schema information for the "expressions" table.
 	ExpressionsTable = &schema.Table{
@@ -358,7 +358,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "scheme", Type: field.TypeEnum, Enums: []string{"isbn", "issn", "doi", "lccn", "oclc", "asin", "google_books", "open_library", "goodreads"}},
 		{Name: "identifier", Type: field.TypeString, Size: 500},
-		{Name: "manifestation_identifiers", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID},
 	}
 	// ManifestationIdentifiersTable holds the schema information for the "manifestation_identifiers" table.
 	ManifestationIdentifiersTable = &schema.Table{
@@ -429,7 +429,7 @@ var (
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_language", Type: field.TypeString, Nullable: true, Size: 35},
-		{Name: "country_origin_works", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "origin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
 	// WorksTable holds the schema information for the "works" table.
 	WorksTable = &schema.Table{

@@ -106,6 +106,16 @@ func Description(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldDescription, v))
 }
 
+// BeginCountryID applies equality check predicate on the "begin_country_id" field. It's identical to BeginCountryIDEQ.
+func BeginCountryID(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldBeginCountryID, v))
+}
+
+// EndCountryID applies equality check predicate on the "end_country_id" field. It's identical to EndCountryIDEQ.
+func EndCountryID(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldEndCountryID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldCreatedAt, v))
@@ -774,6 +784,156 @@ func DescriptionEqualFold(v string) predicate.Agent {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// BeginCountryIDEQ applies the EQ predicate on the "begin_country_id" field.
+func BeginCountryIDEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDNEQ applies the NEQ predicate on the "begin_country_id" field.
+func BeginCountryIDNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDIn applies the In predicate on the "begin_country_id" field.
+func BeginCountryIDIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldBeginCountryID, vs...))
+}
+
+// BeginCountryIDNotIn applies the NotIn predicate on the "begin_country_id" field.
+func BeginCountryIDNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldBeginCountryID, vs...))
+}
+
+// BeginCountryIDGT applies the GT predicate on the "begin_country_id" field.
+func BeginCountryIDGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDGTE applies the GTE predicate on the "begin_country_id" field.
+func BeginCountryIDGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDLT applies the LT predicate on the "begin_country_id" field.
+func BeginCountryIDLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDLTE applies the LTE predicate on the "begin_country_id" field.
+func BeginCountryIDLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDContains applies the Contains predicate on the "begin_country_id" field.
+func BeginCountryIDContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDHasPrefix applies the HasPrefix predicate on the "begin_country_id" field.
+func BeginCountryIDHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDHasSuffix applies the HasSuffix predicate on the "begin_country_id" field.
+func BeginCountryIDHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDIsNil applies the IsNil predicate on the "begin_country_id" field.
+func BeginCountryIDIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldBeginCountryID))
+}
+
+// BeginCountryIDNotNil applies the NotNil predicate on the "begin_country_id" field.
+func BeginCountryIDNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldBeginCountryID))
+}
+
+// BeginCountryIDEqualFold applies the EqualFold predicate on the "begin_country_id" field.
+func BeginCountryIDEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldBeginCountryID, v))
+}
+
+// BeginCountryIDContainsFold applies the ContainsFold predicate on the "begin_country_id" field.
+func BeginCountryIDContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldBeginCountryID, v))
+}
+
+// EndCountryIDEQ applies the EQ predicate on the "end_country_id" field.
+func EndCountryIDEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldEndCountryID, v))
+}
+
+// EndCountryIDNEQ applies the NEQ predicate on the "end_country_id" field.
+func EndCountryIDNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldEndCountryID, v))
+}
+
+// EndCountryIDIn applies the In predicate on the "end_country_id" field.
+func EndCountryIDIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldEndCountryID, vs...))
+}
+
+// EndCountryIDNotIn applies the NotIn predicate on the "end_country_id" field.
+func EndCountryIDNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldEndCountryID, vs...))
+}
+
+// EndCountryIDGT applies the GT predicate on the "end_country_id" field.
+func EndCountryIDGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldEndCountryID, v))
+}
+
+// EndCountryIDGTE applies the GTE predicate on the "end_country_id" field.
+func EndCountryIDGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldEndCountryID, v))
+}
+
+// EndCountryIDLT applies the LT predicate on the "end_country_id" field.
+func EndCountryIDLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldEndCountryID, v))
+}
+
+// EndCountryIDLTE applies the LTE predicate on the "end_country_id" field.
+func EndCountryIDLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldEndCountryID, v))
+}
+
+// EndCountryIDContains applies the Contains predicate on the "end_country_id" field.
+func EndCountryIDContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldEndCountryID, v))
+}
+
+// EndCountryIDHasPrefix applies the HasPrefix predicate on the "end_country_id" field.
+func EndCountryIDHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldEndCountryID, v))
+}
+
+// EndCountryIDHasSuffix applies the HasSuffix predicate on the "end_country_id" field.
+func EndCountryIDHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldEndCountryID, v))
+}
+
+// EndCountryIDIsNil applies the IsNil predicate on the "end_country_id" field.
+func EndCountryIDIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldEndCountryID))
+}
+
+// EndCountryIDNotNil applies the NotNil predicate on the "end_country_id" field.
+func EndCountryIDNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldEndCountryID))
+}
+
+// EndCountryIDEqualFold applies the EqualFold predicate on the "end_country_id" field.
+func EndCountryIDEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldEndCountryID, v))
+}
+
+// EndCountryIDContainsFold applies the ContainsFold predicate on the "end_country_id" field.
+func EndCountryIDContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldEndCountryID, v))
 }
 
 // HasWorkContributions applies the HasEdge predicate on the "work_contributions" edge.

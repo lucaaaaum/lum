@@ -37,7 +37,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "document" package.
 	DocumentsInverseTable = "documents"
 	// DocumentsColumn is the table column denoting the documents relation/edge.
-	DocumentsColumn = "file_documents"
+	DocumentsColumn = "file_id"
 )
 
 // Columns holds all SQL columns for file fields.

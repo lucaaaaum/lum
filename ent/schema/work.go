@@ -33,6 +33,7 @@ func (Work) Fields() []ent.Field {
 		// ("Hobbit, The"); the role of MARC nonfiling characters. Falls back to title.
 		field.String("sort_title").MaxLen(titleMaxLen).Optional(),
 		field.String("description").MaxLen(4000).Optional(),
+		field.String("origin_country_id").MaxLen(2).Optional().Nillable(),
 		field.String("original_language").
 			MaxLen(languageTagMaxLen).
 			Validate(validateLanguageTag).
@@ -47,6 +48,6 @@ func (Work) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("expressions", Expression.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
-		edge.From("origin_country", Country.Type).Ref("origin_works").Unique(),
+		edge.From("origin_country", Country.Type).Ref("origin_works").Field("origin_country_id").Unique(),
 	}
 }

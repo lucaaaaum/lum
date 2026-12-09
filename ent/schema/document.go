@@ -4,6 +4,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // Document holds the schema definition for the Document entity.
@@ -19,6 +20,9 @@ func (Document) Mixin() []ent.Mixin {
 // Fields of the Document.
 func (Document) Fields() []ent.Field {
 	return []ent.Field{
+		field.UUID("file_id", uuid.UUID{}),
+		field.UUID("manifestation_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("owner_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("description").MaxLen(4000).Optional(),
 		field.String("original_filename").MaxLen(255).Optional().Immutable(),
 	}
@@ -27,8 +31,8 @@ func (Document) Fields() []ent.Field {
 // Edges of the Document.
 func (Document) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("file", File.Type).Ref("documents").Unique().Required(),
-		edge.From("manifestation", Manifestation.Type).Ref("documents").Unique(),
-		edge.From("owner", User.Type).Ref("documents").Unique(),
+		edge.From("file", File.Type).Ref("documents").Field("file_id").Unique().Required(),
+		edge.From("manifestation", Manifestation.Type).Ref("documents").Field("manifestation_id").Unique(),
+		edge.From("owner", User.Type).Ref("documents").Field("owner_id").Unique(),
 	}
 }

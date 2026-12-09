@@ -85,6 +85,20 @@ func (_u *ExpressionUpdate) ClearDateSort() *ExpressionUpdate {
 	return _u
 }
 
+// SetWorkID sets the "work_id" field.
+func (_u *ExpressionUpdate) SetWorkID(v uuid.UUID) *ExpressionUpdate {
+	_u.mutation.SetWorkID(v)
+	return _u
+}
+
+// SetNillableWorkID sets the "work_id" field if the given value is not nil.
+func (_u *ExpressionUpdate) SetNillableWorkID(v *uuid.UUID) *ExpressionUpdate {
+	if v != nil {
+		_u.SetWorkID(*v)
+	}
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *ExpressionUpdate) SetTitle(v string) *ExpressionUpdate {
 	_u.mutation.SetTitle(v)
@@ -136,12 +150,6 @@ func (_u *ExpressionUpdate) SetNillableLanguage(v *string) *ExpressionUpdate {
 	if v != nil {
 		_u.SetLanguage(*v)
 	}
-	return _u
-}
-
-// SetWorkID sets the "work" edge to the Work entity by ID.
-func (_u *ExpressionUpdate) SetWorkID(id uuid.UUID) *ExpressionUpdate {
-	_u.mutation.SetWorkID(id)
 	return _u
 }
 
@@ -540,6 +548,20 @@ func (_u *ExpressionUpdateOne) ClearDateSort() *ExpressionUpdateOne {
 	return _u
 }
 
+// SetWorkID sets the "work_id" field.
+func (_u *ExpressionUpdateOne) SetWorkID(v uuid.UUID) *ExpressionUpdateOne {
+	_u.mutation.SetWorkID(v)
+	return _u
+}
+
+// SetNillableWorkID sets the "work_id" field if the given value is not nil.
+func (_u *ExpressionUpdateOne) SetNillableWorkID(v *uuid.UUID) *ExpressionUpdateOne {
+	if v != nil {
+		_u.SetWorkID(*v)
+	}
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *ExpressionUpdateOne) SetTitle(v string) *ExpressionUpdateOne {
 	_u.mutation.SetTitle(v)
@@ -591,12 +613,6 @@ func (_u *ExpressionUpdateOne) SetNillableLanguage(v *string) *ExpressionUpdateO
 	if v != nil {
 		_u.SetLanguage(*v)
 	}
-	return _u
-}
-
-// SetWorkID sets the "work" edge to the Work entity by ID.
-func (_u *ExpressionUpdateOne) SetWorkID(id uuid.UUID) *ExpressionUpdateOne {
-	_u.mutation.SetWorkID(id)
 	return _u
 }
 

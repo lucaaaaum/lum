@@ -36,9 +36,17 @@ func (_u *ManifestationIdentifierUpdate) SetUpdatedAt(v time.Time) *Manifestatio
 	return _u
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *ManifestationIdentifierUpdate) SetManifestationID(id uuid.UUID) *ManifestationIdentifierUpdate {
-	_u.mutation.SetManifestationID(id)
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *ManifestationIdentifierUpdate) SetManifestationID(v uuid.UUID) *ManifestationIdentifierUpdate {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *ManifestationIdentifierUpdate) SetNillableManifestationID(v *uuid.UUID) *ManifestationIdentifierUpdate {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
 	return _u
 }
 
@@ -178,9 +186,17 @@ func (_u *ManifestationIdentifierUpdateOne) SetUpdatedAt(v time.Time) *Manifesta
 	return _u
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *ManifestationIdentifierUpdateOne) SetManifestationID(id uuid.UUID) *ManifestationIdentifierUpdateOne {
-	_u.mutation.SetManifestationID(id)
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *ManifestationIdentifierUpdateOne) SetManifestationID(v uuid.UUID) *ManifestationIdentifierUpdateOne {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *ManifestationIdentifierUpdateOne) SetNillableManifestationID(v *uuid.UUID) *ManifestationIdentifierUpdateOne {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
 	return _u
 }
 

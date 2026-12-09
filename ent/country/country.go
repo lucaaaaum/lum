@@ -46,21 +46,21 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "agent" package.
 	BegunAgentsInverseTable = "agents"
 	// BegunAgentsColumn is the table column denoting the begun_agents relation/edge.
-	BegunAgentsColumn = "country_begun_agents"
+	BegunAgentsColumn = "begin_country_id"
 	// EndedAgentsTable is the table that holds the ended_agents relation/edge.
 	EndedAgentsTable = "agents"
 	// EndedAgentsInverseTable is the table name for the Agent entity.
 	// It exists in this package in order to avoid circular dependency with the "agent" package.
 	EndedAgentsInverseTable = "agents"
 	// EndedAgentsColumn is the table column denoting the ended_agents relation/edge.
-	EndedAgentsColumn = "country_ended_agents"
+	EndedAgentsColumn = "end_country_id"
 	// OriginWorksTable is the table that holds the origin_works relation/edge.
 	OriginWorksTable = "works"
 	// OriginWorksInverseTable is the table name for the Work entity.
 	// It exists in this package in order to avoid circular dependency with the "work" package.
 	OriginWorksInverseTable = "works"
 	// OriginWorksColumn is the table column denoting the origin_works relation/edge.
-	OriginWorksColumn = "country_origin_works"
+	OriginWorksColumn = "origin_country_id"
 	// PublisherContributionsTable is the table that holds the publisher_contributions relation/edge. The primary key declared below.
 	PublisherContributionsTable = "manifestation_contribution_publication_countries"
 	// PublisherContributionsInverseTable is the table name for the ManifestationContribution entity.

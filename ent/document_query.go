@@ -29,7 +29,6 @@ type DocumentQuery struct {
 	withFile          *FileQuery
 	withManifestation *ManifestationQuery
 	withOwner         *UserQuery
-	withFKs           bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -443,7 +442,6 @@ func (_q *DocumentQuery) prepareQuery(ctx context.Context) error {
 func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Document, error) {
 	var (
 		nodes       = []*Document{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
 			_q.withFile != nil,
@@ -451,12 +449,6 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 			_q.withOwner != nil,
 		}
 	)
-	if _q.withFile != nil || _q.withManifestation != nil || _q.withOwner != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, document.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Document).scanValues(nil, columns)
 	}
@@ -500,10 +492,7 @@ func (_q *DocumentQuery) loadFile(ctx context.Context, query *FileQuery, nodes [
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].file_documents == nil {
-			continue
-		}
-		fk := *nodes[i].file_documents
+		fk := nodes[i].FileID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -520,7 +509,7 @@ func (_q *DocumentQuery) loadFile(ctx context.Context, query *FileQuery, nodes [
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "file_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "file_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -532,10 +521,10 @@ func (_q *DocumentQuery) loadManifestation(ctx context.Context, query *Manifesta
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].manifestation_documents == nil {
+		if nodes[i].ManifestationID == nil {
 			continue
 		}
-		fk := *nodes[i].manifestation_documents
+		fk := *nodes[i].ManifestationID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -552,7 +541,7 @@ func (_q *DocumentQuery) loadManifestation(ctx context.Context, query *Manifesta
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "manifestation_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "manifestation_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -564,10 +553,10 @@ func (_q *DocumentQuery) loadOwner(ctx context.Context, query *UserQuery, nodes 
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].user_documents == nil {
+		if nodes[i].OwnerID == nil {
 			continue
 		}
-		fk := *nodes[i].user_documents
+		fk := *nodes[i].OwnerID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -584,7 +573,7 @@ func (_q *DocumentQuery) loadOwner(ctx context.Context, query *UserQuery, nodes 
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "user_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "owner_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -617,6 +606,15 @@ func (_q *DocumentQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != document.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withFile != nil {
+			_spec.Node.AddColumnOnce(document.FieldFileID)
+		}
+		if _q.withManifestation != nil {
+			_spec.Node.AddColumnOnce(document.FieldManifestationID)
+		}
+		if _q.withOwner != nil {
+			_spec.Node.AddColumnOnce(document.FieldOwnerID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -76,6 +76,11 @@ func DateSort(v int64) predicate.Expression {
 	return predicate.Expression(sql.FieldEQ(FieldDateSort, v))
 }
 
+// WorkID applies equality check predicate on the "work_id" field. It's identical to WorkIDEQ.
+func WorkID(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldWorkID, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.Expression {
 	return predicate.Expression(sql.FieldEQ(FieldTitle, v))
@@ -294,6 +299,26 @@ func DateSortIsNil() predicate.Expression {
 // DateSortNotNil applies the NotNil predicate on the "date_sort" field.
 func DateSortNotNil() predicate.Expression {
 	return predicate.Expression(sql.FieldNotNull(FieldDateSort))
+}
+
+// WorkIDEQ applies the EQ predicate on the "work_id" field.
+func WorkIDEQ(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldWorkID, v))
+}
+
+// WorkIDNEQ applies the NEQ predicate on the "work_id" field.
+func WorkIDNEQ(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldNEQ(FieldWorkID, v))
+}
+
+// WorkIDIn applies the In predicate on the "work_id" field.
+func WorkIDIn(vs ...uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldIn(FieldWorkID, vs...))
+}
+
+// WorkIDNotIn applies the NotIn predicate on the "work_id" field.
+func WorkIDNotIn(vs ...uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldNotIn(FieldWorkID, vs...))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

@@ -755,7 +755,9 @@ func (_q *CountryQuery) loadBegunAgents(ctx context.Context, query *AgentQuery, 
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agent.FieldBeginCountryID)
+	}
 	query.Where(predicate.Agent(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(country.BegunAgentsColumn), fks...))
 	}))
@@ -764,13 +766,13 @@ func (_q *CountryQuery) loadBegunAgents(ctx context.Context, query *AgentQuery, 
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.country_begun_agents
+		fk := n.BeginCountryID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "country_begun_agents" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "begin_country_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "country_begun_agents" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "begin_country_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -786,7 +788,9 @@ func (_q *CountryQuery) loadEndedAgents(ctx context.Context, query *AgentQuery, 
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agent.FieldEndCountryID)
+	}
 	query.Where(predicate.Agent(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(country.EndedAgentsColumn), fks...))
 	}))
@@ -795,13 +799,13 @@ func (_q *CountryQuery) loadEndedAgents(ctx context.Context, query *AgentQuery, 
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.country_ended_agents
+		fk := n.EndCountryID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "country_ended_agents" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "end_country_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "country_ended_agents" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "end_country_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -817,7 +821,9 @@ func (_q *CountryQuery) loadOriginWorks(ctx context.Context, query *WorkQuery, n
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(work.FieldOriginCountryID)
+	}
 	query.Where(predicate.Work(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(country.OriginWorksColumn), fks...))
 	}))
@@ -826,13 +832,13 @@ func (_q *CountryQuery) loadOriginWorks(ctx context.Context, query *WorkQuery, n
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.country_origin_works
+		fk := n.OriginCountryID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "country_origin_works" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "origin_country_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "country_origin_works" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "origin_country_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

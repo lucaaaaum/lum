@@ -56,6 +56,12 @@ func (_c *ManifestationIdentifierCreate) SetScheme(v manifestationidentifier.Sch
 	return _c
 }
 
+// SetManifestationID sets the "manifestation_id" field.
+func (_c *ManifestationIdentifierCreate) SetManifestationID(v uuid.UUID) *ManifestationIdentifierCreate {
+	_c.mutation.SetManifestationID(v)
+	return _c
+}
+
 // SetIdentifier sets the "identifier" field.
 func (_c *ManifestationIdentifierCreate) SetIdentifier(v string) *ManifestationIdentifierCreate {
 	_c.mutation.SetIdentifier(v)
@@ -73,12 +79,6 @@ func (_c *ManifestationIdentifierCreate) SetNillableID(v *uuid.UUID) *Manifestat
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_c *ManifestationIdentifierCreate) SetManifestationID(id uuid.UUID) *ManifestationIdentifierCreate {
-	_c.mutation.SetManifestationID(id)
 	return _c
 }
 
@@ -164,6 +164,9 @@ func (_c *ManifestationIdentifierCreate) check() error {
 			return &ValidationError{Name: "scheme", err: fmt.Errorf(`ent: validator failed for field "ManifestationIdentifier.scheme": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ManifestationID(); !ok {
+		return &ValidationError{Name: "manifestation_id", err: errors.New(`ent: missing required field "ManifestationIdentifier.manifestation_id"`)}
+	}
 	if _, ok := _c.mutation.Identifier(); !ok {
 		return &ValidationError{Name: "identifier", err: errors.New(`ent: missing required field "ManifestationIdentifier.identifier"`)}
 	}
@@ -240,7 +243,7 @@ func (_c *ManifestationIdentifierCreate) createSpec() (*ManifestationIdentifier,
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.manifestation_identifiers = &nodes[0]
+		_node.ManifestationID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

@@ -7,6 +7,7 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
+	"github.com/google/uuid"
 
 	gen "lum/ent"
 	"lum/ent/hook"
@@ -41,6 +42,7 @@ func (ManifestationIdentifier) Fields() []ent.Field {
 			"open_library", // Open Library edition ID (OL…M)
 			"goodreads",    // Goodreads book ID
 		).Immutable(),
+		field.UUID("manifestation_id", uuid.UUID{}),
 		field.String("identifier").NotEmpty().MaxLen(500).Immutable(),
 	}
 }
@@ -50,6 +52,7 @@ func (ManifestationIdentifier) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("manifestation", Manifestation.Type).
 			Ref("identifiers").
+			Field("manifestation_id").
 			Unique().
 			Required(),
 	}
