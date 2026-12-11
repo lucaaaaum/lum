@@ -58,7 +58,7 @@ func main() {
 	unitOfWorkManager := uow.NewManager(db)
 	handlers.NewUsersHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize).MapEndpoints(api)
 
 	log.Info("Starting the server...", "addr", cfg.Addr)
 	err = http.ListenAndServe(cfg.Addr, mux)

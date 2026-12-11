@@ -51,6 +51,8 @@ The Documents domain is responsible for managing files and their associated meta
 - The client sends a file (and an optional description), but only ever gets to see the `Document` entity;
 - The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
 - Only EPUB and PDF files are accepted. The format is detected from the file's bytes, never from the declared `Content-Type` or the extension, and anything else is rejected with `415`;
+- An upload larger than `LUM_MAX_UPLOAD_SIZE` (512 MiB by default) is rejected with `413` before it is read, or with `422` when the client sends it without a `Content-Length`;
+- The `Document` keeps the name the file was uploaded with and returns it as `original_filename`; a name over 255 bytes is rejected with `422`;
 - An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
 - New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`);
 - The storage never overwrites a file, never shows a partial write under the final name, and no path can escape its root;

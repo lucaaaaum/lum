@@ -14,6 +14,10 @@
 
 - [x] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
 
+### Configuration
+
+- [ ] TOML configuration file, with precedence default < file < environment.
+
 ### Releases
 
 - [x] CI on every PR: `nix build` and `go test ./...`.
@@ -60,9 +64,9 @@
 
 ### Fixes
 
-- [ ] Size limit on multipart uploads.
-- [ ] 422 instead of 500 for upload file names over 255 bytes.
-- [ ] `original_filename` in `DocumentDto`.
+- [x] Size limit on multipart uploads.
+- [x] 422 instead of 500 for upload file names over 255 bytes.
+- [x] `original_filename` in `DocumentDto`.
 - [x] `GetDocument` response with a `Body`.
 
 ## Auth

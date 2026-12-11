@@ -81,7 +81,7 @@ Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and 
 
 ### Configuration
 
-The API reads its settings only from environment variables, through `config.Load()` in `internal/infra/config`. There is no config file for now. A file can be layered in later, with precedence default < file < environment.
+The API reads its settings only from environment variables, through `config.Load()` in `internal/infra/config`. There is no config file for now. One will be layered in later, in TOML only, with precedence default < file < environment.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -91,6 +91,7 @@ The API reads its settings only from environment variables, through `config.Load
 | `LUM_DATA_DIR` | `data` | Root directory of the local file storage. Every `File.path` is relative to it. |
 | `LUM_JWT_TTL` | `24h` | Token lifetime, in Go duration syntax. |
 | `LUM_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `fatal`. |
+| `LUM_MAX_UPLOAD_SIZE` | `536870912` (512 MiB) | Largest request body `POST /documents` accepts, in bytes. Bigger uploads get `413`. |
 
 - Every variable is prefixed with `LUM_`. Every secret also accepts a `_FILE` variant, and secrets never have a default: a missing secret stops startup.
 - Only `main` calls `config.Load()`. Other packages receive the values through their constructors and never read the environment themselves.
@@ -213,7 +214,7 @@ User ─1:1─ UserPassword
 
 ## Documents and storage
 
-- `POST /documents` takes a multipart form with `file` (required) and `description` (optional). The media type is detected from the bytes with `github.com/gabriel-vasile/mimetype`, never from the declared `Content-Type` or the extension; only EPUB and PDF are accepted, anything else is `415`.
+- `POST /documents` takes a multipart form with `file` (required) and `description` (optional). The media type is detected from the bytes with `github.com/gabriel-vasile/mimetype`, never from the declared `Content-Type` or the extension; only EPUB and PDF are accepted, anything else is `415`. Bodies over `LUM_MAX_UPLOAD_SIZE` are rejected by the `limitBody` middleware, because Huma never applies `MaxBodyBytes` to multipart forms.
 - The upload's SHA-256 is looked up first. If a File with that digest exists, the new Document reuses it and nothing is written to disk; otherwise the bytes are stored and a File is created.
 - `documents.StorageService` (`Store(ctx, path, content)` / `Delete(ctx, path)`) is the storage contract. Its shape is still an open decision. The local implementation (`internal/infra/documents/filesystem`) is rooted at `LUM_DATA_DIR` through `os.Root`, so no path can escape it. `Store` never overwrites (`fs.ErrExist` when the path is taken) and writes to a temporary file that is renamed into place, so a partial write never appears under the final name.
 - The disk is not part of the database transaction: once the bytes are stored, `CreateDocument` registers their deletion with `uow.OnRollback`, so an upload that does not commit leaves no file behind.

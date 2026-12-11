@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,29 +12,32 @@ import (
 )
 
 type Config struct {
-	Addr      string
-	DBPath    string
-	DataDir   string
-	JWTSecret string
-	JWTTTL    time.Duration
-	LogLevel  log.Level
+	Addr          string
+	DBPath        string
+	DataDir       string
+	JWTSecret     string
+	JWTTTL        time.Duration
+	LogLevel      log.Level
+	MaxUploadSize int64
 }
 
 const (
-	envAddr      = "LUM_ADDR"
-	envDBPath    = "LUM_DB_PATH"
-	envDataDir   = "LUM_DATA_DIR"
-	envJWTSecret = "LUM_JWT_SECRET"
-	envJWTTTL    = "LUM_JWT_TTL"
-	envLogLevel  = "LUM_LOG_LEVEL"
+	envAddr          = "LUM_ADDR"
+	envDBPath        = "LUM_DB_PATH"
+	envDataDir       = "LUM_DATA_DIR"
+	envJWTSecret     = "LUM_JWT_SECRET"
+	envJWTTTL        = "LUM_JWT_TTL"
+	envLogLevel      = "LUM_LOG_LEVEL"
+	envMaxUploadSize = "LUM_MAX_UPLOAD_SIZE"
 )
 
 const (
-	defaultAddr     = ":8080"
-	defaultDBPath   = "lum.db"
-	defaultDataDir  = "data"
-	defaultJWTTTL   = 24 * time.Hour
-	defaultLogLevel = log.InfoLevel
+	defaultAddr          = ":8080"
+	defaultDBPath        = "lum.db"
+	defaultDataDir       = "data"
+	defaultJWTTTL        = 24 * time.Hour
+	defaultLogLevel      = log.InfoLevel
+	defaultMaxUploadSize = 512 << 20
 )
 
 func Load() (Config, error) {
@@ -42,11 +46,12 @@ func Load() (Config, error) {
 
 func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
-		Addr:     defaultAddr,
-		DBPath:   defaultDBPath,
-		DataDir:  defaultDataDir,
-		JWTTTL:   defaultJWTTTL,
-		LogLevel: defaultLogLevel,
+		Addr:          defaultAddr,
+		DBPath:        defaultDBPath,
+		DataDir:       defaultDataDir,
+		JWTTTL:        defaultJWTTTL,
+		LogLevel:      defaultLogLevel,
+		MaxUploadSize: defaultMaxUploadSize,
 	}
 	var errs []error
 
@@ -79,6 +84,14 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 			errs = append(errs, fmt.Errorf("%s: %w", envLogLevel, err))
 		} else {
 			cfg.LogLevel = level
+		}
+	}
+
+	if v := getenv(envMaxUploadSize); v != "" {
+		if size, err := parseMaxUploadSize(v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.MaxUploadSize = size
 		}
 	}
 
@@ -125,4 +138,15 @@ func parseTTL(v string) (time.Duration, error) {
 		return 0, fmt.Errorf("%s must be positive, got %s", envJWTTTL, v)
 	}
 	return ttl, nil
+}
+
+func parseMaxUploadSize(v string) (int64, error) {
+	size, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", envMaxUploadSize, err)
+	}
+	if size <= 0 {
+		return 0, fmt.Errorf("%s must be positive, got %s", envMaxUploadSize, v)
+	}
+	return size, nil
 }
