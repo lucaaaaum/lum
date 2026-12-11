@@ -41,6 +41,10 @@ type Contributor struct {
 	Name     string
 	SortName string
 	Role     string
+	// Creator tells a Dublin Core creator, primarily responsible for the
+	// resource, from a contributor, the only hint of authorship when the
+	// file declares no role.
+	Creator bool
 }
 
 type Identifier struct {
@@ -149,7 +153,8 @@ func cleanContributors(contributors []Contributor) []Contributor {
 		c = Contributor{
 			Name:     collapseSpaces(c.Name),
 			SortName: collapseSpaces(c.SortName),
-			Role:     strings.ToLower(collapseSpaces(c.Role)),
+			Role:     cleanRole(c.Role, c.Creator),
+			Creator:  c.Creator,
 		}
 		key := Contributor{Name: strings.ToLower(c.Name), Role: c.Role}
 		if c.Name == "" || seen[key] {
@@ -159,6 +164,20 @@ func cleanContributors(contributors []Contributor) []Contributor {
 		cleaned = append(cleaned, c)
 	}
 	return cleaned
+}
+
+// A declared role always wins. Without one, Dublin Core's creator is the
+// author (MARC aut) and anyone else an unspecified contributor (MARC ctb).
+func cleanRole(role string, creator bool) string {
+	role = strings.ToLower(collapseSpaces(role))
+	switch {
+	case role != "":
+		return role
+	case creator:
+		return "aut"
+	default:
+		return "ctb"
+	}
 }
 
 func cleanLanguages(languages []string) []string {

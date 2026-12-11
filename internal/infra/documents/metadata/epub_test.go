@@ -62,6 +62,7 @@ func TestExtractEPUB3(t *testing.T) {
     <dc:creator id="c1">Machado de Assis</dc:creator>
     <meta refines="#c1" property="role" scheme="marc:relators">aut</meta>
     <meta refines="#c1" property="file-as">Assis, Machado de</meta>
+    <dc:creator>Joaquim Nabuco</dc:creator>
     <dc:contributor id="c2">Ada Lovelace</dc:contributor>
     <meta refines="#c2" property="role" scheme="marc:relators">trl</meta>
     <dc:contributor id="c3">Charles Babbage</dc:contributor>
@@ -78,7 +79,8 @@ func TestExtractEPUB3(t *testing.T) {
 		Titles:   []string{"Dom Casmurro"},
 		Subtitle: "Romance",
 		Contributors: []documents.Contributor{
-			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut"},
+			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut", Creator: true},
+			{Name: "Joaquim Nabuco", Creator: true},
 			{Name: "Ada Lovelace", Role: "trl"},
 			{Name: "Charles Babbage"},
 		},
@@ -114,7 +116,7 @@ func TestExtractEPUB2(t *testing.T) {
 	want := &documents.Metadata{
 		Titles: []string{"Dom Casmurro"},
 		Contributors: []documents.Contributor{
-			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut"},
+			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut", Creator: true},
 		},
 		Languages: []string{"pt"},
 		Date:      "1899",

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"slices"
 	"strings"
 
 	"lum/internal/domain/documents"
@@ -128,8 +127,13 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 		}
 		md.Titles = append(md.Titles, value)
 	}
-	for _, creator := range slices.Concat(m.Creators, m.Contributors) {
-		if c, ok := toContributor(creator, refinements); ok {
+	for _, creator := range m.Creators {
+		if c, ok := toContributor(creator, true, refinements); ok {
+			md.Contributors = append(md.Contributors, c)
+		}
+	}
+	for _, contributor := range m.Contributors {
+		if c, ok := toContributor(contributor, false, refinements); ok {
 			md.Contributors = append(md.Contributors, c)
 		}
 	}
@@ -200,7 +204,7 @@ func (r refinements) lookup(id, property string) (opfMeta, bool) {
 	return meta, ok
 }
 
-func toContributor(e dcElement, refinements refinements) (documents.Contributor, bool) {
+func toContributor(e dcElement, creator bool, refinements refinements) (documents.Contributor, bool) {
 	name := collapseSpaces(e.Value)
 	if name == "" {
 		return documents.Contributor{}, false
@@ -209,6 +213,7 @@ func toContributor(e dcElement, refinements refinements) (documents.Contributor,
 		Name:     name,
 		SortName: collapseSpaces(e.FileAs),
 		Role:     collapseSpaces(e.Role),
+		Creator:  creator,
 	}
 	if fileAs, ok := refinements.lookup(e.Id, "file-as"); ok && fileAs.Value != "" {
 		c.SortName = fileAs.Value
