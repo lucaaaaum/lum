@@ -4,6 +4,7 @@ package manifestationidentifier
 
 import (
 	"fmt"
+	"lum/internal/domain/identifiers"
 	"time"
 
 	"entgo.io/ent"
@@ -23,6 +24,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldScheme holds the string denoting the scheme field in the database.
 	FieldScheme = "scheme"
+	// FieldManifestationID holds the string denoting the manifestation_id field in the database.
+	FieldManifestationID = "manifestation_id"
 	// FieldIdentifier holds the string denoting the identifier field in the database.
 	FieldIdentifier = "identifier"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
@@ -35,7 +38,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "manifestation" package.
 	ManifestationInverseTable = "manifestations"
 	// ManifestationColumn is the table column denoting the manifestation relation/edge.
-	ManifestationColumn = "manifestation_identifiers"
+	ManifestationColumn = "manifestation_id"
 )
 
 // Columns holds all SQL columns for manifestationidentifier fields.
@@ -44,24 +47,14 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldScheme,
+	FieldManifestationID,
 	FieldIdentifier,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "manifestation_identifiers"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"manifestation_identifiers",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -87,30 +80,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Scheme defines the type for the "scheme" enum field.
-type Scheme string
-
-// Scheme values.
-const (
-	SchemeIsbn        Scheme = "isbn"
-	SchemeIssn        Scheme = "issn"
-	SchemeDoi         Scheme = "doi"
-	SchemeLccn        Scheme = "lccn"
-	SchemeOclc        Scheme = "oclc"
-	SchemeAsin        Scheme = "asin"
-	SchemeGoogleBooks Scheme = "google_books"
-	SchemeOpenLibrary Scheme = "open_library"
-	SchemeGoodreads   Scheme = "goodreads"
-)
-
-func (s Scheme) String() string {
-	return string(s)
-}
-
 // SchemeValidator is a validator for the "scheme" field enum values. It is called by the builders before save.
-func SchemeValidator(s Scheme) error {
+func SchemeValidator(s identifiers.Scheme) error {
 	switch s {
-	case SchemeIsbn, SchemeIssn, SchemeDoi, SchemeLccn, SchemeOclc, SchemeAsin, SchemeGoogleBooks, SchemeOpenLibrary, SchemeGoodreads:
+	case "isbn", "issn", "doi", "lccn", "oclc", "asin", "google_books", "open_library", "goodreads":
 		return nil
 	default:
 		return fmt.Errorf("manifestationidentifier: invalid enum value for scheme field: %q", s)
@@ -138,6 +111,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByScheme orders the results by the scheme field.
 func ByScheme(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScheme, opts...).ToFunc()
+}
+
+// ByManifestationID orders the results by the manifestation_id field.
+func ByManifestationID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldManifestationID, opts...).ToFunc()
 }
 
 // ByIdentifier orders the results by the identifier field.

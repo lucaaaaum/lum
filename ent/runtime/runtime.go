@@ -117,6 +117,14 @@ func init() {
 	agentDescDescription := agentFields[5].Descriptor()
 	// agent.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	agent.DescriptionValidator = agentDescDescription.Validators[0].(func(string) error)
+	// agentDescBeginCountryID is the schema descriptor for begin_country_id field.
+	agentDescBeginCountryID := agentFields[6].Descriptor()
+	// agent.BeginCountryIDValidator is a validator for the "begin_country_id" field. It is called by the builders before save.
+	agent.BeginCountryIDValidator = agentDescBeginCountryID.Validators[0].(func(string) error)
+	// agentDescEndCountryID is the schema descriptor for end_country_id field.
+	agentDescEndCountryID := agentFields[7].Descriptor()
+	// agent.EndCountryIDValidator is a validator for the "end_country_id" field. It is called by the builders before save.
+	agent.EndCountryIDValidator = agentDescEndCountryID.Validators[0].(func(string) error)
 	// agentDescID is the schema descriptor for id field.
 	agentDescID := agentMixinFields0[0].Descriptor()
 	// agent.DefaultID holds the default value on creation for the id field.
@@ -323,11 +331,11 @@ func init() {
 	// document.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	document.UpdateDefaultUpdatedAt = documentDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// documentDescDescription is the schema descriptor for description field.
-	documentDescDescription := documentFields[0].Descriptor()
+	documentDescDescription := documentFields[3].Descriptor()
 	// document.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	document.DescriptionValidator = documentDescDescription.Validators[0].(func(string) error)
 	// documentDescOriginalFilename is the schema descriptor for original_filename field.
-	documentDescOriginalFilename := documentFields[1].Descriptor()
+	documentDescOriginalFilename := documentFields[4].Descriptor()
 	// document.OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
 	document.OriginalFilenameValidator = documentDescOriginalFilename.Validators[0].(func(string) error)
 	// documentDescID is the schema descriptor for id field.
@@ -372,15 +380,15 @@ func init() {
 		}
 	}()
 	// expressionDescTitle is the schema descriptor for title field.
-	expressionDescTitle := expressionFields[0].Descriptor()
+	expressionDescTitle := expressionFields[1].Descriptor()
 	// expression.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	expression.TitleValidator = expressionDescTitle.Validators[0].(func(string) error)
 	// expressionDescSortTitle is the schema descriptor for sort_title field.
-	expressionDescSortTitle := expressionFields[1].Descriptor()
+	expressionDescSortTitle := expressionFields[2].Descriptor()
 	// expression.SortTitleValidator is a validator for the "sort_title" field. It is called by the builders before save.
 	expression.SortTitleValidator = expressionDescSortTitle.Validators[0].(func(string) error)
 	// expressionDescLanguage is the schema descriptor for language field.
-	expressionDescLanguage := expressionFields[2].Descriptor()
+	expressionDescLanguage := expressionFields[3].Descriptor()
 	// expression.DefaultLanguage holds the default value on creation for the language field.
 	expression.DefaultLanguage = expressionDescLanguage.Default.(string)
 	// expression.LanguageValidator is a validator for the "language" field. It is called by the builders before save.
@@ -651,7 +659,7 @@ func init() {
 	// manifestationidentifier.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	manifestationidentifier.UpdateDefaultUpdatedAt = manifestationidentifierDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// manifestationidentifierDescIdentifier is the schema descriptor for identifier field.
-	manifestationidentifierDescIdentifier := manifestationidentifierFields[1].Descriptor()
+	manifestationidentifierDescIdentifier := manifestationidentifierFields[2].Descriptor()
 	// manifestationidentifier.IdentifierValidator is a validator for the "identifier" field. It is called by the builders before save.
 	manifestationidentifier.IdentifierValidator = func() func(string) error {
 		validators := manifestationidentifierDescIdentifier.Validators
@@ -847,8 +855,12 @@ func init() {
 	workDescDescription := workFields[2].Descriptor()
 	// work.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	work.DescriptionValidator = workDescDescription.Validators[0].(func(string) error)
+	// workDescOriginCountryID is the schema descriptor for origin_country_id field.
+	workDescOriginCountryID := workFields[3].Descriptor()
+	// work.OriginCountryIDValidator is a validator for the "origin_country_id" field. It is called by the builders before save.
+	work.OriginCountryIDValidator = workDescOriginCountryID.Validators[0].(func(string) error)
 	// workDescOriginalLanguage is the schema descriptor for original_language field.
-	workDescOriginalLanguage := workFields[3].Descriptor()
+	workDescOriginalLanguage := workFields[4].Descriptor()
 	// work.OriginalLanguageValidator is a validator for the "original_language" field. It is called by the builders before save.
 	work.OriginalLanguageValidator = func() func(string) error {
 		validators := workDescOriginalLanguage.Validators

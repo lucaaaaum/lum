@@ -2,11 +2,7 @@ package documents
 
 import (
 	"context"
-	"fmt"
 	"io"
-	"lum/ent"
-	"lum/ent/manifestation"
-	"lum/ent/manifestationidentifier"
 	"lum/internal/domain/identifiers"
 	"slices"
 	"strings"
@@ -56,68 +52,9 @@ type MetadataExtractor interface {
 	Extract(ctx context.Context, r io.ReaderAt, size int64) (*Metadata, error)
 }
 
-type MetadataToEntityMapper struct {
-	metadataServices []MetadataService
-}
-
-func NewMetadataToEntityMapper() MetadataToEntityMapper {
-	return MetadataToEntityMapper{
-		metadataServices: []MetadataService{},
-	}
-}
-
-func (mem MetadataToEntityMapper) GetManifestationFromMetadata(ctx context.Context, entClient *ent.Client, meta Metadata) (*ent.Manifestation, error) {
-	isbn := meta.GetISBN()
-	title := meta.GetTitle()
-	if isbn == "" || title == "" {
-		return nil, nil
-	}
-
-	existing, err := entClient.Manifestation.
-		Query().
-		Where(manifestation.HasIdentifiersWith(
-			manifestationidentifier.SchemeEQ(manifestationidentifier.SchemeIsbn),
-			manifestationidentifier.IdentifierEQ(isbn),
-		)).
-		Only(ctx)
-	if err == nil {
-		return existing, nil
-	}
-	if !ent.IsNotFound(err) {
-		return nil, fmt.Errorf("failed to query manifestation by ISBN: %w", err)
-	}
-
-	created, err := entClient.Manifestation.Create().
-		SetTitle(title).
-		SetNillableSubtitle(nonEmpty(meta.Subtitle)).
-		SetNillableDescription(nonEmpty(meta.Description)).
-		Save(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create manifestation: %w", err)
-	}
-
-	if _, err := entClient.ManifestationIdentifier.Create().
-		SetManifestation(created).
-		SetScheme(manifestationidentifier.SchemeIsbn).
-		SetIdentifier(isbn).
-		Save(ctx); err != nil {
-		return nil, fmt.Errorf("failed to create manifestation ISBN: %w", err)
-	}
-
-	return created, nil
-}
-
-// Unknown values stay NULL, never "".
-func nonEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
 func (m *Metadata) GetISBN() string {
 	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "isbn" {
+		if identifier.Scheme == string(identifiers.SchemeISBN) {
 			return identifier.Value
 		}
 	}
@@ -126,7 +63,7 @@ func (m *Metadata) GetISBN() string {
 
 func (m *Metadata) GetISSN() string {
 	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "issn" {
+		if identifier.Scheme == string(identifiers.SchemeISSN) {
 			return identifier.Value
 		}
 	}
@@ -262,15 +199,11 @@ func cleanIdentifiers(identifiers []Identifier) []Identifier {
 func cleanIdentifier(id Identifier) (Identifier, bool) {
 	id.Scheme = strings.ToLower(strings.TrimSpace(id.Scheme))
 	id.Value = strings.TrimSpace(id.Value)
-	if id.Value == "" || manifestationidentifier.SchemeValidator(manifestationidentifier.Scheme(id.Scheme)) != nil {
+	scheme := identifiers.Scheme(id.Scheme)
+	if id.Value == "" || !scheme.IsValid() {
 		return Identifier{}, false
 	}
 	var err error
-	switch manifestationidentifier.Scheme(id.Scheme) {
-	case manifestationidentifier.SchemeIsbn:
-		id.Value, err = identifiers.NormalizeISBN(id.Value)
-	case manifestationidentifier.SchemeIssn:
-		id.Value, err = identifiers.NormalizeISSN(id.Value)
-	}
+	id.Value, err = scheme.Normalize(id.Value)
 	return id, err == nil
 }

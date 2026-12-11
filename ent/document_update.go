@@ -38,6 +38,60 @@ func (_u *DocumentUpdate) SetUpdatedAt(v time.Time) *DocumentUpdate {
 	return _u
 }
 
+// SetFileID sets the "file_id" field.
+func (_u *DocumentUpdate) SetFileID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetFileID(v)
+	return _u
+}
+
+// SetNillableFileID sets the "file_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableFileID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetFileID(*v)
+	}
+	return _u
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *DocumentUpdate) SetManifestationID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableManifestationID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
+	return _u
+}
+
+// ClearManifestationID clears the value of the "manifestation_id" field.
+func (_u *DocumentUpdate) ClearManifestationID() *DocumentUpdate {
+	_u.mutation.ClearManifestationID()
+	return _u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_u *DocumentUpdate) SetOwnerID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableOwnerID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (_u *DocumentUpdate) ClearOwnerID() *DocumentUpdate {
+	_u.mutation.ClearOwnerID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *DocumentUpdate) SetDescription(v string) *DocumentUpdate {
 	_u.mutation.SetDescription(v)
@@ -58,48 +112,14 @@ func (_u *DocumentUpdate) ClearDescription() *DocumentUpdate {
 	return _u
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_u *DocumentUpdate) SetFileID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetFileID(id)
-	return _u
-}
-
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
 	return _u.SetFileID(v.ID)
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *DocumentUpdate) SetManifestationID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetManifestationID(id)
-	return _u
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdate {
-	if id != nil {
-		_u = _u.SetManifestationID(*id)
-	}
-	return _u
-}
-
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdate) SetManifestation(v *Manifestation) *DocumentUpdate {
 	return _u.SetManifestationID(v.ID)
-}
-
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_u *DocumentUpdate) SetOwnerID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetOwnerID(id)
-	return _u
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdate {
-	if id != nil {
-		_u = _u.SetOwnerID(*id)
-	}
-	return _u
 }
 
 // SetOwner sets the "owner" edge to the User entity.
@@ -316,6 +336,60 @@ func (_u *DocumentUpdateOne) SetUpdatedAt(v time.Time) *DocumentUpdateOne {
 	return _u
 }
 
+// SetFileID sets the "file_id" field.
+func (_u *DocumentUpdateOne) SetFileID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetFileID(v)
+	return _u
+}
+
+// SetNillableFileID sets the "file_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableFileID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetFileID(*v)
+	}
+	return _u
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *DocumentUpdateOne) SetManifestationID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableManifestationID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
+	return _u
+}
+
+// ClearManifestationID clears the value of the "manifestation_id" field.
+func (_u *DocumentUpdateOne) ClearManifestationID() *DocumentUpdateOne {
+	_u.mutation.ClearManifestationID()
+	return _u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_u *DocumentUpdateOne) SetOwnerID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableOwnerID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (_u *DocumentUpdateOne) ClearOwnerID() *DocumentUpdateOne {
+	_u.mutation.ClearOwnerID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *DocumentUpdateOne) SetDescription(v string) *DocumentUpdateOne {
 	_u.mutation.SetDescription(v)
@@ -336,48 +410,14 @@ func (_u *DocumentUpdateOne) ClearDescription() *DocumentUpdateOne {
 	return _u
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_u *DocumentUpdateOne) SetFileID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetFileID(id)
-	return _u
-}
-
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
 	return _u.SetFileID(v.ID)
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *DocumentUpdateOne) SetManifestationID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetManifestationID(id)
-	return _u
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdateOne {
-	if id != nil {
-		_u = _u.SetManifestationID(*id)
-	}
-	return _u
-}
-
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdateOne) SetManifestation(v *Manifestation) *DocumentUpdateOne {
 	return _u.SetManifestationID(v.ID)
-}
-
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_u *DocumentUpdateOne) SetOwnerID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetOwnerID(id)
-	return _u
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdateOne {
-	if id != nil {
-		_u = _u.SetOwnerID(*id)
-	}
-	return _u
 }
 
 // SetOwner sets the "owner" edge to the User entity.

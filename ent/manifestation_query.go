@@ -641,7 +641,9 @@ func (_q *ManifestationQuery) loadIdentifiers(ctx context.Context, query *Manife
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(manifestationidentifier.FieldManifestationID)
+	}
 	query.Where(predicate.ManifestationIdentifier(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(manifestation.IdentifiersColumn), fks...))
 	}))
@@ -650,13 +652,10 @@ func (_q *ManifestationQuery) loadIdentifiers(ctx context.Context, query *Manife
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.manifestation_identifiers
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "manifestation_identifiers" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.ManifestationID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "manifestation_identifiers" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "manifestation_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -672,7 +671,9 @@ func (_q *ManifestationQuery) loadDocuments(ctx context.Context, query *Document
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(document.FieldManifestationID)
+	}
 	query.Where(predicate.Document(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(manifestation.DocumentsColumn), fks...))
 	}))
@@ -681,13 +682,13 @@ func (_q *ManifestationQuery) loadDocuments(ctx context.Context, query *Document
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.manifestation_documents
+		fk := n.ManifestationID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "manifestation_documents" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "manifestation_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "manifestation_documents" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "manifestation_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

@@ -4,6 +4,7 @@ package workcontribution
 
 import (
 	"fmt"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -96,32 +97,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Role defines the type for the "role" enum field.
-type Role string
-
-// Role values.
-const (
-	RoleAuthor       Role = "author"
-	RoleAdapter      Role = "adapter"
-	RoleIllustrator  Role = "illustrator"
-	RoleArtist       Role = "artist"
-	RoleColorist     Role = "colorist"
-	RolePhotographer Role = "photographer"
-	RoleCartographer Role = "cartographer"
-	RoleInterviewer  Role = "interviewer"
-	RoleInterviewee  Role = "interviewee"
-	RoleContributor  Role = "contributor"
-	RoleOther        Role = "other"
-)
-
-func (r Role) String() string {
-	return string(r)
-}
-
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
-func RoleValidator(r Role) error {
+func RoleValidator(r catalog.WorkRole) error {
 	switch r {
-	case RoleAuthor, RoleAdapter, RoleIllustrator, RoleArtist, RoleColorist, RolePhotographer, RoleCartographer, RoleInterviewer, RoleInterviewee, RoleContributor, RoleOther:
+	case "author", "adapter", "illustrator", "artist", "colorist", "photographer", "cartographer", "interviewer", "interviewee", "contributor", "other":
 		return nil
 	default:
 		return fmt.Errorf("workcontribution: invalid enum value for role field: %q", r)

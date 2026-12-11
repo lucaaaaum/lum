@@ -7,6 +7,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ type WorkContribution struct {
 	// WorkID holds the value of the "work_id" field.
 	WorkID uuid.UUID `json:"work_id,omitempty"`
 	// Role holds the value of the "role" field.
-	Role workcontribution.Role `json:"role,omitempty"`
+	Role catalog.WorkRole `json:"role,omitempty"`
 	// RoleDescription holds the value of the "role_description" field.
 	RoleDescription string `json:"role_description,omitempty"`
 	// CreditedAs holds the value of the "credited_as" field.
@@ -137,7 +138,7 @@ func (_m *WorkContribution) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.Role = workcontribution.Role(value.String)
+				_m.Role = catalog.WorkRole(value.String)
 			}
 		case workcontribution.FieldRoleDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {

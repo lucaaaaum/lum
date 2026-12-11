@@ -68,14 +68,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "manifestationidentifier" package.
 	IdentifiersInverseTable = "manifestation_identifiers"
 	// IdentifiersColumn is the table column denoting the identifiers relation/edge.
-	IdentifiersColumn = "manifestation_identifiers"
+	IdentifiersColumn = "manifestation_id"
 	// DocumentsTable is the table that holds the documents relation/edge.
 	DocumentsTable = "documents"
 	// DocumentsInverseTable is the table name for the Document entity.
 	// It exists in this package in order to avoid circular dependency with the "document" package.
 	DocumentsInverseTable = "documents"
 	// DocumentsColumn is the table column denoting the documents relation/edge.
-	DocumentsColumn = "manifestation_documents"
+	DocumentsColumn = "manifestation_id"
 )
 
 // Columns holds all SQL columns for manifestation fields.

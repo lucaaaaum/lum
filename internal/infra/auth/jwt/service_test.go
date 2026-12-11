@@ -10,7 +10,7 @@ import (
 
 const (
 	testSecret = "0123456789abcdef0123456789abcdef"
-	testUserID = "01a1551e-be8f-7d54-a1d9-deb9472d1f84"
+	testUserId = "01a1551e-be8f-7d54-a1d9-deb9472d1f84"
 )
 
 func newTestService(t *testing.T, expiration time.Duration) *JwtService {
@@ -38,7 +38,7 @@ func sign(t *testing.T, method gojwt.SigningMethod, key any, claims gojwt.Claims
 func validClaims() gojwt.RegisteredClaims {
 	now := time.Now().UTC()
 	return gojwt.RegisteredClaims{
-		Subject:   testUserID,
+		Subject:   testUserId,
 		Issuer:    issuer,
 		Audience:  gojwt.ClaimStrings{issuer},
 		IssuedAt:  gojwt.NewNumericDate(now),
@@ -59,7 +59,7 @@ func TestNewJwtServiceRejectsShortSecret(t *testing.T) {
 func TestGenerateTokenClaims(t *testing.T) {
 	s := newTestService(t, 15*time.Minute)
 	before := time.Now().UTC().Truncate(time.Second)
-	token, err := s.GenerateToken(testUserID)
+	token, err := s.GenerateToken(testUserId)
 	if err != nil {
 		t.Fatalf("GenerateToken: %v", err)
 	}
@@ -75,8 +75,8 @@ func TestGenerateTokenClaims(t *testing.T) {
 	if alg := parsed.Method.Alg(); alg != "HS256" {
 		t.Errorf("alg = %q, want HS256", alg)
 	}
-	if claims.Subject != testUserID {
-		t.Errorf("sub = %q, want %q", claims.Subject, testUserID)
+	if claims.Subject != testUserId {
+		t.Errorf("sub = %q, want %q", claims.Subject, testUserId)
 	}
 	if claims.Issuer != issuer {
 		t.Errorf("iss = %q, want %q", claims.Issuer, issuer)
@@ -98,31 +98,31 @@ func TestGenerateTokenClaims(t *testing.T) {
 	}
 }
 
-func TestGenerateTokenUniqueIDs(t *testing.T) {
+func TestGenerateTokenUniqueIds(t *testing.T) {
 	s := newTestService(t, time.Hour)
-	a, _ := s.GenerateToken(testUserID)
-	b, _ := s.GenerateToken(testUserID)
+	a, _ := s.GenerateToken(testUserId)
+	b, _ := s.GenerateToken(testUserId)
 	if a == b {
 		t.Error("two tokens for the same user are identical; jti should differ")
 	}
 }
 
-func TestGetUserIDFromTokenRoundTrip(t *testing.T) {
+func TestGetUserIdFromTokenRoundTrip(t *testing.T) {
 	s := newTestService(t, time.Hour)
-	token, err := s.GenerateToken(testUserID)
+	token, err := s.GenerateToken(testUserId)
 	if err != nil {
 		t.Fatalf("GenerateToken: %v", err)
 	}
-	got, err := s.GetUserIDFromToken(token)
+	got, err := s.GetUserIdFromToken(token)
 	if err != nil {
-		t.Fatalf("GetUserIDFromToken: %v", err)
+		t.Fatalf("GetUserIdFromToken: %v", err)
 	}
-	if got != testUserID {
-		t.Errorf("user ID = %q, want %q", got, testUserID)
+	if got != testUserId {
+		t.Errorf("user ID = %q, want %q", got, testUserId)
 	}
 }
 
-func TestGetUserIDFromTokenRejects(t *testing.T) {
+func TestGetUserIdFromTokenRejects(t *testing.T) {
 	s := newTestService(t, time.Hour)
 	secret := []byte(testSecret)
 
@@ -185,7 +185,7 @@ func TestGetUserIDFromTokenRejects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := s.GetUserIDFromToken(tt.token(t))
+			got, err := s.GetUserIdFromToken(tt.token(t))
 			if err == nil {
 				t.Error("token accepted, want an error")
 			}

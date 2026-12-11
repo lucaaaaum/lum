@@ -6,6 +6,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
+
+	"lum/internal/domain/catalog"
 )
 
 // ManifestationContribution holds the schema definition for the ManifestationContribution entity.
@@ -24,23 +26,7 @@ func (ManifestationContribution) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("agent_id", uuid.UUID{}),
 		field.UUID("manifestation_id", uuid.UUID{}),
-		// Roles follow the MARC Code List for Relators (Library of Congress).
-		// The MARC code is noted beside each value.
-		field.Enum("role").Values(
-			"publisher",                               // pbl
-			"editor_of_compilation",                   // edc
-			"compiler",                                // com
-			"writer_of_introduction",                  // win
-			"writer_of_preface",                       // wpr
-			"author_of_afterword",                     // aft
-			"writer_of_supplementary_textual_content", // wst
-			"illustrator",                             // ill
-			"cover_designer",                          // cov
-			"book_designer",                           // bkd
-			"proofreader",                             // pfr
-			"contributor",                             // ctb
-			"other",                                   // oth
-		),
+		field.Enum("role").GoType(catalog.ManifestationRole("")),
 		// Free-text detail about the role, e.g. the actual role when it is "other".
 		field.String("role_description").MaxLen(200).Default(""),
 		// The name as printed in the resource, when it differs from the agent's

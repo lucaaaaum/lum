@@ -55,6 +55,8 @@ func (Agent) Fields() []ent.Field {
 			Optional(),
 		// A biography for a person, a history for a collective agent.
 		field.String("description").MaxLen(4000).Optional(),
+		field.String("begin_country_id").MaxLen(2).Optional().Nillable(),
+		field.String("end_country_id").MaxLen(2).Optional().Nillable(),
 	}
 }
 
@@ -77,7 +79,7 @@ func (Agent) Edges() []ent.Edge {
 		edge.To("nationalities", Country.Type),
 		// Places of residence for a person, headquarters for an organization (RDA "place of residence, etc.").
 		edge.To("residence_countries", Country.Type),
-		edge.From("begin_country", Country.Type).Ref("begun_agents").Unique(),
-		edge.From("end_country", Country.Type).Ref("ended_agents").Unique(),
+		edge.From("begin_country", Country.Type).Ref("begun_agents").Field("begin_country_id").Unique(),
+		edge.From("end_country", Country.Type).Ref("ended_agents").Field("end_country_id").Unique(),
 	}
 }

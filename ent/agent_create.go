@@ -187,6 +187,34 @@ func (_c *AgentCreate) SetNillableDescription(v *string) *AgentCreate {
 	return _c
 }
 
+// SetBeginCountryID sets the "begin_country_id" field.
+func (_c *AgentCreate) SetBeginCountryID(v string) *AgentCreate {
+	_c.mutation.SetBeginCountryID(v)
+	return _c
+}
+
+// SetNillableBeginCountryID sets the "begin_country_id" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableBeginCountryID(v *string) *AgentCreate {
+	if v != nil {
+		_c.SetBeginCountryID(*v)
+	}
+	return _c
+}
+
+// SetEndCountryID sets the "end_country_id" field.
+func (_c *AgentCreate) SetEndCountryID(v string) *AgentCreate {
+	_c.mutation.SetEndCountryID(v)
+	return _c
+}
+
+// SetNillableEndCountryID sets the "end_country_id" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableEndCountryID(v *string) *AgentCreate {
+	if v != nil {
+		_c.SetEndCountryID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AgentCreate) SetID(v uuid.UUID) *AgentCreate {
 	_c.mutation.SetID(v)
@@ -321,37 +349,9 @@ func (_c *AgentCreate) AddResidenceCountries(v ...*Country) *AgentCreate {
 	return _c.AddResidenceCountryIDs(ids...)
 }
 
-// SetBeginCountryID sets the "begin_country" edge to the Country entity by ID.
-func (_c *AgentCreate) SetBeginCountryID(id string) *AgentCreate {
-	_c.mutation.SetBeginCountryID(id)
-	return _c
-}
-
-// SetNillableBeginCountryID sets the "begin_country" edge to the Country entity by ID if the given value is not nil.
-func (_c *AgentCreate) SetNillableBeginCountryID(id *string) *AgentCreate {
-	if id != nil {
-		_c = _c.SetBeginCountryID(*id)
-	}
-	return _c
-}
-
 // SetBeginCountry sets the "begin_country" edge to the Country entity.
 func (_c *AgentCreate) SetBeginCountry(v *Country) *AgentCreate {
 	return _c.SetBeginCountryID(v.ID)
-}
-
-// SetEndCountryID sets the "end_country" edge to the Country entity by ID.
-func (_c *AgentCreate) SetEndCountryID(id string) *AgentCreate {
-	_c.mutation.SetEndCountryID(id)
-	return _c
-}
-
-// SetNillableEndCountryID sets the "end_country" edge to the Country entity by ID if the given value is not nil.
-func (_c *AgentCreate) SetNillableEndCountryID(id *string) *AgentCreate {
-	if id != nil {
-		_c = _c.SetEndCountryID(*id)
-	}
-	return _c
 }
 
 // SetEndCountry sets the "end_country" edge to the Country entity.
@@ -476,6 +476,16 @@ func (_c *AgentCreate) check() error {
 	if v, ok := _c.mutation.Description(); ok {
 		if err := agent.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Agent.description": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.BeginCountryID(); ok {
+		if err := agent.BeginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "begin_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.begin_country_id": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.EndCountryID(); ok {
+		if err := agent.EndCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "end_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.end_country_id": %w`, err)}
 		}
 	}
 	return nil
@@ -703,7 +713,7 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.country_begun_agents = &nodes[0]
+		_node.BeginCountryID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.EndCountryIDs(); len(nodes) > 0 {
@@ -720,7 +730,7 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.country_ended_agents = &nodes[0]
+		_node.EndCountryID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

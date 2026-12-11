@@ -10,6 +10,7 @@ import (
 	"lum/ent/country"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -65,7 +66,7 @@ func (_c *ManifestationContributionCreate) SetManifestationID(v uuid.UUID) *Mani
 }
 
 // SetRole sets the "role" field.
-func (_c *ManifestationContributionCreate) SetRole(v manifestationcontribution.Role) *ManifestationContributionCreate {
+func (_c *ManifestationContributionCreate) SetRole(v catalog.ManifestationRole) *ManifestationContributionCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }

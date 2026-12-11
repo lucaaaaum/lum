@@ -114,6 +114,20 @@ func (_c *WorkCreate) SetNillableDescription(v *string) *WorkCreate {
 	return _c
 }
 
+// SetOriginCountryID sets the "origin_country_id" field.
+func (_c *WorkCreate) SetOriginCountryID(v string) *WorkCreate {
+	_c.mutation.SetOriginCountryID(v)
+	return _c
+}
+
+// SetNillableOriginCountryID sets the "origin_country_id" field if the given value is not nil.
+func (_c *WorkCreate) SetNillableOriginCountryID(v *string) *WorkCreate {
+	if v != nil {
+		_c.SetOriginCountryID(*v)
+	}
+	return _c
+}
+
 // SetOriginalLanguage sets the "original_language" field.
 func (_c *WorkCreate) SetOriginalLanguage(v string) *WorkCreate {
 	_c.mutation.SetOriginalLanguage(v)
@@ -170,20 +184,6 @@ func (_c *WorkCreate) AddExpressions(v ...*Expression) *WorkCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddExpressionIDs(ids...)
-}
-
-// SetOriginCountryID sets the "origin_country" edge to the Country entity by ID.
-func (_c *WorkCreate) SetOriginCountryID(id string) *WorkCreate {
-	_c.mutation.SetOriginCountryID(id)
-	return _c
-}
-
-// SetNillableOriginCountryID sets the "origin_country" edge to the Country entity by ID if the given value is not nil.
-func (_c *WorkCreate) SetNillableOriginCountryID(id *string) *WorkCreate {
-	if id != nil {
-		_c = _c.SetOriginCountryID(*id)
-	}
-	return _c
 }
 
 // SetOriginCountry sets the "origin_country" edge to the Country entity.
@@ -281,6 +281,11 @@ func (_c *WorkCreate) check() error {
 	if v, ok := _c.mutation.Description(); ok {
 		if err := work.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Work.description": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.OriginCountryID(); ok {
+		if err := work.OriginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "origin_country_id", err: fmt.Errorf(`ent: validator failed for field "Work.origin_country_id": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.OriginalLanguage(); ok {
@@ -401,7 +406,7 @@ func (_c *WorkCreate) createSpec() (*Work, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.country_origin_works = &nodes[0]
+		_node.OriginCountryID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

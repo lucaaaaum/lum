@@ -38,7 +38,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "document" package.
 	DocumentsInverseTable = "documents"
 	// DocumentsColumn is the table column denoting the documents relation/edge.
-	DocumentsColumn = "user_documents"
+	DocumentsColumn = "owner_id"
 	// PasswordTable is the table that holds the password relation/edge.
 	PasswordTable = "user_passwords"
 	// PasswordInverseTable is the table name for the UserPassword entity.

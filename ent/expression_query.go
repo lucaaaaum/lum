@@ -30,7 +30,6 @@ type ExpressionQuery struct {
 	withWork           *WorkQuery
 	withContributions  *ExpressionContributionQuery
 	withManifestations *ManifestationQuery
-	withFKs            bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -444,7 +443,6 @@ func (_q *ExpressionQuery) prepareQuery(ctx context.Context) error {
 func (_q *ExpressionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Expression, error) {
 	var (
 		nodes       = []*Expression{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
 			_q.withWork != nil,
@@ -452,12 +450,6 @@ func (_q *ExpressionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*E
 			_q.withManifestations != nil,
 		}
 	)
-	if _q.withWork != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, expression.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Expression).scanValues(nil, columns)
 	}
@@ -505,10 +497,7 @@ func (_q *ExpressionQuery) loadWork(ctx context.Context, query *WorkQuery, nodes
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Expression)
 	for i := range nodes {
-		if nodes[i].work_expressions == nil {
-			continue
-		}
-		fk := *nodes[i].work_expressions
+		fk := nodes[i].WorkID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -525,7 +514,7 @@ func (_q *ExpressionQuery) loadWork(ctx context.Context, query *WorkQuery, nodes
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "work_expressions" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "work_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -649,6 +638,9 @@ func (_q *ExpressionQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != expression.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withWork != nil {
+			_spec.Node.AddColumnOnce(expression.FieldWorkID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

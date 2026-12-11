@@ -4,21 +4,21 @@
 
 ### Conventions
 
-- [ ] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
-- [ ] DTOs and their entity constructors in `internal/application`.
-- [ ] `Id` instead of `ID` in hand-written identifiers.
-- [ ] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
-- [ ] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
+- [x] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
+- [x] DTOs and their entity constructors in `internal/application`.
+- [x] `Id` instead of `ID` in hand-written identifiers.
+- [x] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
+- [x] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
 
 ### Database
 
-- [ ] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
+- [x] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
 
 ### Releases
 
-- [ ] CI on every PR: `nix build` and `go test ./...`.
-- [ ] Release rules check on PRs into `main` and `support/vN`.
-- [ ] Release workflow: version tag and binaries on merge.
+- [x] CI on every PR: `nix build` and `go test ./...`.
+- [x] Release rules check on PRs into `main` and `support/vN`.
+- [x] Release workflow: version tag and binaries on merge.
 
 ## Documents
 
@@ -62,8 +62,8 @@
 
 - [ ] Size limit on multipart uploads.
 - [ ] 422 instead of 500 for upload file names over 255 bytes.
-- [ ] `original_filename` in `DocumentDTO`.
-- [ ] `GetDocument` response with a `Body`.
+- [ ] `original_filename` in `DocumentDto`.
+- [x] `GetDocument` response with a `Body`.
 
 ## Auth
 
@@ -77,7 +77,7 @@
 - [ ] Similarity (fuzzy) matching of Agent names.
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
-- [ ] Move the metadata mapper out of `internal/domain` into `internal/application`.
+- [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 

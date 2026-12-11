@@ -25,7 +25,6 @@ type ManifestationIdentifierQuery struct {
 	inters            []Interceptor
 	predicates        []predicate.ManifestationIdentifier
 	withManifestation *ManifestationQuery
-	withFKs           bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -371,18 +370,11 @@ func (_q *ManifestationIdentifierQuery) prepareQuery(ctx context.Context) error 
 func (_q *ManifestationIdentifierQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ManifestationIdentifier, error) {
 	var (
 		nodes       = []*ManifestationIdentifier{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withManifestation != nil,
 		}
 	)
-	if _q.withManifestation != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, manifestationidentifier.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*ManifestationIdentifier).scanValues(nil, columns)
 	}
@@ -414,10 +406,7 @@ func (_q *ManifestationIdentifierQuery) loadManifestation(ctx context.Context, q
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*ManifestationIdentifier)
 	for i := range nodes {
-		if nodes[i].manifestation_identifiers == nil {
-			continue
-		}
-		fk := *nodes[i].manifestation_identifiers
+		fk := nodes[i].ManifestationID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -434,7 +423,7 @@ func (_q *ManifestationIdentifierQuery) loadManifestation(ctx context.Context, q
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "manifestation_identifiers" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "manifestation_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -467,6 +456,9 @@ func (_q *ManifestationIdentifierQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != manifestationidentifier.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withManifestation != nil {
+			_spec.Node.AddColumnOnce(manifestationidentifier.FieldManifestationID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

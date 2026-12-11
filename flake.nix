@@ -27,16 +27,17 @@
         ];
       in
       {
-        packages.default = pkgs.buildGoModule {
-          pname = "lum";
-          version = "0.0.0-alfa";
-          src = ./.;
-          vendorHash = null;
-          subPackages = [ "cmd/lum" ];
+        packages = rec {
+          lum = pkgs.callPackage ./nix/packages/lum/default.nix { src = self; };
+          default = lum;
         };
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages;
+          };
+          # Only what `go test` needs, so CI doesn't build or fetch the rest.
+          ci = pkgs.mkShell {
+            buildInputs = [ pkgs.go ];
           };
         };
       }

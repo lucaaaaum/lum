@@ -40,7 +40,6 @@ type AgentQuery struct {
 	withResidenceCountries         *CountryQuery
 	withBeginCountry               *CountryQuery
 	withEndCountry                 *CountryQuery
-	withFKs                        bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -692,7 +691,6 @@ func (_q *AgentQuery) prepareQuery(ctx context.Context) error {
 func (_q *AgentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Agent, error) {
 	var (
 		nodes       = []*Agent{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [10]bool{
 			_q.withWorkContributions != nil,
@@ -707,12 +705,6 @@ func (_q *AgentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Agent,
 			_q.withEndCountry != nil,
 		}
 	)
-	if _q.withBeginCountry != nil || _q.withEndCountry != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, agent.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Agent).scanValues(nil, columns)
 	}
@@ -1112,10 +1104,10 @@ func (_q *AgentQuery) loadBeginCountry(ctx context.Context, query *CountryQuery,
 	ids := make([]string, 0, len(nodes))
 	nodeids := make(map[string][]*Agent)
 	for i := range nodes {
-		if nodes[i].country_begun_agents == nil {
+		if nodes[i].BeginCountryID == nil {
 			continue
 		}
-		fk := *nodes[i].country_begun_agents
+		fk := *nodes[i].BeginCountryID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -1132,7 +1124,7 @@ func (_q *AgentQuery) loadBeginCountry(ctx context.Context, query *CountryQuery,
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "country_begun_agents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "begin_country_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -1144,10 +1136,10 @@ func (_q *AgentQuery) loadEndCountry(ctx context.Context, query *CountryQuery, n
 	ids := make([]string, 0, len(nodes))
 	nodeids := make(map[string][]*Agent)
 	for i := range nodes {
-		if nodes[i].country_ended_agents == nil {
+		if nodes[i].EndCountryID == nil {
 			continue
 		}
-		fk := *nodes[i].country_ended_agents
+		fk := *nodes[i].EndCountryID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -1164,7 +1156,7 @@ func (_q *AgentQuery) loadEndCountry(ctx context.Context, query *CountryQuery, n
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "country_ended_agents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "end_country_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -1197,6 +1189,12 @@ func (_q *AgentQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != agent.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withBeginCountry != nil {
+			_spec.Node.AddColumnOnce(agent.FieldBeginCountryID)
+		}
+		if _q.withEndCountry != nil {
+			_spec.Node.AddColumnOnce(agent.FieldEndCountryID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

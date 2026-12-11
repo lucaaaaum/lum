@@ -22,6 +22,8 @@ import (
 	"lum/ent/userpassword"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
+	"lum/internal/domain/identifiers"
 	"sync"
 	"time"
 
@@ -792,6 +794,104 @@ func (m *AgentMutation) ResetDescription() {
 	delete(m.clearedFields, agent.FieldDescription)
 }
 
+// SetBeginCountryID sets the "begin_country_id" field.
+func (m *AgentMutation) SetBeginCountryID(s string) {
+	m.begin_country = &s
+}
+
+// BeginCountryID returns the value of the "begin_country_id" field in the mutation.
+func (m *AgentMutation) BeginCountryID() (r string, exists bool) {
+	v := m.begin_country
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBeginCountryID returns the old "begin_country_id" field's value of the Agent entity.
+// If the Agent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMutation) OldBeginCountryID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBeginCountryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBeginCountryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBeginCountryID: %w", err)
+	}
+	return oldValue.BeginCountryID, nil
+}
+
+// ClearBeginCountryID clears the value of the "begin_country_id" field.
+func (m *AgentMutation) ClearBeginCountryID() {
+	m.begin_country = nil
+	m.clearedFields[agent.FieldBeginCountryID] = struct{}{}
+}
+
+// BeginCountryIDCleared returns if the "begin_country_id" field was cleared in this mutation.
+func (m *AgentMutation) BeginCountryIDCleared() bool {
+	_, ok := m.clearedFields[agent.FieldBeginCountryID]
+	return ok
+}
+
+// ResetBeginCountryID resets all changes to the "begin_country_id" field.
+func (m *AgentMutation) ResetBeginCountryID() {
+	m.begin_country = nil
+	delete(m.clearedFields, agent.FieldBeginCountryID)
+}
+
+// SetEndCountryID sets the "end_country_id" field.
+func (m *AgentMutation) SetEndCountryID(s string) {
+	m.end_country = &s
+}
+
+// EndCountryID returns the value of the "end_country_id" field in the mutation.
+func (m *AgentMutation) EndCountryID() (r string, exists bool) {
+	v := m.end_country
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndCountryID returns the old "end_country_id" field's value of the Agent entity.
+// If the Agent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMutation) OldEndCountryID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndCountryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndCountryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndCountryID: %w", err)
+	}
+	return oldValue.EndCountryID, nil
+}
+
+// ClearEndCountryID clears the value of the "end_country_id" field.
+func (m *AgentMutation) ClearEndCountryID() {
+	m.end_country = nil
+	m.clearedFields[agent.FieldEndCountryID] = struct{}{}
+}
+
+// EndCountryIDCleared returns if the "end_country_id" field was cleared in this mutation.
+func (m *AgentMutation) EndCountryIDCleared() bool {
+	_, ok := m.clearedFields[agent.FieldEndCountryID]
+	return ok
+}
+
+// ResetEndCountryID resets all changes to the "end_country_id" field.
+func (m *AgentMutation) ResetEndCountryID() {
+	m.end_country = nil
+	delete(m.clearedFields, agent.FieldEndCountryID)
+}
+
 // AddWorkContributionIDs adds the "work_contributions" edge to the WorkContribution entity by ids.
 func (m *AgentMutation) AddWorkContributionIDs(ids ...uuid.UUID) {
 	if m.work_contributions == nil {
@@ -1224,27 +1324,15 @@ func (m *AgentMutation) ResetResidenceCountries() {
 	m.removedresidence_countries = nil
 }
 
-// SetBeginCountryID sets the "begin_country" edge to the Country entity by id.
-func (m *AgentMutation) SetBeginCountryID(id string) {
-	m.begin_country = &id
-}
-
 // ClearBeginCountry clears the "begin_country" edge to the Country entity.
 func (m *AgentMutation) ClearBeginCountry() {
 	m.clearedbegin_country = true
+	m.clearedFields[agent.FieldBeginCountryID] = struct{}{}
 }
 
 // BeginCountryCleared reports if the "begin_country" edge to the Country entity was cleared.
 func (m *AgentMutation) BeginCountryCleared() bool {
-	return m.clearedbegin_country
-}
-
-// BeginCountryID returns the "begin_country" edge ID in the mutation.
-func (m *AgentMutation) BeginCountryID() (id string, exists bool) {
-	if m.begin_country != nil {
-		return *m.begin_country, true
-	}
-	return
+	return m.BeginCountryIDCleared() || m.clearedbegin_country
 }
 
 // BeginCountryIDs returns the "begin_country" edge IDs in the mutation.
@@ -1263,27 +1351,15 @@ func (m *AgentMutation) ResetBeginCountry() {
 	m.clearedbegin_country = false
 }
 
-// SetEndCountryID sets the "end_country" edge to the Country entity by id.
-func (m *AgentMutation) SetEndCountryID(id string) {
-	m.end_country = &id
-}
-
 // ClearEndCountry clears the "end_country" edge to the Country entity.
 func (m *AgentMutation) ClearEndCountry() {
 	m.clearedend_country = true
+	m.clearedFields[agent.FieldEndCountryID] = struct{}{}
 }
 
 // EndCountryCleared reports if the "end_country" edge to the Country entity was cleared.
 func (m *AgentMutation) EndCountryCleared() bool {
-	return m.clearedend_country
-}
-
-// EndCountryID returns the "end_country" edge ID in the mutation.
-func (m *AgentMutation) EndCountryID() (id string, exists bool) {
-	if m.end_country != nil {
-		return *m.end_country, true
-	}
-	return
+	return m.EndCountryIDCleared() || m.clearedend_country
 }
 
 // EndCountryIDs returns the "end_country" edge IDs in the mutation.
@@ -1336,7 +1412,7 @@ func (m *AgentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, agent.FieldCreatedAt)
 	}
@@ -1373,6 +1449,12 @@ func (m *AgentMutation) Fields() []string {
 	if m.description != nil {
 		fields = append(fields, agent.FieldDescription)
 	}
+	if m.begin_country != nil {
+		fields = append(fields, agent.FieldBeginCountryID)
+	}
+	if m.end_country != nil {
+		fields = append(fields, agent.FieldEndCountryID)
+	}
 	return fields
 }
 
@@ -1405,6 +1487,10 @@ func (m *AgentMutation) Field(name string) (ent.Value, bool) {
 		return m.Gender()
 	case agent.FieldDescription:
 		return m.Description()
+	case agent.FieldBeginCountryID:
+		return m.BeginCountryID()
+	case agent.FieldEndCountryID:
+		return m.EndCountryID()
 	}
 	return nil, false
 }
@@ -1438,6 +1524,10 @@ func (m *AgentMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldGender(ctx)
 	case agent.FieldDescription:
 		return m.OldDescription(ctx)
+	case agent.FieldBeginCountryID:
+		return m.OldBeginCountryID(ctx)
+	case agent.FieldEndCountryID:
+		return m.OldEndCountryID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Agent field %s", name)
 }
@@ -1531,6 +1621,20 @@ func (m *AgentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDescription(v)
 		return nil
+	case agent.FieldBeginCountryID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBeginCountryID(v)
+		return nil
+	case agent.FieldEndCountryID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndCountryID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Agent field %s", name)
 }
@@ -1612,6 +1716,12 @@ func (m *AgentMutation) ClearedFields() []string {
 	if m.FieldCleared(agent.FieldDescription) {
 		fields = append(fields, agent.FieldDescription)
 	}
+	if m.FieldCleared(agent.FieldBeginCountryID) {
+		fields = append(fields, agent.FieldBeginCountryID)
+	}
+	if m.FieldCleared(agent.FieldEndCountryID) {
+		fields = append(fields, agent.FieldEndCountryID)
+	}
 	return fields
 }
 
@@ -1649,6 +1759,12 @@ func (m *AgentMutation) ClearField(name string) error {
 		return nil
 	case agent.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case agent.FieldBeginCountryID:
+		m.ClearBeginCountryID()
+		return nil
+	case agent.FieldEndCountryID:
+		m.ClearEndCountryID()
 		return nil
 	}
 	return fmt.Errorf("unknown Agent nullable field %s", name)
@@ -1693,6 +1809,12 @@ func (m *AgentMutation) ResetField(name string) error {
 		return nil
 	case agent.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case agent.FieldBeginCountryID:
+		m.ResetBeginCountryID()
+		return nil
+	case agent.FieldEndCountryID:
+		m.ResetEndCountryID()
 		return nil
 	}
 	return fmt.Errorf("unknown Agent field %s", name)
@@ -4857,6 +4979,140 @@ func (m *DocumentMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetFileID sets the "file_id" field.
+func (m *DocumentMutation) SetFileID(u uuid.UUID) {
+	m.file = &u
+}
+
+// FileID returns the value of the "file_id" field in the mutation.
+func (m *DocumentMutation) FileID() (r uuid.UUID, exists bool) {
+	v := m.file
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileID returns the old "file_id" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldFileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileID: %w", err)
+	}
+	return oldValue.FileID, nil
+}
+
+// ResetFileID resets all changes to the "file_id" field.
+func (m *DocumentMutation) ResetFileID() {
+	m.file = nil
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (m *DocumentMutation) SetManifestationID(u uuid.UUID) {
+	m.manifestation = &u
+}
+
+// ManifestationID returns the value of the "manifestation_id" field in the mutation.
+func (m *DocumentMutation) ManifestationID() (r uuid.UUID, exists bool) {
+	v := m.manifestation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldManifestationID returns the old "manifestation_id" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldManifestationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldManifestationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldManifestationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldManifestationID: %w", err)
+	}
+	return oldValue.ManifestationID, nil
+}
+
+// ClearManifestationID clears the value of the "manifestation_id" field.
+func (m *DocumentMutation) ClearManifestationID() {
+	m.manifestation = nil
+	m.clearedFields[document.FieldManifestationID] = struct{}{}
+}
+
+// ManifestationIDCleared returns if the "manifestation_id" field was cleared in this mutation.
+func (m *DocumentMutation) ManifestationIDCleared() bool {
+	_, ok := m.clearedFields[document.FieldManifestationID]
+	return ok
+}
+
+// ResetManifestationID resets all changes to the "manifestation_id" field.
+func (m *DocumentMutation) ResetManifestationID() {
+	m.manifestation = nil
+	delete(m.clearedFields, document.FieldManifestationID)
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (m *DocumentMutation) SetOwnerID(u uuid.UUID) {
+	m.owner = &u
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *DocumentMutation) OwnerID() (r uuid.UUID, exists bool) {
+	v := m.owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldOwnerID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (m *DocumentMutation) ClearOwnerID() {
+	m.owner = nil
+	m.clearedFields[document.FieldOwnerID] = struct{}{}
+}
+
+// OwnerIDCleared returns if the "owner_id" field was cleared in this mutation.
+func (m *DocumentMutation) OwnerIDCleared() bool {
+	_, ok := m.clearedFields[document.FieldOwnerID]
+	return ok
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *DocumentMutation) ResetOwnerID() {
+	m.owner = nil
+	delete(m.clearedFields, document.FieldOwnerID)
+}
+
 // SetDescription sets the "description" field.
 func (m *DocumentMutation) SetDescription(s string) {
 	m.description = &s
@@ -4955,27 +5211,15 @@ func (m *DocumentMutation) ResetOriginalFilename() {
 	delete(m.clearedFields, document.FieldOriginalFilename)
 }
 
-// SetFileID sets the "file" edge to the File entity by id.
-func (m *DocumentMutation) SetFileID(id uuid.UUID) {
-	m.file = &id
-}
-
 // ClearFile clears the "file" edge to the File entity.
 func (m *DocumentMutation) ClearFile() {
 	m.clearedfile = true
+	m.clearedFields[document.FieldFileID] = struct{}{}
 }
 
 // FileCleared reports if the "file" edge to the File entity was cleared.
 func (m *DocumentMutation) FileCleared() bool {
 	return m.clearedfile
-}
-
-// FileID returns the "file" edge ID in the mutation.
-func (m *DocumentMutation) FileID() (id uuid.UUID, exists bool) {
-	if m.file != nil {
-		return *m.file, true
-	}
-	return
 }
 
 // FileIDs returns the "file" edge IDs in the mutation.
@@ -4994,27 +5238,15 @@ func (m *DocumentMutation) ResetFile() {
 	m.clearedfile = false
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by id.
-func (m *DocumentMutation) SetManifestationID(id uuid.UUID) {
-	m.manifestation = &id
-}
-
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
 func (m *DocumentMutation) ClearManifestation() {
 	m.clearedmanifestation = true
+	m.clearedFields[document.FieldManifestationID] = struct{}{}
 }
 
 // ManifestationCleared reports if the "manifestation" edge to the Manifestation entity was cleared.
 func (m *DocumentMutation) ManifestationCleared() bool {
-	return m.clearedmanifestation
-}
-
-// ManifestationID returns the "manifestation" edge ID in the mutation.
-func (m *DocumentMutation) ManifestationID() (id uuid.UUID, exists bool) {
-	if m.manifestation != nil {
-		return *m.manifestation, true
-	}
-	return
+	return m.ManifestationIDCleared() || m.clearedmanifestation
 }
 
 // ManifestationIDs returns the "manifestation" edge IDs in the mutation.
@@ -5033,27 +5265,15 @@ func (m *DocumentMutation) ResetManifestation() {
 	m.clearedmanifestation = false
 }
 
-// SetOwnerID sets the "owner" edge to the User entity by id.
-func (m *DocumentMutation) SetOwnerID(id uuid.UUID) {
-	m.owner = &id
-}
-
 // ClearOwner clears the "owner" edge to the User entity.
 func (m *DocumentMutation) ClearOwner() {
 	m.clearedowner = true
+	m.clearedFields[document.FieldOwnerID] = struct{}{}
 }
 
 // OwnerCleared reports if the "owner" edge to the User entity was cleared.
 func (m *DocumentMutation) OwnerCleared() bool {
-	return m.clearedowner
-}
-
-// OwnerID returns the "owner" edge ID in the mutation.
-func (m *DocumentMutation) OwnerID() (id uuid.UUID, exists bool) {
-	if m.owner != nil {
-		return *m.owner, true
-	}
-	return
+	return m.OwnerIDCleared() || m.clearedowner
 }
 
 // OwnerIDs returns the "owner" edge IDs in the mutation.
@@ -5106,12 +5326,21 @@ func (m *DocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DocumentMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, document.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, document.FieldUpdatedAt)
+	}
+	if m.file != nil {
+		fields = append(fields, document.FieldFileID)
+	}
+	if m.manifestation != nil {
+		fields = append(fields, document.FieldManifestationID)
+	}
+	if m.owner != nil {
+		fields = append(fields, document.FieldOwnerID)
 	}
 	if m.description != nil {
 		fields = append(fields, document.FieldDescription)
@@ -5131,6 +5360,12 @@ func (m *DocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case document.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case document.FieldFileID:
+		return m.FileID()
+	case document.FieldManifestationID:
+		return m.ManifestationID()
+	case document.FieldOwnerID:
+		return m.OwnerID()
 	case document.FieldDescription:
 		return m.Description()
 	case document.FieldOriginalFilename:
@@ -5148,6 +5383,12 @@ func (m *DocumentMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldCreatedAt(ctx)
 	case document.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case document.FieldFileID:
+		return m.OldFileID(ctx)
+	case document.FieldManifestationID:
+		return m.OldManifestationID(ctx)
+	case document.FieldOwnerID:
+		return m.OldOwnerID(ctx)
 	case document.FieldDescription:
 		return m.OldDescription(ctx)
 	case document.FieldOriginalFilename:
@@ -5174,6 +5415,27 @@ func (m *DocumentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case document.FieldFileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileID(v)
+		return nil
+	case document.FieldManifestationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetManifestationID(v)
+		return nil
+	case document.FieldOwnerID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
 		return nil
 	case document.FieldDescription:
 		v, ok := value.(string)
@@ -5219,6 +5481,12 @@ func (m *DocumentMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *DocumentMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(document.FieldManifestationID) {
+		fields = append(fields, document.FieldManifestationID)
+	}
+	if m.FieldCleared(document.FieldOwnerID) {
+		fields = append(fields, document.FieldOwnerID)
+	}
 	if m.FieldCleared(document.FieldDescription) {
 		fields = append(fields, document.FieldDescription)
 	}
@@ -5239,6 +5507,12 @@ func (m *DocumentMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *DocumentMutation) ClearField(name string) error {
 	switch name {
+	case document.FieldManifestationID:
+		m.ClearManifestationID()
+		return nil
+	case document.FieldOwnerID:
+		m.ClearOwnerID()
+		return nil
 	case document.FieldDescription:
 		m.ClearDescription()
 		return nil
@@ -5258,6 +5532,15 @@ func (m *DocumentMutation) ResetField(name string) error {
 		return nil
 	case document.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case document.FieldFileID:
+		m.ResetFileID()
+		return nil
+	case document.FieldManifestationID:
+		m.ResetManifestationID()
+		return nil
+	case document.FieldOwnerID:
+		m.ResetOwnerID()
 		return nil
 	case document.FieldDescription:
 		m.ResetDescription()
@@ -5702,6 +5985,42 @@ func (m *ExpressionMutation) ResetDateSort() {
 	delete(m.clearedFields, expression.FieldDateSort)
 }
 
+// SetWorkID sets the "work_id" field.
+func (m *ExpressionMutation) SetWorkID(u uuid.UUID) {
+	m.work = &u
+}
+
+// WorkID returns the value of the "work_id" field in the mutation.
+func (m *ExpressionMutation) WorkID() (r uuid.UUID, exists bool) {
+	v := m.work
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWorkID returns the old "work_id" field's value of the Expression entity.
+// If the Expression object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExpressionMutation) OldWorkID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWorkID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWorkID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWorkID: %w", err)
+	}
+	return oldValue.WorkID, nil
+}
+
+// ResetWorkID resets all changes to the "work_id" field.
+func (m *ExpressionMutation) ResetWorkID() {
+	m.work = nil
+}
+
 // SetTitle sets the "title" field.
 func (m *ExpressionMutation) SetTitle(s string) {
 	m.title = &s
@@ -5836,27 +6155,15 @@ func (m *ExpressionMutation) ResetLanguage() {
 	m.language = nil
 }
 
-// SetWorkID sets the "work" edge to the Work entity by id.
-func (m *ExpressionMutation) SetWorkID(id uuid.UUID) {
-	m.work = &id
-}
-
 // ClearWork clears the "work" edge to the Work entity.
 func (m *ExpressionMutation) ClearWork() {
 	m.clearedwork = true
+	m.clearedFields[expression.FieldWorkID] = struct{}{}
 }
 
 // WorkCleared reports if the "work" edge to the Work entity was cleared.
 func (m *ExpressionMutation) WorkCleared() bool {
 	return m.clearedwork
-}
-
-// WorkID returns the "work" edge ID in the mutation.
-func (m *ExpressionMutation) WorkID() (id uuid.UUID, exists bool) {
-	if m.work != nil {
-		return *m.work, true
-	}
-	return
 }
 
 // WorkIDs returns the "work" edge IDs in the mutation.
@@ -6017,7 +6324,7 @@ func (m *ExpressionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ExpressionMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, expression.FieldCreatedAt)
 	}
@@ -6029,6 +6336,9 @@ func (m *ExpressionMutation) Fields() []string {
 	}
 	if m.date_sort != nil {
 		fields = append(fields, expression.FieldDateSort)
+	}
+	if m.work != nil {
+		fields = append(fields, expression.FieldWorkID)
 	}
 	if m.title != nil {
 		fields = append(fields, expression.FieldTitle)
@@ -6055,6 +6365,8 @@ func (m *ExpressionMutation) Field(name string) (ent.Value, bool) {
 		return m.Date()
 	case expression.FieldDateSort:
 		return m.DateSort()
+	case expression.FieldWorkID:
+		return m.WorkID()
 	case expression.FieldTitle:
 		return m.Title()
 	case expression.FieldSortTitle:
@@ -6078,6 +6390,8 @@ func (m *ExpressionMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldDate(ctx)
 	case expression.FieldDateSort:
 		return m.OldDateSort(ctx)
+	case expression.FieldWorkID:
+		return m.OldWorkID(ctx)
 	case expression.FieldTitle:
 		return m.OldTitle(ctx)
 	case expression.FieldSortTitle:
@@ -6120,6 +6434,13 @@ func (m *ExpressionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDateSort(v)
+		return nil
+	case expression.FieldWorkID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWorkID(v)
 		return nil
 	case expression.FieldTitle:
 		v, ok := value.(string)
@@ -6244,6 +6565,9 @@ func (m *ExpressionMutation) ResetField(name string) error {
 		return nil
 	case expression.FieldDateSort:
 		m.ResetDateSort()
+		return nil
+	case expression.FieldWorkID:
+		m.ResetWorkID()
 		return nil
 	case expression.FieldTitle:
 		m.ResetTitle()
@@ -6394,7 +6718,7 @@ type ExpressionContributionMutation struct {
 	id                *uuid.UUID
 	created_at        *time.Time
 	updated_at        *time.Time
-	role              *expressioncontribution.Role
+	role              *catalog.ExpressionRole
 	role_description  *string
 	credited_as       *string
 	position          *int
@@ -6658,12 +6982,12 @@ func (m *ExpressionContributionMutation) ResetExpressionID() {
 }
 
 // SetRole sets the "role" field.
-func (m *ExpressionContributionMutation) SetRole(e expressioncontribution.Role) {
-	m.role = &e
+func (m *ExpressionContributionMutation) SetRole(cr catalog.ExpressionRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *ExpressionContributionMutation) Role() (r expressioncontribution.Role, exists bool) {
+func (m *ExpressionContributionMutation) Role() (r catalog.ExpressionRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -6674,7 +6998,7 @@ func (m *ExpressionContributionMutation) Role() (r expressioncontribution.Role, 
 // OldRole returns the old "role" field's value of the ExpressionContribution entity.
 // If the ExpressionContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ExpressionContributionMutation) OldRole(ctx context.Context) (v expressioncontribution.Role, err error) {
+func (m *ExpressionContributionMutation) OldRole(ctx context.Context) (v catalog.ExpressionRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -7048,7 +7372,7 @@ func (m *ExpressionContributionMutation) SetField(name string, value ent.Value) 
 		m.SetExpressionID(v)
 		return nil
 	case expressioncontribution.FieldRole:
-		v, ok := value.(expressioncontribution.Role)
+		v, ok := value.(catalog.ExpressionRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -9492,7 +9816,7 @@ type ManifestationContributionMutation struct {
 	id                           *uuid.UUID
 	created_at                   *time.Time
 	updated_at                   *time.Time
-	role                         *manifestationcontribution.Role
+	role                         *catalog.ManifestationRole
 	role_description             *string
 	credited_as                  *string
 	position                     *int
@@ -9759,12 +10083,12 @@ func (m *ManifestationContributionMutation) ResetManifestationID() {
 }
 
 // SetRole sets the "role" field.
-func (m *ManifestationContributionMutation) SetRole(value manifestationcontribution.Role) {
-	m.role = &value
+func (m *ManifestationContributionMutation) SetRole(cr catalog.ManifestationRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *ManifestationContributionMutation) Role() (r manifestationcontribution.Role, exists bool) {
+func (m *ManifestationContributionMutation) Role() (r catalog.ManifestationRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -9775,7 +10099,7 @@ func (m *ManifestationContributionMutation) Role() (r manifestationcontribution.
 // OldRole returns the old "role" field's value of the ManifestationContribution entity.
 // If the ManifestationContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ManifestationContributionMutation) OldRole(ctx context.Context) (v manifestationcontribution.Role, err error) {
+func (m *ManifestationContributionMutation) OldRole(ctx context.Context) (v catalog.ManifestationRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -10203,7 +10527,7 @@ func (m *ManifestationContributionMutation) SetField(name string, value ent.Valu
 		m.SetManifestationID(v)
 		return nil
 	case manifestationcontribution.FieldRole:
-		v, ok := value.(manifestationcontribution.Role)
+		v, ok := value.(catalog.ManifestationRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -10465,7 +10789,7 @@ type ManifestationIdentifierMutation struct {
 	id                   *uuid.UUID
 	created_at           *time.Time
 	updated_at           *time.Time
-	scheme               *manifestationidentifier.Scheme
+	scheme               *identifiers.Scheme
 	identifier           *string
 	clearedFields        map[string]struct{}
 	manifestation        *uuid.UUID
@@ -10652,12 +10976,12 @@ func (m *ManifestationIdentifierMutation) ResetUpdatedAt() {
 }
 
 // SetScheme sets the "scheme" field.
-func (m *ManifestationIdentifierMutation) SetScheme(value manifestationidentifier.Scheme) {
-	m.scheme = &value
+func (m *ManifestationIdentifierMutation) SetScheme(i identifiers.Scheme) {
+	m.scheme = &i
 }
 
 // Scheme returns the value of the "scheme" field in the mutation.
-func (m *ManifestationIdentifierMutation) Scheme() (r manifestationidentifier.Scheme, exists bool) {
+func (m *ManifestationIdentifierMutation) Scheme() (r identifiers.Scheme, exists bool) {
 	v := m.scheme
 	if v == nil {
 		return
@@ -10668,7 +10992,7 @@ func (m *ManifestationIdentifierMutation) Scheme() (r manifestationidentifier.Sc
 // OldScheme returns the old "scheme" field's value of the ManifestationIdentifier entity.
 // If the ManifestationIdentifier object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ManifestationIdentifierMutation) OldScheme(ctx context.Context) (v manifestationidentifier.Scheme, err error) {
+func (m *ManifestationIdentifierMutation) OldScheme(ctx context.Context) (v identifiers.Scheme, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldScheme is only allowed on UpdateOne operations")
 	}
@@ -10685,6 +11009,42 @@ func (m *ManifestationIdentifierMutation) OldScheme(ctx context.Context) (v mani
 // ResetScheme resets all changes to the "scheme" field.
 func (m *ManifestationIdentifierMutation) ResetScheme() {
 	m.scheme = nil
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (m *ManifestationIdentifierMutation) SetManifestationID(u uuid.UUID) {
+	m.manifestation = &u
+}
+
+// ManifestationID returns the value of the "manifestation_id" field in the mutation.
+func (m *ManifestationIdentifierMutation) ManifestationID() (r uuid.UUID, exists bool) {
+	v := m.manifestation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldManifestationID returns the old "manifestation_id" field's value of the ManifestationIdentifier entity.
+// If the ManifestationIdentifier object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationIdentifierMutation) OldManifestationID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldManifestationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldManifestationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldManifestationID: %w", err)
+	}
+	return oldValue.ManifestationID, nil
+}
+
+// ResetManifestationID resets all changes to the "manifestation_id" field.
+func (m *ManifestationIdentifierMutation) ResetManifestationID() {
+	m.manifestation = nil
 }
 
 // SetIdentifier sets the "identifier" field.
@@ -10723,27 +11083,15 @@ func (m *ManifestationIdentifierMutation) ResetIdentifier() {
 	m.identifier = nil
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by id.
-func (m *ManifestationIdentifierMutation) SetManifestationID(id uuid.UUID) {
-	m.manifestation = &id
-}
-
 // ClearManifestation clears the "manifestation" edge to the Manifestation entity.
 func (m *ManifestationIdentifierMutation) ClearManifestation() {
 	m.clearedmanifestation = true
+	m.clearedFields[manifestationidentifier.FieldManifestationID] = struct{}{}
 }
 
 // ManifestationCleared reports if the "manifestation" edge to the Manifestation entity was cleared.
 func (m *ManifestationIdentifierMutation) ManifestationCleared() bool {
 	return m.clearedmanifestation
-}
-
-// ManifestationID returns the "manifestation" edge ID in the mutation.
-func (m *ManifestationIdentifierMutation) ManifestationID() (id uuid.UUID, exists bool) {
-	if m.manifestation != nil {
-		return *m.manifestation, true
-	}
-	return
 }
 
 // ManifestationIDs returns the "manifestation" edge IDs in the mutation.
@@ -10796,7 +11144,7 @@ func (m *ManifestationIdentifierMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationIdentifierMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.created_at != nil {
 		fields = append(fields, manifestationidentifier.FieldCreatedAt)
 	}
@@ -10805,6 +11153,9 @@ func (m *ManifestationIdentifierMutation) Fields() []string {
 	}
 	if m.scheme != nil {
 		fields = append(fields, manifestationidentifier.FieldScheme)
+	}
+	if m.manifestation != nil {
+		fields = append(fields, manifestationidentifier.FieldManifestationID)
 	}
 	if m.identifier != nil {
 		fields = append(fields, manifestationidentifier.FieldIdentifier)
@@ -10823,6 +11174,8 @@ func (m *ManifestationIdentifierMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case manifestationidentifier.FieldScheme:
 		return m.Scheme()
+	case manifestationidentifier.FieldManifestationID:
+		return m.ManifestationID()
 	case manifestationidentifier.FieldIdentifier:
 		return m.Identifier()
 	}
@@ -10840,6 +11193,8 @@ func (m *ManifestationIdentifierMutation) OldField(ctx context.Context, name str
 		return m.OldUpdatedAt(ctx)
 	case manifestationidentifier.FieldScheme:
 		return m.OldScheme(ctx)
+	case manifestationidentifier.FieldManifestationID:
+		return m.OldManifestationID(ctx)
 	case manifestationidentifier.FieldIdentifier:
 		return m.OldIdentifier(ctx)
 	}
@@ -10866,11 +11221,18 @@ func (m *ManifestationIdentifierMutation) SetField(name string, value ent.Value)
 		m.SetUpdatedAt(v)
 		return nil
 	case manifestationidentifier.FieldScheme:
-		v, ok := value.(manifestationidentifier.Scheme)
+		v, ok := value.(identifiers.Scheme)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetScheme(v)
+		return nil
+	case manifestationidentifier.FieldManifestationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetManifestationID(v)
 		return nil
 	case manifestationidentifier.FieldIdentifier:
 		v, ok := value.(string)
@@ -10936,6 +11298,9 @@ func (m *ManifestationIdentifierMutation) ResetField(name string) error {
 		return nil
 	case manifestationidentifier.FieldScheme:
 		m.ResetScheme()
+		return nil
+	case manifestationidentifier.FieldManifestationID:
+		m.ResetManifestationID()
 		return nil
 	case manifestationidentifier.FieldIdentifier:
 		m.ResetIdentifier()
@@ -12765,6 +13130,55 @@ func (m *WorkMutation) ResetDescription() {
 	delete(m.clearedFields, work.FieldDescription)
 }
 
+// SetOriginCountryID sets the "origin_country_id" field.
+func (m *WorkMutation) SetOriginCountryID(s string) {
+	m.origin_country = &s
+}
+
+// OriginCountryID returns the value of the "origin_country_id" field in the mutation.
+func (m *WorkMutation) OriginCountryID() (r string, exists bool) {
+	v := m.origin_country
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginCountryID returns the old "origin_country_id" field's value of the Work entity.
+// If the Work object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkMutation) OldOriginCountryID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginCountryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginCountryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginCountryID: %w", err)
+	}
+	return oldValue.OriginCountryID, nil
+}
+
+// ClearOriginCountryID clears the value of the "origin_country_id" field.
+func (m *WorkMutation) ClearOriginCountryID() {
+	m.origin_country = nil
+	m.clearedFields[work.FieldOriginCountryID] = struct{}{}
+}
+
+// OriginCountryIDCleared returns if the "origin_country_id" field was cleared in this mutation.
+func (m *WorkMutation) OriginCountryIDCleared() bool {
+	_, ok := m.clearedFields[work.FieldOriginCountryID]
+	return ok
+}
+
+// ResetOriginCountryID resets all changes to the "origin_country_id" field.
+func (m *WorkMutation) ResetOriginCountryID() {
+	m.origin_country = nil
+	delete(m.clearedFields, work.FieldOriginCountryID)
+}
+
 // SetOriginalLanguage sets the "original_language" field.
 func (m *WorkMutation) SetOriginalLanguage(s string) {
 	m.original_language = &s
@@ -12922,27 +13336,15 @@ func (m *WorkMutation) ResetExpressions() {
 	m.removedexpressions = nil
 }
 
-// SetOriginCountryID sets the "origin_country" edge to the Country entity by id.
-func (m *WorkMutation) SetOriginCountryID(id string) {
-	m.origin_country = &id
-}
-
 // ClearOriginCountry clears the "origin_country" edge to the Country entity.
 func (m *WorkMutation) ClearOriginCountry() {
 	m.clearedorigin_country = true
+	m.clearedFields[work.FieldOriginCountryID] = struct{}{}
 }
 
 // OriginCountryCleared reports if the "origin_country" edge to the Country entity was cleared.
 func (m *WorkMutation) OriginCountryCleared() bool {
-	return m.clearedorigin_country
-}
-
-// OriginCountryID returns the "origin_country" edge ID in the mutation.
-func (m *WorkMutation) OriginCountryID() (id string, exists bool) {
-	if m.origin_country != nil {
-		return *m.origin_country, true
-	}
-	return
+	return m.OriginCountryIDCleared() || m.clearedorigin_country
 }
 
 // OriginCountryIDs returns the "origin_country" edge IDs in the mutation.
@@ -12995,7 +13397,7 @@ func (m *WorkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, work.FieldCreatedAt)
 	}
@@ -13016,6 +13418,9 @@ func (m *WorkMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, work.FieldDescription)
+	}
+	if m.origin_country != nil {
+		fields = append(fields, work.FieldOriginCountryID)
 	}
 	if m.original_language != nil {
 		fields = append(fields, work.FieldOriginalLanguage)
@@ -13042,6 +13447,8 @@ func (m *WorkMutation) Field(name string) (ent.Value, bool) {
 		return m.SortTitle()
 	case work.FieldDescription:
 		return m.Description()
+	case work.FieldOriginCountryID:
+		return m.OriginCountryID()
 	case work.FieldOriginalLanguage:
 		return m.OriginalLanguage()
 	}
@@ -13067,6 +13474,8 @@ func (m *WorkMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSortTitle(ctx)
 	case work.FieldDescription:
 		return m.OldDescription(ctx)
+	case work.FieldOriginCountryID:
+		return m.OldOriginCountryID(ctx)
 	case work.FieldOriginalLanguage:
 		return m.OldOriginalLanguage(ctx)
 	}
@@ -13126,6 +13535,13 @@ func (m *WorkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case work.FieldOriginCountryID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginCountryID(v)
 		return nil
 	case work.FieldOriginalLanguage:
 		v, ok := value.(string)
@@ -13191,6 +13607,9 @@ func (m *WorkMutation) ClearedFields() []string {
 	if m.FieldCleared(work.FieldDescription) {
 		fields = append(fields, work.FieldDescription)
 	}
+	if m.FieldCleared(work.FieldOriginCountryID) {
+		fields = append(fields, work.FieldOriginCountryID)
+	}
 	if m.FieldCleared(work.FieldOriginalLanguage) {
 		fields = append(fields, work.FieldOriginalLanguage)
 	}
@@ -13219,6 +13638,9 @@ func (m *WorkMutation) ClearField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case work.FieldOriginCountryID:
+		m.ClearOriginCountryID()
 		return nil
 	case work.FieldOriginalLanguage:
 		m.ClearOriginalLanguage()
@@ -13251,6 +13673,9 @@ func (m *WorkMutation) ResetField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case work.FieldOriginCountryID:
+		m.ResetOriginCountryID()
 		return nil
 	case work.FieldOriginalLanguage:
 		m.ResetOriginalLanguage()
@@ -13395,7 +13820,7 @@ type WorkContributionMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
-	role             *workcontribution.Role
+	role             *catalog.WorkRole
 	role_description *string
 	credited_as      *string
 	position         *int
@@ -13659,12 +14084,12 @@ func (m *WorkContributionMutation) ResetWorkID() {
 }
 
 // SetRole sets the "role" field.
-func (m *WorkContributionMutation) SetRole(w workcontribution.Role) {
-	m.role = &w
+func (m *WorkContributionMutation) SetRole(cr catalog.WorkRole) {
+	m.role = &cr
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *WorkContributionMutation) Role() (r workcontribution.Role, exists bool) {
+func (m *WorkContributionMutation) Role() (r catalog.WorkRole, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -13675,7 +14100,7 @@ func (m *WorkContributionMutation) Role() (r workcontribution.Role, exists bool)
 // OldRole returns the old "role" field's value of the WorkContribution entity.
 // If the WorkContribution object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *WorkContributionMutation) OldRole(ctx context.Context) (v workcontribution.Role, err error) {
+func (m *WorkContributionMutation) OldRole(ctx context.Context) (v catalog.WorkRole, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -14049,7 +14474,7 @@ func (m *WorkContributionMutation) SetField(name string, value ent.Value) error 
 		m.SetWorkID(v)
 		return nil
 	case workcontribution.FieldRole:
-		v, ok := value.(workcontribution.Role)
+		v, ok := value.(catalog.WorkRole)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}

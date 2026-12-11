@@ -6,6 +6,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
+
+	"lum/internal/domain/catalog"
 )
 
 // ExpressionContribution holds the schema definition for the ExpressionContribution entity.
@@ -24,18 +26,7 @@ func (ExpressionContribution) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("agent_id", uuid.UUID{}),
 		field.UUID("expression_id", uuid.UUID{}),
-		// Roles follow the MARC Code List for Relators (Library of Congress).
-		// The MARC code is noted beside each value.
-		field.Enum("role").Values(
-			"translator",                   // trl
-			"editor",                       // edt
-			"abridger",                     // abr
-			"annotator",                    // ann
-			"commentator_for_written_text", // cwt
-			"narrator",                     // nrt
-			"contributor",                  // ctb
-			"other",                        // oth
-		),
+		field.Enum("role").GoType(catalog.ExpressionRole("")),
 		// Free-text detail about the role, e.g. the actual role when it is "other".
 		field.String("role_description").MaxLen(200).Default(""),
 		// The name as printed in the resource, when it differs from the agent's

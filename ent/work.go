@@ -33,13 +33,14 @@ type Work struct {
 	SortTitle string `json:"sort_title,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
+	// OriginCountryID holds the value of the "origin_country_id" field.
+	OriginCountryID *string `json:"origin_country_id,omitempty"`
 	// OriginalLanguage holds the value of the "original_language" field.
 	OriginalLanguage string `json:"original_language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WorkQuery when eager-loading is set.
-	Edges                WorkEdges `json:"edges"`
-	country_origin_works *string
-	selectValues         sql.SelectValues
+	Edges        WorkEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // WorkEdges holds the relations/edges for other nodes in the graph.
@@ -91,14 +92,12 @@ func (*Work) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case work.FieldOriginDateSort:
 			values[i] = new(sql.NullInt64)
-		case work.FieldOriginDate, work.FieldTitle, work.FieldSortTitle, work.FieldDescription, work.FieldOriginalLanguage:
+		case work.FieldOriginDate, work.FieldTitle, work.FieldSortTitle, work.FieldDescription, work.FieldOriginCountryID, work.FieldOriginalLanguage:
 			values[i] = new(sql.NullString)
 		case work.FieldCreatedAt, work.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		case work.FieldID:
 			values[i] = new(uuid.UUID)
-		case work.ForeignKeys[0]: // country_origin_works
-			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -163,18 +162,18 @@ func (_m *Work) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
+		case work.FieldOriginCountryID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field origin_country_id", values[i])
+			} else if value.Valid {
+				_m.OriginCountryID = new(string)
+				*_m.OriginCountryID = value.String
+			}
 		case work.FieldOriginalLanguage:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field original_language", values[i])
 			} else if value.Valid {
 				_m.OriginalLanguage = value.String
-			}
-		case work.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field country_origin_works", values[i])
-			} else if value.Valid {
-				_m.country_origin_works = new(string)
-				*_m.country_origin_works = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -249,6 +248,11 @@ func (_m *Work) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	if v := _m.OriginCountryID; v != nil {
+		builder.WriteString("origin_country_id=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("original_language=")
 	builder.WriteString(_m.OriginalLanguage)

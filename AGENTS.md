@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), opens a SQLite database (`modernc.org/sqlite`, `lum.db` by default) through Ent, opens the local file storage (`data/` by default) and serves the API (`:8080` by default). The endpoints are `POST /auth/register`, `POST /auth/login`, `GET /users`, and for documents `POST /documents` (multipart upload), `GET /documents` and `GET /documents/{document_id}`. Unit tests cover the infrastructure services in `internal/infra`, configuration loader, file storage and EPUB metadata extractor included (pure Go, no database).
+lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), migrates and opens a SQLite database (`internal/infra/database`, `modernc.org/sqlite`, `lum.db` by default), opens the local file storage (`data/` by default) and serves the API (`:8080` by default). The endpoints are `POST /auth/register`, `POST /auth/login`, `GET /users`, and for documents `POST /documents` (multipart upload), `GET /documents` and `GET /documents/{document_id}`. Unit tests cover the identifier rules, the unit of work, the migrations and the infrastructure services (configuration loader, JWT, Argon2id, file storage and EPUB metadata extractor). The ones that need a database run SQLite in memory or in a temporary directory, so `go test ./...` needs nothing installed.
 
 [ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented.
 
@@ -31,26 +31,24 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 
 `internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:
 
-- `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`).
-- `internal/application/`: application services (use cases), the DTOs with their entity→DTO constructors, and the unit of work (`internal/application/uow`). It does not exist yet.
-- `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
+- `internal/domain/`: domain contracts, such as the interfaces the domain depends on (`auth.TokenService`, `hashing.HashService`, `documents.StorageService`, `documents.MetadataExtractor` with its `documents.Metadata` struct), value objects and enums bound to Ent fields (`identifiers.Scheme`, the contribution roles in `catalog`), and pure domain rules shared by Ent hooks and queries (`identifiers.NormalizeISBN`, `identifiers.NormalizeISSN`, `Scheme.Normalize`).
+- `internal/application/`: application services (use cases), such as the metadata mapper (`internal/application/documents`), the DTOs with their entity→DTO constructors (`documents.DocumentDto`, `users.UserDto`), and the unit of work (`internal/application/uow`).
+- `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), the database connection and its migrations (`internal/infra/database`), local file storage (`internal/infra/documents/filesystem`) and the EPUB metadata extractor (`internal/infra/documents/metadata`).
 
 ### Unit of work
 
-Not implemented yet (see ROADMAP.md): today each handler opens its own `client.Tx`. Every new or changed operation must move toward this rule.
-
 Every HTTP operation runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.
 
-- Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `cmd/lum/handlers/routes.go` (`get`, `post`, `patch`…, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` asks for a read-only transaction, which the SQLite driver (`modernc.org/sqlite`) does not enforce. Creating operations set `o.DefaultStatus = http.StatusCreated`.
+- Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `cmd/lum/handlers/routes.go` (`get`, `post`, `patch`…, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` asks for a read-only transaction, which the SQLite driver (`modernc.org/sqlite`) does not enforce, but it opens it with a plain `BEGIN`; `Manager.Write` gets `BEGIN IMMEDIATE` from the `_txlock=immediate` in the DSN `database.Open` builds, so write units queue on `busy_timeout` instead of failing with `SQLITE_BUSY` when a read turns into a write. Creating operations set `o.DefaultStatus = http.StatusCreated`.
 - An operation is `func(context.Context, *Input) (*Output, error)`. Huma binds and validates `Input` before the wrapper runs; the wrapper then runs the operation in the transaction and commits before Huma writes the response, so a failed commit never reaches the client as a success.
 - Errors map to HTTP in `toStatusError`: a `huma.StatusError` (e.g. `huma.Error404NotFound(...)`) passes through, Ent not-found → 404, Ent validation errors → 422, unique-constraint violations → 409, other constraint errors (such as a missing referenced row) → 422, anything else → logged and 500.
 - The unit of work opens the `*sql.Tx` itself and binds an Ent client to it (with a driver that makes Ent's own multi-statement transactions join it). Handlers get that client with `uow.Client(ctx)` and hold no `*ent.Client` of their own.
-- Work outside the database that must follow the commit, such as storing or deleting a file, stays tied to it explicitly (as the `committed` flag in `CreateDocument` does today).
+- Work outside the database that the transaction cannot undo, such as a file written to storage, registers its compensation with `uow.OnRollback(ctx, func())`. Compensations run, newest first, when the unit does not commit (an error, a panic or a failed commit), as `CreateDocument` does to delete the bytes it stored.
 - Never keep a transaction open across slow external calls (metadata APIs, for example): split the work into separate `Read` / `Write` units around them.
 
 ## Environment and commands
 
-The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flake`). It provides `go`, `gopls`, `gotools`, `go-tools` and `ent-go`.
+The dev environment is a Nix flake (`flake.nix`, loaded through direnv `use flake`). Its `default` shell provides `go`, `gopls`, `gotools`, `go-tools` and `ent-go`; the `ci` shell brings only Go, what `go test` needs in CI. The package lives in `nix/packages/lum` (`.#lum`, also the default): a static binary (`CGO_ENABLED=0`) whose `version` attribute reaches `main.version` through `-ldflags`. It is `dev` everywhere but on release tags (see *Branches and releases*); builds without it report the module version Go records, `(devel)` for a local build.
 
 ```bash
 go run ./cmd/lum                  # start the API (needs LUM_JWT_SECRET, see below)
@@ -58,9 +56,28 @@ go build ./...
 go vet ./...
 go test ./...
 go generate ./ent                 # regenerate Ent code after editing ent/schema/*
+go run ./cmd/migrations <name>    # write the migration for a schema change, e.g. add_series
 go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
-nix build                         # build the cmd/lum package
+nix build .#lum                    # build the static lum binary into result/
 ```
+
+### Changing the schema
+
+After changing anything under `ent/schema/`, regenerate Ent and write the migration for the change:
+
+```bash
+go generate ./ent
+go mod tidy && go mod vendor     # always: generation leaves the Ent CLI's deps in go.sum
+go run ./cmd/migrations <name>   # e.g. add_series
+```
+
+Migrations are versioned SQL files under `internal/infra/database/migrations/`, embedded in the binary and applied at boot by `database.Migrate` (golang-migrate). `cmd/migrations` diffs the Ent schema against what the existing files describe, by replaying them with Atlas on a throwaway in-memory SQLite database, and writes a new `<timestamp>_<name>.up.sql` plus `atlas.sum`. The schema only rolls forward: there are no down migrations, so undo a change with a new migration. Never edit a committed migration (`atlas.sum` makes the next generation fail if one changes), and review the generated SQL before committing it. When a change needs existing data handled (renaming a column, which Atlas plans as a drop and an add, or a new required column on a table with rows), edit the new, uncommitted file by hand, rewrite `atlas.sum` with `go run ./cmd/migrations -hash`, and check that `go run ./cmd/migrations <name>` then reports that the migrations already match the Ent schema.
+
+SQLite alters most columns by rebuilding the table (create a new one, copy, drop the old, rename). `database.Migrate` therefore runs with foreign keys off, on a connection of its own, since SQLite ignores `PRAGMA foreign_keys` inside the transaction each migration runs in, and dropping the old table with them on would cascade into its children. It runs `PRAGMA foreign_key_check` once every migration is in and stops the boot if a row lost its parent.
+
+A migration that fails midway leaves golang-migrate's `schema_migrations` row marked dirty, and the API refuses to boot until it is cleared: undo or finish the failed statements by hand, then set the row to the last fully applied version with `dirty = 0`.
+
+Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and `ent/<entity>*.go` by hand before regenerating. Nor does the generated migration drop tables, including the join table of a removed many-to-many edge: add the `DROP TABLE` to it by hand, as above.
 
 ### Configuration
 
@@ -90,9 +107,11 @@ Tests use the standard library only (table-driven, no assertion library) and liv
 
 ### Branches and releases
 
-The repository follows Git Flow without a `develop` branch. Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`, branched from `main`. `main` only takes those two kinds of branch, and every merge into it is a release. From 1.0 on, a major that still needs fixes after the next one is out gets a `support/vN` branch, which only takes `hotfix/vN.Y.Z` branches created from it; 0.x gets none. Never bump a version by hand: the branch name is the version.
+The repository follows Git Flow without a `develop` branch. Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`, branched from `main`. `main` only takes those two kinds of branch, and every merge into it is a release. From 1.0 on, a major that still needs fixes after the next one is out gets a `support/vN` branch, cut from the parent of its latest tag (the merge commit, so the branch stays `dev`), which only takes `hotfix/vN.Y.Z` branches created from it; 0.x gets none. Never bump a version by hand: the branch name is the version.
 
-The CI (`nix build` and `go test ./...` on every PR, plus the release rules on PRs into `main` or `support/vN`) and the release workflow (tag `vX.Y.Z` and publish the binaries when such a PR is merged) are not implemented yet (see ROADMAP.md).
+- `.github/scripts/release-version.sh` holds the release rules: `main` takes `release/` and `hotfix/` branches of a version greater than every tag, `support/vN` (N ≥ 1) only `hotfix/vN.Y.Z` of a version greater than every `vN.*` tag. It prints the version, the previous tag of the line (where release notes start) and whether the release is the latest, as step outputs.
+- `.github/workflows/ci.yml` runs on every PR: `nix build .#lum` on `x86_64-linux` and `aarch64-linux` (so a release never builds a system for the first time after its tag is out) and `nix develop .#ci --command go test ./...`, both skipped when the PR only changes Markdown files at the root, and, for PRs into `main` or `support/vN`, the release rules. The skips happen inside the jobs, not through `paths-ignore`, so the checks a ruleset requires are always reported.
+- `.github/workflows/release.yml` runs when such a PR is merged: it checks the release rules again, commits the version into `nix/packages/lum/default.nix` on a commit of its own, off the merged branch, tags that commit `vX.Y.Z` (so a flake pinned to the tag builds that version, while the branch stays `dev`), builds the static binary for `x86_64-linux` and `aarch64-linux`, and publishes the GitHub release with them and notes generated from the PRs merged since the line's previous tag, marked as the latest release only when it went into `main`.
 
 ## Code style
 
@@ -120,7 +139,7 @@ In comments, documentation, examples and tests, use fictional names or historica
   - FK columns are named after their edge, `<edge>_id` (`agent_id`, `manifestation_id`, `source_id`), declared as edge fields (`field.UUID("manifestation_id", uuid.UUID{})` plus `.Field("manifestation_id")` on the edge) instead of the names Ent derives (`manifestation_documents`). The edge is usually named after the entity, and after its role when the table references that entity more than once, or itself (`source_id` / `target_id`).
   - Comments are in English.
 - Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: Ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
-- The schema is applied at startup with `client.Schema.Create` (auto-migration) for now. Versioned migrations are planned (see ROADMAP.md); until then, a change that needs existing data handled (renaming a column, a new required column on a table with rows) has no safe path, so avoid one or handle it by hand.
+- `ent/generate.go` holds the `go:generate` directive and enables the `sql/versioned-migration` feature, which `cmd/migrations` needs. Never apply the schema with `client.Schema.Create`: every change goes through a migration (see *Changing the schema*).
 - Because schemas declare hooks, Ent registers hooks, defaults and validators in the separate package `lum/ent/runtime`. Any program that creates an Ent client **must** `import _ "lum/ent/runtime"`; without it, UUID defaults, timestamps, validators and hooks silently do nothing. Writes that bypass the Ent client (raw SQL) also skip the hooks.
 - Hooks use the generated, typed mutation API (`hook.On`, `*gen.<Entity>Mutation`, `m.Scheme()`), so the compiler checks field names. The catch: the schema then imports generated code. When you add a field and a hook that uses it, run `go generate` once **without** the hook first. When you rename or remove something a hook references, update the hook **before** running `go generate`, or comment it out, generate, and restore it. Otherwise the schema fails to compile and nothing gets generated.
 - Many-to-many relations with no extra columns use plain `edge.To` / `edge.From(...).Ref(...)`, and Ent creates the join table. The inverse `edge.From(...).Ref(...)` is required: without it Ent makes the edge one-to-many, with an FK on the target that lets each target row belong to a single owner.
@@ -188,7 +207,7 @@ User ─1:1─ UserPassword
   - **Work**: creating the content. Roles: author, adapter, and illustrator, artist or colorist when the images are part of the creation (comics, picture books).
   - **Expression**: realizing a specific text. Roles: translator, editor of the text, abridger, annotator, narrator.
   - **Manifestation**: producing one edition. Roles: publisher, preface, introduction and afterword writers, compiler, cover and book designer, and illustrator of that edition only.
-- `role` enums follow the Library of Congress **MARC Code List for Relators**: the full term in snake_case, with the MARC code in a comment. Add new roles from that list. Use `contributor` (ctb) when the role is unknown and `other` (oth) for a known role that is not in the list.
+- `role` enums (`catalog.WorkRole`, `catalog.ExpressionRole`, `catalog.ManifestationRole` in `internal/domain/catalog`) follow the Library of Congress **MARC Code List for Relators**: the full term in snake_case, with the MARC code in a comment. Add new roles from that list. Use `contributor` (ctb) when the role is unknown and `other` (oth) for a known role that is not in the list.
 - `role_description` is free text for detail, mainly with `other`. It defaults to `""` instead of being nullable because it is part of the unique index `(agent_id, <target>_id, role, role_description)`, and NULLs would bypass that uniqueness.
 - `Country` is reference data from ISO 3166-1, and its primary key is the alpha-2 code (`BR`) rather than a UUID. An agent's nationalities are an N:N edge to it, which covers multiple citizenship. Every other country-valued attribute is an edge to `Country` too, never a string. Localized country names and demonyms ("brasileiro") are not stored; they come from CLDR on the frontend. The table needs seeding (no seed mechanism exists yet).
 
@@ -197,9 +216,9 @@ User ─1:1─ UserPassword
 - `POST /documents` takes a multipart form with `file` (required) and `description` (optional). The media type is detected from the bytes with `github.com/gabriel-vasile/mimetype`, never from the declared `Content-Type` or the extension; only EPUB and PDF are accepted, anything else is `415`.
 - The upload's SHA-256 is looked up first. If a File with that digest exists, the new Document reuses it and nothing is written to disk; otherwise the bytes are stored and a File is created.
 - `documents.StorageService` (`Store(ctx, path, content)` / `Delete(ctx, path)`) is the storage contract. Its shape is still an open decision. The local implementation (`internal/infra/documents/filesystem`) is rooted at `LUM_DATA_DIR` through `os.Root`, so no path can escape it. `Store` never overwrites (`fs.ErrExist` when the path is taken) and writes to a temporary file that is renamed into place, so a partial write never appears under the final name.
-- The disk is not part of the database transaction: when the commit fails after the bytes were stored, the handler deletes them (the `committed` flag in `CreateDocument`).
+- The disk is not part of the database transaction: once the bytes are stored, `CreateDocument` registers their deletion with `uow.OnRollback`, so an upload that does not commit leaves no file behind.
 - The API never exposes `File.path`.
-- `documents.MetadataExtractor` reads a file's embedded metadata into `documents.Metadata`, a flat struct with the values as the file declares them (titles, subtitle, contributors with MARC relator code and sort name, languages, publisher, date, identifiers, description). Normalization and mapping to entities happen later, never in the extractor. The EPUB implementation (`internal/infra/documents/metadata`) reads EPUB 2 (`opf:` attributes) and EPUB 3 (`<meta refines>`) in one extractor, because many files mix both. There is no PDF extractor yet. The upload (`catalog` in the documents handler) extracts an EPUB's metadata, cleans it with `Metadata.CleanAndFormat` and passes it, with the transaction's client, to `MetadataToEntityMapper.GetManifestationFromMetadata`, which reuses the Manifestation with the first ISBN or creates one with that ISBN. Work, Expression and Agents are not created yet.
+- `documents.MetadataExtractor` reads a file's embedded metadata into `documents.Metadata`, a flat struct with the values as the file declares them (titles, subtitle, contributors with MARC relator code and sort name, languages, publisher, date, identifiers, description). Normalization and mapping to entities happen later, never in the extractor. The EPUB implementation (`internal/infra/documents/metadata`) reads EPUB 2 (`opf:` attributes) and EPUB 3 (`<meta refines>`) in one extractor, because many files mix both. There is no PDF extractor yet. The upload (`catalog` in the documents handler) extracts an EPUB's metadata, cleans it with `Metadata.CleanAndFormat` and passes it, with the transaction's client, to `MetadataToEntityMapper.GetManifestationFromMetadata` (`internal/application/documents`), which reuses the Manifestation with the first ISBN or creates one with that ISBN. Work, Expression and Agents are not created yet.
 
 ## Users and authentication
 
@@ -243,7 +262,7 @@ Status: **adopted** means the codebase already follows it. **planned** means it 
 | **ISTC** (ISO 21047) | reference | International Standard Text Code, designed to identify textual **Works**. Adoption is low, so in practice Works are identified by catalog IDs (OCLC Work ID, Open Library work ID, Wikidata QID). |
 | **DOI** (ISO 26324) | reference | Digital Object Identifier, a persistent identifier for scholarly articles, books and chapters. Store it as a `ManifestationIdentifier` when present. |
 
-`ManifestationIdentifier.scheme` is an enum: standard schemes (`isbn`, `issn`, `doi`, `lccn`, `oclc`) and provider-specific IDs (`asin`, `google_books`, `open_library`, `goodreads`). Add new schemes to the enum rather than storing free text.
+`ManifestationIdentifier.scheme` is the `identifiers.Scheme` enum: standard schemes (`isbn`, `issn`, `doi`, `lccn`, `oclc`) and provider-specific IDs (`asin`, `google_books`, `open_library`, `goodreads`). Add new schemes to it rather than storing free text, and give a scheme with a standard form its rule in `Scheme.Normalize`.
 
 ### Languages, places, dates and text
 

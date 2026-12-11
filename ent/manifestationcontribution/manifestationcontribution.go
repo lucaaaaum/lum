@@ -4,6 +4,7 @@ package manifestationcontribution
 
 import (
 	"fmt"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -109,34 +110,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Role defines the type for the "role" enum field.
-type Role string
-
-// Role values.
-const (
-	RolePublisher                           Role = "publisher"
-	RoleEditorOfCompilation                 Role = "editor_of_compilation"
-	RoleCompiler                            Role = "compiler"
-	RoleWriterOfIntroduction                Role = "writer_of_introduction"
-	RoleWriterOfPreface                     Role = "writer_of_preface"
-	RoleAuthorOfAfterword                   Role = "author_of_afterword"
-	RoleWriterOfSupplementaryTextualContent Role = "writer_of_supplementary_textual_content"
-	RoleIllustrator                         Role = "illustrator"
-	RoleCoverDesigner                       Role = "cover_designer"
-	RoleBookDesigner                        Role = "book_designer"
-	RoleProofreader                         Role = "proofreader"
-	RoleContributor                         Role = "contributor"
-	RoleOther                               Role = "other"
-)
-
-func (r Role) String() string {
-	return string(r)
-}
-
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
-func RoleValidator(r Role) error {
+func RoleValidator(r catalog.ManifestationRole) error {
 	switch r {
-	case RolePublisher, RoleEditorOfCompilation, RoleCompiler, RoleWriterOfIntroduction, RoleWriterOfPreface, RoleAuthorOfAfterword, RoleWriterOfSupplementaryTextualContent, RoleIllustrator, RoleCoverDesigner, RoleBookDesigner, RoleProofreader, RoleContributor, RoleOther:
+	case "publisher", "editor_of_compilation", "compiler", "writer_of_introduction", "writer_of_preface", "author_of_afterword", "writer_of_supplementary_textual_content", "illustrator", "cover_designer", "book_designer", "proofreader", "contributor", "other":
 		return nil
 	default:
 		return fmt.Errorf("manifestationcontribution: invalid enum value for role field: %q", r)

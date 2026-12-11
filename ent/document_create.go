@@ -52,6 +52,40 @@ func (_c *DocumentCreate) SetNillableUpdatedAt(v *time.Time) *DocumentCreate {
 	return _c
 }
 
+// SetFileID sets the "file_id" field.
+func (_c *DocumentCreate) SetFileID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetFileID(v)
+	return _c
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_c *DocumentCreate) SetManifestationID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetManifestationID(v)
+	return _c
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableManifestationID(v *uuid.UUID) *DocumentCreate {
+	if v != nil {
+		_c.SetManifestationID(*v)
+	}
+	return _c
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_c *DocumentCreate) SetOwnerID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetOwnerID(v)
+	return _c
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOwnerID(v *uuid.UUID) *DocumentCreate {
+	if v != nil {
+		_c.SetOwnerID(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
 	_c.mutation.SetDescription(v)
@@ -94,48 +128,14 @@ func (_c *DocumentCreate) SetNillableID(v *uuid.UUID) *DocumentCreate {
 	return _c
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_c *DocumentCreate) SetFileID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetFileID(id)
-	return _c
-}
-
 // SetFile sets the "file" edge to the File entity.
 func (_c *DocumentCreate) SetFile(v *File) *DocumentCreate {
 	return _c.SetFileID(v.ID)
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_c *DocumentCreate) SetManifestationID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetManifestationID(id)
-	return _c
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_c *DocumentCreate) SetNillableManifestationID(id *uuid.UUID) *DocumentCreate {
-	if id != nil {
-		_c = _c.SetManifestationID(*id)
-	}
-	return _c
-}
-
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_c *DocumentCreate) SetManifestation(v *Manifestation) *DocumentCreate {
 	return _c.SetManifestationID(v.ID)
-}
-
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_c *DocumentCreate) SetOwnerID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetOwnerID(id)
-	return _c
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_c *DocumentCreate) SetNillableOwnerID(id *uuid.UUID) *DocumentCreate {
-	if id != nil {
-		_c = _c.SetOwnerID(*id)
-	}
-	return _c
 }
 
 // SetOwner sets the "owner" edge to the User entity.
@@ -199,6 +199,9 @@ func (_c *DocumentCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Document.updated_at"`)}
+	}
+	if _, ok := _c.mutation.FileID(); !ok {
+		return &ValidationError{Name: "file_id", err: errors.New(`ent: missing required field "Document.file_id"`)}
 	}
 	if v, ok := _c.mutation.Description(); ok {
 		if err := document.DescriptionValidator(v); err != nil {
@@ -278,7 +281,7 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.file_documents = &nodes[0]
+		_node.FileID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ManifestationIDs(); len(nodes) > 0 {
@@ -295,7 +298,7 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.manifestation_documents = &nodes[0]
+		_node.ManifestationID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.OwnerIDs(); len(nodes) > 0 {
@@ -312,7 +315,7 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.user_documents = &nodes[0]
+		_node.OwnerID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
