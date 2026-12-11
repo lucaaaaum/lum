@@ -18,12 +18,13 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:      defaultAddr,
-		DBPath:    defaultDBPath,
-		DataDir:   defaultDataDir,
-		JWTSecret: testSecret,
-		JWTTTL:    defaultJWTTTL,
-		LogLevel:  defaultLogLevel,
+		Addr:          defaultAddr,
+		DBPath:        defaultDBPath,
+		DataDir:       defaultDataDir,
+		JWTSecret:     testSecret,
+		JWTTTL:        defaultJWTTTL,
+		LogLevel:      defaultLogLevel,
+		MaxUploadSize: defaultMaxUploadSize,
 	}
 	if cfg != want {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -48,23 +49,25 @@ func files(contents map[string]string) func(string) ([]byte, error) {
 
 func TestLoadOverrides(t *testing.T) {
 	cfg, err := load(env(map[string]string{
-		"LUM_ADDR":       "127.0.0.1:9000",
-		"LUM_DB_PATH":    "/var/lib/lum/lum.db",
-		"LUM_DATA_DIR":   "/var/lib/lum/data",
-		"LUM_JWT_SECRET": testSecret,
-		"LUM_JWT_TTL":    "90m",
-		"LUM_LOG_LEVEL":  "DEBUG",
+		"LUM_ADDR":            "127.0.0.1:9000",
+		"LUM_DB_PATH":         "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":        "/var/lib/lum/data",
+		"LUM_JWT_SECRET":      testSecret,
+		"LUM_JWT_TTL":         "90m",
+		"LUM_LOG_LEVEL":       "DEBUG",
+		"LUM_MAX_UPLOAD_SIZE": "1048576",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:      "127.0.0.1:9000",
-		DBPath:    "/var/lib/lum/lum.db",
-		DataDir:   "/var/lib/lum/data",
-		JWTSecret: testSecret,
-		JWTTTL:    90 * time.Minute,
-		LogLevel:  log.DebugLevel,
+		Addr:          "127.0.0.1:9000",
+		DBPath:        "/var/lib/lum/lum.db",
+		DataDir:       "/var/lib/lum/data",
+		JWTSecret:     testSecret,
+		JWTTTL:        90 * time.Minute,
+		LogLevel:      log.DebugLevel,
+		MaxUploadSize: 1 << 20,
 	}
 	if cfg != want {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -133,6 +136,16 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			name: "unknown log level",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LOG_LEVEL": "verbose"},
 			want: "LUM_LOG_LEVEL",
+		},
+		{
+			name: "unparsable max upload size",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_MAX_UPLOAD_SIZE": "512MiB"},
+			want: "LUM_MAX_UPLOAD_SIZE",
+		},
+		{
+			name: "non-positive max upload size",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_MAX_UPLOAD_SIZE": "0"},
+			want: "LUM_MAX_UPLOAD_SIZE must be positive",
 		},
 	}
 	for _, tt := range tests {

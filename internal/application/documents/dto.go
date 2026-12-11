@@ -9,13 +9,14 @@ import (
 )
 
 type DocumentDto struct {
-	Id              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
-	Description     string     `json:"description,omitempty" doc:"Free-text description of the document"`
-	ManifestationId *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
-	OwnerId         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
-	File            FileDto    `json:"file" doc:"File containing the document's contents"`
-	CreatedAt       time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
-	UpdatedAt       time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
+	Id               uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
+	Description      string     `json:"description,omitempty" doc:"Free-text description of the document"`
+	OriginalFilename string     `json:"original_filename,omitempty" doc:"Name the file was uploaded with; absent when the upload had none"`
+	ManifestationId  *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
+	OwnerId          *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
+	File             FileDto    `json:"file" doc:"File containing the document's contents"`
+	CreatedAt        time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
+	UpdatedAt        time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
 }
 
 type FileDto struct {
@@ -28,10 +29,11 @@ type FileDto struct {
 // another user's catalog choices.
 func FromEntity(d *ent.Document) *DocumentDto {
 	return &DocumentDto{
-		Id:              d.ID,
-		Description:     d.Description,
-		ManifestationId: d.ManifestationID,
-		OwnerId:         d.OwnerID,
+		Id:               d.ID,
+		Description:      d.Description,
+		OriginalFilename: d.OriginalFilename,
+		ManifestationId:  d.ManifestationID,
+		OwnerId:          d.OwnerID,
 		File: FileDto{
 			MediaType: d.Edges.File.MediaType,
 			Size:      d.Edges.File.Size,

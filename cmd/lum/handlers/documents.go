@@ -10,6 +10,7 @@ import (
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/google/uuid"
 
@@ -26,13 +27,15 @@ type DocumentsHandler struct {
 	uow                    *uow.Manager
 	storageService         documents.StorageService
 	metadataToEntityMapper appdocuments.MetadataToEntityMapper
+	maxUploadSize          int64
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:                    uow,
 		storageService:         storageService,
 		metadataToEntityMapper: appdocuments.NewMetadataToEntityMapper(),
+		maxUploadSize:          maxUploadSize,
 	}
 }
 
@@ -65,9 +68,26 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	read, write := newReadWriteRouters(documentsGroup, h.uow)
 	post(write, "", h.CreateDocument, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
-	})
+	}, limitBody(documentsGroup, h.maxUploadSize))
 	get(read, "/{document_id}", h.GetDocument)
 	get(read, "", h.GetDocuments)
+}
+
+// Huma enforces MaxBodyBytes only on bodies it reads itself, never on a
+// multipart form, which it hands to net/http whole.
+func limitBody(api huma.API, maxBytes int64) func(*huma.Operation) {
+	return func(o *huma.Operation) {
+		o.Errors = append(o.Errors, http.StatusRequestEntityTooLarge)
+		o.Middlewares = append(o.Middlewares, func(ctx huma.Context, next func(huma.Context)) {
+			r, w := humago.Unwrap(ctx)
+			if r.ContentLength > maxBytes {
+				huma.WriteErr(api, ctx, http.StatusRequestEntityTooLarge, fmt.Sprintf("Request body exceeds %d bytes", maxBytes))
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+			next(ctx)
+		})
+	}
 }
 
 func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*DocumentResponse, error) {
