@@ -48,7 +48,7 @@
 
 ### Metadata extraction
 
-- [ ] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
+- [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
 
 ### Users and sharing
