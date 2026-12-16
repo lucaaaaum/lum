@@ -93,6 +93,8 @@
 - [ ] Metadata source contract in the domain, and the Open Library adapter.
 - [ ] Setting that lists the active metadata sources.
 - [ ] User-configurable precedence between file and source data.
+- [ ] Per-user choice of metadata sources, within those the instance enables.
+- [ ] Configurable lists of placeholder values and of software contributors to drop.
 - [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 - [ ] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
 - [ ] `relator_code` on the contribution entities.

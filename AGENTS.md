@@ -6,6 +6,8 @@ This file provides guidance to coding agents working with code in this repositor
 
 lum is a multi-user library manager written in Go. It is an HTTP API built with [Huma v2](https://huma.rocks) on top of `net/http` (`humago` adapter). Persistence uses [Ent](https://entgo.io). The project is at the bootstrap stage: `cmd/lum/main.go` loads its settings from the environment (`internal/infra/config`), migrates and opens a SQLite database (`internal/infra/database`, `modernc.org/sqlite`, `lum.db` by default), opens the local file storage (`data/` by default) and serves the API (`:8080` by default). The endpoints are `POST /auth/register`, `POST /auth/login`, `GET /users`, and for documents `POST /documents` (multipart upload), `GET /documents` and `GET /documents/{document_id}`. Unit tests cover the identifier rules, the unit of work, the migrations and the infrastructure services (configuration loader, JWT, Argon2id, file storage and EPUB metadata extractor). The ones that need a database run SQLite in memory or in a temporary directory, so `go test ./...` needs nothing installed.
 
+Every behavior a user could reasonably want another way is configurable, but ships with a default good enough that an ordinary user never has to touch it. When a behavior is decided, pick that default first, and add the setting that changes it to the roadmap when it is not built at once.
+
 [ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented.
 
 After every code change, reread ARCHITECTURE.md and ROADMAP.md and bring them in line with the code:
