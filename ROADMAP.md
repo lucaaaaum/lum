@@ -80,9 +80,13 @@
 ### Cataloging
 
 - [ ] Map extracted metadata to Work, Expression, Manifestation and Agents.
-- [ ] Similarity (fuzzy) matching of Agent names.
+- [ ] Match existing Manifestations, Agents, Works and Expressions.
+- [ ] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
+- [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
+- [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
+- [ ] Decide: review queue item kinds, ownership, accept and reject, API.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [ ] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
