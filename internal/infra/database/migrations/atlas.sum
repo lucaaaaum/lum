@@ -1,3 +1,4 @@
-h1:bB5aews0Uojw9J/q4Xq3tFYjpoTyrvTV8mJfNsx0gg8=
+h1:eJqjY74CfO3JPgVhwC2yF9/3VpPLGVKWUxR8zWmnzwg=
 20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
 20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
+20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=

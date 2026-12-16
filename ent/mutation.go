@@ -72,6 +72,8 @@ type AgentMutation struct {
 	end_date                           *string
 	end_date_sort                      *int64
 	addend_date_sort                   *int64
+	name_key                           *string
+	sort_name_key                      *string
 	kind                               *agent.Kind
 	name                               *string
 	sort_name                          *string
@@ -524,6 +526,104 @@ func (m *AgentMutation) ResetEndDateSort() {
 	m.end_date_sort = nil
 	m.addend_date_sort = nil
 	delete(m.clearedFields, agent.FieldEndDateSort)
+}
+
+// SetNameKey sets the "name_key" field.
+func (m *AgentMutation) SetNameKey(s string) {
+	m.name_key = &s
+}
+
+// NameKey returns the value of the "name_key" field in the mutation.
+func (m *AgentMutation) NameKey() (r string, exists bool) {
+	v := m.name_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNameKey returns the old "name_key" field's value of the Agent entity.
+// If the Agent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMutation) OldNameKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNameKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNameKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNameKey: %w", err)
+	}
+	return oldValue.NameKey, nil
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (m *AgentMutation) ClearNameKey() {
+	m.name_key = nil
+	m.clearedFields[agent.FieldNameKey] = struct{}{}
+}
+
+// NameKeyCleared returns if the "name_key" field was cleared in this mutation.
+func (m *AgentMutation) NameKeyCleared() bool {
+	_, ok := m.clearedFields[agent.FieldNameKey]
+	return ok
+}
+
+// ResetNameKey resets all changes to the "name_key" field.
+func (m *AgentMutation) ResetNameKey() {
+	m.name_key = nil
+	delete(m.clearedFields, agent.FieldNameKey)
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (m *AgentMutation) SetSortNameKey(s string) {
+	m.sort_name_key = &s
+}
+
+// SortNameKey returns the value of the "sort_name_key" field in the mutation.
+func (m *AgentMutation) SortNameKey() (r string, exists bool) {
+	v := m.sort_name_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSortNameKey returns the old "sort_name_key" field's value of the Agent entity.
+// If the Agent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMutation) OldSortNameKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSortNameKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSortNameKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSortNameKey: %w", err)
+	}
+	return oldValue.SortNameKey, nil
+}
+
+// ClearSortNameKey clears the value of the "sort_name_key" field.
+func (m *AgentMutation) ClearSortNameKey() {
+	m.sort_name_key = nil
+	m.clearedFields[agent.FieldSortNameKey] = struct{}{}
+}
+
+// SortNameKeyCleared returns if the "sort_name_key" field was cleared in this mutation.
+func (m *AgentMutation) SortNameKeyCleared() bool {
+	_, ok := m.clearedFields[agent.FieldSortNameKey]
+	return ok
+}
+
+// ResetSortNameKey resets all changes to the "sort_name_key" field.
+func (m *AgentMutation) ResetSortNameKey() {
+	m.sort_name_key = nil
+	delete(m.clearedFields, agent.FieldSortNameKey)
 }
 
 // SetKind sets the "kind" field.
@@ -1412,7 +1512,7 @@ func (m *AgentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, agent.FieldCreatedAt)
 	}
@@ -1430,6 +1530,12 @@ func (m *AgentMutation) Fields() []string {
 	}
 	if m.end_date_sort != nil {
 		fields = append(fields, agent.FieldEndDateSort)
+	}
+	if m.name_key != nil {
+		fields = append(fields, agent.FieldNameKey)
+	}
+	if m.sort_name_key != nil {
+		fields = append(fields, agent.FieldSortNameKey)
 	}
 	if m.kind != nil {
 		fields = append(fields, agent.FieldKind)
@@ -1475,6 +1581,10 @@ func (m *AgentMutation) Field(name string) (ent.Value, bool) {
 		return m.EndDate()
 	case agent.FieldEndDateSort:
 		return m.EndDateSort()
+	case agent.FieldNameKey:
+		return m.NameKey()
+	case agent.FieldSortNameKey:
+		return m.SortNameKey()
 	case agent.FieldKind:
 		return m.Kind()
 	case agent.FieldName:
@@ -1512,6 +1622,10 @@ func (m *AgentMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldEndDate(ctx)
 	case agent.FieldEndDateSort:
 		return m.OldEndDateSort(ctx)
+	case agent.FieldNameKey:
+		return m.OldNameKey(ctx)
+	case agent.FieldSortNameKey:
+		return m.OldSortNameKey(ctx)
 	case agent.FieldKind:
 		return m.OldKind(ctx)
 	case agent.FieldName:
@@ -1578,6 +1692,20 @@ func (m *AgentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetEndDateSort(v)
+		return nil
+	case agent.FieldNameKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNameKey(v)
+		return nil
+	case agent.FieldSortNameKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSortNameKey(v)
 		return nil
 	case agent.FieldKind:
 		v, ok := value.(agent.Kind)
@@ -1704,6 +1832,12 @@ func (m *AgentMutation) ClearedFields() []string {
 	if m.FieldCleared(agent.FieldEndDateSort) {
 		fields = append(fields, agent.FieldEndDateSort)
 	}
+	if m.FieldCleared(agent.FieldNameKey) {
+		fields = append(fields, agent.FieldNameKey)
+	}
+	if m.FieldCleared(agent.FieldSortNameKey) {
+		fields = append(fields, agent.FieldSortNameKey)
+	}
 	if m.FieldCleared(agent.FieldSortName) {
 		fields = append(fields, agent.FieldSortName)
 	}
@@ -1748,6 +1882,12 @@ func (m *AgentMutation) ClearField(name string) error {
 	case agent.FieldEndDateSort:
 		m.ClearEndDateSort()
 		return nil
+	case agent.FieldNameKey:
+		m.ClearNameKey()
+		return nil
+	case agent.FieldSortNameKey:
+		m.ClearSortNameKey()
+		return nil
 	case agent.FieldSortName:
 		m.ClearSortName()
 		return nil
@@ -1791,6 +1931,12 @@ func (m *AgentMutation) ResetField(name string) error {
 		return nil
 	case agent.FieldEndDateSort:
 		m.ResetEndDateSort()
+		return nil
+	case agent.FieldNameKey:
+		m.ResetNameKey()
+		return nil
+	case agent.FieldSortNameKey:
+		m.ResetSortNameKey()
 		return nil
 	case agent.FieldKind:
 		m.ResetKind()
@@ -2130,6 +2276,7 @@ type AgentNameMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	name_key      *string
 	name          *string
 	sort_name     *string
 	language      *string
@@ -2315,6 +2462,55 @@ func (m *AgentNameMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *AgentNameMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetNameKey sets the "name_key" field.
+func (m *AgentNameMutation) SetNameKey(s string) {
+	m.name_key = &s
+}
+
+// NameKey returns the value of the "name_key" field in the mutation.
+func (m *AgentNameMutation) NameKey() (r string, exists bool) {
+	v := m.name_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNameKey returns the old "name_key" field's value of the AgentName entity.
+// If the AgentName object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentNameMutation) OldNameKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNameKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNameKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNameKey: %w", err)
+	}
+	return oldValue.NameKey, nil
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (m *AgentNameMutation) ClearNameKey() {
+	m.name_key = nil
+	m.clearedFields[agentname.FieldNameKey] = struct{}{}
+}
+
+// NameKeyCleared returns if the "name_key" field was cleared in this mutation.
+func (m *AgentNameMutation) NameKeyCleared() bool {
+	_, ok := m.clearedFields[agentname.FieldNameKey]
+	return ok
+}
+
+// ResetNameKey resets all changes to the "name_key" field.
+func (m *AgentNameMutation) ResetNameKey() {
+	m.name_key = nil
+	delete(m.clearedFields, agentname.FieldNameKey)
 }
 
 // SetAgentID sets the "agent_id" field.
@@ -2548,12 +2744,15 @@ func (m *AgentNameMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentNameMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, agentname.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, agentname.FieldUpdatedAt)
+	}
+	if m.name_key != nil {
+		fields = append(fields, agentname.FieldNameKey)
 	}
 	if m.agent != nil {
 		fields = append(fields, agentname.FieldAgentID)
@@ -2579,6 +2778,8 @@ func (m *AgentNameMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case agentname.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case agentname.FieldNameKey:
+		return m.NameKey()
 	case agentname.FieldAgentID:
 		return m.AgentID()
 	case agentname.FieldName:
@@ -2600,6 +2801,8 @@ func (m *AgentNameMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case agentname.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case agentname.FieldNameKey:
+		return m.OldNameKey(ctx)
 	case agentname.FieldAgentID:
 		return m.OldAgentID(ctx)
 	case agentname.FieldName:
@@ -2630,6 +2833,13 @@ func (m *AgentNameMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case agentname.FieldNameKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNameKey(v)
 		return nil
 	case agentname.FieldAgentID:
 		v, ok := value.(uuid.UUID)
@@ -2689,6 +2899,9 @@ func (m *AgentNameMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *AgentNameMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(agentname.FieldNameKey) {
+		fields = append(fields, agentname.FieldNameKey)
+	}
 	if m.FieldCleared(agentname.FieldSortName) {
 		fields = append(fields, agentname.FieldSortName)
 	}
@@ -2709,6 +2922,9 @@ func (m *AgentNameMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *AgentNameMutation) ClearField(name string) error {
 	switch name {
+	case agentname.FieldNameKey:
+		m.ClearNameKey()
+		return nil
 	case agentname.FieldSortName:
 		m.ClearSortName()
 		return nil
@@ -2728,6 +2944,9 @@ func (m *AgentNameMutation) ResetField(name string) error {
 		return nil
 	case agentname.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case agentname.FieldNameKey:
+		m.ResetNameKey()
 		return nil
 	case agentname.FieldAgentID:
 		m.ResetAgentID()
@@ -12791,6 +13010,7 @@ type WorkMutation struct {
 	origin_date           *string
 	origin_date_sort      *int64
 	addorigin_date_sort   *int64
+	title_key             *string
 	title                 *string
 	sort_title            *string
 	description           *string
@@ -13102,6 +13322,55 @@ func (m *WorkMutation) ResetOriginDateSort() {
 	m.origin_date_sort = nil
 	m.addorigin_date_sort = nil
 	delete(m.clearedFields, work.FieldOriginDateSort)
+}
+
+// SetTitleKey sets the "title_key" field.
+func (m *WorkMutation) SetTitleKey(s string) {
+	m.title_key = &s
+}
+
+// TitleKey returns the value of the "title_key" field in the mutation.
+func (m *WorkMutation) TitleKey() (r string, exists bool) {
+	v := m.title_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitleKey returns the old "title_key" field's value of the Work entity.
+// If the Work object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkMutation) OldTitleKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitleKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitleKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitleKey: %w", err)
+	}
+	return oldValue.TitleKey, nil
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (m *WorkMutation) ClearTitleKey() {
+	m.title_key = nil
+	m.clearedFields[work.FieldTitleKey] = struct{}{}
+}
+
+// TitleKeyCleared returns if the "title_key" field was cleared in this mutation.
+func (m *WorkMutation) TitleKeyCleared() bool {
+	_, ok := m.clearedFields[work.FieldTitleKey]
+	return ok
+}
+
+// ResetTitleKey resets all changes to the "title_key" field.
+func (m *WorkMutation) ResetTitleKey() {
+	m.title_key = nil
+	delete(m.clearedFields, work.FieldTitleKey)
 }
 
 // SetTitle sets the "title" field.
@@ -13505,7 +13774,7 @@ func (m *WorkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, work.FieldCreatedAt)
 	}
@@ -13517,6 +13786,9 @@ func (m *WorkMutation) Fields() []string {
 	}
 	if m.origin_date_sort != nil {
 		fields = append(fields, work.FieldOriginDateSort)
+	}
+	if m.title_key != nil {
+		fields = append(fields, work.FieldTitleKey)
 	}
 	if m.title != nil {
 		fields = append(fields, work.FieldTitle)
@@ -13549,6 +13821,8 @@ func (m *WorkMutation) Field(name string) (ent.Value, bool) {
 		return m.OriginDate()
 	case work.FieldOriginDateSort:
 		return m.OriginDateSort()
+	case work.FieldTitleKey:
+		return m.TitleKey()
 	case work.FieldTitle:
 		return m.Title()
 	case work.FieldSortTitle:
@@ -13576,6 +13850,8 @@ func (m *WorkMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldOriginDate(ctx)
 	case work.FieldOriginDateSort:
 		return m.OldOriginDateSort(ctx)
+	case work.FieldTitleKey:
+		return m.OldTitleKey(ctx)
 	case work.FieldTitle:
 		return m.OldTitle(ctx)
 	case work.FieldSortTitle:
@@ -13622,6 +13898,13 @@ func (m *WorkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOriginDateSort(v)
+		return nil
+	case work.FieldTitleKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitleKey(v)
 		return nil
 	case work.FieldTitle:
 		v, ok := value.(string)
@@ -13709,6 +13992,9 @@ func (m *WorkMutation) ClearedFields() []string {
 	if m.FieldCleared(work.FieldOriginDateSort) {
 		fields = append(fields, work.FieldOriginDateSort)
 	}
+	if m.FieldCleared(work.FieldTitleKey) {
+		fields = append(fields, work.FieldTitleKey)
+	}
 	if m.FieldCleared(work.FieldSortTitle) {
 		fields = append(fields, work.FieldSortTitle)
 	}
@@ -13741,6 +14027,9 @@ func (m *WorkMutation) ClearField(name string) error {
 	case work.FieldOriginDateSort:
 		m.ClearOriginDateSort()
 		return nil
+	case work.FieldTitleKey:
+		m.ClearTitleKey()
+		return nil
 	case work.FieldSortTitle:
 		m.ClearSortTitle()
 		return nil
@@ -13772,6 +14061,9 @@ func (m *WorkMutation) ResetField(name string) error {
 		return nil
 	case work.FieldOriginDateSort:
 		m.ResetOriginDateSort()
+		return nil
+	case work.FieldTitleKey:
+		m.ResetTitleKey()
 		return nil
 	case work.FieldTitle:
 		m.ResetTitle()

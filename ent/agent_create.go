@@ -111,6 +111,34 @@ func (_c *AgentCreate) SetNillableEndDateSort(v *int64) *AgentCreate {
 	return _c
 }
 
+// SetNameKey sets the "name_key" field.
+func (_c *AgentCreate) SetNameKey(v string) *AgentCreate {
+	_c.mutation.SetNameKey(v)
+	return _c
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableNameKey(v *string) *AgentCreate {
+	if v != nil {
+		_c.SetNameKey(*v)
+	}
+	return _c
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (_c *AgentCreate) SetSortNameKey(v string) *AgentCreate {
+	_c.mutation.SetSortNameKey(v)
+	return _c
+}
+
+// SetNillableSortNameKey sets the "sort_name_key" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableSortNameKey(v *string) *AgentCreate {
+	if v != nil {
+		_c.SetSortNameKey(*v)
+	}
+	return _c
+}
+
 // SetKind sets the "kind" field.
 func (_c *AgentCreate) SetKind(v agent.Kind) *AgentCreate {
 	_c.mutation.SetKind(v)
@@ -442,6 +470,16 @@ func (_c *AgentCreate) check() error {
 			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "Agent.end_date": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.NameKey(); ok {
+		if err := agent.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.name_key": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.SortNameKey(); ok {
+		if err := agent.SortNameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Agent.kind"`)}
 	}
@@ -546,6 +584,14 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.EndDateSort(); ok {
 		_spec.SetField(agent.FieldEndDateSort, field.TypeInt64, value)
 		_node.EndDateSort = &value
+	}
+	if value, ok := _c.mutation.NameKey(); ok {
+		_spec.SetField(agent.FieldNameKey, field.TypeString, value)
+		_node.NameKey = value
+	}
+	if value, ok := _c.mutation.SortNameKey(); ok {
+		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
+		_node.SortNameKey = value
 	}
 	if value, ok := _c.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)

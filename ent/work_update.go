@@ -85,6 +85,26 @@ func (_u *WorkUpdate) ClearOriginDateSort() *WorkUpdate {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *WorkUpdate) SetTitleKey(v string) *WorkUpdate {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableTitleKey(v *string) *WorkUpdate {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *WorkUpdate) ClearTitleKey() *WorkUpdate {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *WorkUpdate) SetTitle(v string) *WorkUpdate {
 	_u.mutation.SetTitle(v)
@@ -316,6 +336,11 @@ func (_u *WorkUpdate) check() error {
 			return &ValidationError{Name: "origin_date", err: fmt.Errorf(`ent: validator failed for field "Work.origin_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := work.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -373,6 +398,12 @@ func (_u *WorkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.OriginDateSortCleared() {
 		_spec.ClearField(work.FieldOriginDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(work.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(work.FieldTitleKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)
@@ -584,6 +615,26 @@ func (_u *WorkUpdateOne) AddOriginDateSort(v int64) *WorkUpdateOne {
 // ClearOriginDateSort clears the value of the "origin_date_sort" field.
 func (_u *WorkUpdateOne) ClearOriginDateSort() *WorkUpdateOne {
 	_u.mutation.ClearOriginDateSort()
+	return _u
+}
+
+// SetTitleKey sets the "title_key" field.
+func (_u *WorkUpdateOne) SetTitleKey(v string) *WorkUpdateOne {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableTitleKey(v *string) *WorkUpdateOne {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *WorkUpdateOne) ClearTitleKey() *WorkUpdateOne {
+	_u.mutation.ClearTitleKey()
 	return _u
 }
 
@@ -831,6 +882,11 @@ func (_u *WorkUpdateOne) check() error {
 			return &ValidationError{Name: "origin_date", err: fmt.Errorf(`ent: validator failed for field "Work.origin_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := work.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -905,6 +961,12 @@ func (_u *WorkUpdateOne) sqlSave(ctx context.Context) (_node *Work, err error) {
 	}
 	if _u.mutation.OriginDateSortCleared() {
 		_spec.ClearField(work.FieldOriginDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(work.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(work.FieldTitleKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)

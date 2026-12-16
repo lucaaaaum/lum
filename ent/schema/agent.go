@@ -26,6 +26,8 @@ func (Agent) Mixin() []ent.Mixin {
 			Name:    "end_date",
 			Comment: "Death for a person, dissolution for an organization or jurisdiction, end for a meeting, latest record for a family.",
 		},
+		MatchKeyMixin{Field: "name", MaxLen: 2 * nameMaxLen},
+		MatchKeyMixin{Field: "sort_name", MaxLen: 2 * nameMaxLen},
 	}
 }
 

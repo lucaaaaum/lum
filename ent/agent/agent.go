@@ -29,6 +29,10 @@ const (
 	FieldEndDate = "end_date"
 	// FieldEndDateSort holds the string denoting the end_date_sort field in the database.
 	FieldEndDateSort = "end_date_sort"
+	// FieldNameKey holds the string denoting the name_key field in the database.
+	FieldNameKey = "name_key"
+	// FieldSortNameKey holds the string denoting the sort_name_key field in the database.
+	FieldSortNameKey = "sort_name_key"
 	// FieldKind holds the string denoting the kind field in the database.
 	FieldKind = "kind"
 	// FieldName holds the string denoting the name field in the database.
@@ -144,6 +148,8 @@ var Columns = []string{
 	FieldBeginDateSort,
 	FieldEndDate,
 	FieldEndDateSort,
+	FieldNameKey,
+	FieldSortNameKey,
 	FieldKind,
 	FieldName,
 	FieldSortName,
@@ -179,7 +185,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [2]ent.Hook
+	Hooks [4]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -190,6 +196,10 @@ var (
 	BeginDateValidator func(string) error
 	// EndDateValidator is a validator for the "end_date" field. It is called by the builders before save.
 	EndDateValidator func(string) error
+	// NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	NameKeyValidator func(string) error
+	// SortNameKeyValidator is a validator for the "sort_name_key" field. It is called by the builders before save.
+	SortNameKeyValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// SortNameValidator is a validator for the "sort_name" field. It is called by the builders before save.
@@ -294,6 +304,16 @@ func ByEndDate(opts ...sql.OrderTermOption) OrderOption {
 // ByEndDateSort orders the results by the end_date_sort field.
 func ByEndDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEndDateSort, opts...).ToFunc()
+}
+
+// ByNameKey orders the results by the name_key field.
+func ByNameKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNameKey, opts...).ToFunc()
+}
+
+// BySortNameKey orders the results by the sort_name_key field.
+func BySortNameKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSortNameKey, opts...).ToFunc()
 }
 
 // ByKind orders the results by the kind field.

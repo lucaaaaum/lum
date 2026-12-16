@@ -86,6 +86,16 @@ func EndDateSort(v int64) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldEndDateSort, v))
 }
 
+// NameKey applies equality check predicate on the "name_key" field. It's identical to NameKeyEQ.
+func NameKey(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldNameKey, v))
+}
+
+// SortNameKey applies equality check predicate on the "sort_name_key" field. It's identical to SortNameKeyEQ.
+func SortNameKey(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldSortNameKey, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.Agent {
 	return predicate.Agent(sql.FieldEQ(FieldName, v))
@@ -444,6 +454,156 @@ func EndDateSortIsNil() predicate.Agent {
 // EndDateSortNotNil applies the NotNil predicate on the "end_date_sort" field.
 func EndDateSortNotNil() predicate.Agent {
 	return predicate.Agent(sql.FieldNotNull(FieldEndDateSort))
+}
+
+// NameKeyEQ applies the EQ predicate on the "name_key" field.
+func NameKeyEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldNameKey, v))
+}
+
+// NameKeyNEQ applies the NEQ predicate on the "name_key" field.
+func NameKeyNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldNameKey, v))
+}
+
+// NameKeyIn applies the In predicate on the "name_key" field.
+func NameKeyIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldNameKey, vs...))
+}
+
+// NameKeyNotIn applies the NotIn predicate on the "name_key" field.
+func NameKeyNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldNameKey, vs...))
+}
+
+// NameKeyGT applies the GT predicate on the "name_key" field.
+func NameKeyGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldNameKey, v))
+}
+
+// NameKeyGTE applies the GTE predicate on the "name_key" field.
+func NameKeyGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldNameKey, v))
+}
+
+// NameKeyLT applies the LT predicate on the "name_key" field.
+func NameKeyLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldNameKey, v))
+}
+
+// NameKeyLTE applies the LTE predicate on the "name_key" field.
+func NameKeyLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldNameKey, v))
+}
+
+// NameKeyContains applies the Contains predicate on the "name_key" field.
+func NameKeyContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldNameKey, v))
+}
+
+// NameKeyHasPrefix applies the HasPrefix predicate on the "name_key" field.
+func NameKeyHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldNameKey, v))
+}
+
+// NameKeyHasSuffix applies the HasSuffix predicate on the "name_key" field.
+func NameKeyHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldNameKey, v))
+}
+
+// NameKeyIsNil applies the IsNil predicate on the "name_key" field.
+func NameKeyIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldNameKey))
+}
+
+// NameKeyNotNil applies the NotNil predicate on the "name_key" field.
+func NameKeyNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldNameKey))
+}
+
+// NameKeyEqualFold applies the EqualFold predicate on the "name_key" field.
+func NameKeyEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldNameKey, v))
+}
+
+// NameKeyContainsFold applies the ContainsFold predicate on the "name_key" field.
+func NameKeyContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldNameKey, v))
+}
+
+// SortNameKeyEQ applies the EQ predicate on the "sort_name_key" field.
+func SortNameKeyEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEQ(FieldSortNameKey, v))
+}
+
+// SortNameKeyNEQ applies the NEQ predicate on the "sort_name_key" field.
+func SortNameKeyNEQ(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldNEQ(FieldSortNameKey, v))
+}
+
+// SortNameKeyIn applies the In predicate on the "sort_name_key" field.
+func SortNameKeyIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldIn(FieldSortNameKey, vs...))
+}
+
+// SortNameKeyNotIn applies the NotIn predicate on the "sort_name_key" field.
+func SortNameKeyNotIn(vs ...string) predicate.Agent {
+	return predicate.Agent(sql.FieldNotIn(FieldSortNameKey, vs...))
+}
+
+// SortNameKeyGT applies the GT predicate on the "sort_name_key" field.
+func SortNameKeyGT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGT(FieldSortNameKey, v))
+}
+
+// SortNameKeyGTE applies the GTE predicate on the "sort_name_key" field.
+func SortNameKeyGTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldGTE(FieldSortNameKey, v))
+}
+
+// SortNameKeyLT applies the LT predicate on the "sort_name_key" field.
+func SortNameKeyLT(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLT(FieldSortNameKey, v))
+}
+
+// SortNameKeyLTE applies the LTE predicate on the "sort_name_key" field.
+func SortNameKeyLTE(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldLTE(FieldSortNameKey, v))
+}
+
+// SortNameKeyContains applies the Contains predicate on the "sort_name_key" field.
+func SortNameKeyContains(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContains(FieldSortNameKey, v))
+}
+
+// SortNameKeyHasPrefix applies the HasPrefix predicate on the "sort_name_key" field.
+func SortNameKeyHasPrefix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasPrefix(FieldSortNameKey, v))
+}
+
+// SortNameKeyHasSuffix applies the HasSuffix predicate on the "sort_name_key" field.
+func SortNameKeyHasSuffix(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldHasSuffix(FieldSortNameKey, v))
+}
+
+// SortNameKeyIsNil applies the IsNil predicate on the "sort_name_key" field.
+func SortNameKeyIsNil() predicate.Agent {
+	return predicate.Agent(sql.FieldIsNull(FieldSortNameKey))
+}
+
+// SortNameKeyNotNil applies the NotNil predicate on the "sort_name_key" field.
+func SortNameKeyNotNil() predicate.Agent {
+	return predicate.Agent(sql.FieldNotNull(FieldSortNameKey))
+}
+
+// SortNameKeyEqualFold applies the EqualFold predicate on the "sort_name_key" field.
+func SortNameKeyEqualFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldEqualFold(FieldSortNameKey, v))
+}
+
+// SortNameKeyContainsFold applies the ContainsFold predicate on the "sort_name_key" field.
+func SortNameKeyContainsFold(v string) predicate.Agent {
+	return predicate.Agent(sql.FieldContainsFold(FieldSortNameKey, v))
 }
 
 // KindEQ applies the EQ predicate on the "kind" field.
