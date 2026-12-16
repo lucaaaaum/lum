@@ -59,8 +59,8 @@ The Documents domain is responsible for managing files and their associated meta
 - The disk is not part of the database transaction, so when the upload does not commit, the stored bytes are deleted;
 - The API never exposes where a file is stored, because a shared `File` would reveal another user's choices;
 - Deleting a `Document` never deletes its `File`, since other Documents may share it. Deleting a `Manifestation` unlinks its Documents, and deleting a user keeps their Documents without an owner;
-- The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It keeps whether each contributor came from Dublin Core's `creator` or `contributor` element. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
-- Before mapping, the metadata is cleaned: spaces are collapsed, empty values and duplicates are dropped, a contributor with no role becomes the author (`aut`) when it came from `creator` and an unspecified contributor (`ctb`) otherwise, language tags are canonicalized, timestamps are cut to a calendar date, and identifiers with an unknown scheme or a wrong check digit are dropped. ISBNs are converted to ISBN-13;
+- The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It keeps every role each contributor declares, with the vocabulary it comes from, and whether the contributor came from Dublin Core's `creator` or `contributor` element. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
+- Before mapping, the metadata is cleaned: spaces are collapsed, empty values and duplicates are dropped, roles are read as MARC relator codes, whether the file writes the code or its term (a role from another vocabulary, or one that is no relator, counts as missing), a contributor with no role becomes the author (`aut`) when it came from `creator` and an unspecified contributor (`ctb`) otherwise, the same name in the same element is kept once with its roles merged, contributors that are programs (calibre, Sigil…) are dropped, placeholders such as "Unknown" or "Sem título" are dropped from titles, the publisher and names, language tags are canonicalized, timestamps are cut to a calendar date, and identifiers with an unknown scheme or a wrong check digit are dropped. ISBNs are converted to ISBN-13;
 - The first ISBN identifies the `Manifestation`: an existing one with that ISBN is reused, otherwise one is created with the file's title, subtitle and description, and the ISBN is attached to it. A file with no ISBN or no title stays uncataloged.
 
 #### Standards
@@ -70,7 +70,7 @@ The Documents domain is responsible for managing files and their associated meta
 - [EDTF](https://www.loc.gov/standards/datetime/) (ISO 8601-2): The publication date, which is often partial or uncertain;
 - [IANA Media Types](https://www.iana.org/assignments/media-types/) (RFC 6838): How a file's format is identified and stored;
 - [EPUB 3](https://www.w3.org/TR/epub-33/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/): The EPUB package metadata the extractor reads;
-- [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles the extractor keeps; roles from other schemes are dropped;
+- [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles, as codes or terms; roles from other vocabularies count as missing;
 - [ONIX code list 5](https://www.editeur.org/14/Code-Lists/): Identifier types some EPUBs declare for their ISBN or DOI.
 
 ### Auth
