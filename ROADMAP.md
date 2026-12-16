@@ -96,8 +96,8 @@
 - [ ] Per-user choice of metadata sources, within those the instance enables.
 - [ ] Configurable lists of placeholder values and of software contributors to drop.
 - [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
-- [ ] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
-- [ ] `relator_code` on the contribution entities.
+- [x] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
+- [x] `relator_code` on the contribution entities.
 
 ### Modeling
 
