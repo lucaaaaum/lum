@@ -69,6 +69,7 @@ The Documents domain is responsible for managing files and their associated meta
 - A `Work` is reused when its title matches the same way and it shares an author with the file. A file with no author always gets a new `Work`;
 - An `Expression` of that `Work` is reused when it has the file's language and the same translators, editors and other contributors of the text. A file with no language always gets a new `Expression`;
 - Records found this way are never changed; only new ones get the file's data. Matching prefers a duplicate, which can be merged, over a wrong merge, which would spread to everything linked to it.
+- Once an upload is cataloged, its `Manifestation` is looked up in the external metadata sources (`LUM_METADATA_SOURCES`, Open Library by default) in the background, once per `Manifestation`. The lookup sends only the ISBN, or the title and first author when there is none, and the answer only fills what is still empty: the subtitle, description, publication date, missing identifiers and publisher of the `Manifestation`, the language of its `Expression`, and the first publication date, description and authors of its `Work`. Without an ISBN only the `Work` is filled, since a search finds a work and not an edition. Nothing the file or a person set is ever overwritten;
 
 #### Standards
 
@@ -79,6 +80,7 @@ The Documents domain is responsible for managing files and their associated meta
 - [EPUB 3](https://www.w3.org/TR/epub-33/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/): The EPUB package metadata the extractor reads;
 - [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles, as codes or terms; roles from other vocabularies count as missing;
 - [ONIX code list 5](https://www.editeur.org/14/Code-Lists/): Identifier types some EPUBs declare for their ISBN or DOI.
+- [Open Library](https://openlibrary.org/developers/api): The first external metadata source;
 
 ### Auth
 
@@ -174,7 +176,10 @@ The startup routine is responsible for initializing the application and its depe
 2. Set the log level;
 3. Apply the database migrations the SQLite database has not run yet, stopping if one fails or leaves a row without its parent, then open the database, always with foreign keys on;
 4. Create the token and hashing services;
-5. Open the storage root, creating the directory if it does not exist;
-6. Register the handlers on the API;
-7. Start the HTTP server and listen for incoming requests.
+5. Apply the job queue's migrations;
+6. Open the storage root, creating the directory if it does not exist;
+7. When a metadata source is enabled, start the job queue;
+8. Register the handlers on the API;
+9. Start the HTTP server and listen for incoming requests;
+10. On `SIGINT` or `SIGTERM`, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
 

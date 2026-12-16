@@ -27,13 +27,17 @@ type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
 	maxUploadSize  int64
+	// enqueueLookup schedules the lookup of a Manifestation in the external
+	// sources; nil when every source is turned off.
+	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:            uow,
 		storageService: storageService,
 		maxUploadSize:  maxUploadSize,
+		enqueueLookup:  enqueueLookup,
 	}
 }
 
@@ -173,6 +177,11 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 			return nil, err
 		}
 		doc.Edges.File = file
+		if h.enqueueLookup != nil {
+			if err := h.enqueueLookup(ctx, manifestation.ID); err != nil {
+				return nil, fmt.Errorf("scheduling the metadata lookup: %w", err)
+			}
+		}
 	}
 
 	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
