@@ -83,8 +83,12 @@ func TestCleanContributors(t *testing.T) {
 			want: []Contributor{{Name: "Calibrea Editorial", Roles: marc("bkp")}},
 		},
 		{
-			name: "blank name is dropped",
-			in:   []Contributor{{Name: "  ", Creator: true}},
+			name: "placeholder and blank names are dropped",
+			in: []Contributor{
+				{Name: "Unknown", Creator: true},
+				{Name: "autor  desconhecido", Creator: true},
+				{Name: "  ", Creator: true},
+			},
 			want: nil,
 		},
 	}
@@ -94,5 +98,24 @@ func TestCleanContributors(t *testing.T) {
 				t.Errorf("got  %+v\nwant %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCleanText(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"  Dom   Casmurro ", "Dom Casmurro"},
+		{"Unknown", ""},
+		{"UNTITLED", ""},
+		{"Sem titulo", ""},
+		{"Anonymous", ""},
+		{"Unknown Pleasures", "Unknown Pleasures"},
+	}
+	for _, tt := range tests {
+		if got := cleanText(tt.in); got != tt.want {
+			t.Errorf("cleanText(%q) = %q, want %q", tt.in, got, tt.want)
+		}
 	}
 }

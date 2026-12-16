@@ -134,10 +134,10 @@ func (m *Metadata) HasMissingProperties() bool {
 
 func (m *Metadata) CleanAndFormat() {
 	m.Titles = cleanTitles(m.Titles)
-	m.Subtitle = collapseSpaces(m.Subtitle)
+	m.Subtitle = cleanText(m.Subtitle)
 	m.Contributors = cleanContributors(m.Contributors)
 	m.Languages = cleanLanguages(m.Languages)
-	m.Publisher = collapseSpaces(m.Publisher)
+	m.Publisher = cleanText(m.Publisher)
 	m.Date = cleanDate(m.Date)
 	m.Identifiers = cleanIdentifiers(m.Identifiers)
 	m.Description = strings.TrimSpace(m.Description)
@@ -146,15 +146,40 @@ func (m *Metadata) CleanAndFormat() {
 func cleanTitles(titles []string) []string {
 	var cleaned []string
 	for _, title := range titles {
-		if title = collapseSpaces(title); title != "" {
+		if title = cleanText(title); title != "" {
 			cleaned = append(cleaned, title)
 		}
 	}
 	return cleaned
 }
 
+// cleanText drops the placeholders programs write when they lack a value, so
+// they never become a title or an agent and stay empty for external sources
+// to fill.
+func cleanText(s string) string {
+	s = collapseSpaces(s)
+	if placeholders[catalog.MatchKey(s)] {
+		return ""
+	}
+	return s
+}
+
 func collapseSpaces(s string) string {
 	return strings.Join(strings.Fields(s), " ")
+}
+
+// RDA records no creator for an anonymous work, so "Anonymous" is no name.
+var placeholders = keySet(
+	"Unknown", "Untitled", "Unknown author", "Unknown publisher", "Anonymous", "Anon",
+	"Desconhecido", "Desconhecida", "Autor desconhecido", "Editora desconhecida", "Sem título", "Anônimo", "Anônima",
+)
+
+func keySet(values ...string) map[string]bool {
+	set := map[string]bool{}
+	for _, v := range values {
+		set[catalog.MatchKey(v)] = true
+	}
+	return set
 }
 
 // Contributors are kept once per name, regardless of case, and per Dublin
@@ -164,7 +189,7 @@ func cleanContributors(contributors []Contributor) []Contributor {
 	var cleaned []Contributor
 	positions := map[string]int{}
 	for _, c := range contributors {
-		name := collapseSpaces(c.Name)
+		name := cleanText(c.Name)
 		if name == "" || isSoftware(name) {
 			continue
 		}
@@ -181,7 +206,7 @@ func cleanContributors(contributors []Contributor) []Contributor {
 		positions[key] = len(cleaned)
 		cleaned = append(cleaned, Contributor{
 			Name:     name,
-			SortName: collapseSpaces(c.SortName),
+			SortName: cleanText(c.SortName),
 			Roles:    roles,
 			Creator:  c.Creator,
 		})
