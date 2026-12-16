@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -19,16 +20,20 @@ type Config struct {
 	JWTTTL        time.Duration
 	LogLevel      log.Level
 	MaxUploadSize int64
+	// MetadataSources are the external catalogs cataloging may query, in order
+	// of preference.
+	MetadataSources []string
 }
 
 const (
-	envAddr          = "LUM_ADDR"
-	envDBPath        = "LUM_DB_PATH"
-	envDataDir       = "LUM_DATA_DIR"
-	envJWTSecret     = "LUM_JWT_SECRET"
-	envJWTTTL        = "LUM_JWT_TTL"
-	envLogLevel      = "LUM_LOG_LEVEL"
-	envMaxUploadSize = "LUM_MAX_UPLOAD_SIZE"
+	envAddr            = "LUM_ADDR"
+	envDBPath          = "LUM_DB_PATH"
+	envDataDir         = "LUM_DATA_DIR"
+	envJWTSecret       = "LUM_JWT_SECRET"
+	envJWTTTL          = "LUM_JWT_TTL"
+	envLogLevel        = "LUM_LOG_LEVEL"
+	envMaxUploadSize   = "LUM_MAX_UPLOAD_SIZE"
+	envMetadataSources = "LUM_METADATA_SOURCES"
 )
 
 const (
@@ -40,18 +45,30 @@ const (
 	defaultMaxUploadSize = 512 << 20
 )
 
+// MetadataSourceOpenLibrary names Open Library in LUM_METADATA_SOURCES.
+const MetadataSourceOpenLibrary = "openlibrary"
+
+// noMetadataSources turns external lookups off. A word, rather than an empty
+// value, because an empty variable reads the same as an unset one.
+const noMetadataSources = "none"
+
+var defaultMetadataSources = []string{MetadataSourceOpenLibrary}
+
+var knownMetadataSources = []string{MetadataSourceOpenLibrary}
+
 func Load() (Config, error) {
 	return load(os.Getenv, os.ReadFile)
 }
 
 func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
-		Addr:          defaultAddr,
-		DBPath:        defaultDBPath,
-		DataDir:       defaultDataDir,
-		JWTTTL:        defaultJWTTTL,
-		LogLevel:      defaultLogLevel,
-		MaxUploadSize: defaultMaxUploadSize,
+		Addr:            defaultAddr,
+		DBPath:          defaultDBPath,
+		DataDir:         defaultDataDir,
+		JWTTTL:          defaultJWTTTL,
+		LogLevel:        defaultLogLevel,
+		MaxUploadSize:   defaultMaxUploadSize,
+		MetadataSources: defaultMetadataSources,
 	}
 	var errs []error
 
@@ -92,6 +109,14 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 			errs = append(errs, err)
 		} else {
 			cfg.MaxUploadSize = size
+		}
+	}
+
+	if v := getenv(envMetadataSources); v != "" {
+		if sources, err := parseMetadataSources(v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.MetadataSources = sources
 		}
 	}
 
@@ -149,4 +174,21 @@ func parseMaxUploadSize(v string) (int64, error) {
 		return 0, fmt.Errorf("%s must be positive, got %s", envMaxUploadSize, v)
 	}
 	return size, nil
+}
+
+func parseMetadataSources(v string) ([]string, error) {
+	if strings.TrimSpace(v) == noMetadataSources {
+		return nil, nil
+	}
+	var sources []string
+	for _, source := range strings.Split(v, ",") {
+		source = strings.ToLower(strings.TrimSpace(source))
+		if !slices.Contains(knownMetadataSources, source) {
+			return nil, fmt.Errorf("%s: unknown source %q; use %s, or %q to turn lookups off", envMetadataSources, source, strings.Join(knownMetadataSources, ", "), noMetadataSources)
+		}
+		if !slices.Contains(sources, source) {
+			sources = append(sources, source)
+		}
+	}
+	return sources, nil
 }

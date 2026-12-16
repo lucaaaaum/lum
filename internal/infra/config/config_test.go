@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"io/fs"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -18,15 +19,16 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:          defaultAddr,
-		DBPath:        defaultDBPath,
-		DataDir:       defaultDataDir,
-		JWTSecret:     testSecret,
-		JWTTTL:        defaultJWTTTL,
-		LogLevel:      defaultLogLevel,
-		MaxUploadSize: defaultMaxUploadSize,
+		Addr:            defaultAddr,
+		DBPath:          defaultDBPath,
+		DataDir:         defaultDataDir,
+		JWTSecret:       testSecret,
+		JWTTTL:          defaultJWTTTL,
+		LogLevel:        defaultLogLevel,
+		MaxUploadSize:   defaultMaxUploadSize,
+		MetadataSources: []string{"openlibrary"},
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
 }
@@ -49,27 +51,29 @@ func files(contents map[string]string) func(string) ([]byte, error) {
 
 func TestLoadOverrides(t *testing.T) {
 	cfg, err := load(env(map[string]string{
-		"LUM_ADDR":            "127.0.0.1:9000",
-		"LUM_DB_PATH":         "/var/lib/lum/lum.db",
-		"LUM_DATA_DIR":        "/var/lib/lum/data",
-		"LUM_JWT_SECRET":      testSecret,
-		"LUM_JWT_TTL":         "90m",
-		"LUM_LOG_LEVEL":       "DEBUG",
-		"LUM_MAX_UPLOAD_SIZE": "1048576",
+		"LUM_ADDR":             "127.0.0.1:9000",
+		"LUM_DB_PATH":          "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":         "/var/lib/lum/data",
+		"LUM_JWT_SECRET":       testSecret,
+		"LUM_JWT_TTL":          "90m",
+		"LUM_LOG_LEVEL":        "DEBUG",
+		"LUM_MAX_UPLOAD_SIZE":  "1048576",
+		"LUM_METADATA_SOURCES": " OpenLibrary , openlibrary",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:          "127.0.0.1:9000",
-		DBPath:        "/var/lib/lum/lum.db",
-		DataDir:       "/var/lib/lum/data",
-		JWTSecret:     testSecret,
-		JWTTTL:        90 * time.Minute,
-		LogLevel:      log.DebugLevel,
-		MaxUploadSize: 1 << 20,
+		Addr:            "127.0.0.1:9000",
+		DBPath:          "/var/lib/lum/lum.db",
+		DataDir:         "/var/lib/lum/data",
+		JWTSecret:       testSecret,
+		JWTTTL:          90 * time.Minute,
+		LogLevel:        log.DebugLevel,
+		MaxUploadSize:   1 << 20,
+		MetadataSources: []string{"openlibrary"},
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
 }
@@ -91,6 +95,16 @@ func TestLoadSecretFileMissing(t *testing.T) {
 	_, err := load(env(map[string]string{"LUM_JWT_SECRET_FILE": "/run/secrets/jwt"}), files(nil))
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("err = %v, want fs.ErrNotExist", err)
+	}
+}
+
+func TestLoadTurnsMetadataSourcesOff(t *testing.T) {
+	cfg, err := load(env(map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_SOURCES": "none"}), files(nil))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if len(cfg.MetadataSources) != 0 {
+		t.Errorf("MetadataSources = %v, want none", cfg.MetadataSources)
 	}
 }
 
@@ -146,6 +160,11 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			name: "non-positive max upload size",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_MAX_UPLOAD_SIZE": "0"},
 			want: "LUM_MAX_UPLOAD_SIZE must be positive",
+		},
+		{
+			name: "unknown metadata source",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_SOURCES": "openlibrary,goodreads"},
+			want: "LUM_METADATA_SOURCES: unknown source \"goodreads\"",
 		},
 	}
 	for _, tt := range tests {
