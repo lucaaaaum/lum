@@ -101,6 +101,16 @@ func Client(ctx context.Context) (*ent.Client, error) {
 	return current.client, nil
 }
 
+// Transaction returns the transaction of the unit of work in ctx, for writes
+// outside Ent that must commit or roll back with it, such as enqueueing a job.
+func Transaction(ctx context.Context) (*sql.Tx, error) {
+	current, err := unitFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return current.transaction, nil
+}
+
 func unitFrom(ctx context.Context) (*unit, error) {
 	current, found := ctx.Value(unitKey{}).(*unit)
 	if !found {
