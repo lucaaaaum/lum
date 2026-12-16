@@ -94,6 +94,7 @@ The API reads its settings only from environment variables, through `config.Load
 | `LUM_JWT_TTL` | `24h` | Token lifetime, in Go duration syntax. |
 | `LUM_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `fatal`. |
 | `LUM_MAX_UPLOAD_SIZE` | `536870912` (512 MiB) | Largest request body `POST /documents` accepts, in bytes. Bigger uploads get `413`. |
+| `LUM_METADATA_SOURCES` | `openlibrary` | External catalogs that fill in what a file leaves out, comma-separated, in order of preference. Only `openlibrary` exists so far; `none` turns lookups off. |
 
 - Every variable is prefixed with `LUM_`. Every secret also accepts a `_FILE` variant, and secrets never have a default: a missing secret stops startup.
 - Only `main` calls `config.Load()`. Other packages receive the values through their constructors and never read the environment themselves.
