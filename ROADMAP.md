@@ -84,7 +84,11 @@
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
-- [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
+- [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
+- [ ] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
+- [ ] Metadata source contract in the domain, and the Open Library adapter.
+- [ ] Setting that lists the active metadata sources.
+- [ ] User-configurable precedence between file and source data.
 - [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 - [ ] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
 - [ ] `relator_code` on the contribution entities.
