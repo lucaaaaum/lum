@@ -54,6 +54,8 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [ ] Keep every role a contributor declares, with its scheme.
+- [ ] Drop contributors named after software (calibre, Sigil…).
 
 ### Users and sharing
 
@@ -83,7 +85,9 @@
 - [ ] Review queue for files that cannot be matched.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
-- [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [ ] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
+- [ ] `relator_code` on the contribution entities.
 
 ### Modeling
 
