@@ -74,6 +74,15 @@ func TestCleanContributors(t *testing.T) {
 			},
 		},
 		{
+			name: "software is dropped",
+			in: []Contributor{
+				{Name: "calibre (7.4.0) [https://calibre-ebook.com]", Roles: []Role{{Value: "bkp"}}},
+				{Name: "Sigil", Roles: []Role{{Value: "ctb"}}},
+				{Name: "Calibrea Editorial", Roles: []Role{{Value: "bkp"}}},
+			},
+			want: []Contributor{{Name: "Calibrea Editorial", Roles: marc("bkp")}},
+		},
+		{
 			name: "blank name is dropped",
 			in:   []Contributor{{Name: "  ", Creator: true}},
 			want: nil,

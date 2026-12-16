@@ -165,7 +165,7 @@ func cleanContributors(contributors []Contributor) []Contributor {
 	positions := map[string]int{}
 	for _, c := range contributors {
 		name := collapseSpaces(c.Name)
-		if name == "" {
+		if name == "" || isSoftware(name) {
 			continue
 		}
 		key := fmt.Sprint(catalog.MatchKey(name), c.Creator)
@@ -187,6 +187,22 @@ func cleanContributors(contributors []Contributor) []Contributor {
 		})
 	}
 	return cleaned
+}
+
+var softwareNames = []string{"calibre", "Sigil", "Adobe InDesign", "Pandoc", "KindleGen"}
+
+// Programs register themselves in the files they write ("calibre (7.4.0)
+// [https://calibre-ebook.com]"), but a program is no LRM Agent, and it made
+// the file, not the edition.
+func isSoftware(name string) bool {
+	key := catalog.MatchKey(name)
+	for _, software := range softwareNames {
+		software = catalog.MatchKey(software)
+		if key == software || strings.HasPrefix(key, software+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // Only MARC relators are read, as codes or terms: a role in another scheme,
