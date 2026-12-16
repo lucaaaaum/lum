@@ -2,6 +2,7 @@ package documents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"lum/internal/domain/catalog"
@@ -22,11 +23,23 @@ type StorageService interface {
 	Delete(ctx context.Context, path string) error
 }
 
-type MetadataService interface {
-	FetchByISBN(ctx context.Context, isbn string) (*Metadata, error)
-	FetchByISSN(ctx context.Context, issn string) (*Metadata, error)
-	FetchByTitle(ctx context.Context, title string) (*Metadata, error)
+// MetadataSource looks a publication up in an external catalog, such as Open
+// Library, to fill in what a file leaves out. It returns ErrNotFound when the
+// catalog has no such publication, which no retry will change.
+type MetadataSource interface {
+	Lookup(ctx context.Context, query MetadataQuery) (*Metadata, error)
 }
+
+// MetadataQuery is all a lookup sends: the ISBN, or the title and author when
+// there is no ISBN. Without an ISBN the source finds a Work, not an edition,
+// so it answers only with Work-level data.
+type MetadataQuery struct {
+	ISBN   string
+	Title  string
+	Author string
+}
+
+var ErrNotFound = errors.New("not found in the metadata source")
 
 type Metadata struct {
 	Titles       []string
@@ -37,6 +50,11 @@ type Metadata struct {
 	Date         string
 	Identifiers  []Identifier
 	Description  string
+	// OriginDate is when the Work was created or first published, and
+	// WorkDescription describes the Work rather than this edition. Files
+	// carry neither; external sources do.
+	OriginDate      string
+	WorkDescription string
 }
 
 type Contributor struct {
@@ -119,6 +137,12 @@ func (m *Metadata) FillMissingProperties(other Metadata) {
 	if m.Description == "" {
 		m.Description = other.Description
 	}
+	if m.OriginDate == "" {
+		m.OriginDate = other.OriginDate
+	}
+	if m.WorkDescription == "" {
+		m.WorkDescription = other.WorkDescription
+	}
 }
 
 func (m *Metadata) HasMissingProperties() bool {
@@ -129,7 +153,9 @@ func (m *Metadata) HasMissingProperties() bool {
 		m.Publisher == "" ||
 		m.Date == "" ||
 		len(m.Identifiers) == 0 ||
-		m.Description == ""
+		m.Description == "" ||
+		m.OriginDate == "" ||
+		m.WorkDescription == ""
 }
 
 func (m *Metadata) CleanAndFormat() {
@@ -141,6 +167,8 @@ func (m *Metadata) CleanAndFormat() {
 	m.Date = cleanDate(m.Date)
 	m.Identifiers = cleanIdentifiers(m.Identifiers)
 	m.Description = strings.TrimSpace(m.Description)
+	m.OriginDate = cleanDate(m.OriginDate)
+	m.WorkDescription = strings.TrimSpace(m.WorkDescription)
 }
 
 func cleanTitles(titles []string) []string {
