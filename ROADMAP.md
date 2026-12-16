@@ -54,6 +54,8 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [ ] Keep every role a contributor declares, with its scheme.
+- [ ] Drop contributors named after software (calibre, Sigil…).
 
 ### Users and sharing
 
@@ -78,12 +80,24 @@
 ### Cataloging
 
 - [ ] Map extracted metadata to Work, Expression, Manifestation and Agents.
-- [ ] Similarity (fuzzy) matching of Agent names.
+- [ ] Match existing Manifestations, Agents, Works and Expressions.
+- [ ] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
+- [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [ ] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
+- [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
+- [ ] Decide: review queue item kinds, ownership, accept and reject, API.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
-- [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
-- [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
+- [ ] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
+- [ ] Metadata source contract in the domain, and the Open Library adapter.
+- [ ] Setting that lists the active metadata sources.
+- [ ] User-configurable precedence between file and source data.
+- [ ] Per-user choice of metadata sources, within those the instance enables.
+- [ ] Configurable lists of placeholder values and of software contributors to drop.
+- [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [ ] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
+- [ ] `relator_code` on the contribution entities.
 
 ### Modeling
 
