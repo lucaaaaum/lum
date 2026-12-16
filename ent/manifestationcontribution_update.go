@@ -95,6 +95,20 @@ func (_u *ManifestationContributionUpdate) SetNillableRoleDescription(v *string)
 	return _u
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ManifestationContributionUpdate) SetRelatorCode(v string) *ManifestationContributionUpdate {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ManifestationContributionUpdate) SetNillableRelatorCode(v *string) *ManifestationContributionUpdate {
+	if v != nil {
+		_u.SetRelatorCode(*v)
+	}
+	return _u
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (_u *ManifestationContributionUpdate) SetCreditedAs(v string) *ManifestationContributionUpdate {
 	_u.mutation.SetCreditedAs(v)
@@ -253,6 +267,11 @@ func (_u *ManifestationContributionUpdate) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := manifestationcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := manifestationcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.credited_as": %w`, err)}
@@ -292,6 +311,9 @@ func (_u *ManifestationContributionUpdate) sqlSave(ctx context.Context) (_node i
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(manifestationcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(manifestationcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(manifestationcontribution.FieldCreditedAs, field.TypeString, value)
@@ -493,6 +515,20 @@ func (_u *ManifestationContributionUpdateOne) SetNillableRoleDescription(v *stri
 	return _u
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ManifestationContributionUpdateOne) SetRelatorCode(v string) *ManifestationContributionUpdateOne {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ManifestationContributionUpdateOne) SetNillableRelatorCode(v *string) *ManifestationContributionUpdateOne {
+	if v != nil {
+		_u.SetRelatorCode(*v)
+	}
+	return _u
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (_u *ManifestationContributionUpdateOne) SetCreditedAs(v string) *ManifestationContributionUpdateOne {
 	_u.mutation.SetCreditedAs(v)
@@ -664,6 +700,11 @@ func (_u *ManifestationContributionUpdateOne) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := manifestationcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := manifestationcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.credited_as": %w`, err)}
@@ -720,6 +761,9 @@ func (_u *ManifestationContributionUpdateOne) sqlSave(ctx context.Context) (_nod
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(manifestationcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(manifestationcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(manifestationcontribution.FieldCreditedAs, field.TypeString, value)

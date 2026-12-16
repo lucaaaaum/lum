@@ -29,6 +29,8 @@ const (
 	FieldRole = "role"
 	// FieldRoleDescription holds the string denoting the role_description field in the database.
 	FieldRoleDescription = "role_description"
+	// FieldRelatorCode holds the string denoting the relator_code field in the database.
+	FieldRelatorCode = "relator_code"
 	// FieldCreditedAs holds the string denoting the credited_as field in the database.
 	FieldCreditedAs = "credited_as"
 	// FieldPosition holds the string denoting the position field in the database.
@@ -64,6 +66,7 @@ var Columns = []string{
 	FieldWorkID,
 	FieldRole,
 	FieldRoleDescription,
+	FieldRelatorCode,
 	FieldCreditedAs,
 	FieldPosition,
 }
@@ -89,6 +92,10 @@ var (
 	DefaultRoleDescription string
 	// RoleDescriptionValidator is a validator for the "role_description" field. It is called by the builders before save.
 	RoleDescriptionValidator func(string) error
+	// DefaultRelatorCode holds the default value on creation for the "relator_code" field.
+	DefaultRelatorCode string
+	// RelatorCodeValidator is a validator for the "relator_code" field. It is called by the builders before save.
+	RelatorCodeValidator func(string) error
 	// CreditedAsValidator is a validator for the "credited_as" field. It is called by the builders before save.
 	CreditedAsValidator func(string) error
 	// PositionValidator is a validator for the "position" field. It is called by the builders before save.
@@ -143,6 +150,11 @@ func ByRole(opts ...sql.OrderTermOption) OrderOption {
 // ByRoleDescription orders the results by the role_description field.
 func ByRoleDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRoleDescription, opts...).ToFunc()
+}
+
+// ByRelatorCode orders the results by the relator_code field.
+func ByRelatorCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRelatorCode, opts...).ToFunc()
 }
 
 // ByCreditedAs orders the results by the credited_as field.

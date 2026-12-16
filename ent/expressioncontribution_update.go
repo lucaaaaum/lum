@@ -94,6 +94,20 @@ func (_u *ExpressionContributionUpdate) SetNillableRoleDescription(v *string) *E
 	return _u
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ExpressionContributionUpdate) SetRelatorCode(v string) *ExpressionContributionUpdate {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ExpressionContributionUpdate) SetNillableRelatorCode(v *string) *ExpressionContributionUpdate {
+	if v != nil {
+		_u.SetRelatorCode(*v)
+	}
+	return _u
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (_u *ExpressionContributionUpdate) SetCreditedAs(v string) *ExpressionContributionUpdate {
 	_u.mutation.SetCreditedAs(v)
@@ -216,6 +230,11 @@ func (_u *ExpressionContributionUpdate) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := expressioncontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := expressioncontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.credited_as": %w`, err)}
@@ -255,6 +274,9 @@ func (_u *ExpressionContributionUpdate) sqlSave(ctx context.Context) (_node int,
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(expressioncontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(expressioncontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(expressioncontribution.FieldCreditedAs, field.TypeString, value)
@@ -411,6 +433,20 @@ func (_u *ExpressionContributionUpdateOne) SetNillableRoleDescription(v *string)
 	return _u
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ExpressionContributionUpdateOne) SetRelatorCode(v string) *ExpressionContributionUpdateOne {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ExpressionContributionUpdateOne) SetNillableRelatorCode(v *string) *ExpressionContributionUpdateOne {
+	if v != nil {
+		_u.SetRelatorCode(*v)
+	}
+	return _u
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (_u *ExpressionContributionUpdateOne) SetCreditedAs(v string) *ExpressionContributionUpdateOne {
 	_u.mutation.SetCreditedAs(v)
@@ -546,6 +582,11 @@ func (_u *ExpressionContributionUpdateOne) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := expressioncontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := expressioncontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.credited_as": %w`, err)}
@@ -602,6 +643,9 @@ func (_u *ExpressionContributionUpdateOne) sqlSave(ctx context.Context) (_node *
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(expressioncontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(expressioncontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(expressioncontribution.FieldCreditedAs, field.TypeString, value)

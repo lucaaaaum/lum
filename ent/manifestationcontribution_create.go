@@ -85,6 +85,20 @@ func (_c *ManifestationContributionCreate) SetNillableRoleDescription(v *string)
 	return _c
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (_c *ManifestationContributionCreate) SetRelatorCode(v string) *ManifestationContributionCreate {
+	_c.mutation.SetRelatorCode(v)
+	return _c
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_c *ManifestationContributionCreate) SetNillableRelatorCode(v *string) *ManifestationContributionCreate {
+	if v != nil {
+		_c.SetRelatorCode(*v)
+	}
+	return _c
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (_c *ManifestationContributionCreate) SetCreditedAs(v string) *ManifestationContributionCreate {
 	_c.mutation.SetCreditedAs(v)
@@ -199,6 +213,10 @@ func (_c *ManifestationContributionCreate) defaults() {
 		v := manifestationcontribution.DefaultRoleDescription
 		_c.mutation.SetRoleDescription(v)
 	}
+	if _, ok := _c.mutation.RelatorCode(); !ok {
+		v := manifestationcontribution.DefaultRelatorCode
+		_c.mutation.SetRelatorCode(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := manifestationcontribution.DefaultID()
 		_c.mutation.SetID(v)
@@ -233,6 +251,14 @@ func (_c *ManifestationContributionCreate) check() error {
 	if v, ok := _c.mutation.RoleDescription(); ok {
 		if err := manifestationcontribution.RoleDescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.role_description": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.RelatorCode(); !ok {
+		return &ValidationError{Name: "relator_code", err: errors.New(`ent: missing required field "ManifestationContribution.relator_code"`)}
+	}
+	if v, ok := _c.mutation.RelatorCode(); ok {
+		if err := manifestationcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.relator_code": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.CreditedAs(); ok {
@@ -301,6 +327,10 @@ func (_c *ManifestationContributionCreate) createSpec() (*ManifestationContribut
 	if value, ok := _c.mutation.RoleDescription(); ok {
 		_spec.SetField(manifestationcontribution.FieldRoleDescription, field.TypeString, value)
 		_node.RoleDescription = value
+	}
+	if value, ok := _c.mutation.RelatorCode(); ok {
+		_spec.SetField(manifestationcontribution.FieldRelatorCode, field.TypeString, value)
+		_node.RelatorCode = value
 	}
 	if value, ok := _c.mutation.CreditedAs(); ok {
 		_spec.SetField(manifestationcontribution.FieldCreditedAs, field.TypeString, value)

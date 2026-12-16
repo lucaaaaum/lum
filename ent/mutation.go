@@ -6720,6 +6720,7 @@ type ExpressionContributionMutation struct {
 	updated_at        *time.Time
 	role              *catalog.ExpressionRole
 	role_description  *string
+	relator_code      *string
 	credited_as       *string
 	position          *int
 	addposition       *int
@@ -7053,6 +7054,42 @@ func (m *ExpressionContributionMutation) ResetRoleDescription() {
 	m.role_description = nil
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (m *ExpressionContributionMutation) SetRelatorCode(s string) {
+	m.relator_code = &s
+}
+
+// RelatorCode returns the value of the "relator_code" field in the mutation.
+func (m *ExpressionContributionMutation) RelatorCode() (r string, exists bool) {
+	v := m.relator_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelatorCode returns the old "relator_code" field's value of the ExpressionContribution entity.
+// If the ExpressionContribution object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExpressionContributionMutation) OldRelatorCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelatorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelatorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelatorCode: %w", err)
+	}
+	return oldValue.RelatorCode, nil
+}
+
+// ResetRelatorCode resets all changes to the "relator_code" field.
+func (m *ExpressionContributionMutation) ResetRelatorCode() {
+	m.relator_code = nil
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (m *ExpressionContributionMutation) SetCreditedAs(s string) {
 	m.credited_as = &s
@@ -7260,7 +7297,7 @@ func (m *ExpressionContributionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ExpressionContributionMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, expressioncontribution.FieldCreatedAt)
 	}
@@ -7278,6 +7315,9 @@ func (m *ExpressionContributionMutation) Fields() []string {
 	}
 	if m.role_description != nil {
 		fields = append(fields, expressioncontribution.FieldRoleDescription)
+	}
+	if m.relator_code != nil {
+		fields = append(fields, expressioncontribution.FieldRelatorCode)
 	}
 	if m.credited_as != nil {
 		fields = append(fields, expressioncontribution.FieldCreditedAs)
@@ -7305,6 +7345,8 @@ func (m *ExpressionContributionMutation) Field(name string) (ent.Value, bool) {
 		return m.Role()
 	case expressioncontribution.FieldRoleDescription:
 		return m.RoleDescription()
+	case expressioncontribution.FieldRelatorCode:
+		return m.RelatorCode()
 	case expressioncontribution.FieldCreditedAs:
 		return m.CreditedAs()
 	case expressioncontribution.FieldPosition:
@@ -7330,6 +7372,8 @@ func (m *ExpressionContributionMutation) OldField(ctx context.Context, name stri
 		return m.OldRole(ctx)
 	case expressioncontribution.FieldRoleDescription:
 		return m.OldRoleDescription(ctx)
+	case expressioncontribution.FieldRelatorCode:
+		return m.OldRelatorCode(ctx)
 	case expressioncontribution.FieldCreditedAs:
 		return m.OldCreditedAs(ctx)
 	case expressioncontribution.FieldPosition:
@@ -7384,6 +7428,13 @@ func (m *ExpressionContributionMutation) SetField(name string, value ent.Value) 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRoleDescription(v)
+		return nil
+	case expressioncontribution.FieldRelatorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelatorCode(v)
 		return nil
 	case expressioncontribution.FieldCreditedAs:
 		v, ok := value.(string)
@@ -7495,6 +7546,9 @@ func (m *ExpressionContributionMutation) ResetField(name string) error {
 		return nil
 	case expressioncontribution.FieldRoleDescription:
 		m.ResetRoleDescription()
+		return nil
+	case expressioncontribution.FieldRelatorCode:
+		m.ResetRelatorCode()
 		return nil
 	case expressioncontribution.FieldCreditedAs:
 		m.ResetCreditedAs()
@@ -9818,6 +9872,7 @@ type ManifestationContributionMutation struct {
 	updated_at                   *time.Time
 	role                         *catalog.ManifestationRole
 	role_description             *string
+	relator_code                 *string
 	credited_as                  *string
 	position                     *int
 	addposition                  *int
@@ -10154,6 +10209,42 @@ func (m *ManifestationContributionMutation) ResetRoleDescription() {
 	m.role_description = nil
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (m *ManifestationContributionMutation) SetRelatorCode(s string) {
+	m.relator_code = &s
+}
+
+// RelatorCode returns the value of the "relator_code" field in the mutation.
+func (m *ManifestationContributionMutation) RelatorCode() (r string, exists bool) {
+	v := m.relator_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelatorCode returns the old "relator_code" field's value of the ManifestationContribution entity.
+// If the ManifestationContribution object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationContributionMutation) OldRelatorCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelatorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelatorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelatorCode: %w", err)
+	}
+	return oldValue.RelatorCode, nil
+}
+
+// ResetRelatorCode resets all changes to the "relator_code" field.
+func (m *ManifestationContributionMutation) ResetRelatorCode() {
+	m.relator_code = nil
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (m *ManifestationContributionMutation) SetCreditedAs(s string) {
 	m.credited_as = &s
@@ -10415,7 +10506,7 @@ func (m *ManifestationContributionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationContributionMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, manifestationcontribution.FieldCreatedAt)
 	}
@@ -10433,6 +10524,9 @@ func (m *ManifestationContributionMutation) Fields() []string {
 	}
 	if m.role_description != nil {
 		fields = append(fields, manifestationcontribution.FieldRoleDescription)
+	}
+	if m.relator_code != nil {
+		fields = append(fields, manifestationcontribution.FieldRelatorCode)
 	}
 	if m.credited_as != nil {
 		fields = append(fields, manifestationcontribution.FieldCreditedAs)
@@ -10460,6 +10554,8 @@ func (m *ManifestationContributionMutation) Field(name string) (ent.Value, bool)
 		return m.Role()
 	case manifestationcontribution.FieldRoleDescription:
 		return m.RoleDescription()
+	case manifestationcontribution.FieldRelatorCode:
+		return m.RelatorCode()
 	case manifestationcontribution.FieldCreditedAs:
 		return m.CreditedAs()
 	case manifestationcontribution.FieldPosition:
@@ -10485,6 +10581,8 @@ func (m *ManifestationContributionMutation) OldField(ctx context.Context, name s
 		return m.OldRole(ctx)
 	case manifestationcontribution.FieldRoleDescription:
 		return m.OldRoleDescription(ctx)
+	case manifestationcontribution.FieldRelatorCode:
+		return m.OldRelatorCode(ctx)
 	case manifestationcontribution.FieldCreditedAs:
 		return m.OldCreditedAs(ctx)
 	case manifestationcontribution.FieldPosition:
@@ -10539,6 +10637,13 @@ func (m *ManifestationContributionMutation) SetField(name string, value ent.Valu
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRoleDescription(v)
+		return nil
+	case manifestationcontribution.FieldRelatorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelatorCode(v)
 		return nil
 	case manifestationcontribution.FieldCreditedAs:
 		v, ok := value.(string)
@@ -10650,6 +10755,9 @@ func (m *ManifestationContributionMutation) ResetField(name string) error {
 		return nil
 	case manifestationcontribution.FieldRoleDescription:
 		m.ResetRoleDescription()
+		return nil
+	case manifestationcontribution.FieldRelatorCode:
+		m.ResetRelatorCode()
 		return nil
 	case manifestationcontribution.FieldCreditedAs:
 		m.ResetCreditedAs()
@@ -13822,6 +13930,7 @@ type WorkContributionMutation struct {
 	updated_at       *time.Time
 	role             *catalog.WorkRole
 	role_description *string
+	relator_code     *string
 	credited_as      *string
 	position         *int
 	addposition      *int
@@ -14155,6 +14264,42 @@ func (m *WorkContributionMutation) ResetRoleDescription() {
 	m.role_description = nil
 }
 
+// SetRelatorCode sets the "relator_code" field.
+func (m *WorkContributionMutation) SetRelatorCode(s string) {
+	m.relator_code = &s
+}
+
+// RelatorCode returns the value of the "relator_code" field in the mutation.
+func (m *WorkContributionMutation) RelatorCode() (r string, exists bool) {
+	v := m.relator_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRelatorCode returns the old "relator_code" field's value of the WorkContribution entity.
+// If the WorkContribution object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkContributionMutation) OldRelatorCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRelatorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRelatorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelatorCode: %w", err)
+	}
+	return oldValue.RelatorCode, nil
+}
+
+// ResetRelatorCode resets all changes to the "relator_code" field.
+func (m *WorkContributionMutation) ResetRelatorCode() {
+	m.relator_code = nil
+}
+
 // SetCreditedAs sets the "credited_as" field.
 func (m *WorkContributionMutation) SetCreditedAs(s string) {
 	m.credited_as = &s
@@ -14362,7 +14507,7 @@ func (m *WorkContributionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkContributionMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, workcontribution.FieldCreatedAt)
 	}
@@ -14380,6 +14525,9 @@ func (m *WorkContributionMutation) Fields() []string {
 	}
 	if m.role_description != nil {
 		fields = append(fields, workcontribution.FieldRoleDescription)
+	}
+	if m.relator_code != nil {
+		fields = append(fields, workcontribution.FieldRelatorCode)
 	}
 	if m.credited_as != nil {
 		fields = append(fields, workcontribution.FieldCreditedAs)
@@ -14407,6 +14555,8 @@ func (m *WorkContributionMutation) Field(name string) (ent.Value, bool) {
 		return m.Role()
 	case workcontribution.FieldRoleDescription:
 		return m.RoleDescription()
+	case workcontribution.FieldRelatorCode:
+		return m.RelatorCode()
 	case workcontribution.FieldCreditedAs:
 		return m.CreditedAs()
 	case workcontribution.FieldPosition:
@@ -14432,6 +14582,8 @@ func (m *WorkContributionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldRole(ctx)
 	case workcontribution.FieldRoleDescription:
 		return m.OldRoleDescription(ctx)
+	case workcontribution.FieldRelatorCode:
+		return m.OldRelatorCode(ctx)
 	case workcontribution.FieldCreditedAs:
 		return m.OldCreditedAs(ctx)
 	case workcontribution.FieldPosition:
@@ -14486,6 +14638,13 @@ func (m *WorkContributionMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRoleDescription(v)
+		return nil
+	case workcontribution.FieldRelatorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelatorCode(v)
 		return nil
 	case workcontribution.FieldCreditedAs:
 		v, ok := value.(string)
@@ -14597,6 +14756,9 @@ func (m *WorkContributionMutation) ResetField(name string) error {
 		return nil
 	case workcontribution.FieldRoleDescription:
 		m.ResetRoleDescription()
+		return nil
+	case workcontribution.FieldRelatorCode:
+		m.ResetRelatorCode()
 		return nil
 	case workcontribution.FieldCreditedAs:
 		m.ResetCreditedAs()

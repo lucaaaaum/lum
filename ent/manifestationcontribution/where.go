@@ -82,6 +82,11 @@ func RoleDescription(v string) predicate.ManifestationContribution {
 	return predicate.ManifestationContribution(sql.FieldEQ(FieldRoleDescription, v))
 }
 
+// RelatorCode applies equality check predicate on the "relator_code" field. It's identical to RelatorCodeEQ.
+func RelatorCode(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldEQ(FieldRelatorCode, v))
+}
+
 // CreditedAs applies equality check predicate on the "credited_as" field. It's identical to CreditedAsEQ.
 func CreditedAs(v string) predicate.ManifestationContribution {
 	return predicate.ManifestationContribution(sql.FieldEQ(FieldCreditedAs, v))
@@ -305,6 +310,71 @@ func RoleDescriptionEqualFold(v string) predicate.ManifestationContribution {
 // RoleDescriptionContainsFold applies the ContainsFold predicate on the "role_description" field.
 func RoleDescriptionContainsFold(v string) predicate.ManifestationContribution {
 	return predicate.ManifestationContribution(sql.FieldContainsFold(FieldRoleDescription, v))
+}
+
+// RelatorCodeEQ applies the EQ predicate on the "relator_code" field.
+func RelatorCodeEQ(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldEQ(FieldRelatorCode, v))
+}
+
+// RelatorCodeNEQ applies the NEQ predicate on the "relator_code" field.
+func RelatorCodeNEQ(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldNEQ(FieldRelatorCode, v))
+}
+
+// RelatorCodeIn applies the In predicate on the "relator_code" field.
+func RelatorCodeIn(vs ...string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldIn(FieldRelatorCode, vs...))
+}
+
+// RelatorCodeNotIn applies the NotIn predicate on the "relator_code" field.
+func RelatorCodeNotIn(vs ...string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldNotIn(FieldRelatorCode, vs...))
+}
+
+// RelatorCodeGT applies the GT predicate on the "relator_code" field.
+func RelatorCodeGT(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldGT(FieldRelatorCode, v))
+}
+
+// RelatorCodeGTE applies the GTE predicate on the "relator_code" field.
+func RelatorCodeGTE(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldGTE(FieldRelatorCode, v))
+}
+
+// RelatorCodeLT applies the LT predicate on the "relator_code" field.
+func RelatorCodeLT(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldLT(FieldRelatorCode, v))
+}
+
+// RelatorCodeLTE applies the LTE predicate on the "relator_code" field.
+func RelatorCodeLTE(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldLTE(FieldRelatorCode, v))
+}
+
+// RelatorCodeContains applies the Contains predicate on the "relator_code" field.
+func RelatorCodeContains(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldContains(FieldRelatorCode, v))
+}
+
+// RelatorCodeHasPrefix applies the HasPrefix predicate on the "relator_code" field.
+func RelatorCodeHasPrefix(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldHasPrefix(FieldRelatorCode, v))
+}
+
+// RelatorCodeHasSuffix applies the HasSuffix predicate on the "relator_code" field.
+func RelatorCodeHasSuffix(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldHasSuffix(FieldRelatorCode, v))
+}
+
+// RelatorCodeEqualFold applies the EqualFold predicate on the "relator_code" field.
+func RelatorCodeEqualFold(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldEqualFold(FieldRelatorCode, v))
+}
+
+// RelatorCodeContainsFold applies the ContainsFold predicate on the "relator_code" field.
+func RelatorCodeContainsFold(v string) predicate.ManifestationContribution {
+	return predicate.ManifestationContribution(sql.FieldContainsFold(FieldRelatorCode, v))
 }
 
 // CreditedAsEQ applies the EQ predicate on the "credited_as" field.
