@@ -73,3 +73,23 @@ func TestCheckForeignKeysReportsOrphans(t *testing.T) {
 		t.Errorf("checkForeignKeys() on an orphan = %v, want an error naming expressions", err)
 	}
 }
+
+func TestMigrateJobsCreatesRiverTablesAndIsIdempotent(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "lum.db")
+
+	for range 2 {
+		if err := MigrateJobs(t.Context(), path); err != nil {
+			t.Fatalf("MigrateJobs() error = %v", err)
+		}
+	}
+
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var jobs int
+	if err := db.QueryRow("SELECT count(*) FROM river_job").Scan(&jobs); err != nil {
+		t.Fatalf("querying River's job table: %v", err)
+	}
+}
