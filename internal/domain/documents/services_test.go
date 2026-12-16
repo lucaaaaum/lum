@@ -5,6 +5,14 @@ import (
 	"testing"
 )
 
+func marc(codes ...string) []Role {
+	roles := make([]Role, len(codes))
+	for i, code := range codes {
+		roles[i] = Role{Value: code, Scheme: RelatorScheme}
+	}
+	return roles
+}
+
 func TestCleanContributors(t *testing.T) {
 	tests := []struct {
 		name string
@@ -13,36 +21,56 @@ func TestCleanContributors(t *testing.T) {
 	}{
 		{
 			name: "declared role wins over creator",
-			in:   []Contributor{{Name: "Ada Lovelace", Role: " TRL ", Creator: true}},
-			want: []Contributor{{Name: "Ada Lovelace", Role: "trl", Creator: true}},
+			in:   []Contributor{{Name: "Ada Lovelace", Roles: []Role{{Value: " TRL "}}, Creator: true}},
+			want: []Contributor{{Name: "Ada Lovelace", Roles: marc("trl"), Creator: true}},
+		},
+		{
+			name: "every declared role is kept",
+			in:   []Contributor{{Name: "Ziraldo", Roles: []Role{{Value: "aut", Scheme: RelatorScheme}, {Value: "ill", Scheme: RelatorScheme}}, Creator: true}},
+			want: []Contributor{{Name: "Ziraldo", Roles: marc("aut", "ill"), Creator: true}},
+		},
+		{
+			name: "role written out is read as its code",
+			in:   []Contributor{{Name: "Ada Lovelace", Roles: []Role{{Value: "Translator"}}}},
+			want: []Contributor{{Name: "Ada Lovelace", Roles: marc("trl")}},
+		},
+		{
+			name: "role from another scheme counts as undeclared",
+			in:   []Contributor{{Name: "Machado de Assis", Roles: []Role{{Value: "A01", Scheme: "onix:codelist17"}}, Creator: true}},
+			want: []Contributor{{Name: "Machado de Assis", Roles: marc("aut"), Creator: true}},
+		},
+		{
+			name: "role that is no relator counts as undeclared",
+			in:   []Contributor{{Name: "Charles Babbage", Roles: []Role{{Value: "Ilustrador"}}}},
+			want: []Contributor{{Name: "Charles Babbage", Roles: marc("ctb")}},
 		},
 		{
 			name: "creator without role is the author",
 			in:   []Contributor{{Name: "Machado de Assis", Creator: true}},
-			want: []Contributor{{Name: "Machado de Assis", Role: "aut", Creator: true}},
+			want: []Contributor{{Name: "Machado de Assis", Roles: marc("aut"), Creator: true}},
 		},
 		{
 			name: "contributor without role is an unspecified contributor",
 			in:   []Contributor{{Name: "Charles Babbage"}},
-			want: []Contributor{{Name: "Charles Babbage", Role: "ctb"}},
+			want: []Contributor{{Name: "Charles Babbage", Roles: marc("ctb")}},
 		},
 		{
-			name: "same name and resulting role is kept once",
+			name: "same name in the same element is kept once with its roles merged",
 			in: []Contributor{
 				{Name: "Machado de Assis", Creator: true},
-				{Name: "machado  de assis", Role: "aut"},
+				{Name: "machado  de assís", Roles: []Role{{Value: "aut"}, {Value: "ill"}}, Creator: true},
 			},
-			want: []Contributor{{Name: "Machado de Assis", Role: "aut", Creator: true}},
+			want: []Contributor{{Name: "Machado de Assis", Roles: marc("aut", "ill"), Creator: true}},
 		},
 		{
-			name: "same name with different roles is kept for each",
+			name: "same name in both elements is kept for each",
 			in: []Contributor{
 				{Name: "Machado de Assis", Creator: true},
 				{Name: "Machado de Assis"},
 			},
 			want: []Contributor{
-				{Name: "Machado de Assis", Role: "aut", Creator: true},
-				{Name: "Machado de Assis", Role: "ctb"},
+				{Name: "Machado de Assis", Roles: marc("aut"), Creator: true},
+				{Name: "Machado de Assis", Roles: marc("ctb")},
 			},
 		},
 		{

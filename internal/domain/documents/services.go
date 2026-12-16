@@ -2,7 +2,9 @@ package documents
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/identifiers"
 	"slices"
 	"strings"
@@ -40,11 +42,22 @@ type Metadata struct {
 type Contributor struct {
 	Name     string
 	SortName string
-	Role     string
+	Roles    []Role
 	// Creator tells a Dublin Core creator, primarily responsible for the
 	// resource, from a contributor, the only hint of authorship when the
 	// file declares no role.
 	Creator bool
+}
+
+// RelatorScheme is how EPUB 3 names the MARC Code List for Relators. Cleaned
+// metadata only holds roles in it.
+const RelatorScheme = "marc:relators"
+
+type Role struct {
+	Value string
+	// Scheme names the vocabulary of Value as the file declares it. EPUB 2
+	// roles have none, and are always MARC relators.
+	Scheme string
 }
 
 type Identifier struct {
@@ -144,40 +157,61 @@ func collapseSpaces(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// The same name with the same role would break the contribution's unique
-// index, and agents are matched by name regardless of case.
+// Contributors are kept once per name, regardless of case, and per Dublin
+// Core element, since a creator and a contributor of the same name land at
+// different levels; their roles are merged.
 func cleanContributors(contributors []Contributor) []Contributor {
 	var cleaned []Contributor
-	seen := map[Contributor]bool{}
+	positions := map[string]int{}
 	for _, c := range contributors {
-		c = Contributor{
-			Name:     collapseSpaces(c.Name),
-			SortName: collapseSpaces(c.SortName),
-			Role:     cleanRole(c.Role, c.Creator),
-			Creator:  c.Creator,
-		}
-		key := Contributor{Name: strings.ToLower(c.Name), Role: c.Role}
-		if c.Name == "" || seen[key] {
+		name := collapseSpaces(c.Name)
+		if name == "" {
 			continue
 		}
-		seen[key] = true
-		cleaned = append(cleaned, c)
+		key := fmt.Sprint(catalog.MatchKey(name), c.Creator)
+		roles := cleanRoles(c.Roles, c.Creator)
+		if i, seen := positions[key]; seen {
+			for _, role := range roles {
+				if !slices.Contains(cleaned[i].Roles, role) {
+					cleaned[i].Roles = append(cleaned[i].Roles, role)
+				}
+			}
+			continue
+		}
+		positions[key] = len(cleaned)
+		cleaned = append(cleaned, Contributor{
+			Name:     name,
+			SortName: collapseSpaces(c.SortName),
+			Roles:    roles,
+			Creator:  c.Creator,
+		})
 	}
 	return cleaned
 }
 
-// A declared role always wins. Without one, Dublin Core's creator is the
-// author (MARC aut) and anyone else an unspecified contributor (MARC ctb).
-func cleanRole(role string, creator bool) string {
-	role = strings.ToLower(collapseSpaces(role))
-	switch {
-	case role != "":
-		return role
-	case creator:
-		return "aut"
-	default:
-		return "ctb"
+// Only MARC relators are read, as codes or terms: a role in another scheme,
+// such as ONIX, or one that is no relator, counts as undeclared. Without a
+// declared role, Dublin Core's creator is the author (MARC aut) and anyone
+// else an unspecified contributor (MARC ctb).
+func cleanRoles(roles []Role, creator bool) []Role {
+	var cleaned []Role
+	for _, role := range roles {
+		if role.Scheme != "" && role.Scheme != RelatorScheme {
+			continue
+		}
+		code, ok := catalog.ParseRelator(role.Value)
+		role = Role{Value: code, Scheme: RelatorScheme}
+		if ok && !slices.Contains(cleaned, role) {
+			cleaned = append(cleaned, role)
+		}
 	}
+	if len(cleaned) > 0 {
+		return cleaned
+	}
+	if creator {
+		return []Role{{Value: "aut", Scheme: RelatorScheme}}
+	}
+	return []Role{{Value: "ctb", Scheme: RelatorScheme}}
 }
 
 func cleanLanguages(languages []string) []string {

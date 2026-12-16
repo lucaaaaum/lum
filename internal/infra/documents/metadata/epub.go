@@ -150,7 +150,7 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 	return md
 }
 
-type refinements map[string]map[string]opfMeta
+type refinements map[string]map[string][]opfMeta
 
 func indexRefinements(metas []opfMeta) refinements {
 	index := refinements{}
@@ -160,12 +160,10 @@ func indexRefinements(metas []opfMeta) refinements {
 			continue
 		}
 		if index[id] == nil {
-			index[id] = map[string]opfMeta{}
+			index[id] = map[string][]opfMeta{}
 		}
-		if _, seen := index[id][meta.Property]; !seen {
-			meta.Value = collapseSpaces(meta.Value)
-			index[id][meta.Property] = meta
-		}
+		meta.Value = collapseSpaces(meta.Value)
+		index[id][meta.Property] = append(index[id][meta.Property], meta)
 	}
 	return index
 }
@@ -197,11 +195,17 @@ func publicationDate(dates []dcElement) string {
 }
 
 func (r refinements) lookup(id, property string) (opfMeta, bool) {
-	if id == "" {
-		return opfMeta{}, false
+	if metas := r.lookupAll(id, property); len(metas) > 0 {
+		return metas[0], true
 	}
-	meta, ok := r[id][property]
-	return meta, ok
+	return opfMeta{}, false
+}
+
+func (r refinements) lookupAll(id, property string) []opfMeta {
+	if id == "" {
+		return nil
+	}
+	return r[id][property]
 }
 
 func toContributor(e dcElement, creator bool, refinements refinements) (documents.Contributor, bool) {
@@ -212,15 +216,18 @@ func toContributor(e dcElement, creator bool, refinements refinements) (document
 	c := documents.Contributor{
 		Name:     name,
 		SortName: collapseSpaces(e.FileAs),
-		Role:     collapseSpaces(e.Role),
 		Creator:  creator,
 	}
 	if fileAs, ok := refinements.lookup(e.Id, "file-as"); ok && fileAs.Value != "" {
 		c.SortName = fileAs.Value
 	}
-	// Role codes from other schemes (ONIX) would read as MARC relators downstream.
-	if role, ok := refinements.lookup(e.Id, "role"); ok && role.Scheme == "marc:relators" && role.Value != "" {
-		c.Role = role.Value
+	if role := collapseSpaces(e.Role); role != "" {
+		c.Roles = append(c.Roles, documents.Role{Value: role})
+	}
+	for _, role := range refinements.lookupAll(e.Id, "role") {
+		if role.Value != "" {
+			c.Roles = append(c.Roles, documents.Role{Value: role.Value, Scheme: role.Scheme})
+		}
 	}
 	return c, true
 }
