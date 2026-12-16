@@ -24,18 +24,16 @@ import (
 )
 
 type DocumentsHandler struct {
-	uow                    *uow.Manager
-	storageService         documents.StorageService
-	metadataToEntityMapper appdocuments.MetadataToEntityMapper
-	maxUploadSize          int64
+	uow            *uow.Manager
+	storageService documents.StorageService
+	maxUploadSize  int64
 }
 
 func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64) *DocumentsHandler {
 	return &DocumentsHandler{
-		uow:                    uow,
-		storageService:         storageService,
-		metadataToEntityMapper: appdocuments.NewMetadataToEntityMapper(),
-		maxUploadSize:          maxUploadSize,
+		uow:            uow,
+		storageService: storageService,
+		maxUploadSize:  maxUploadSize,
 	}
 }
 
@@ -204,7 +202,7 @@ func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, medi
 		return nil, nil
 	}
 	meta.CleanAndFormat()
-	return h.metadataToEntityMapper.GetManifestationFromMetadata(ctx, client, *meta)
+	return appdocuments.Catalog(ctx, client, *meta)
 }
 
 func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentResponse, error) {

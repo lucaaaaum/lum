@@ -23,6 +23,8 @@ type AgentName struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Derived from name by a hook; see catalog.MatchKey.
+	NameKey string `json:"name_key,omitempty"`
 	// AgentID holds the value of the "agent_id" field.
 	AgentID uuid.UUID `json:"agent_id,omitempty"`
 	// Name holds the value of the "name" field.
@@ -62,7 +64,7 @@ func (*AgentName) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case agentname.FieldName, agentname.FieldSortName, agentname.FieldLanguage:
+		case agentname.FieldNameKey, agentname.FieldName, agentname.FieldSortName, agentname.FieldLanguage:
 			values[i] = new(sql.NullString)
 		case agentname.FieldCreatedAt, agentname.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -100,6 +102,12 @@ func (_m *AgentName) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case agentname.FieldNameKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field name_key", values[i])
+			} else if value.Valid {
+				_m.NameKey = value.String
 			}
 		case agentname.FieldAgentID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -171,6 +179,9 @@ func (_m *AgentName) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("name_key=")
+	builder.WriteString(_m.NameKey)
 	builder.WriteString(", ")
 	builder.WriteString("agent_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AgentID))

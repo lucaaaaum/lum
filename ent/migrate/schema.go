@@ -18,6 +18,8 @@ var (
 		{Name: "begin_date_sort", Type: field.TypeInt64, Nullable: true},
 		{Name: "end_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "end_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_name_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"person", "family", "organization", "meeting", "jurisdiction"}, Default: "person"},
 		{Name: "name", Type: field.TypeString, Size: 500},
 		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
@@ -35,13 +37,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agents_countries_begun_agents",
-				Columns:    []*schema.Column{AgentsColumns[13]},
+				Columns:    []*schema.Column{AgentsColumns[15]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "agents_countries_ended_agents",
-				Columns:    []*schema.Column{AgentsColumns[14]},
+				Columns:    []*schema.Column{AgentsColumns[16]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -57,6 +59,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{AgentsColumns[6]},
 			},
+			{
+				Name:    "agent_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[7]},
+			},
+			{
+				Name:    "agent_sort_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[8]},
+			},
 		},
 	}
 	// AgentNamesColumns holds the columns for the "agent_names" table.
@@ -64,6 +76,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "name", Type: field.TypeString, Size: 500},
 		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
@@ -77,21 +90,26 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agent_names_agents_variant_names",
-				Columns:    []*schema.Column{AgentNamesColumns[6]},
+				Columns:    []*schema.Column{AgentNamesColumns[7]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "agentname_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentNamesColumns[3]},
+			},
+			{
 				Name:    "agentname_agent_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{AgentNamesColumns[6], AgentNamesColumns[3]},
+				Columns: []*schema.Column{AgentNamesColumns[7], AgentNamesColumns[4]},
 			},
 			{
 				Name:    "agentname_name",
 				Unique:  false,
-				Columns: []*schema.Column{AgentNamesColumns[3]},
+				Columns: []*schema.Column{AgentNamesColumns[4]},
 			},
 		},
 	}
@@ -427,6 +445,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "origin_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "origin_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
@@ -441,7 +460,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "works_countries_origin_works",
-				Columns:    []*schema.Column{WorksColumns[9]},
+				Columns:    []*schema.Column{WorksColumns[10]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -451,6 +470,11 @@ var (
 				Name:    "work_origin_date_sort",
 				Unique:  false,
 				Columns: []*schema.Column{WorksColumns[4]},
+			},
+			{
+				Name:    "work_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{WorksColumns[5]},
 			},
 		},
 	}

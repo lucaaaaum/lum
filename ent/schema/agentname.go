@@ -19,7 +19,10 @@ type AgentName struct {
 
 // Mixin of the AgentName.
 func (AgentName) Mixin() []ent.Mixin {
-	return []ent.Mixin{BaseMixin{}}
+	return []ent.Mixin{
+		BaseMixin{},
+		MatchKeyMixin{Field: "name", MaxLen: 2 * nameMaxLen},
+	}
 }
 
 // Fields of the AgentName.

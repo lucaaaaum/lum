@@ -31,14 +31,22 @@ func init() {
 	agentMixin := schema.Agent{}.Mixin()
 	agentMixinHooks1 := agentMixin[1].Hooks()
 	agentMixinHooks2 := agentMixin[2].Hooks()
+	agentMixinHooks3 := agentMixin[3].Hooks()
+	agentMixinHooks4 := agentMixin[4].Hooks()
 	agent.Hooks[0] = agentMixinHooks1[0]
 	agent.Hooks[1] = agentMixinHooks2[0]
+	agent.Hooks[2] = agentMixinHooks3[0]
+	agent.Hooks[3] = agentMixinHooks4[0]
 	agentMixinFields0 := agentMixin[0].Fields()
 	_ = agentMixinFields0
 	agentMixinFields1 := agentMixin[1].Fields()
 	_ = agentMixinFields1
 	agentMixinFields2 := agentMixin[2].Fields()
 	_ = agentMixinFields2
+	agentMixinFields3 := agentMixin[3].Fields()
+	_ = agentMixinFields3
+	agentMixinFields4 := agentMixin[4].Fields()
+	_ = agentMixinFields4
 	agentFields := schema.Agent{}.Fields()
 	_ = agentFields
 	// agentDescCreatedAt is the schema descriptor for created_at field.
@@ -87,6 +95,14 @@ func init() {
 			return nil
 		}
 	}()
+	// agentDescNameKey is the schema descriptor for name_key field.
+	agentDescNameKey := agentMixinFields3[0].Descriptor()
+	// agent.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	agent.NameKeyValidator = agentDescNameKey.Validators[0].(func(string) error)
+	// agentDescSortNameKey is the schema descriptor for sort_name_key field.
+	agentDescSortNameKey := agentMixinFields4[0].Descriptor()
+	// agent.SortNameKeyValidator is a validator for the "sort_name_key" field. It is called by the builders before save.
+	agent.SortNameKeyValidator = agentDescSortNameKey.Validators[0].(func(string) error)
 	// agentDescName is the schema descriptor for name field.
 	agentDescName := agentFields[1].Descriptor()
 	// agent.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -130,8 +146,12 @@ func init() {
 	// agent.DefaultID holds the default value on creation for the id field.
 	agent.DefaultID = agentDescID.Default.(func() uuid.UUID)
 	agentnameMixin := schema.AgentName{}.Mixin()
+	agentnameMixinHooks1 := agentnameMixin[1].Hooks()
+	agentname.Hooks[0] = agentnameMixinHooks1[0]
 	agentnameMixinFields0 := agentnameMixin[0].Fields()
 	_ = agentnameMixinFields0
+	agentnameMixinFields1 := agentnameMixin[1].Fields()
+	_ = agentnameMixinFields1
 	agentnameFields := schema.AgentName{}.Fields()
 	_ = agentnameFields
 	// agentnameDescCreatedAt is the schema descriptor for created_at field.
@@ -144,6 +164,10 @@ func init() {
 	agentname.DefaultUpdatedAt = agentnameDescUpdatedAt.Default.(func() time.Time)
 	// agentname.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	agentname.UpdateDefaultUpdatedAt = agentnameDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentnameDescNameKey is the schema descriptor for name_key field.
+	agentnameDescNameKey := agentnameMixinFields1[0].Descriptor()
+	// agentname.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	agentname.NameKeyValidator = agentnameDescNameKey.Validators[0].(func(string) error)
 	// agentnameDescName is the schema descriptor for name field.
 	agentnameDescName := agentnameFields[1].Descriptor()
 	// agentname.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -834,11 +858,15 @@ func init() {
 	userpassword.DefaultID = userpasswordDescID.Default.(func() uuid.UUID)
 	workMixin := schema.Work{}.Mixin()
 	workMixinHooks1 := workMixin[1].Hooks()
+	workMixinHooks2 := workMixin[2].Hooks()
 	work.Hooks[0] = workMixinHooks1[0]
+	work.Hooks[1] = workMixinHooks2[0]
 	workMixinFields0 := workMixin[0].Fields()
 	_ = workMixinFields0
 	workMixinFields1 := workMixin[1].Fields()
 	_ = workMixinFields1
+	workMixinFields2 := workMixin[2].Fields()
+	_ = workMixinFields2
 	workFields := schema.Work{}.Fields()
 	_ = workFields
 	// workDescCreatedAt is the schema descriptor for created_at field.
@@ -869,6 +897,10 @@ func init() {
 			return nil
 		}
 	}()
+	// workDescTitleKey is the schema descriptor for title_key field.
+	workDescTitleKey := workMixinFields2[0].Descriptor()
+	// work.TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	work.TitleKeyValidator = workDescTitleKey.Validators[0].(func(string) error)
 	// workDescTitle is the schema descriptor for title field.
 	workDescTitle := workFields[0].Descriptor()
 	// work.TitleValidator is a validator for the "title" field. It is called by the builders before save.

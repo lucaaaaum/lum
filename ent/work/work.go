@@ -24,6 +24,8 @@ const (
 	FieldOriginDate = "origin_date"
 	// FieldOriginDateSort holds the string denoting the origin_date_sort field in the database.
 	FieldOriginDateSort = "origin_date_sort"
+	// FieldTitleKey holds the string denoting the title_key field in the database.
+	FieldTitleKey = "title_key"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldSortTitle holds the string denoting the sort_title field in the database.
@@ -72,6 +74,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldOriginDate,
 	FieldOriginDateSort,
+	FieldTitleKey,
 	FieldTitle,
 	FieldSortTitle,
 	FieldDescription,
@@ -95,7 +98,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [1]ent.Hook
+	Hooks [2]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -104,6 +107,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// OriginDateValidator is a validator for the "origin_date" field. It is called by the builders before save.
 	OriginDateValidator func(string) error
+	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	TitleKeyValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// SortTitleValidator is a validator for the "sort_title" field. It is called by the builders before save.
@@ -144,6 +149,11 @@ func ByOriginDate(opts ...sql.OrderTermOption) OrderOption {
 // ByOriginDateSort orders the results by the origin_date_sort field.
 func ByOriginDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOriginDateSort, opts...).ToFunc()
+}
+
+// ByTitleKey orders the results by the title_key field.
+func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

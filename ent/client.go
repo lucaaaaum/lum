@@ -743,7 +743,8 @@ func (c *AgentNameClient) QueryAgent(_m *AgentName) *AgentQuery {
 
 // Hooks returns the client hooks.
 func (c *AgentNameClient) Hooks() []Hook {
-	return c.hooks.AgentName
+	hooks := c.hooks.AgentName
+	return append(hooks[:len(hooks):len(hooks)], agentname.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.

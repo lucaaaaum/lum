@@ -45,6 +45,8 @@ The Documents domain is responsible for managing files and their associated meta
 - `File`: The stored bytes of a document, with their size, media type and SHA-256 digest. Identical uploads share one `File`;
 - `Document`: What a user actually adds to the library: a `File`, plus an optional description, owner and the name the file was uploaded with;
 - `Manifestation`: A concrete publication, such as a given publisher's 2019 paperback, with its title, publication date and identifiers. A `Document` embodies at most one `Manifestation`.
+- `Work` and `Expression`: The abstract creation (*Dom Casmurro*) and one realization of it, such as the original Portuguese text or a given English translation. A `Manifestation` embodies an `Expression`, which realizes a `Work`;
+- `Agent`: A person or an organization responsible for a work, an expression or a manifestation, linked to it through a contribution with a role (author, translator, publisher…).
 
 #### Domain Rules
 
@@ -61,11 +63,16 @@ The Documents domain is responsible for managing files and their associated meta
 - Deleting a `Document` never deletes its `File`, since other Documents may share it. Deleting a `Manifestation` unlinks its Documents, and deleting a user keeps their Documents without an owner;
 - The metadata extractor reads an EPUB's embedded metadata (titles, contributors, languages, publisher, date, identifiers…) as the file declares it, without normalizing anything. It keeps every role each contributor declares, with the vocabulary it comes from, and whether the contributor came from Dublin Core's `creator` or `contributor` element. It reads EPUB 2 and EPUB 3 in one go, because many files mix both. PDFs are not read yet, so they stay uncataloged, and so does an EPUB whose metadata cannot be read;
 - Before mapping, the metadata is cleaned: spaces are collapsed, empty values and duplicates are dropped, roles are read as MARC relator codes, whether the file writes the code or its term (a role from another vocabulary, or one that is no relator, counts as missing), a contributor with no role becomes the author (`aut`) when it came from `creator` and an unspecified contributor (`ctb`) otherwise, the same name in the same element is kept once with its roles merged, contributors that are programs (calibre, Sigil…) are dropped, placeholders such as "Unknown" or "Sem título" are dropped from titles, the publisher and names, language tags are canonicalized, timestamps are cut to a calendar date, and identifiers with an unknown scheme or a wrong check digit are dropped. ISBNs are converted to ISBN-13;
-- The first ISBN identifies the `Manifestation`: an existing one with that ISBN is reused, otherwise one is created with the file's title, subtitle and description, and the ISBN is attached to it. A file with no ISBN or no title stays uncataloged.
+- A file whose identifiers (its ISBN first, then any other) match an existing `Manifestation` reuses it as it is. Otherwise a `Manifestation` is created with the file's title, subtitle, description, publication date and identifiers, and a file with no title stays uncataloged;
+- Each role a contributor declares becomes a contribution at the level it affects: the author on the `Work`, the translator on the `Expression`, the publisher and the preface writer on the `Manifestation`. The illustrator, artist, photographer, colorist and unspecified contributors go to the `Work` when the file lists them as `creator`, and to the `Manifestation` otherwise; an editor goes to the `Expression` when the file names an author, and is the compiler of the `Manifestation` when it names none. A role with no place at its level is kept as a contributor with its MARC code;
+- An `Agent` is reused when the file spells its name, or its sort name, the same way as an existing name, sort name or variant name of it, ignoring case, accents and punctuation. Similar names are never merged;
+- A `Work` is reused when its title matches the same way and it shares an author with the file. A file with no author always gets a new `Work`;
+- An `Expression` of that `Work` is reused when it has the file's language and the same translators, editors and other contributors of the text. A file with no language always gets a new `Expression`;
+- Records found this way are never changed; only new ones get the file's data. Matching prefers a duplicate, which can be merged, over a wrong merge, which would spread to everything linked to it.
 
 #### Standards
 
-- [FRBR](https://repository.ifla.org/handle/20.500.14598/811) and [IFLA LRM](https://repository.ifla.org/handle/20.500.14598/40): `Manifestation` is FRBR's Manifestation, and `Document` stands in for its Item;
+- [FRBR](https://repository.ifla.org/handle/20.500.14598/811) and [IFLA LRM](https://repository.ifla.org/handle/20.500.14598/40): `Work`, `Expression` and `Manifestation` are FRBR's, `Document` stands in for its Item, and `Agent` is LRM's;
 - [RDA](https://www.rdatoolkit.org/) and [MARC 21](https://www.loc.gov/marc/bibliographic/) field 245: The title elements of a `Manifestation` (title, subtitle, part number and part name) and its edition statement (field 250);
 - [EDTF](https://www.loc.gov/standards/datetime/) (ISO 8601-2): The publication date, which is often partial or uncertain;
 - [IANA Media Types](https://www.iana.org/assignments/media-types/) (RFC 6838): How a file's format is identified and stored;

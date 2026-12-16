@@ -135,6 +135,46 @@ func (_u *AgentUpdate) ClearEndDateSort() *AgentUpdate {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *AgentUpdate) SetNameKey(v string) *AgentUpdate {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableNameKey(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentUpdate) ClearNameKey() *AgentUpdate {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (_u *AgentUpdate) SetSortNameKey(v string) *AgentUpdate {
+	_u.mutation.SetSortNameKey(v)
+	return _u
+}
+
+// SetNillableSortNameKey sets the "sort_name_key" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableSortNameKey(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetSortNameKey(*v)
+	}
+	return _u
+}
+
+// ClearSortNameKey clears the value of the "sort_name_key" field.
+func (_u *AgentUpdate) ClearSortNameKey() *AgentUpdate {
+	_u.mutation.ClearSortNameKey()
+	return _u
+}
+
 // SetKind sets the "kind" field.
 func (_u *AgentUpdate) SetKind(v agent.Kind) *AgentUpdate {
 	_u.mutation.SetKind(v)
@@ -652,6 +692,16 @@ func (_u *AgentUpdate) check() error {
 			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "Agent.end_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agent.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortNameKey(); ok {
+		if err := agent.SortNameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Kind(); ok {
 		if err := agent.KindValidator(v); err != nil {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Agent.kind": %w`, err)}
@@ -739,6 +789,18 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.EndDateSortCleared() {
 		_spec.ClearField(agent.FieldEndDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agent.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agent.FieldNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortNameKey(); ok {
+		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
+	}
+	if _u.mutation.SortNameKeyCleared() {
+		_spec.ClearField(agent.FieldSortNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)
@@ -1308,6 +1370,46 @@ func (_u *AgentUpdateOne) ClearEndDateSort() *AgentUpdateOne {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *AgentUpdateOne) SetNameKey(v string) *AgentUpdateOne {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableNameKey(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentUpdateOne) ClearNameKey() *AgentUpdateOne {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (_u *AgentUpdateOne) SetSortNameKey(v string) *AgentUpdateOne {
+	_u.mutation.SetSortNameKey(v)
+	return _u
+}
+
+// SetNillableSortNameKey sets the "sort_name_key" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableSortNameKey(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetSortNameKey(*v)
+	}
+	return _u
+}
+
+// ClearSortNameKey clears the value of the "sort_name_key" field.
+func (_u *AgentUpdateOne) ClearSortNameKey() *AgentUpdateOne {
+	_u.mutation.ClearSortNameKey()
+	return _u
+}
+
 // SetKind sets the "kind" field.
 func (_u *AgentUpdateOne) SetKind(v agent.Kind) *AgentUpdateOne {
 	_u.mutation.SetKind(v)
@@ -1838,6 +1940,16 @@ func (_u *AgentUpdateOne) check() error {
 			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "Agent.end_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agent.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortNameKey(); ok {
+		if err := agent.SortNameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Kind(); ok {
 		if err := agent.KindValidator(v); err != nil {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Agent.kind": %w`, err)}
@@ -1942,6 +2054,18 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	}
 	if _u.mutation.EndDateSortCleared() {
 		_spec.ClearField(agent.FieldEndDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agent.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agent.FieldNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortNameKey(); ok {
+		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
+	}
+	if _u.mutation.SortNameKeyCleared() {
+		_spec.ClearField(agent.FieldSortNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)
