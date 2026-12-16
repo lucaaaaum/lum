@@ -159,11 +159,37 @@ func TestEntTransactionsJoinTheUnitOfWork(t *testing.T) {
 	}
 }
 
+func TestWritesOutsideEntJoinTheUnitOfWork(t *testing.T) {
+	manager := NewManager(openDatabase(t))
+	failure := errors.New("failure")
+
+	err := manager.Write(context.Background(), func(ctx context.Context) error {
+		transaction, err := Transaction(ctx)
+		if err != nil {
+			return err
+		}
+		if _, err := transaction.ExecContext(ctx, "INSERT INTO users (id, created_at, updated_at, username) VALUES (?, datetime(), datetime(), ?)", "0190f2a4-6b1c-7d3e-8f00-000000000001", "machado"); err != nil {
+			return err
+		}
+		return failure
+	})
+
+	if !errors.Is(err, failure) {
+		t.Fatalf("Write() error = %v, want %v", err, failure)
+	}
+	if got := countUsers(t, manager); got != 0 {
+		t.Errorf("users after the unit failed = %d, want 0", got)
+	}
+}
+
 func TestOutsideAUnitOfWork(t *testing.T) {
 	if _, err := Client(context.Background()); !errors.Is(err, errNoUnitOfWork) {
 		t.Errorf("Client() error = %v, want %v", err, errNoUnitOfWork)
 	}
 	if err := OnRollback(context.Background(), func() {}); !errors.Is(err, errNoUnitOfWork) {
 		t.Errorf("OnRollback() error = %v, want %v", err, errNoUnitOfWork)
+	}
+	if _, err := Transaction(context.Background()); !errors.Is(err, errNoUnitOfWork) {
+		t.Errorf("Transaction() error = %v, want %v", err, errNoUnitOfWork)
 	}
 }

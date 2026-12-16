@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 
 	"charm.land/log/v2"
@@ -29,6 +30,9 @@ func main() {
 	log.Info("Migrating the database...", "path", cfg.DBPath)
 	if err := database.Migrate(cfg.DBPath); err != nil {
 		log.Fatalf("Failed to migrate the database: %v", err)
+	}
+	if err := database.MigrateJobs(context.Background(), cfg.DBPath); err != nil {
+		log.Fatalf("Failed to migrate the job queue: %v", err)
 	}
 
 	log.Info("Opening database connection...", "path", cfg.DBPath)
