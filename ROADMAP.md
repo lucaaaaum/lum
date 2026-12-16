@@ -79,8 +79,8 @@
 
 ### Cataloging
 
-- [ ] Map extracted metadata to Work, Expression, Manifestation and Agents.
-- [ ] Match existing Manifestations, Agents, Works and Expressions.
+- [x] Map extracted metadata to Work, Expression, Manifestation and Agents.
+- [x] Match existing Manifestations, Agents, Works and Expressions.
 - [x] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
 - [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [ ] Fill missing data from external metadata APIs.
