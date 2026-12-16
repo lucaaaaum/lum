@@ -432,12 +432,32 @@ func init() {
 	expressioncontribution.DefaultRoleDescription = expressioncontributionDescRoleDescription.Default.(string)
 	// expressioncontribution.RoleDescriptionValidator is a validator for the "role_description" field. It is called by the builders before save.
 	expressioncontribution.RoleDescriptionValidator = expressioncontributionDescRoleDescription.Validators[0].(func(string) error)
+	// expressioncontributionDescRelatorCode is the schema descriptor for relator_code field.
+	expressioncontributionDescRelatorCode := expressioncontributionFields[4].Descriptor()
+	// expressioncontribution.DefaultRelatorCode holds the default value on creation for the relator_code field.
+	expressioncontribution.DefaultRelatorCode = expressioncontributionDescRelatorCode.Default.(string)
+	// expressioncontribution.RelatorCodeValidator is a validator for the "relator_code" field. It is called by the builders before save.
+	expressioncontribution.RelatorCodeValidator = func() func(string) error {
+		validators := expressioncontributionDescRelatorCode.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(relator_code string) error {
+			for _, fn := range fns {
+				if err := fn(relator_code); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// expressioncontributionDescCreditedAs is the schema descriptor for credited_as field.
-	expressioncontributionDescCreditedAs := expressioncontributionFields[4].Descriptor()
+	expressioncontributionDescCreditedAs := expressioncontributionFields[5].Descriptor()
 	// expressioncontribution.CreditedAsValidator is a validator for the "credited_as" field. It is called by the builders before save.
 	expressioncontribution.CreditedAsValidator = expressioncontributionDescCreditedAs.Validators[0].(func(string) error)
 	// expressioncontributionDescPosition is the schema descriptor for position field.
-	expressioncontributionDescPosition := expressioncontributionFields[5].Descriptor()
+	expressioncontributionDescPosition := expressioncontributionFields[6].Descriptor()
 	// expressioncontribution.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	expressioncontribution.PositionValidator = expressioncontributionDescPosition.Validators[0].(func(int) error)
 	// expressioncontributionDescID is the schema descriptor for id field.
@@ -629,12 +649,32 @@ func init() {
 	manifestationcontribution.DefaultRoleDescription = manifestationcontributionDescRoleDescription.Default.(string)
 	// manifestationcontribution.RoleDescriptionValidator is a validator for the "role_description" field. It is called by the builders before save.
 	manifestationcontribution.RoleDescriptionValidator = manifestationcontributionDescRoleDescription.Validators[0].(func(string) error)
+	// manifestationcontributionDescRelatorCode is the schema descriptor for relator_code field.
+	manifestationcontributionDescRelatorCode := manifestationcontributionFields[4].Descriptor()
+	// manifestationcontribution.DefaultRelatorCode holds the default value on creation for the relator_code field.
+	manifestationcontribution.DefaultRelatorCode = manifestationcontributionDescRelatorCode.Default.(string)
+	// manifestationcontribution.RelatorCodeValidator is a validator for the "relator_code" field. It is called by the builders before save.
+	manifestationcontribution.RelatorCodeValidator = func() func(string) error {
+		validators := manifestationcontributionDescRelatorCode.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(relator_code string) error {
+			for _, fn := range fns {
+				if err := fn(relator_code); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// manifestationcontributionDescCreditedAs is the schema descriptor for credited_as field.
-	manifestationcontributionDescCreditedAs := manifestationcontributionFields[4].Descriptor()
+	manifestationcontributionDescCreditedAs := manifestationcontributionFields[5].Descriptor()
 	// manifestationcontribution.CreditedAsValidator is a validator for the "credited_as" field. It is called by the builders before save.
 	manifestationcontribution.CreditedAsValidator = manifestationcontributionDescCreditedAs.Validators[0].(func(string) error)
 	// manifestationcontributionDescPosition is the schema descriptor for position field.
-	manifestationcontributionDescPosition := manifestationcontributionFields[5].Descriptor()
+	manifestationcontributionDescPosition := manifestationcontributionFields[6].Descriptor()
 	// manifestationcontribution.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	manifestationcontribution.PositionValidator = manifestationcontributionDescPosition.Validators[0].(func(int) error)
 	// manifestationcontributionDescID is the schema descriptor for id field.
@@ -902,12 +942,32 @@ func init() {
 	workcontribution.DefaultRoleDescription = workcontributionDescRoleDescription.Default.(string)
 	// workcontribution.RoleDescriptionValidator is a validator for the "role_description" field. It is called by the builders before save.
 	workcontribution.RoleDescriptionValidator = workcontributionDescRoleDescription.Validators[0].(func(string) error)
+	// workcontributionDescRelatorCode is the schema descriptor for relator_code field.
+	workcontributionDescRelatorCode := workcontributionFields[4].Descriptor()
+	// workcontribution.DefaultRelatorCode holds the default value on creation for the relator_code field.
+	workcontribution.DefaultRelatorCode = workcontributionDescRelatorCode.Default.(string)
+	// workcontribution.RelatorCodeValidator is a validator for the "relator_code" field. It is called by the builders before save.
+	workcontribution.RelatorCodeValidator = func() func(string) error {
+		validators := workcontributionDescRelatorCode.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(relator_code string) error {
+			for _, fn := range fns {
+				if err := fn(relator_code); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// workcontributionDescCreditedAs is the schema descriptor for credited_as field.
-	workcontributionDescCreditedAs := workcontributionFields[4].Descriptor()
+	workcontributionDescCreditedAs := workcontributionFields[5].Descriptor()
 	// workcontribution.CreditedAsValidator is a validator for the "credited_as" field. It is called by the builders before save.
 	workcontribution.CreditedAsValidator = workcontributionDescCreditedAs.Validators[0].(func(string) error)
 	// workcontributionDescPosition is the schema descriptor for position field.
-	workcontributionDescPosition := workcontributionFields[5].Descriptor()
+	workcontributionDescPosition := workcontributionFields[6].Descriptor()
 	// workcontribution.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	workcontribution.PositionValidator = workcontributionDescPosition.Validators[0].(func(int) error)
 	// workcontributionDescID is the schema descriptor for id field.

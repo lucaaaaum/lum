@@ -33,6 +33,8 @@ type ExpressionContribution struct {
 	Role catalog.ExpressionRole `json:"role,omitempty"`
 	// RoleDescription holds the value of the "role_description" field.
 	RoleDescription string `json:"role_description,omitempty"`
+	// RelatorCode holds the value of the "relator_code" field.
+	RelatorCode string `json:"relator_code,omitempty"`
 	// CreditedAs holds the value of the "credited_as" field.
 	CreditedAs string `json:"credited_as,omitempty"`
 	// Position holds the value of the "position" field.
@@ -83,7 +85,7 @@ func (*ExpressionContribution) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case expressioncontribution.FieldPosition:
 			values[i] = new(sql.NullInt64)
-		case expressioncontribution.FieldRole, expressioncontribution.FieldRoleDescription, expressioncontribution.FieldCreditedAs:
+		case expressioncontribution.FieldRole, expressioncontribution.FieldRoleDescription, expressioncontribution.FieldRelatorCode, expressioncontribution.FieldCreditedAs:
 			values[i] = new(sql.NullString)
 		case expressioncontribution.FieldCreatedAt, expressioncontribution.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -145,6 +147,12 @@ func (_m *ExpressionContribution) assignValues(columns []string, values []any) e
 				return fmt.Errorf("unexpected type %T for field role_description", values[i])
 			} else if value.Valid {
 				_m.RoleDescription = value.String
+			}
+		case expressioncontribution.FieldRelatorCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field relator_code", values[i])
+			} else if value.Valid {
+				_m.RelatorCode = value.String
 			}
 		case expressioncontribution.FieldCreditedAs:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -221,6 +229,9 @@ func (_m *ExpressionContribution) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("role_description=")
 	builder.WriteString(_m.RoleDescription)
+	builder.WriteString(", ")
+	builder.WriteString("relator_code=")
+	builder.WriteString(_m.RelatorCode)
 	builder.WriteString(", ")
 	builder.WriteString("credited_as=")
 	builder.WriteString(_m.CreditedAs)

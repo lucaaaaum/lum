@@ -235,6 +235,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"translator", "editor", "abridger", "annotator", "commentator_for_written_text", "narrator", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -248,22 +249,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "expression_contributions_agents_expression_contributions",
-				Columns:    []*schema.Column{ExpressionContributionsColumns[7]},
+				Columns:    []*schema.Column{ExpressionContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "expression_contributions_expressions_contributions",
-				Columns:    []*schema.Column{ExpressionContributionsColumns[8]},
+				Columns:    []*schema.Column{ExpressionContributionsColumns[9]},
 				RefColumns: []*schema.Column{ExpressionsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "expressioncontribution_agent_id_expression_id_role_role_description",
+				Name:    "expressioncontribution_agent_id_expression_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{ExpressionContributionsColumns[7], ExpressionContributionsColumns[8], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4]},
+				Columns: []*schema.Column{ExpressionContributionsColumns[8], ExpressionContributionsColumns[9], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4], ExpressionContributionsColumns[5]},
 			},
 		},
 	}
@@ -319,6 +320,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"publisher", "editor_of_compilation", "compiler", "writer_of_introduction", "writer_of_preface", "author_of_afterword", "writer_of_supplementary_textual_content", "illustrator", "cover_designer", "book_designer", "proofreader", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -332,22 +334,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "manifestation_contributions_agents_manifestation_contributions",
-				Columns:    []*schema.Column{ManifestationContributionsColumns[7]},
+				Columns:    []*schema.Column{ManifestationContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "manifestation_contributions_manifestations_contributions",
-				Columns:    []*schema.Column{ManifestationContributionsColumns[8]},
+				Columns:    []*schema.Column{ManifestationContributionsColumns[9]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "manifestationcontribution_agent_id_manifestation_id_role_role_description",
+				Name:    "manifestationcontribution_agent_id_manifestation_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{ManifestationContributionsColumns[7], ManifestationContributionsColumns[8], ManifestationContributionsColumns[3], ManifestationContributionsColumns[4]},
+				Columns: []*schema.Column{ManifestationContributionsColumns[8], ManifestationContributionsColumns[9], ManifestationContributionsColumns[3], ManifestationContributionsColumns[4], ManifestationContributionsColumns[5]},
 			},
 		},
 	}
@@ -459,6 +461,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"author", "adapter", "illustrator", "artist", "colorist", "photographer", "cartographer", "interviewer", "interviewee", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -472,22 +475,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "work_contributions_agents_work_contributions",
-				Columns:    []*schema.Column{WorkContributionsColumns[7]},
+				Columns:    []*schema.Column{WorkContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "work_contributions_works_contributions",
-				Columns:    []*schema.Column{WorkContributionsColumns[8]},
+				Columns:    []*schema.Column{WorkContributionsColumns[9]},
 				RefColumns: []*schema.Column{WorksColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "workcontribution_agent_id_work_id_role_role_description",
+				Name:    "workcontribution_agent_id_work_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{WorkContributionsColumns[7], WorkContributionsColumns[8], WorkContributionsColumns[3], WorkContributionsColumns[4]},
+				Columns: []*schema.Column{WorkContributionsColumns[8], WorkContributionsColumns[9], WorkContributionsColumns[3], WorkContributionsColumns[4], WorkContributionsColumns[5]},
 			},
 		},
 	}

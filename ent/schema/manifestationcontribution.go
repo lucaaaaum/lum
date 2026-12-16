@@ -29,6 +29,7 @@ func (ManifestationContribution) Fields() []ent.Field {
 		field.Enum("role").GoType(catalog.ManifestationRole("")),
 		// Free-text detail about the role, e.g. the actual role when it is "other".
 		field.String("role_description").MaxLen(200).Default(""),
+		relatorCodeField(),
 		// The name as printed in the resource, when it differs from the agent's
 		// name: "J.R.R. Tolkien", "Bachman" (RDA statement of responsibility).
 		field.String("credited_as").MaxLen(nameMaxLen).Optional(),
@@ -61,6 +62,6 @@ func (ManifestationContribution) Edges() []ent.Edge {
 // Indexes of the ManifestationContribution.
 func (ManifestationContribution) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("agent_id", "manifestation_id", "role", "role_description").Unique(),
+		index.Fields("agent_id", "manifestation_id", "role", "role_description", "relator_code").Unique(),
 	}
 }
