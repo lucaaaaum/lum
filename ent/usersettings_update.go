@@ -49,6 +49,20 @@ func (_u *UserSettingsUpdate) SetNillableDefaultDocumentVisibility(v *sharing.Vi
 	return _u
 }
 
+// SetDefaultDocumentDownloadable sets the "default_document_downloadable" field.
+func (_u *UserSettingsUpdate) SetDefaultDocumentDownloadable(v bool) *UserSettingsUpdate {
+	_u.mutation.SetDefaultDocumentDownloadable(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentDownloadable sets the "default_document_downloadable" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultDocumentDownloadable(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultDocumentDownloadable(*v)
+	}
+	return _u
+}
+
 // SetProfileVisibility sets the "profile_visibility" field.
 func (_u *UserSettingsUpdate) SetProfileVisibility(v sharing.Visibility) *UserSettingsUpdate {
 	_u.mutation.SetProfileVisibility(v)
@@ -140,6 +154,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.DefaultDocumentVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentVisibility, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
 	}
@@ -179,6 +196,20 @@ func (_u *UserSettingsUpdateOne) SetDefaultDocumentVisibility(v sharing.Visibili
 func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetDefaultDocumentVisibility(*v)
+	}
+	return _u
+}
+
+// SetDefaultDocumentDownloadable sets the "default_document_downloadable" field.
+func (_u *UserSettingsUpdateOne) SetDefaultDocumentDownloadable(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultDocumentDownloadable(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentDownloadable sets the "default_document_downloadable" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentDownloadable(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultDocumentDownloadable(*v)
 	}
 	return _u
 }
@@ -303,6 +334,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.DefaultDocumentVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)

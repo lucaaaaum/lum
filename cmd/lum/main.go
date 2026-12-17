@@ -98,7 +98,7 @@ func main() {
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, enqueueLookup).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, enqueueLookup).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 
 	server := &http.Server{Addr: cfg.Addr, Handler: mux}

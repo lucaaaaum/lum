@@ -32,6 +32,10 @@ func (Document) Fields() []ent.Field {
 		field.Enum("visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// Whether those who see the Document may download its whole file;
+		// it applies only when the instance leaves the choice to owners
+		// (LUM_DOCUMENT_DOWNLOAD=owner_choice).
+		field.Bool("downloadable").Default(true),
 	}
 }
 

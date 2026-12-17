@@ -190,6 +190,7 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "downloadable", Type: field.TypeBool, Default: true},
 		{Name: "file_id", Type: field.TypeUUID},
 		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
@@ -202,19 +203,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[6]},
+				Columns:    []*schema.Column{DocumentsColumns[7]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[7]},
+				Columns:    []*schema.Column{DocumentsColumns[8]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[8]},
+				Columns:    []*schema.Column{DocumentsColumns[9]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -470,6 +471,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -481,7 +483,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[5]},
+				Columns:    []*schema.Column{UserSettingsColumns[6]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

@@ -11,6 +11,7 @@ import (
 	"charm.land/log/v2"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/sharing"
 )
 
 const testSecret = "0123456789abcdef0123456789abcdef"
@@ -21,16 +22,17 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:            defaultAddr,
-		DBPath:          defaultDBPath,
-		DataDir:         defaultDataDir,
-		JWTSecret:       testSecret,
-		JWTTTL:          defaultJWTTTL,
-		LogLevel:        defaultLogLevel,
-		MaxUploadSize:   defaultMaxUploadSize,
-		MetadataSources: []string{"openlibrary"},
-		Registration:    auth.RegistrationClosed,
-		UserVisibility:  auth.UserVisibilityUserChoice,
+		Addr:             defaultAddr,
+		DBPath:           defaultDBPath,
+		DataDir:          defaultDataDir,
+		JWTSecret:        testSecret,
+		JWTTTL:           defaultJWTTTL,
+		LogLevel:         defaultLogLevel,
+		MaxUploadSize:    defaultMaxUploadSize,
+		MetadataSources:  []string{"openlibrary"},
+		Registration:     auth.RegistrationClosed,
+		UserVisibility:   auth.UserVisibilityUserChoice,
+		DocumentDownload: sharing.DownloadOwnerChoice,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -55,31 +57,33 @@ func files(contents map[string]string) func(string) ([]byte, error) {
 
 func TestLoadOverrides(t *testing.T) {
 	cfg, err := load(env(map[string]string{
-		"LUM_ADDR":             "127.0.0.1:9000",
-		"LUM_DB_PATH":          "/var/lib/lum/lum.db",
-		"LUM_DATA_DIR":         "/var/lib/lum/data",
-		"LUM_JWT_SECRET":       testSecret,
-		"LUM_JWT_TTL":          "90m",
-		"LUM_LOG_LEVEL":        "DEBUG",
-		"LUM_MAX_UPLOAD_SIZE":  "1048576",
-		"LUM_METADATA_SOURCES": " OpenLibrary , openlibrary",
-		"LUM_REGISTRATION":     "Open",
-		"LUM_USER_VISIBILITY":  "public",
+		"LUM_ADDR":              "127.0.0.1:9000",
+		"LUM_DB_PATH":           "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":          "/var/lib/lum/data",
+		"LUM_JWT_SECRET":        testSecret,
+		"LUM_JWT_TTL":           "90m",
+		"LUM_LOG_LEVEL":         "DEBUG",
+		"LUM_MAX_UPLOAD_SIZE":   "1048576",
+		"LUM_METADATA_SOURCES":  " OpenLibrary , openlibrary",
+		"LUM_REGISTRATION":      "Open",
+		"LUM_USER_VISIBILITY":   "public",
+		"LUM_DOCUMENT_DOWNLOAD": "Forbidden",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		Addr:            "127.0.0.1:9000",
-		DBPath:          "/var/lib/lum/lum.db",
-		DataDir:         "/var/lib/lum/data",
-		JWTSecret:       testSecret,
-		JWTTTL:          90 * time.Minute,
-		LogLevel:        log.DebugLevel,
-		MaxUploadSize:   1 << 20,
-		MetadataSources: []string{"openlibrary"},
-		Registration:    auth.RegistrationOpen,
-		UserVisibility:  auth.UserVisibilityPublic,
+		Addr:             "127.0.0.1:9000",
+		DBPath:           "/var/lib/lum/lum.db",
+		DataDir:          "/var/lib/lum/data",
+		JWTSecret:        testSecret,
+		JWTTTL:           90 * time.Minute,
+		LogLevel:         log.DebugLevel,
+		MaxUploadSize:    1 << 20,
+		MetadataSources:  []string{"openlibrary"},
+		Registration:     auth.RegistrationOpen,
+		UserVisibility:   auth.UserVisibilityPublic,
+		DocumentDownload: sharing.DownloadForbidden,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -183,6 +187,11 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			name: "unknown user visibility",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_USER_VISIBILITY": "friends"},
 			want: "LUM_USER_VISIBILITY: unknown value \"friends\"",
+		},
+		{
+			name: "unknown document download policy",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_DOCUMENT_DOWNLOAD": "admin_only"},
+			want: "LUM_DOCUMENT_DOWNLOAD: unknown value \"admin_only\"",
 		},
 	}
 	for _, tt := range tests {

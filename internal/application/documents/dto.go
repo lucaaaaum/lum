@@ -16,6 +16,8 @@ type DocumentDto struct {
 	Manifestation    *ManifestationSummaryDto `json:"manifestation,omitempty" doc:"Summary of the manifestation (edition) this document embodies; absent when uncataloged"`
 	OwnerId          *uuid.UUID               `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
 	Visibility       sharing.Visibility       `json:"visibility" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+	Downloadable     bool                     `json:"downloadable" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
+	CanDownload      bool                     `json:"can_download" doc:"Whether the user making the request may download the whole file, as the instance and the owner allow"`
 	File             FileDto                  `json:"file" doc:"File containing the document's contents"`
 	CreatedAt        time.Time                `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
 	UpdatedAt        time.Time                `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
@@ -27,10 +29,11 @@ type FileDto struct {
 }
 
 // FromEntity needs the document's File loaded, and its Manifestation as
-// WithManifestationSummary loads it. File.path is never exposed: on a shared
-// File it follows the oldest Document, so it would reveal another user's
-// catalog choices.
-func FromEntity(d *ent.Document) *DocumentDto {
+// WithManifestationSummary loads it. canDownload is whether the viewer may
+// download the whole file, which the Document alone cannot tell. File.path is
+// never exposed: on a shared File it follows the oldest Document, so it would
+// reveal another user's catalog choices.
+func FromEntity(d *ent.Document, canDownload bool) *DocumentDto {
 	var summary *ManifestationSummaryDto
 	if d.Edges.Manifestation != nil {
 		summary = ManifestationSummaryFromEntity(d.Edges.Manifestation)
@@ -42,6 +45,8 @@ func FromEntity(d *ent.Document) *DocumentDto {
 		Manifestation:    summary,
 		OwnerId:          d.OwnerID,
 		Visibility:       d.Visibility,
+		Downloadable:     d.Downloadable,
+		CanDownload:      canDownload,
 		File: FileDto{
 			MediaType: d.Edges.File.MediaType,
 			Size:      d.Edges.File.Size,

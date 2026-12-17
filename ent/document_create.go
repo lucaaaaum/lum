@@ -129,6 +129,20 @@ func (_c *DocumentCreate) SetNillableVisibility(v *sharing.Visibility) *Document
 	return _c
 }
 
+// SetDownloadable sets the "downloadable" field.
+func (_c *DocumentCreate) SetDownloadable(v bool) *DocumentCreate {
+	_c.mutation.SetDownloadable(v)
+	return _c
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableDownloadable(v *bool) *DocumentCreate {
+	if v != nil {
+		_c.SetDownloadable(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -205,6 +219,10 @@ func (_c *DocumentCreate) defaults() {
 		v := document.DefaultVisibility
 		_c.mutation.SetVisibility(v)
 	}
+	if _, ok := _c.mutation.Downloadable(); !ok {
+		v := document.DefaultDownloadable
+		_c.mutation.SetDownloadable(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -239,6 +257,9 @@ func (_c *DocumentCreate) check() error {
 		if err := document.VisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Downloadable(); !ok {
+		return &ValidationError{Name: "downloadable", err: errors.New(`ent: missing required field "Document.downloadable"`)}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
@@ -297,6 +318,10 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Visibility(); ok {
 		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
 		_node.Visibility = value
+	}
+	if value, ok := _c.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
+		_node.Downloadable = value
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

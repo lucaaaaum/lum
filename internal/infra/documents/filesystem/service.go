@@ -74,6 +74,10 @@ func (s *FilesystemStorageService) writeAndReplace(name string, content io.Reade
 	return err
 }
 
+func (s *FilesystemStorageService) Open(ctx context.Context, path string) (io.ReadSeekCloser, error) {
+	return s.root.Open(filepath.FromSlash(path))
+}
+
 func (s *FilesystemStorageService) Delete(ctx context.Context, path string) error {
 	return s.root.Remove(filepath.FromSlash(path))
 }

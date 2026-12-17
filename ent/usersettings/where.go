@@ -72,6 +72,11 @@ func UserID(v uuid.UUID) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldUserID, v))
 }
 
+// DefaultDocumentDownloadable applies equality check predicate on the "default_document_downloadable" field. It's identical to DefaultDocumentDownloadableEQ.
+func DefaultDocumentDownloadable(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentDownloadable, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldCreatedAt, v))
@@ -200,6 +205,16 @@ func DefaultDocumentVisibilityNotIn(vs ...sharing.Visibility) predicate.UserSett
 		v[i] = vs[i]
 	}
 	return predicate.UserSettings(sql.FieldNotIn(FieldDefaultDocumentVisibility, v...))
+}
+
+// DefaultDocumentDownloadableEQ applies the EQ predicate on the "default_document_downloadable" field.
+func DefaultDocumentDownloadableEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentDownloadable, v))
+}
+
+// DefaultDocumentDownloadableNEQ applies the NEQ predicate on the "default_document_downloadable" field.
+func DefaultDocumentDownloadableNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldDefaultDocumentDownloadable, v))
 }
 
 // ProfileVisibilityEQ applies the EQ predicate on the "profile_visibility" field.

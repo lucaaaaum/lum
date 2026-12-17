@@ -7,12 +7,17 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 
 	"lum/ent"
 	"lum/ent/document"
@@ -29,16 +34,18 @@ type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
 	maxUploadSize  int64
+	downloadPolicy sharing.DownloadPolicy
 	// enqueueLookup schedules the lookup of a Manifestation in the external
 	// sources; nil when every source is turned off.
 	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, downloadPolicy sharing.DownloadPolicy, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:            uow,
 		storageService: storageService,
 		maxUploadSize:  maxUploadSize,
+		downloadPolicy: downloadPolicy,
 		enqueueLookup:  enqueueLookup,
 	}
 }
@@ -57,6 +64,10 @@ type DocumentResponse struct {
 	Body *appdocuments.DocumentDto
 }
 
+type DownloadResponse struct {
+	Body func(huma.Context)
+}
+
 type GetDocumentRequest struct {
 	DocumentPath
 }
@@ -64,8 +75,9 @@ type GetDocumentRequest struct {
 type UpdateDocumentRequest struct {
 	DocumentPath
 	Body struct {
-		Description *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
-		Visibility  *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+		Description  *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
+		Visibility   *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
 	}
 }
 
@@ -83,6 +95,7 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 		o.DefaultStatus = http.StatusCreated
 	}, limitBody(documentsGroup, h.maxUploadSize))
 	get(read, "/{document_id}", h.GetDocument)
+	get(read, "/{document_id}/file/download", h.DownloadDocument, downloadResponses)
 	get(read, "", h.GetDocuments, func(o *huma.Operation) {
 		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
 	})
@@ -109,6 +122,24 @@ func limitBody(api huma.API, maxBytes int64) func(*huma.Operation) {
 	}
 }
 
+// downloadResponses documents what http.ServeContent may answer, which Huma
+// cannot infer from a streamed body.
+func downloadResponses(o *huma.Operation) {
+	binary := &huma.Schema{Type: "string", Format: "binary"}
+	content := map[string]*huma.MediaType{
+		"application/epub+zip": {Schema: binary},
+		"application/pdf":      {Schema: binary},
+	}
+	o.Description = "Downloads the whole file of a document, named after its catalog data. Supports range and conditional requests (RFC 9110). Users other than the owner get 403 when LUM_DOCUMENT_DOWNLOAD, or the owner under owner_choice, forbids it."
+	o.Responses = map[string]*huma.Response{
+		"200": {Description: "The whole file", Content: content},
+		"206": {Description: "The requested range of the file", Content: content},
+		"304": {Description: "The cached copy, whose ETag the request sent, is current"},
+		"416": {Description: "The requested range lies outside the file"},
+	}
+	o.Errors = append(o.Errors, http.StatusForbidden)
+}
+
 func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*DocumentResponse, error) {
 	owner, err := currentUser(ctx)
 	if err != nil {
@@ -120,9 +151,13 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 
 	form := request.RawBody.Data()
-	visibility, err := uploadVisibility(ctx, client, owner, form.Visibility)
+	settings, err := users.Settings(ctx, client, owner.ID)
 	if err != nil {
 		return nil, err
+	}
+	visibility := settings.DefaultDocumentVisibility
+	if form.Visibility != "" {
+		visibility = sharing.Visibility(form.Visibility)
 	}
 	formFile := form.File
 	defer formFile.Close()
@@ -181,7 +216,8 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	documentCreate := client.Document.Create().
 		SetFile(file).
 		SetOwner(owner).
-		SetVisibility(visibility)
+		SetVisibility(visibility).
+		SetDownloadable(settings.DefaultDocumentDownloadable)
 	if form.Description != "" {
 		documentCreate.SetDescription(form.Description)
 	}
@@ -212,19 +248,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: appdocuments.FromEntity(created)}, nil
-}
-
-// uploadVisibility is the visibility the upload chose, or the owner's default.
-func uploadVisibility(ctx context.Context, client *ent.Client, owner *ent.User, chosen string) (sharing.Visibility, error) {
-	if chosen != "" {
-		return sharing.Visibility(chosen), nil
-	}
-	settings, err := users.Settings(ctx, client, owner.ID)
-	if err != nil {
-		return "", err
-	}
-	return settings.DefaultDocumentVisibility, nil
+	return &DocumentResponse{Body: h.dto(owner, created)}, nil
 }
 
 // The disk is not part of the transaction, so a unit of work that does not
@@ -265,7 +289,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
+	return &DocumentResponse{Body: h.dto(viewer, doc)}, nil
 }
 
 func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
@@ -281,6 +305,96 @@ func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID
 		return nil, huma.Error404NotFound("Document not found")
 	}
 	return doc, err
+}
+
+func (h *DocumentsHandler) dto(viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.FromEntity(doc, h.canDownload(viewer, doc))
+}
+
+func (h *DocumentsHandler) canDownload(viewer *ent.User, doc *ent.Document) bool {
+	return h.downloadPolicy.Permits(ownedBy(doc, viewer), doc.Downloadable)
+}
+
+func ownedBy(doc *ent.Document, user *ent.User) bool {
+	return doc.OwnerID != nil && *doc.OwnerID == user.ID
+}
+
+// The file is opened in the unit of work but sent after it commits, so a long
+// download never holds a transaction open. http.ServeContent answers range and
+// conditional requests; the digest is a strong ETag because a File's bytes
+// never change under it.
+func (h *DocumentsHandler) DownloadDocument(ctx context.Context, request *GetDocumentRequest) (*DownloadResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	if !h.canDownload(viewer, doc) {
+		return nil, huma.Error403Forbidden("The document's file may not be downloaded")
+	}
+
+	file := doc.Edges.File
+	content, err := h.storageService.Open(ctx, file.Path)
+	if err != nil {
+		return nil, fmt.Errorf("opening the stored file: %w", err)
+	}
+	if err := uow.OnRollback(ctx, func() { content.Close() }); err != nil {
+		content.Close()
+		return nil, err
+	}
+	disposition := attachment(appdocuments.DownloadName(doc))
+	return &DownloadResponse{Body: func(ctx huma.Context) {
+		defer content.Close()
+		r, w := humago.Unwrap(ctx)
+		w.Header().Set("Content-Type", file.MediaType)
+		w.Header().Set("Content-Disposition", disposition)
+		w.Header().Set("ETag", `"`+file.Sha256+`"`)
+		// Every request must reach the server, which checks that the user
+		// may still download the file, even when the cached copy is fresh.
+		w.Header().Set("Cache-Control", "private, no-cache")
+		http.ServeContent(w, r, "", time.Time{}, content)
+	}}, nil
+}
+
+// attachment builds a Content-Disposition (RFC 6266) carrying the name in
+// UTF-8 (RFC 8187) and, for clients that ignore it, an ASCII approximation.
+func attachment(name string) string {
+	fallback := asciiFileName(name)
+	if fallback == name {
+		return `attachment; filename="` + fallback + `"`
+	}
+	return `attachment; filename="` + fallback + `"; filename*=UTF-8''` + encodeExtValue(name)
+}
+
+func asciiFileName(name string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(name) {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case r < utf8.RuneSelf && r >= ' ' && r != '"' && r != '\\' && r != 0x7f:
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+	return b.String()
+}
+
+// encodeExtValue percent-encodes every byte outside RFC 8187's attr-char.
+func encodeExtValue(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || strings.IndexByte("!#$&+-.^_`|~", c) >= 0 {
+			b.WriteByte(c)
+		} else {
+			fmt.Fprintf(&b, "%%%02X", c)
+		}
+	}
+	return b.String()
 }
 
 func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
@@ -309,7 +423,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	}
 	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		items[i] = appdocuments.FromEntity(doc)
+		items[i] = h.dto(viewer, doc)
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
@@ -328,11 +442,13 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	if doc.OwnerID == nil || *doc.OwnerID != viewer.ID {
+	if !ownedBy(doc, viewer) {
 		return nil, huma.Error403Forbidden("Only the document's owner may change it")
 	}
 
-	update := doc.Update().SetNillableVisibility(request.Body.Visibility)
+	update := doc.Update().
+		SetNillableVisibility(request.Body.Visibility).
+		SetNillableDownloadable(request.Body.Downloadable)
 	if description := request.Body.Description; description != nil {
 		if *description == "" {
 			update.ClearDescription()
@@ -347,5 +463,5 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: appdocuments.FromEntity(updated)}, nil
+	return &DocumentResponse{Body: h.dto(viewer, updated)}, nil
 }

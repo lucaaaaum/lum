@@ -2,6 +2,7 @@ package filesystem
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -69,6 +70,32 @@ func TestStoreRejectsPathsOutsideRoot(t *testing.T) {
 
 	if err := s.Store(t.Context(), "../escaped.pdf", strings.NewReader("x")); err == nil {
 		t.Fatal("Store succeeded, want an error for a path outside the root")
+	}
+}
+
+func TestOpenReadsWhatWasStored(t *testing.T) {
+	s, _ := newService(t)
+	if err := s.Store(t.Context(), "uncataloged/a.epub", strings.NewReader("capitu")); err != nil {
+		t.Fatalf("Store: %v", err)
+	}
+
+	content, err := s.Open(t.Context(), "uncataloged/a.epub")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer content.Close()
+	if _, err := content.Seek(2, io.SeekStart); err != nil {
+		t.Fatalf("Seek: %v", err)
+	}
+	if got, _ := io.ReadAll(content); string(got) != "pitu" {
+		t.Errorf("read %q after seeking, want %q", got, "pitu")
+	}
+
+	if _, err := s.Open(t.Context(), "uncataloged/missing.epub"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Open of a missing path: %v, want fs.ErrNotExist", err)
+	}
+	if _, err := s.Open(t.Context(), "../escaped.epub"); err == nil {
+		t.Error("Open succeeded, want an error for a path outside the root")
 	}
 }
 
