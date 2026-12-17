@@ -67,9 +67,23 @@
 
 - [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
 - [ ] Documents visible without login (public to anyone), as a third visibility level.
-- [ ] Per-user data (holding): reading status, rating, progress, annotations.
+- [ ] Per-user data (holding): reading status, rating, progress.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
+
+### Annotations
+
+- [ ] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
+- [ ] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document.
+- [ ] Default visibility of new annotations (`private`), as a user setting.
+- [ ] Likes and dislikes on public annotations.
+- [ ] Replies on public annotations.
+- [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [ ] Popular highlights: the most highlighted passages of a book.
+- [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
+- [ ] Decide: whether private highlights count, anonymously, in popular highlights.
+- [ ] Decide: replies nested or one level deep.
 
 ### Fixes
 
