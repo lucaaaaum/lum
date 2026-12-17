@@ -81,6 +81,11 @@ func TitleKey(v string) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldTitleKey, v))
 }
 
+// SortKey applies equality check predicate on the "sort_key" field. It's identical to SortKeyEQ.
+func SortKey(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldSortKey, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldTitle, v))
@@ -384,6 +389,81 @@ func TitleKeyEqualFold(v string) predicate.Work {
 // TitleKeyContainsFold applies the ContainsFold predicate on the "title_key" field.
 func TitleKeyContainsFold(v string) predicate.Work {
 	return predicate.Work(sql.FieldContainsFold(FieldTitleKey, v))
+}
+
+// SortKeyEQ applies the EQ predicate on the "sort_key" field.
+func SortKeyEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldSortKey, v))
+}
+
+// SortKeyNEQ applies the NEQ predicate on the "sort_key" field.
+func SortKeyNEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldNEQ(FieldSortKey, v))
+}
+
+// SortKeyIn applies the In predicate on the "sort_key" field.
+func SortKeyIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldIn(FieldSortKey, vs...))
+}
+
+// SortKeyNotIn applies the NotIn predicate on the "sort_key" field.
+func SortKeyNotIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldNotIn(FieldSortKey, vs...))
+}
+
+// SortKeyGT applies the GT predicate on the "sort_key" field.
+func SortKeyGT(v string) predicate.Work {
+	return predicate.Work(sql.FieldGT(FieldSortKey, v))
+}
+
+// SortKeyGTE applies the GTE predicate on the "sort_key" field.
+func SortKeyGTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldGTE(FieldSortKey, v))
+}
+
+// SortKeyLT applies the LT predicate on the "sort_key" field.
+func SortKeyLT(v string) predicate.Work {
+	return predicate.Work(sql.FieldLT(FieldSortKey, v))
+}
+
+// SortKeyLTE applies the LTE predicate on the "sort_key" field.
+func SortKeyLTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldLTE(FieldSortKey, v))
+}
+
+// SortKeyContains applies the Contains predicate on the "sort_key" field.
+func SortKeyContains(v string) predicate.Work {
+	return predicate.Work(sql.FieldContains(FieldSortKey, v))
+}
+
+// SortKeyHasPrefix applies the HasPrefix predicate on the "sort_key" field.
+func SortKeyHasPrefix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasPrefix(FieldSortKey, v))
+}
+
+// SortKeyHasSuffix applies the HasSuffix predicate on the "sort_key" field.
+func SortKeyHasSuffix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasSuffix(FieldSortKey, v))
+}
+
+// SortKeyIsNil applies the IsNil predicate on the "sort_key" field.
+func SortKeyIsNil() predicate.Work {
+	return predicate.Work(sql.FieldIsNull(FieldSortKey))
+}
+
+// SortKeyNotNil applies the NotNil predicate on the "sort_key" field.
+func SortKeyNotNil() predicate.Work {
+	return predicate.Work(sql.FieldNotNull(FieldSortKey))
+}
+
+// SortKeyEqualFold applies the EqualFold predicate on the "sort_key" field.
+func SortKeyEqualFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldEqualFold(FieldSortKey, v))
+}
+
+// SortKeyContainsFold applies the ContainsFold predicate on the "sort_key" field.
+func SortKeyContainsFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldContainsFold(FieldSortKey, v))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

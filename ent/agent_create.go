@@ -139,6 +139,20 @@ func (_c *AgentCreate) SetNillableSortNameKey(v *string) *AgentCreate {
 	return _c
 }
 
+// SetSortKey sets the "sort_key" field.
+func (_c *AgentCreate) SetSortKey(v string) *AgentCreate {
+	_c.mutation.SetSortKey(v)
+	return _c
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_c *AgentCreate) SetNillableSortKey(v *string) *AgentCreate {
+	if v != nil {
+		_c.SetSortKey(*v)
+	}
+	return _c
+}
+
 // SetKind sets the "kind" field.
 func (_c *AgentCreate) SetKind(v agent.Kind) *AgentCreate {
 	_c.mutation.SetKind(v)
@@ -480,6 +494,11 @@ func (_c *AgentCreate) check() error {
 			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.SortKey(); ok {
+		if err := agent.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_key": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Agent.kind"`)}
 	}
@@ -592,6 +611,10 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SortNameKey(); ok {
 		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
 		_node.SortNameKey = value
+	}
+	if value, ok := _c.mutation.SortKey(); ok {
+		_spec.SetField(agent.FieldSortKey, field.TypeString, value)
+		_node.SortKey = value
 	}
 	if value, ok := _c.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)

@@ -26,6 +26,10 @@ type Manifestation struct {
 	PublicationDate string `json:"publication_date,omitempty"`
 	// Derived from publication_date by a hook; Unix time of its earliest bound.
 	PublicationDateSort *int64 `json:"publication_date_sort,omitempty"`
+	// Derived from title by a hook; see catalog.MatchKey.
+	TitleKey string `json:"title_key,omitempty"`
+	// Derived from sort_title, or title, by a hook; see catalog.MatchKey.
+	SortKey string `json:"sort_key,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// Subtitle holds the value of the "subtitle" field.
@@ -106,7 +110,7 @@ func (*Manifestation) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case manifestation.FieldPublicationDateSort:
 			values[i] = new(sql.NullInt64)
-		case manifestation.FieldPublicationDate, manifestation.FieldTitle, manifestation.FieldSubtitle, manifestation.FieldPartNumber, manifestation.FieldPartName, manifestation.FieldSortTitle, manifestation.FieldEditionStatement, manifestation.FieldDescription, manifestation.FieldFormat:
+		case manifestation.FieldPublicationDate, manifestation.FieldTitleKey, manifestation.FieldSortKey, manifestation.FieldTitle, manifestation.FieldSubtitle, manifestation.FieldPartNumber, manifestation.FieldPartName, manifestation.FieldSortTitle, manifestation.FieldEditionStatement, manifestation.FieldDescription, manifestation.FieldFormat:
 			values[i] = new(sql.NullString)
 		case manifestation.FieldCreatedAt, manifestation.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -157,6 +161,18 @@ func (_m *Manifestation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PublicationDateSort = new(int64)
 				*_m.PublicationDateSort = value.Int64
+			}
+		case manifestation.FieldTitleKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title_key", values[i])
+			} else if value.Valid {
+				_m.TitleKey = value.String
+			}
+		case manifestation.FieldSortKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sort_key", values[i])
+			} else if value.Valid {
+				_m.SortKey = value.String
 			}
 		case manifestation.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -275,6 +291,12 @@ func (_m *Manifestation) String() string {
 		builder.WriteString("publication_date_sort=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("title_key=")
+	builder.WriteString(_m.TitleKey)
+	builder.WriteString(", ")
+	builder.WriteString("sort_key=")
+	builder.WriteString(_m.SortKey)
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

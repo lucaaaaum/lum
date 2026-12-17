@@ -94,6 +94,20 @@ func (_c *WorkCreate) SetNillableTitleKey(v *string) *WorkCreate {
 	return _c
 }
 
+// SetSortKey sets the "sort_key" field.
+func (_c *WorkCreate) SetSortKey(v string) *WorkCreate {
+	_c.mutation.SetSortKey(v)
+	return _c
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_c *WorkCreate) SetNillableSortKey(v *string) *WorkCreate {
+	if v != nil {
+		_c.SetSortKey(*v)
+	}
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *WorkCreate) SetTitle(v string) *WorkCreate {
 	_c.mutation.SetTitle(v)
@@ -284,6 +298,11 @@ func (_c *WorkCreate) check() error {
 			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.SortKey(); ok {
+		if err := work.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Work.sort_key": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Work.title"`)}
 	}
@@ -366,6 +385,10 @@ func (_c *WorkCreate) createSpec() (*Work, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TitleKey(); ok {
 		_spec.SetField(work.FieldTitleKey, field.TypeString, value)
 		_node.TitleKey = value
+	}
+	if value, ok := _c.mutation.SortKey(); ok {
+		_spec.SetField(work.FieldSortKey, field.TypeString, value)
+		_node.SortKey = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)

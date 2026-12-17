@@ -27,6 +27,8 @@ type Expression struct {
 	Date string `json:"date,omitempty"`
 	// Derived from date by a hook; Unix time of its earliest bound.
 	DateSort *int64 `json:"date_sort,omitempty"`
+	// Derived from title by a hook; see catalog.MatchKey.
+	TitleKey string `json:"title_key,omitempty"`
 	// WorkID holds the value of the "work_id" field.
 	WorkID uuid.UUID `json:"work_id,omitempty"`
 	// Title holds the value of the "title" field.
@@ -90,7 +92,7 @@ func (*Expression) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case expression.FieldDateSort:
 			values[i] = new(sql.NullInt64)
-		case expression.FieldDate, expression.FieldTitle, expression.FieldSortTitle, expression.FieldLanguage:
+		case expression.FieldDate, expression.FieldTitleKey, expression.FieldTitle, expression.FieldSortTitle, expression.FieldLanguage:
 			values[i] = new(sql.NullString)
 		case expression.FieldCreatedAt, expression.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -141,6 +143,12 @@ func (_m *Expression) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DateSort = new(int64)
 				*_m.DateSort = value.Int64
+			}
+		case expression.FieldTitleKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title_key", values[i])
+			} else if value.Valid {
+				_m.TitleKey = value.String
 			}
 		case expression.FieldWorkID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -230,6 +238,9 @@ func (_m *Expression) String() string {
 		builder.WriteString("date_sort=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("title_key=")
+	builder.WriteString(_m.TitleKey)
 	builder.WriteString(", ")
 	builder.WriteString("work_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.WorkID))

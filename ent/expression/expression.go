@@ -24,6 +24,8 @@ const (
 	FieldDate = "date"
 	// FieldDateSort holds the string denoting the date_sort field in the database.
 	FieldDateSort = "date_sort"
+	// FieldTitleKey holds the string denoting the title_key field in the database.
+	FieldTitleKey = "title_key"
 	// FieldWorkID holds the string denoting the work_id field in the database.
 	FieldWorkID = "work_id"
 	// FieldTitle holds the string denoting the title field in the database.
@@ -68,6 +70,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDate,
 	FieldDateSort,
+	FieldTitleKey,
 	FieldWorkID,
 	FieldTitle,
 	FieldSortTitle,
@@ -96,7 +99,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [1]ent.Hook
+	Hooks [2]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -105,6 +108,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DateValidator is a validator for the "date" field. It is called by the builders before save.
 	DateValidator func(string) error
+	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	TitleKeyValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// SortTitleValidator is a validator for the "sort_title" field. It is called by the builders before save.
@@ -143,6 +148,11 @@ func ByDate(opts ...sql.OrderTermOption) OrderOption {
 // ByDateSort orders the results by the date_sort field.
 func ByDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateSort, opts...).ToFunc()
+}
+
+// ByTitleKey orders the results by the title_key field.
+func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
 }
 
 // ByWorkID orders the results by the work_id field.

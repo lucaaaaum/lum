@@ -81,6 +81,34 @@ func (_c *ManifestationCreate) SetNillablePublicationDateSort(v *int64) *Manifes
 	return _c
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_c *ManifestationCreate) SetTitleKey(v string) *ManifestationCreate {
+	_c.mutation.SetTitleKey(v)
+	return _c
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableTitleKey(v *string) *ManifestationCreate {
+	if v != nil {
+		_c.SetTitleKey(*v)
+	}
+	return _c
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_c *ManifestationCreate) SetSortKey(v string) *ManifestationCreate {
+	_c.mutation.SetSortKey(v)
+	return _c
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableSortKey(v *string) *ManifestationCreate {
+	if v != nil {
+		_c.SetSortKey(*v)
+	}
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *ManifestationCreate) SetTitle(v string) *ManifestationCreate {
 	_c.mutation.SetTitle(v)
@@ -333,6 +361,16 @@ func (_c *ManifestationCreate) check() error {
 			return &ValidationError{Name: "publication_date", err: fmt.Errorf(`ent: validator failed for field "Manifestation.publication_date": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TitleKey(); ok {
+		if err := manifestation.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.title_key": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.SortKey(); ok {
+		if err := manifestation.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.sort_key": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Manifestation.title"`)}
 	}
@@ -426,6 +464,14 @@ func (_c *ManifestationCreate) createSpec() (*Manifestation, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.PublicationDateSort(); ok {
 		_spec.SetField(manifestation.FieldPublicationDateSort, field.TypeInt64, value)
 		_node.PublicationDateSort = &value
+	}
+	if value, ok := _c.mutation.TitleKey(); ok {
+		_spec.SetField(manifestation.FieldTitleKey, field.TypeString, value)
+		_node.TitleKey = value
+	}
+	if value, ok := _c.mutation.SortKey(); ok {
+		_spec.SetField(manifestation.FieldSortKey, field.TypeString, value)
+		_node.SortKey = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(manifestation.FieldTitle, field.TypeString, value)

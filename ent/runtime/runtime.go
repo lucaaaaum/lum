@@ -34,10 +34,12 @@ func init() {
 	agentMixinHooks2 := agentMixin[2].Hooks()
 	agentMixinHooks3 := agentMixin[3].Hooks()
 	agentMixinHooks4 := agentMixin[4].Hooks()
+	agentMixinHooks5 := agentMixin[5].Hooks()
 	agent.Hooks[0] = agentMixinHooks1[0]
 	agent.Hooks[1] = agentMixinHooks2[0]
 	agent.Hooks[2] = agentMixinHooks3[0]
 	agent.Hooks[3] = agentMixinHooks4[0]
+	agent.Hooks[4] = agentMixinHooks5[0]
 	agentMixinFields0 := agentMixin[0].Fields()
 	_ = agentMixinFields0
 	agentMixinFields1 := agentMixin[1].Fields()
@@ -48,6 +50,8 @@ func init() {
 	_ = agentMixinFields3
 	agentMixinFields4 := agentMixin[4].Fields()
 	_ = agentMixinFields4
+	agentMixinFields5 := agentMixin[5].Fields()
+	_ = agentMixinFields5
 	agentFields := schema.Agent{}.Fields()
 	_ = agentFields
 	// agentDescCreatedAt is the schema descriptor for created_at field.
@@ -104,6 +108,10 @@ func init() {
 	agentDescSortNameKey := agentMixinFields4[0].Descriptor()
 	// agent.SortNameKeyValidator is a validator for the "sort_name_key" field. It is called by the builders before save.
 	agent.SortNameKeyValidator = agentDescSortNameKey.Validators[0].(func(string) error)
+	// agentDescSortKey is the schema descriptor for sort_key field.
+	agentDescSortKey := agentMixinFields5[0].Descriptor()
+	// agent.SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	agent.SortKeyValidator = agentDescSortKey.Validators[0].(func(string) error)
 	// agentDescName is the schema descriptor for name field.
 	agentDescName := agentFields[1].Descriptor()
 	// agent.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -369,11 +377,15 @@ func init() {
 	document.DefaultID = documentDescID.Default.(func() uuid.UUID)
 	expressionMixin := schema.Expression{}.Mixin()
 	expressionMixinHooks1 := expressionMixin[1].Hooks()
+	expressionMixinHooks2 := expressionMixin[2].Hooks()
 	expression.Hooks[0] = expressionMixinHooks1[0]
+	expression.Hooks[1] = expressionMixinHooks2[0]
 	expressionMixinFields0 := expressionMixin[0].Fields()
 	_ = expressionMixinFields0
 	expressionMixinFields1 := expressionMixin[1].Fields()
 	_ = expressionMixinFields1
+	expressionMixinFields2 := expressionMixin[2].Fields()
+	_ = expressionMixinFields2
 	expressionFields := schema.Expression{}.Fields()
 	_ = expressionFields
 	// expressionDescCreatedAt is the schema descriptor for created_at field.
@@ -404,6 +416,10 @@ func init() {
 			return nil
 		}
 	}()
+	// expressionDescTitleKey is the schema descriptor for title_key field.
+	expressionDescTitleKey := expressionMixinFields2[0].Descriptor()
+	// expression.TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	expression.TitleKeyValidator = expressionDescTitleKey.Validators[0].(func(string) error)
 	// expressionDescTitle is the schema descriptor for title field.
 	expressionDescTitle := expressionFields[1].Descriptor()
 	// expression.TitleValidator is a validator for the "title" field. It is called by the builders before save.
@@ -568,11 +584,19 @@ func init() {
 	file.DefaultID = fileDescID.Default.(func() uuid.UUID)
 	manifestationMixin := schema.Manifestation{}.Mixin()
 	manifestationMixinHooks1 := manifestationMixin[1].Hooks()
+	manifestationMixinHooks2 := manifestationMixin[2].Hooks()
+	manifestationMixinHooks3 := manifestationMixin[3].Hooks()
 	manifestation.Hooks[0] = manifestationMixinHooks1[0]
+	manifestation.Hooks[1] = manifestationMixinHooks2[0]
+	manifestation.Hooks[2] = manifestationMixinHooks3[0]
 	manifestationMixinFields0 := manifestationMixin[0].Fields()
 	_ = manifestationMixinFields0
 	manifestationMixinFields1 := manifestationMixin[1].Fields()
 	_ = manifestationMixinFields1
+	manifestationMixinFields2 := manifestationMixin[2].Fields()
+	_ = manifestationMixinFields2
+	manifestationMixinFields3 := manifestationMixin[3].Fields()
+	_ = manifestationMixinFields3
 	manifestationFields := schema.Manifestation{}.Fields()
 	_ = manifestationFields
 	// manifestationDescCreatedAt is the schema descriptor for created_at field.
@@ -603,6 +627,14 @@ func init() {
 			return nil
 		}
 	}()
+	// manifestationDescTitleKey is the schema descriptor for title_key field.
+	manifestationDescTitleKey := manifestationMixinFields2[0].Descriptor()
+	// manifestation.TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	manifestation.TitleKeyValidator = manifestationDescTitleKey.Validators[0].(func(string) error)
+	// manifestationDescSortKey is the schema descriptor for sort_key field.
+	manifestationDescSortKey := manifestationMixinFields3[0].Descriptor()
+	// manifestation.SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	manifestation.SortKeyValidator = manifestationDescSortKey.Validators[0].(func(string) error)
 	// manifestationDescTitle is the schema descriptor for title field.
 	manifestationDescTitle := manifestationFields[0].Descriptor()
 	// manifestation.TitleValidator is a validator for the "title" field. It is called by the builders before save.
@@ -879,14 +911,18 @@ func init() {
 	workMixin := schema.Work{}.Mixin()
 	workMixinHooks1 := workMixin[1].Hooks()
 	workMixinHooks2 := workMixin[2].Hooks()
+	workMixinHooks3 := workMixin[3].Hooks()
 	work.Hooks[0] = workMixinHooks1[0]
 	work.Hooks[1] = workMixinHooks2[0]
+	work.Hooks[2] = workMixinHooks3[0]
 	workMixinFields0 := workMixin[0].Fields()
 	_ = workMixinFields0
 	workMixinFields1 := workMixin[1].Fields()
 	_ = workMixinFields1
 	workMixinFields2 := workMixin[2].Fields()
 	_ = workMixinFields2
+	workMixinFields3 := workMixin[3].Fields()
+	_ = workMixinFields3
 	workFields := schema.Work{}.Fields()
 	_ = workFields
 	// workDescCreatedAt is the schema descriptor for created_at field.
@@ -921,6 +957,10 @@ func init() {
 	workDescTitleKey := workMixinFields2[0].Descriptor()
 	// work.TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
 	work.TitleKeyValidator = workDescTitleKey.Validators[0].(func(string) error)
+	// workDescSortKey is the schema descriptor for sort_key field.
+	workDescSortKey := workMixinFields3[0].Descriptor()
+	// work.SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	work.SortKeyValidator = workDescSortKey.Validators[0].(func(string) error)
 	// workDescTitle is the schema descriptor for title field.
 	workDescTitle := workFields[0].Descriptor()
 	// work.TitleValidator is a validator for the "title" field. It is called by the builders before save.

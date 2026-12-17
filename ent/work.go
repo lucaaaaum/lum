@@ -29,6 +29,8 @@ type Work struct {
 	OriginDateSort *int64 `json:"origin_date_sort,omitempty"`
 	// Derived from title by a hook; see catalog.MatchKey.
 	TitleKey string `json:"title_key,omitempty"`
+	// Derived from sort_title, or title, by a hook; see catalog.MatchKey.
+	SortKey string `json:"sort_key,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// SortTitle holds the value of the "sort_title" field.
@@ -94,7 +96,7 @@ func (*Work) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case work.FieldOriginDateSort:
 			values[i] = new(sql.NullInt64)
-		case work.FieldOriginDate, work.FieldTitleKey, work.FieldTitle, work.FieldSortTitle, work.FieldDescription, work.FieldOriginCountryID, work.FieldOriginalLanguage:
+		case work.FieldOriginDate, work.FieldTitleKey, work.FieldSortKey, work.FieldTitle, work.FieldSortTitle, work.FieldDescription, work.FieldOriginCountryID, work.FieldOriginalLanguage:
 			values[i] = new(sql.NullString)
 		case work.FieldCreatedAt, work.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -151,6 +153,12 @@ func (_m *Work) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field title_key", values[i])
 			} else if value.Valid {
 				_m.TitleKey = value.String
+			}
+		case work.FieldSortKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sort_key", values[i])
+			} else if value.Valid {
+				_m.SortKey = value.String
 			}
 		case work.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -250,6 +258,9 @@ func (_m *Work) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("title_key=")
 	builder.WriteString(_m.TitleKey)
+	builder.WriteString(", ")
+	builder.WriteString("sort_key=")
+	builder.WriteString(_m.SortKey)
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

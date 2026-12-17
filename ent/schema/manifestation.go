@@ -22,6 +22,8 @@ func (Manifestation) Mixin() []ent.Mixin {
 			Name:    "publication_date",
 			Comment: "Date of publication of this edition.",
 		},
+		MatchKeyMixin{Field: "title", MaxLen: 2 * titleMaxLen},
+		SortKeyMixin{Preferred: "sort_title", Fallback: "title", MaxLen: 2 * titleMaxLen},
 	}
 }
 
