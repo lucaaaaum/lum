@@ -183,6 +183,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "file_id", Type: field.TypeUUID},
 		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
@@ -195,19 +196,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[5]},
+				Columns:    []*schema.Column{DocumentsColumns[6]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[6]},
+				Columns:    []*schema.Column{DocumentsColumns[7]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[7]},
+				Columns:    []*schema.Column{DocumentsColumns[8]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -409,6 +410,7 @@ var (
 		{Name: "username", Type: field.TypeString, Unique: true, Size: 100},
 		{Name: "name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "bio", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -433,6 +435,29 @@ var (
 			{
 				Symbol:     "user_passwords_users_password",
 				Columns:    []*schema.Column{UserPasswordsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// UserSettingsColumns holds the columns for the "user_settings" table.
+	UserSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "user_id", Type: field.TypeUUID, Unique: true},
+	}
+	// UserSettingsTable holds the schema information for the "user_settings" table.
+	UserSettingsTable = &schema.Table{
+		Name:       "user_settings",
+		Columns:    UserSettingsColumns,
+		PrimaryKey: []*schema.Column{UserSettingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_settings_users_settings",
+				Columns:    []*schema.Column{UserSettingsColumns[5]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -633,6 +658,7 @@ var (
 		ManifestationIdentifiersTable,
 		UsersTable,
 		UserPasswordsTable,
+		UserSettingsTable,
 		WorksTable,
 		WorkContributionsTable,
 		AgentNationalitiesTable,
@@ -663,6 +689,7 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
+	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable
 	WorkContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	WorkContributionsTable.ForeignKeys[1].RefTable = WorksTable

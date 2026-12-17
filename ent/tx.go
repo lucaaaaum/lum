@@ -38,6 +38,8 @@ type Tx struct {
 	User *UserClient
 	// UserPassword is the client for interacting with the UserPassword builders.
 	UserPassword *UserPasswordClient
+	// UserSettings is the client for interacting with the UserSettings builders.
+	UserSettings *UserSettingsClient
 	// Work is the client for interacting with the Work builders.
 	Work *WorkClient
 	// WorkContribution is the client for interacting with the WorkContribution builders.
@@ -186,6 +188,7 @@ func (tx *Tx) init() {
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserPassword = NewUserPasswordClient(tx.config)
+	tx.UserSettings = NewUserSettingsClient(tx.config)
 	tx.Work = NewWorkClient(tx.config)
 	tx.WorkContribution = NewWorkContributionClient(tx.config)
 }

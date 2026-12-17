@@ -19,7 +19,9 @@ import (
 	"lum/ent/file"
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/application/uow"
+	"lum/internal/application/users"
 	"lum/internal/domain/documents"
+	"lum/internal/domain/sharing"
 	"lum/internal/infra/documents/metadata"
 )
 
@@ -44,6 +46,7 @@ func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageServi
 type CreateDocumentForm struct {
 	File        huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
 	Description string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
+	Visibility  string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
 }
 
 type CreateDocumentRequest struct {
@@ -56,6 +59,14 @@ type DocumentResponse struct {
 
 type GetDocumentRequest struct {
 	DocumentPath
+}
+
+type UpdateDocumentRequest struct {
+	DocumentPath
+	Body struct {
+		Description *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
+		Visibility  *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+	}
 }
 
 type DocumentPath struct {
@@ -72,7 +83,13 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 		o.DefaultStatus = http.StatusCreated
 	}, limitBody(documentsGroup, h.maxUploadSize))
 	get(read, "/{document_id}", h.GetDocument)
-	get(read, "", h.GetDocuments)
+	get(read, "", h.GetDocuments, func(o *huma.Operation) {
+		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
+	})
+	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
+		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
+		o.Errors = append(o.Errors, http.StatusForbidden)
+	})
 }
 
 // Huma enforces MaxBodyBytes only on bodies it reads itself, never on a
@@ -93,12 +110,20 @@ func limitBody(api huma.API, maxBytes int64) func(*huma.Operation) {
 }
 
 func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*DocumentResponse, error) {
+	owner, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	form := request.RawBody.Data()
+	visibility, err := uploadVisibility(ctx, client, owner, form.Visibility)
+	if err != nil {
+		return nil, err
+	}
 	formFile := form.File
 	defer formFile.Close()
 
@@ -154,7 +179,9 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 
 	documentCreate := client.Document.Create().
-		SetFile(file)
+		SetFile(file).
+		SetOwner(owner).
+		SetVisibility(visibility)
 	if form.Description != "" {
 		documentCreate.SetDescription(form.Description)
 	}
@@ -187,6 +214,18 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
 }
 
+// uploadVisibility is the visibility the upload chose, or the owner's default.
+func uploadVisibility(ctx context.Context, client *ent.Client, owner *ent.User, chosen string) (sharing.Visibility, error) {
+	if chosen != "" {
+		return sharing.Visibility(chosen), nil
+	}
+	settings, err := users.Settings(ctx, client, owner.ID)
+	if err != nil {
+		return "", err
+	}
+	return settings.DefaultDocumentVisibility, nil
+}
+
 // The disk is not part of the transaction, so a unit of work that does not
 // commit must remove the bytes it would otherwise leave without a File row.
 func (h *DocumentsHandler) removeStoredFile(ctx context.Context, path string) {
@@ -214,36 +253,55 @@ func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, medi
 	return appdocuments.Catalog(ctx, client, *meta)
 }
 
+// A Document the user may not see answers 404, as if it did not exist, so a
+// private one never reveals that it is there (RFC 9110, section 15.5.5).
 func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
+}
+
+func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	document, err := client.Document.Query().
-		Where(document.IDEQ(request.DocumentId)).
+	doc, err := client.Document.Query().
+		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
 		WithFile().
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("Document not found")
 	}
-	if err != nil {
-		return nil, err
-	}
-	return &DocumentResponse{Body: appdocuments.FromEntity(document)}, nil
+	return doc, err
 }
 
 func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	documents, err := client.Document.Query().
+	query := client.Document.Query().Where(appdocuments.VisibleTo(viewer.ID))
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	documents, err := query.
 		WithFile().
-		Limit(request.Limit).
+		Order(ent.Desc(document.FieldCreatedAt), ent.Desc(document.FieldID)).
 		Offset(request.Offset).
-		Order(ent.Desc(document.FieldCreatedAt)).
+		Limit(request.Limit).
 		All(ctx)
 	if err != nil {
 		return nil, err
@@ -254,8 +312,37 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
-			TotalCount: len(items),
+			TotalCount: totalCount,
 			Items:      items,
 		},
 	}, nil
+}
+
+func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDocumentRequest) (*DocumentResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	if doc.OwnerID == nil || *doc.OwnerID != viewer.ID {
+		return nil, huma.Error403Forbidden("Only the document's owner may change it")
+	}
+
+	update := doc.Update().SetNillableVisibility(request.Body.Visibility)
+	if description := request.Body.Description; description != nil {
+		if *description == "" {
+			update.ClearDescription()
+		} else {
+			update.SetDescription(*description)
+		}
+	}
+	updated, err := update.Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	updated.Edges.File = doc.Edges.File
+	return &DocumentResponse{Body: appdocuments.FromEntity(updated)}, nil
 }

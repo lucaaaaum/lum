@@ -17,6 +17,7 @@ import (
 	"lum/ent/schema"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/ent/usersettings"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
 	"time"
@@ -856,6 +857,25 @@ func init() {
 	userpasswordDescID := userpasswordMixinFields0[0].Descriptor()
 	// userpassword.DefaultID holds the default value on creation for the id field.
 	userpassword.DefaultID = userpasswordDescID.Default.(func() uuid.UUID)
+	usersettingsMixin := schema.UserSettings{}.Mixin()
+	usersettingsMixinFields0 := usersettingsMixin[0].Fields()
+	_ = usersettingsMixinFields0
+	usersettingsFields := schema.UserSettings{}.Fields()
+	_ = usersettingsFields
+	// usersettingsDescCreatedAt is the schema descriptor for created_at field.
+	usersettingsDescCreatedAt := usersettingsMixinFields0[1].Descriptor()
+	// usersettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	usersettings.DefaultCreatedAt = usersettingsDescCreatedAt.Default.(func() time.Time)
+	// usersettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	usersettingsDescUpdatedAt := usersettingsMixinFields0[2].Descriptor()
+	// usersettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	usersettings.DefaultUpdatedAt = usersettingsDescUpdatedAt.Default.(func() time.Time)
+	// usersettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	usersettings.UpdateDefaultUpdatedAt = usersettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// usersettingsDescID is the schema descriptor for id field.
+	usersettingsDescID := usersettingsMixinFields0[0].Descriptor()
+	// usersettings.DefaultID holds the default value on creation for the id field.
+	usersettings.DefaultID = usersettingsDescID.Default.(func() uuid.UUID)
 	workMixin := schema.Work{}.Mixin()
 	workMixinHooks1 := workMixin[1].Hooks()
 	workMixinHooks2 := workMixin[2].Hooks()

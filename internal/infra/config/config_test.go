@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"charm.land/log/v2"
+
+	"lum/internal/domain/auth"
 )
 
 const testSecret = "0123456789abcdef0123456789abcdef"
@@ -27,6 +29,8 @@ func TestLoadDefaults(t *testing.T) {
 		LogLevel:        defaultLogLevel,
 		MaxUploadSize:   defaultMaxUploadSize,
 		MetadataSources: []string{"openlibrary"},
+		Registration:    auth.RegistrationClosed,
+		UserVisibility:  auth.UserVisibilityUserChoice,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -59,6 +63,8 @@ func TestLoadOverrides(t *testing.T) {
 		"LUM_LOG_LEVEL":        "DEBUG",
 		"LUM_MAX_UPLOAD_SIZE":  "1048576",
 		"LUM_METADATA_SOURCES": " OpenLibrary , openlibrary",
+		"LUM_REGISTRATION":     "Open",
+		"LUM_USER_VISIBILITY":  "public",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
@@ -72,6 +78,8 @@ func TestLoadOverrides(t *testing.T) {
 		LogLevel:        log.DebugLevel,
 		MaxUploadSize:   1 << 20,
 		MetadataSources: []string{"openlibrary"},
+		Registration:    auth.RegistrationOpen,
+		UserVisibility:  auth.UserVisibilityPublic,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -165,6 +173,16 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			name: "unknown metadata source",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_SOURCES": "openlibrary,goodreads"},
 			want: "LUM_METADATA_SOURCES: unknown source \"goodreads\"",
+		},
+		{
+			name: "unknown registration",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_REGISTRATION": "invite"},
+			want: "LUM_REGISTRATION: unknown value \"invite\"",
+		},
+		{
+			name: "unknown user visibility",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_USER_VISIBILITY": "friends"},
+			want: "LUM_USER_VISIBILITY: unknown value \"friends\"",
 		},
 	}
 	for _, tt := range tests {

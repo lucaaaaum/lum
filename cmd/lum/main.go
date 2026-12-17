@@ -67,12 +67,16 @@ func main() {
 
 	log.Info("Bootstrapping Huma API server...")
 	mux := http.NewServeMux()
-	api := humago.New(mux, huma.DefaultConfig("lum", buildVersion()))
 
 	jwtService, err := jwt.NewJwtService(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {
 		log.Fatalf("Failed to create JWT service: %v", err)
 	}
+	apiConfig := huma.DefaultConfig("lum", buildVersion())
+	apiConfig.Components.SecuritySchemes = handlers.SecuritySchemes()
+	api := humago.New(mux, apiConfig)
+	api.UseMiddleware(handlers.Authenticate(api, jwtService))
+
 	argonService := argon.NewArgonHashService()
 
 	filesystemStorageService, err := filesystem.NewFilesystemStorageService(cfg.DataDir)
@@ -92,8 +96,8 @@ func main() {
 	}
 
 	log.Info("Setting up the handlers...")
-	handlers.NewUsersHandler(unitOfWorkManager).MapEndpoints(api)
-	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService).MapEndpoints(api)
+	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, enqueueLookup).MapEndpoints(api)
 
 	server := &http.Server{Addr: cfg.Addr, Handler: mux}

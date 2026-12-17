@@ -11,6 +11,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -112,6 +113,20 @@ func (_u *DocumentUpdate) ClearDescription() *DocumentUpdate {
 	return _u
 }
 
+// SetVisibility sets the "visibility" field.
+func (_u *DocumentUpdate) SetVisibility(v sharing.Visibility) *DocumentUpdate {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableVisibility(v *sharing.Visibility) *DocumentUpdate {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
 	return _u.SetFileID(v.ID)
@@ -193,6 +208,11 @@ func (_u *DocumentUpdate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
+		}
+	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Document.file"`)
 	}
@@ -222,6 +242,9 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -410,6 +433,20 @@ func (_u *DocumentUpdateOne) ClearDescription() *DocumentUpdateOne {
 	return _u
 }
 
+// SetVisibility sets the "visibility" field.
+func (_u *DocumentUpdateOne) SetVisibility(v sharing.Visibility) *DocumentUpdateOne {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableVisibility(v *sharing.Visibility) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
 	return _u.SetFileID(v.ID)
@@ -504,6 +541,11 @@ func (_u *DocumentUpdateOne) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
+		}
+	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Document.file"`)
 	}
@@ -550,6 +592,9 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{

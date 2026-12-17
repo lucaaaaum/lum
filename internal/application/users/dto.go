@@ -4,6 +4,8 @@ import (
 	"github.com/google/uuid"
 
 	"lum/ent"
+	"lum/internal/domain/auth"
+	"lum/internal/domain/sharing"
 )
 
 type UserDto struct {
@@ -11,6 +13,7 @@ type UserDto struct {
 	Username string    `json:"username" doc:"Login name, normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
 	Name     string    `json:"name,omitempty" doc:"Real name of the person, in natural order"`
 	Bio      string    `json:"bio,omitempty" doc:"Short biography written by the user"`
+	Role     auth.Role `json:"role" enum:"admin,member" doc:"admin manages the instance's accounts; every other user is a member"`
 }
 
 func FromEntity(u *ent.User) *UserDto {
@@ -19,5 +22,18 @@ func FromEntity(u *ent.User) *UserDto {
 		Username: u.Username,
 		Name:     u.Name,
 		Bio:      u.Bio,
+		Role:     u.Role,
+	}
+}
+
+type SettingsDto struct {
+	DefaultDocumentVisibility sharing.Visibility `json:"default_document_visibility" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
+	ProfileVisibility         sharing.Visibility `json:"profile_visibility" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+}
+
+func SettingsFromEntity(s *ent.UserSettings) *SettingsDto {
+	return &SettingsDto{
+		DefaultDocumentVisibility: s.DefaultDocumentVisibility,
+		ProfileVisibility:         s.ProfileVisibility,
 	}
 }

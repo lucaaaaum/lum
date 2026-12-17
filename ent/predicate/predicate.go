@@ -45,6 +45,9 @@ type User func(*sql.Selector)
 // UserPassword is the predicate function for userpassword builders.
 type UserPassword func(*sql.Selector)
 
+// UserSettings is the predicate function for usersettings builders.
+type UserSettings func(*sql.Selector)
+
 // Work is the predicate function for work builders.
 type Work func(*sql.Selector)
 

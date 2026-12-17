@@ -12,6 +12,7 @@ import (
 
 	gen "lum/ent"
 	"lum/ent/hook"
+	"lum/internal/domain/auth"
 )
 
 // User holds the schema definition for the User entity: an account of the
@@ -40,6 +41,10 @@ func (User) Fields() []ent.Field {
 		// Nickname profile (RFC 8266), which trims and collapses spaces.
 		field.String("name").NotEmpty().MaxLen(nameMaxLen).Optional(),
 		field.String("bio").NotEmpty().MaxLen(500).Optional(),
+		// The first account of an instance is its administrator.
+		field.Enum("role").
+			GoType(auth.Role("")).
+			Default(string(auth.RoleMember)),
 	}
 }
 
@@ -52,6 +57,9 @@ func (User) Edges() []ent.Edge {
 		edge.To("documents", Document.Type).
 			Annotations(entsql.OnDelete(entsql.SetNull)),
 		edge.To("password", UserPassword.Type).
+			Unique().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("settings", UserSettings.Type).
 			Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}

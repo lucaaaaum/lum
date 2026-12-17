@@ -1,0 +1,56 @@
+package users
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/ent/usersettings"
+	"lum/internal/domain/sharing"
+)
+
+// Settings returns the settings of a user, with every default when none were
+// ever saved, as for accounts created before settings existed.
+func Settings(ctx context.Context, client *ent.Client, userId uuid.UUID) (*ent.UserSettings, error) {
+	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return defaultSettings(userId), nil
+	}
+	return settings, err
+}
+
+func defaultSettings(userId uuid.UUID) *ent.UserSettings {
+	return &ent.UserSettings{
+		UserID:                    userId,
+		DefaultDocumentVisibility: sharing.Private,
+		ProfileVisibility:         sharing.Private,
+	}
+}
+
+// SettingsChanges holds the settings a user changes; nil fields stay as they
+// are.
+type SettingsChanges struct {
+	DefaultDocumentVisibility *sharing.Visibility
+	ProfileVisibility         *sharing.Visibility
+}
+
+// UpdateSettings applies changes to a user's settings, saving them for the
+// first time when none were.
+func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, changes SettingsChanges) (*ent.UserSettings, error) {
+	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return client.UserSettings.Create().
+			SetUserID(userId).
+			SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+			SetNillableProfileVisibility(changes.ProfileVisibility).
+			Save(ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return settings.Update().
+		SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+		SetNillableProfileVisibility(changes.ProfileVisibility).
+		Save(ctx)
+}

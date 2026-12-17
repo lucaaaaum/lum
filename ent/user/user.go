@@ -3,6 +3,8 @@
 package user
 
 import (
+	"fmt"
+	"lum/internal/domain/auth"
 	"time"
 
 	"entgo.io/ent"
@@ -26,10 +28,14 @@ const (
 	FieldName = "name"
 	// FieldBio holds the string denoting the bio field in the database.
 	FieldBio = "bio"
+	// FieldRole holds the string denoting the role field in the database.
+	FieldRole = "role"
 	// EdgeDocuments holds the string denoting the documents edge name in mutations.
 	EdgeDocuments = "documents"
 	// EdgePassword holds the string denoting the password edge name in mutations.
 	EdgePassword = "password"
+	// EdgeSettings holds the string denoting the settings edge name in mutations.
+	EdgeSettings = "settings"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// DocumentsTable is the table that holds the documents relation/edge.
@@ -46,6 +52,13 @@ const (
 	PasswordInverseTable = "user_passwords"
 	// PasswordColumn is the table column denoting the password relation/edge.
 	PasswordColumn = "user_id"
+	// SettingsTable is the table that holds the settings relation/edge.
+	SettingsTable = "user_settings"
+	// SettingsInverseTable is the table name for the UserSettings entity.
+	// It exists in this package in order to avoid circular dependency with the "usersettings" package.
+	SettingsInverseTable = "user_settings"
+	// SettingsColumn is the table column denoting the settings relation/edge.
+	SettingsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -56,6 +69,7 @@ var Columns = []string{
 	FieldUsername,
 	FieldName,
 	FieldBio,
+	FieldRole,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -91,6 +105,18 @@ var (
 	DefaultID func() uuid.UUID
 )
 
+const DefaultRole auth.Role = "member"
+
+// RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
+func RoleValidator(r auth.Role) error {
+	switch r {
+	case "admin", "member":
+		return nil
+	default:
+		return fmt.Errorf("user: invalid enum value for role field: %q", r)
+	}
+}
+
 // OrderOption defines the ordering options for the User queries.
 type OrderOption func(*sql.Selector)
 
@@ -124,6 +150,11 @@ func ByBio(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBio, opts...).ToFunc()
 }
 
+// ByRole orders the results by the role field.
+func ByRole(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRole, opts...).ToFunc()
+}
+
 // ByDocumentsCount orders the results by documents count.
 func ByDocumentsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -144,6 +175,13 @@ func ByPasswordField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPasswordStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// BySettingsField orders the results by settings field.
+func BySettingsField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSettingsStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newDocumentsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -156,5 +194,12 @@ func newPasswordStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PasswordInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2O, false, PasswordTable, PasswordColumn),
+	)
+}
+func newSettingsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SettingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, SettingsTable, SettingsColumn),
 	)
 }
