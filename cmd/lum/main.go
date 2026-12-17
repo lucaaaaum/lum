@@ -99,6 +99,7 @@ func main() {
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, enqueueLookup).MapEndpoints(api)
+	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 
 	server := &http.Server{Addr: cfg.Addr, Handler: mux}
 	go func() {

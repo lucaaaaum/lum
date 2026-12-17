@@ -60,6 +60,7 @@ func newTestAPI(t *testing.T, registration auth.Registration, userVisibility aut
 	NewUsersHandler(manager, hashes, userVisibility).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, registration).MapEndpoints(api)
 	NewDocumentsHandler(manager, storage, 1<<20, nil).MapEndpoints(api)
+	NewCatalogHandler(manager).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
 

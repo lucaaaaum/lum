@@ -10,15 +10,15 @@ import (
 )
 
 type DocumentDto struct {
-	Id               uuid.UUID          `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
-	Description      string             `json:"description,omitempty" doc:"Free-text description of the document"`
-	OriginalFilename string             `json:"original_filename,omitempty" doc:"Name the file was uploaded with; absent when the upload had none"`
-	ManifestationId  *uuid.UUID         `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
-	OwnerId          *uuid.UUID         `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
-	Visibility       sharing.Visibility `json:"visibility" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
-	File             FileDto            `json:"file" doc:"File containing the document's contents"`
-	CreatedAt        time.Time          `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
-	UpdatedAt        time.Time          `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
+	Id               uuid.UUID                `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
+	Description      string                   `json:"description,omitempty" doc:"Free-text description of the document"`
+	OriginalFilename string                   `json:"original_filename,omitempty" doc:"Name the file was uploaded with; absent when the upload had none"`
+	Manifestation    *ManifestationSummaryDto `json:"manifestation,omitempty" doc:"Summary of the manifestation (edition) this document embodies; absent when uncataloged"`
+	OwnerId          *uuid.UUID               `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
+	Visibility       sharing.Visibility       `json:"visibility" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+	File             FileDto                  `json:"file" doc:"File containing the document's contents"`
+	CreatedAt        time.Time                `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
+	UpdatedAt        time.Time                `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
 }
 
 type FileDto struct {
@@ -26,15 +26,20 @@ type FileDto struct {
 	Size      int64  `json:"size" doc:"Size of the file in bytes"`
 }
 
-// FromEntity needs the document's File edge loaded. File.path is never
-// exposed: on a shared File it follows the oldest Document, so it would reveal
-// another user's catalog choices.
+// FromEntity needs the document's File loaded, and its Manifestation as
+// WithManifestationSummary loads it. File.path is never exposed: on a shared
+// File it follows the oldest Document, so it would reveal another user's
+// catalog choices.
 func FromEntity(d *ent.Document) *DocumentDto {
+	var summary *ManifestationSummaryDto
+	if d.Edges.Manifestation != nil {
+		summary = ManifestationSummaryFromEntity(d.Edges.Manifestation)
+	}
 	return &DocumentDto{
 		Id:               d.ID,
 		Description:      d.Description,
 		OriginalFilename: d.OriginalFilename,
-		ManifestationId:  d.ManifestationID,
+		Manifestation:    summary,
 		OwnerId:          d.OwnerID,
 		Visibility:       d.Visibility,
 		File: FileDto{

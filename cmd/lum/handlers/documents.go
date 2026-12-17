@@ -192,18 +192,15 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	doc.Edges.File = file
 
 	manifestation, err := h.catalog(ctx, client, mt.String(), formFile, formFile.Size)
 	if err != nil {
 		return nil, fmt.Errorf("cataloging the document: %w", err)
 	}
 	if manifestation != nil {
-		doc, err = client.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx)
-		if err != nil {
+		if err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Exec(ctx); err != nil {
 			return nil, err
 		}
-		doc.Edges.File = file
 		if h.enqueueLookup != nil {
 			if err := h.enqueueLookup(ctx, manifestation.ID); err != nil {
 				return nil, fmt.Errorf("scheduling the metadata lookup: %w", err)
@@ -211,7 +208,11 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		}
 	}
 
-	return &DocumentResponse{Body: appdocuments.FromEntity(doc)}, nil
+	created, err := visibleDocument(ctx, owner, doc.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: appdocuments.FromEntity(created)}, nil
 }
 
 // uploadVisibility is the visibility the upload chose, or the owner's default.
@@ -272,7 +273,7 @@ func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	doc, err := client.Document.Query().
+	doc, err := appdocuments.WithManifestationSummary(client.Document.Query()).
 		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
 		WithFile().
 		Only(ctx)
@@ -297,7 +298,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	if err != nil {
 		return nil, err
 	}
-	documents, err := query.
+	documents, err := appdocuments.WithManifestationSummary(query).
 		WithFile().
 		Order(ent.Desc(document.FieldCreatedAt), ent.Desc(document.FieldID)).
 		Offset(request.Offset).
@@ -339,10 +340,12 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 			update.SetDescription(*description)
 		}
 	}
-	updated, err := update.Save(ctx)
+	if err := update.Exec(ctx); err != nil {
+		return nil, err
+	}
+	updated, err := visibleDocument(ctx, viewer, doc.ID)
 	if err != nil {
 		return nil, err
 	}
-	updated.Edges.File = doc.Edges.File
 	return &DocumentResponse{Body: appdocuments.FromEntity(updated)}, nil
 }
