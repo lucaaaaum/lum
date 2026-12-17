@@ -24,6 +24,10 @@ const (
 	FieldPublicationDate = "publication_date"
 	// FieldPublicationDateSort holds the string denoting the publication_date_sort field in the database.
 	FieldPublicationDateSort = "publication_date_sort"
+	// FieldTitleKey holds the string denoting the title_key field in the database.
+	FieldTitleKey = "title_key"
+	// FieldSortKey holds the string denoting the sort_key field in the database.
+	FieldSortKey = "sort_key"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldSubtitle holds the string denoting the subtitle field in the database.
@@ -85,6 +89,8 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldPublicationDate,
 	FieldPublicationDateSort,
+	FieldTitleKey,
+	FieldSortKey,
 	FieldTitle,
 	FieldSubtitle,
 	FieldPartNumber,
@@ -117,7 +123,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [1]ent.Hook
+	Hooks [3]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -126,6 +132,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// PublicationDateValidator is a validator for the "publication_date" field. It is called by the builders before save.
 	PublicationDateValidator func(string) error
+	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	TitleKeyValidator func(string) error
+	// SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	SortKeyValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// SubtitleValidator is a validator for the "subtitle" field. It is called by the builders before save.
@@ -172,6 +182,16 @@ func ByPublicationDate(opts ...sql.OrderTermOption) OrderOption {
 // ByPublicationDateSort orders the results by the publication_date_sort field.
 func ByPublicationDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublicationDateSort, opts...).ToFunc()
+}
+
+// ByTitleKey orders the results by the title_key field.
+func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
+}
+
+// BySortKey orders the results by the sort_key field.
+func BySortKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSortKey, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

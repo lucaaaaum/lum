@@ -20,6 +20,7 @@ var (
 		{Name: "end_date_sort", Type: field.TypeInt64, Nullable: true},
 		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "sort_name_key", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"person", "family", "organization", "meeting", "jurisdiction"}, Default: "person"},
 		{Name: "name", Type: field.TypeString, Size: 500},
 		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
@@ -37,13 +38,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agents_countries_begun_agents",
-				Columns:    []*schema.Column{AgentsColumns[15]},
+				Columns:    []*schema.Column{AgentsColumns[16]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "agents_countries_ended_agents",
-				Columns:    []*schema.Column{AgentsColumns[16]},
+				Columns:    []*schema.Column{AgentsColumns[17]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -68,6 +69,11 @@ var (
 				Name:    "agent_sort_name_key",
 				Unique:  false,
 				Columns: []*schema.Column{AgentsColumns[8]},
+			},
+			{
+				Name:    "agent_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[9]},
 			},
 		},
 	}
@@ -221,6 +227,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "language", Type: field.TypeString, Size: 35, Default: "und"},
@@ -234,7 +241,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "expressions_works_expressions",
-				Columns:    []*schema.Column{ExpressionsColumns[8]},
+				Columns:    []*schema.Column{ExpressionsColumns[9]},
 				RefColumns: []*schema.Column{WorksColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -244,6 +251,11 @@ var (
 				Name:    "expression_date_sort",
 				Unique:  false,
 				Columns: []*schema.Column{ExpressionsColumns[4]},
+			},
+			{
+				Name:    "expression_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{ExpressionsColumns[5]},
 			},
 		},
 	}
@@ -310,6 +322,8 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "publication_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "publication_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "subtitle", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "part_number", Type: field.TypeString, Nullable: true, Size: 100},
@@ -329,6 +343,16 @@ var (
 				Name:    "manifestation_publication_date_sort",
 				Unique:  false,
 				Columns: []*schema.Column{ManifestationsColumns[4]},
+			},
+			{
+				Name:    "manifestation_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{ManifestationsColumns[5]},
+			},
+			{
+				Name:    "manifestation_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{ManifestationsColumns[6]},
 			},
 		},
 	}
@@ -471,6 +495,7 @@ var (
 		{Name: "origin_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "origin_date_sort", Type: field.TypeInt64, Nullable: true},
 		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
@@ -485,7 +510,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "works_countries_origin_works",
-				Columns:    []*schema.Column{WorksColumns[10]},
+				Columns:    []*schema.Column{WorksColumns[11]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -500,6 +525,11 @@ var (
 				Name:    "work_title_key",
 				Unique:  false,
 				Columns: []*schema.Column{WorksColumns[5]},
+			},
+			{
+				Name:    "work_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{WorksColumns[6]},
 			},
 		},
 	}

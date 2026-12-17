@@ -33,6 +33,8 @@ const (
 	FieldNameKey = "name_key"
 	// FieldSortNameKey holds the string denoting the sort_name_key field in the database.
 	FieldSortNameKey = "sort_name_key"
+	// FieldSortKey holds the string denoting the sort_key field in the database.
+	FieldSortKey = "sort_key"
 	// FieldKind holds the string denoting the kind field in the database.
 	FieldKind = "kind"
 	// FieldName holds the string denoting the name field in the database.
@@ -150,6 +152,7 @@ var Columns = []string{
 	FieldEndDateSort,
 	FieldNameKey,
 	FieldSortNameKey,
+	FieldSortKey,
 	FieldKind,
 	FieldName,
 	FieldSortName,
@@ -185,7 +188,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [4]ent.Hook
+	Hooks [5]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -200,6 +203,8 @@ var (
 	NameKeyValidator func(string) error
 	// SortNameKeyValidator is a validator for the "sort_name_key" field. It is called by the builders before save.
 	SortNameKeyValidator func(string) error
+	// SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	SortKeyValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// SortNameValidator is a validator for the "sort_name" field. It is called by the builders before save.
@@ -314,6 +319,11 @@ func ByNameKey(opts ...sql.OrderTermOption) OrderOption {
 // BySortNameKey orders the results by the sort_name_key field.
 func BySortNameKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSortNameKey, opts...).ToFunc()
+}
+
+// BySortKey orders the results by the sort_key field.
+func BySortKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSortKey, opts...).ToFunc()
 }
 
 // ByKind orders the results by the kind field.

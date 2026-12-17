@@ -28,6 +28,7 @@ func (Agent) Mixin() []ent.Mixin {
 		},
 		MatchKeyMixin{Field: "name", MaxLen: 2 * nameMaxLen},
 		MatchKeyMixin{Field: "sort_name", MaxLen: 2 * nameMaxLen},
+		SortKeyMixin{Preferred: "sort_name", Fallback: "name", MaxLen: 2 * nameMaxLen},
 	}
 }
 

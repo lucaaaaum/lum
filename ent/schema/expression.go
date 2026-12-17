@@ -25,6 +25,7 @@ func (Expression) Mixin() []ent.Mixin {
 			Name:    "date",
 			Comment: "Date the expression was created, e.g. the year of a translation.",
 		},
+		MatchKeyMixin{Field: "title", MaxLen: 2 * titleMaxLen},
 	}
 }
 

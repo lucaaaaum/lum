@@ -72,6 +72,11 @@ The Documents domain is responsible for managing files and their associated meta
 - A `Work` is reused when its title matches the same way and it shares an author with the file. A file with no author always gets a new `Work`;
 - An `Expression` of that `Work` is reused when it has the file's language and the same translators, editors and other contributors of the text. A file with no language always gets a new `Expression`;
 - Records found this way are never changed; only new ones get the file's data. Matching prefers a duplicate, which can be merged, over a wrong merge, which would spread to everything linked to it.
+- A `Document` shows a summary of its `Manifestation`: its title, subtitle, publication date and the authors of the works it embodies;
+- The catalog is read through `/manifestations`, `/works`, `/expressions` and `/agents`, each listed and read by id. A record shows a summary of the records linked to it (contributions with their agents, identifiers, the expressions and works of an edition), and what a record holds (the expressions of a work, the variant names and relations of an agent) is listed under it, such as `/works/{id}/expressions`. Other links are filters of the listings, such as `/manifestations?work_id=…` or `/works?agent_id=…&role=author`, where `agent_id` and `role` match the contributions at the listed record's own level;
+- A user sees a catalog record only through a `Document` they may see: an edition through its Documents, an expression through its editions, a work through its expressions, and an agent through its credits on what the user sees, or through a relation to such an agent (a pseudonym, a relative). A private `Document` never reveals what the instance holds, and a record the user may not see is `404`;
+- Listings sort by title or name, ignoring case, accents and punctuation, and using the sort title or sort name when there is one, so "O Alienista" sorts as "Alienista, O". Expressions sort by their work's title, then by language, so the translations of a work stay together;
+- `q` finds a part of the title or name, ignoring case, accents and punctuation: a work also by the title of its expressions (a translated title), an agent also by its sort name and variant names, and an edition also by its ISBN however it is written;
 - Once an upload is cataloged, its `Manifestation` is looked up in the external metadata sources (`LUM_METADATA_SOURCES`, Open Library by default) in the background, once per `Manifestation`. The lookup sends only the ISBN, or the title and first author when there is none, and the answer only fills what is still empty: the subtitle, description, publication date, missing identifiers and publisher of the `Manifestation`, the language of its `Expression`, and the first publication date, description and authors of its `Work`. Without an ISBN only the `Work` is filled, since a search finds a work and not an edition. Nothing the file or a person set is ever overwritten;
 
 #### Standards
@@ -172,6 +177,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 - Every operation requires a bearer token unless it says otherwise, and the OpenAPI document declares it;
 - Every operation runs in exactly one database transaction, committed before the response is written, so a client never sees a success that was not saved. Operations that only read run in a read transaction, and those that write take the write lock as they begin;
 - Lists are paginated with `limit` (1 to 100, 20 by default) and `offset`, and return the items with a `total_count`;
+- Filters that take a value with a standard form apply the same normalization as writes, such as a language tag (`pt-BR` for `PT-br`) or an ISBN;
 - Creating something returns `201`.
 
 ### Standards

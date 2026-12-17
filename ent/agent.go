@@ -35,6 +35,8 @@ type Agent struct {
 	NameKey string `json:"name_key,omitempty"`
 	// Derived from sort_name by a hook; see catalog.MatchKey.
 	SortNameKey string `json:"sort_name_key,omitempty"`
+	// Derived from sort_name, or name, by a hook; see catalog.MatchKey.
+	SortKey string `json:"sort_key,omitempty"`
 	// Kind holds the value of the "kind" field.
 	Kind agent.Kind `json:"kind,omitempty"`
 	// Name holds the value of the "name" field.
@@ -185,7 +187,7 @@ func (*Agent) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case agent.FieldBeginDateSort, agent.FieldEndDateSort:
 			values[i] = new(sql.NullInt64)
-		case agent.FieldBeginDate, agent.FieldEndDate, agent.FieldNameKey, agent.FieldSortNameKey, agent.FieldKind, agent.FieldName, agent.FieldSortName, agent.FieldFullerName, agent.FieldGender, agent.FieldDescription, agent.FieldBeginCountryID, agent.FieldEndCountryID:
+		case agent.FieldBeginDate, agent.FieldEndDate, agent.FieldNameKey, agent.FieldSortNameKey, agent.FieldSortKey, agent.FieldKind, agent.FieldName, agent.FieldSortName, agent.FieldFullerName, agent.FieldGender, agent.FieldDescription, agent.FieldBeginCountryID, agent.FieldEndCountryID:
 			values[i] = new(sql.NullString)
 		case agent.FieldCreatedAt, agent.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -261,6 +263,12 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field sort_name_key", values[i])
 			} else if value.Valid {
 				_m.SortNameKey = value.String
+			}
+		case agent.FieldSortKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sort_key", values[i])
+			} else if value.Valid {
+				_m.SortKey = value.String
 			}
 		case agent.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -425,6 +433,9 @@ func (_m *Agent) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("sort_name_key=")
 	builder.WriteString(_m.SortNameKey)
+	builder.WriteString(", ")
+	builder.WriteString("sort_key=")
+	builder.WriteString(_m.SortKey)
 	builder.WriteString(", ")
 	builder.WriteString("kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Kind))

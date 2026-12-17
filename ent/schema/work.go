@@ -22,6 +22,7 @@ func (Work) Mixin() []ent.Mixin {
 			Comment: "Date the work was created or first published.",
 		},
 		MatchKeyMixin{Field: "title", MaxLen: 2 * titleMaxLen},
+		SortKeyMixin{Preferred: "sort_title", Fallback: "title", MaxLen: 2 * titleMaxLen},
 	}
 }
 

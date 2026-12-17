@@ -105,6 +105,26 @@ func (_u *WorkUpdate) ClearTitleKey() *WorkUpdate {
 	return _u
 }
 
+// SetSortKey sets the "sort_key" field.
+func (_u *WorkUpdate) SetSortKey(v string) *WorkUpdate {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableSortKey(v *string) *WorkUpdate {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *WorkUpdate) ClearSortKey() *WorkUpdate {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *WorkUpdate) SetTitle(v string) *WorkUpdate {
 	_u.mutation.SetTitle(v)
@@ -341,6 +361,11 @@ func (_u *WorkUpdate) check() error {
 			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := work.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Work.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -404,6 +429,12 @@ func (_u *WorkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.TitleKeyCleared() {
 		_spec.ClearField(work.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(work.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(work.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)
@@ -635,6 +666,26 @@ func (_u *WorkUpdateOne) SetNillableTitleKey(v *string) *WorkUpdateOne {
 // ClearTitleKey clears the value of the "title_key" field.
 func (_u *WorkUpdateOne) ClearTitleKey() *WorkUpdateOne {
 	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *WorkUpdateOne) SetSortKey(v string) *WorkUpdateOne {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableSortKey(v *string) *WorkUpdateOne {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *WorkUpdateOne) ClearSortKey() *WorkUpdateOne {
+	_u.mutation.ClearSortKey()
 	return _u
 }
 
@@ -887,6 +938,11 @@ func (_u *WorkUpdateOne) check() error {
 			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := work.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Work.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -967,6 +1023,12 @@ func (_u *WorkUpdateOne) sqlSave(ctx context.Context) (_node *Work, err error) {
 	}
 	if _u.mutation.TitleKeyCleared() {
 		_spec.ClearField(work.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(work.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(work.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)
