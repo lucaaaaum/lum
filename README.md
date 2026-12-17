@@ -1,4 +1,99 @@
 # lum
-the powerful multi-user library manager
 
-See [ROADMAP.md](ROADMAP.md) for planned work.
+> [!WARNING]
+> lum is a work in progress. It is not ready for real use yet: the API, the database schema and the storage layout may still change without notice or a migration path.
+
+lum is a multi-user library manager: a server that keeps your e-books and catalogs them the way libraries do. It's for anyone whose collection has outgrown a folder of files.
+
+## How it works
+
+Users upload their files (EPUB or PDF) to `POST /documents`. lum detects the format from the bytes, stores them once even when several users upload the same file, and reads the metadata embedded in EPUBs to tie the document to the edition it embodies, found or created by its ISBN.
+
+The catalog follows the models libraries use (FRBR and its successor, IFLA LRM):
+
+- a **work** is the abstract creation (*Dom Casmurro*);
+- an **expression** is one realization of it (Machado de Assis' Portuguese text, or a given English translation);
+- a **manifestation** is one edition of an expression (a publisher's 2019 paperback, with its ISBN);
+- a **document** is the file you actually read.
+
+Authors, translators, publishers and every other contributor are **agents**, credited at the level their work affects, with roles from the MARC relator list. Wherever a standard exists, lum stores its codes: ISBN and ISSN, BCP 47 language tags, ISO 3166 countries and EDTF dates such as `1564?` or `156X`, which a timestamp can't express.
+
+## Building it
+
+*Just use nix*:
+
+```sh
+nix build
+```
+
+If you badly want to use another build system, the regular `go build ./cmd/lum` works too, as long as you have Go 1.26.
+
+## Running it
+
+lum keeps its catalog in a SQLite database and its files in a local directory, and creates both by itself at boot. It reads its settings from the environment:
+
+| Variable              | Description                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `LUM_JWT_SECRET`      | Secret that signs the login tokens, at least 32 bytes. Required.                                                  |
+| `LUM_JWT_SECRET_FILE` | File holding that secret instead, for Docker secrets, systemd credentials, sops-nix or agenix. Don't set both.    |
+| `LUM_ADDR`            | Address the API listens on. Defaults to `:8080`.                                                                  |
+| `LUM_DB_PATH`         | SQLite database file. Defaults to `lum.db`.                                                                       |
+| `LUM_DATA_DIR`        | Directory where uploaded files are stored. Defaults to `data`.                                                    |
+| `LUM_JWT_TTL`         | How long a login token lasts, as a Go duration such as `24h` or `30m`. Defaults to `24h`.                         |
+| `LUM_LOG_LEVEL`       | `debug`, `info`, `warn`, `error` or `fatal`. Defaults to `info`.                                                  |
+
+## Using it
+
+While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
+
+| Resource     | What it holds                    |
+| ------------ | -------------------------------- |
+| `/auth`      | Registration and login           |
+| `/users`     | The accounts                     |
+| `/documents` | Uploaded files and their details |
+
+Logging in returns a JWT. Passwords are hashed with Argon2id, and usernames are compared case-insensitively, so `Machado` and `machado` are the same account.
+
+See [ROADMAP.md](ROADMAP.md) for what comes next.
+
+## Contributing
+
+We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools and ent.
+
+Settings for local runs go in a `.env` file at the repository root: copy `.env.example` and fill in `LUM_JWT_SECRET` (`openssl rand -base64 32` makes a good one). It is gitignored, and direnv loads it (see below).
+
+[ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is laid out, and [AGENTS.md](AGENTS.md) holds the conventions, the domain model and the standards lum follows.
+
+### Using direnv
+
+We **highly** recommend using [direnv](https://direnv.net/) to load the dev shell automatically. You can install it with your package manager of choice, and then enable it in the project root:
+
+```sh
+printf 'use flake\ndotenv_if_exists\n' > .envrc
+direnv allow
+```
+
+### Building the project
+
+Regular Go builds work just fine and are recommended while developing:
+
+```sh
+go build ./...
+go test ./...
+go run ./cmd/lum
+```
+
+### Updating entities
+
+Entities are defined in `ent/schema`. After changing them, regenerate the ent code and vendor its dependencies:
+
+```sh
+go generate ./ent
+go mod tidy && go mod vendor
+```
+
+`vendor/` is committed, since the Nix build depends on it.
+
+## License
+
+lum is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
