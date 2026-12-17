@@ -112,15 +112,16 @@
 
 ### Reading
 
-- [ ] `GET` by id and listing of Manifestations, Works, Expressions and Agents, with summaries of linked records embedded.
-- [ ] `DocumentDto` with a summary of its Manifestation (title, authors, publication date) instead of `manifestation_id`.
-- [ ] Nested routes for composition (`/works/{id}/expressions`, `/agents/{id}/names`, `/agents/{id}/relations`), filters for N:N links (`?work_id=`, `?agent_id=&role=`).
-- [ ] Catalog records visible only through a Document the user can see.
-- [ ] Sort key column (folded `sort_title` / `sort_name`) as the default order.
-- [ ] `?q=` substring search on the match key columns.
+- [x] `GET` by id and listing of Manifestations, Works, Expressions and Agents, with summaries of linked records embedded.
+- [x] `DocumentDto` with a summary of its Manifestation (title, authors, publication date) instead of `manifestation_id`.
+- [x] Nested routes for composition (`/works/{id}/expressions`, `/agents/{id}/names`, `/agents/{id}/relations`), filters for N:N links (`?work_id=`, `?agent_id=&role=`).
+- [x] Catalog records visible only through a Document the user can see.
+- [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
+- [x] `?q=` substring search on the match key columns.
 - [ ] `?sort=` to choose another order.
 - [ ] Locale-aware collation (UCA / CLDR).
 - [ ] Full-text search (SQLite FTS5).
+- [ ] Recompute the match and sort keys of rows written before those columns existed (migrations only approximate them with `lower()`).
 
 ### Modeling
 
