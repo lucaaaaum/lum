@@ -33,6 +33,7 @@ func get[Input, Output any](router router, path string, operation operation[Inpu
 }
 
 func register[Input, Output any](router router, method method[Input, Output], path string, operation operation[Input, Output], modifiers []func(*huma.Operation)) {
+	modifiers = append([]func(*huma.Operation){requireToken}, modifiers...)
 	method(router.group, path, func(ctx context.Context, input *Input) (*Output, error) {
 		var output *Output
 		err := router.run(router.manager, ctx, func(ctx context.Context) error {
@@ -51,7 +52,7 @@ func toStatusError(err error) error {
 	var statusErr huma.StatusError
 	switch {
 	case errors.As(err, &statusErr):
-		return statusErr
+		return err
 	case ent.IsNotFound(err):
 		return huma.Error404NotFound("Resource not found")
 	case ent.IsValidationError(err):
@@ -68,4 +69,8 @@ func toStatusError(err error) error {
 
 func post[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
 	register(router, huma.Post[Input, Output], path, operation, modifiers)
+}
+
+func patch[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
+	register(router, huma.Patch[Input, Output], path, operation, modifiers)
 }
