@@ -43,14 +43,17 @@ Rules shared by every entity, whatever its domain.
 The Documents domain is responsible for managing files and their associated metadata. It provides the following entities:
 
 - `File`: The stored bytes of a document, with their size, media type and SHA-256 digest. Identical uploads share one `File`;
-- `Document`: What a user actually adds to the library: a `File`, plus an optional description, owner and the name the file was uploaded with;
+- `Document`: What a user actually adds to the library: a `File`, plus an optional description, its owner, its visibility and the name the file was uploaded with;
 - `Manifestation`: A concrete publication, such as a given publisher's 2019 paperback, with its title, publication date and identifiers. A `Document` embodies at most one `Manifestation`.
 - `Work` and `Expression`: The abstract creation (*Dom Casmurro*) and one realization of it, such as the original Portuguese text or a given English translation. A `Manifestation` embodies an `Expression`, which realizes a `Work`;
 - `Agent`: A person or an organization responsible for a work, an expression or a manifestation, linked to it through a contribution with a role (author, translator, publisher…).
 
 #### Domain Rules
 
-- The client sends a file (and an optional description), but only ever gets to see the `Document` entity;
+- The client sends a file (and an optional description and visibility), but only ever gets to see the `Document` entity;
+- The user who uploads a file owns its `Document`. A `Document` is `private`, seen by its owner alone, or `public`, seen by every user of the instance, and never by anonymous visitors. An upload that does not choose takes the owner's default, private unless they change it;
+- The administrator gets no exception, and a `Document` without an owner is seen by no one. A `Document` the user may not see is `404`, as if it did not exist;
+- Only the owner changes a `Document` (its description and visibility). Another user gets `403` for a public one;
 - The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
 - Only EPUB and PDF files are accepted. The format is detected from the file's bytes, never from the declared `Content-Type` or the extension, and anything else is rejected with `415`;
 - An upload larger than `LUM_MAX_UPLOAD_SIZE` (512 MiB by default) is rejected with `413` before it is read, or with `422` when the client sends it without a `Content-Length`;
@@ -87,18 +90,25 @@ The Documents domain is responsible for managing files and their associated meta
 The Auth domain is responsible for user accounts and for proving who a user is. It provides the following entities:
 
 - `User`: The account, with a username, a real name and a bio;
-- `UserPassword`: The password credential of a `User`, which stores only the hash.
+- `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
+- `UserPassword`: The password credential of a `User`, which stores only the hash;
+- `UserSettings`: The preferences of a `User`: the visibility new Documents get, and whether other users see the account.
 
 #### Domain Rules
 
-- A user registers with a username and a password, and may add a name and a bio;
+- A user registers with a username and a password, and may add a name, a bio and whether other users see the account;
+- The first account of an instance becomes its administrator. After it, registration follows `LUM_REGISTRATION`: closed by default, which answers `403` and leaves account creation to the administrator (`POST /users`), or open;
+- An instance that already had accounts before roles existed makes its oldest account the administrator;
 - The username is normalized before saving, so `Machado` and `machado` are the same account, and a taken username is rejected with `409`;
 - The name is a single free-form field in natural order, with no given/family split. Extra spaces are trimmed and collapsed;
 - A password must have between 15 and 256 characters, with no composition rules;
 - Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
 - Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
-- No endpoint requires a token so far.
+- Every endpoint but registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
+- The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
+- Users always see their own account, and the administrator sees every one. Whether they see one another follows `LUM_USER_VISIBILITY`: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
+- A user without saved settings has every default: private Documents and a private account.
 
 #### Standards
 
@@ -106,6 +116,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - [W3C Personal names around the world](https://www.w3.org/International/questions/qa-personal-names): Why the name is a single field;
 - [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html): The password length policy;
 - [JWT](https://www.rfc-editor.org/rfc/rfc7519) (RFC 7519), signed with HS256 (RFC 7518) and following the JWT best practices (RFC 8725);
+- [Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) (RFC 6750): How the token is sent, and the challenge of a `401`;
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Every error response.
 
 ### Hashing
@@ -158,6 +169,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 - The OpenAPI document is generated from the handlers' request and response types, so those types are the API contract;
 - Entities are never sent or received as they are stored: each one has its own response type, and each operation its own input;
 - Errors are always Problem Details bodies. Unless an operation says otherwise, a missing resource is `404`, invalid data or a reference to a missing resource is `422`, a duplicate is `409`, and anything unexpected is logged and answered with a bare `500`;
+- Every operation requires a bearer token unless it says otherwise, and the OpenAPI document declares it;
 - Every operation runs in exactly one database transaction, committed before the response is written, so a client never sees a success that was not saved. Operations that only read run in a read transaction, and those that write take the write lock as they begin;
 - Lists are paginated with `limit` (1 to 100, 20 by default) and `offset`, and return the items with a `total_count`;
 - Creating something returns `201`.
@@ -166,6 +178,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 - [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) and [JSON Schema](https://json-schema.org/) (2020-12): The API contract;
 - [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (RFC 9110): Methods and status codes;
+- [Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) (RFC 6750): Authentication;
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Error bodies.
 
 ## Startup Routine
@@ -179,7 +192,7 @@ The startup routine is responsible for initializing the application and its depe
 5. Apply the job queue's migrations;
 6. Open the storage root, creating the directory if it does not exist;
 7. When a metadata source is enabled, start the job queue;
-8. Register the handlers on the API;
+8. Require the bearer token on the operations that declare it, and register the handlers on the API;
 9. Start the HTTP server and listen for incoming requests;
 10. On `SIGINT` or `SIGTERM`, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
 

@@ -59,7 +59,8 @@
 
 ### Users and sharing
 
-- [ ] Document `visibility`, so users can share their books.
+- [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
+- [ ] Documents visible without login (public to anyone), as a third visibility level.
 - [ ] Per-user data (holding): reading status, rating, progress, annotations.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
@@ -73,7 +74,17 @@
 
 ## Auth
 
-- [ ] User settings entity.
+- [x] Token required on every endpoint but register and login.
+- [x] Normalize the username with PRECIS before the login query.
+- [x] `admin` role: the first registered user becomes admin.
+- [x] `LUM_REGISTRATION` (`closed` by default: only the admin creates accounts).
+- [x] `LUM_USER_VISIBILITY` (`public`, `private`, `user_choice` by default, with users private unless they choose).
+- [x] User settings entity, with the default visibility of new Documents (`private`) and of the profile.
+- [x] `GET /users/me` and `GET` / `PATCH /users/me/settings`.
+- [ ] Instance settings editable by the admin through the API.
+- [ ] Invitation links.
+- [ ] Admin endpoints to change roles and delete accounts.
+- [ ] Revoke tokens on logout and password change.
 
 ## Catalog
 
@@ -98,6 +109,18 @@
 - [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
 - [x] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
 - [x] `relator_code` on the contribution entities.
+
+### Reading
+
+- [ ] `GET` by id and listing of Manifestations, Works, Expressions and Agents, with summaries of linked records embedded.
+- [ ] `DocumentDto` with a summary of its Manifestation (title, authors, publication date) instead of `manifestation_id`.
+- [ ] Nested routes for composition (`/works/{id}/expressions`, `/agents/{id}/names`, `/agents/{id}/relations`), filters for N:N links (`?work_id=`, `?agent_id=&role=`).
+- [ ] Catalog records visible only through a Document the user can see.
+- [ ] Sort key column (folded `sort_title` / `sort_name`) as the default order.
+- [ ] `?q=` substring search on the match key columns.
+- [ ] `?sort=` to choose another order.
+- [ ] Locale-aware collation (UCA / CLDR).
+- [ ] Full-text search (SQLite FTS5).
 
 ### Modeling
 
