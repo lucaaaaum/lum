@@ -30,8 +30,14 @@
 
 - [ ] Human-readable library layout (author / work / manifestation), built from the catalog.
 - [ ] Move the file and update `File.path` when catalog metadata changes, behind a setting.
-- [ ] Endpoint to download a Document's file.
-- [ ] Download name (`Content-Disposition`) from the Document's own catalog data.
+- [x] Endpoint to download a Document's file.
+- [x] Download name (`Content-Disposition`) from the Document's own catalog data.
+- [ ] Download name template, as a setting.
+- [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
+- [ ] `downloadable` on the upload form.
+- [ ] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
+- [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
 - [ ] Decide: author directory from `name` or `sort_name`.
 - [ ] Decide: second level from the Work or the Expression.
 - [ ] Decide: moving uncataloged files into the library once cataloged.

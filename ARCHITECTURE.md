@@ -43,7 +43,7 @@ Rules shared by every entity, whatever its domain.
 The Documents domain is responsible for managing files and their associated metadata. It provides the following entities:
 
 - `File`: The stored bytes of a document, with their size, media type and SHA-256 digest. Identical uploads share one `File`;
-- `Document`: What a user actually adds to the library: a `File`, plus an optional description, its owner, its visibility and the name the file was uploaded with;
+- `Document`: What a user actually adds to the library: a `File`, plus an optional description, its owner, its visibility, whether it may be downloaded and the name the file was uploaded with;
 - `Manifestation`: A concrete publication, such as a given publisher's 2019 paperback, with its title, publication date and identifiers. A `Document` embodies at most one `Manifestation`.
 - `Work` and `Expression`: The abstract creation (*Dom Casmurro*) and one realization of it, such as the original Portuguese text or a given English translation. A `Manifestation` embodies an `Expression`, which realizes a `Work`;
 - `Agent`: A person or an organization responsible for a work, an expression or a manifestation, linked to it through a contribution with a role (author, translator, publisher…).
@@ -53,7 +53,10 @@ The Documents domain is responsible for managing files and their associated meta
 - The client sends a file (and an optional description and visibility), but only ever gets to see the `Document` entity;
 - The user who uploads a file owns its `Document`. A `Document` is `private`, seen by its owner alone, or `public`, seen by every user of the instance, and never by anonymous visitors. An upload that does not choose takes the owner's default, private unless they change it;
 - The administrator gets no exception, and a `Document` without an owner is seen by no one. A `Document` the user may not see is `404`, as if it did not exist;
-- Only the owner changes a `Document` (its description and visibility). Another user gets `403` for a public one;
+- Only the owner changes a `Document` (its description, visibility and whether it may be downloaded). Another user gets `403` for a public one;
+- `GET /documents/{id}/file/download` sends the whole file of a `Document` the user sees. Its owner may always download it; other users, the administrator included, follow `LUM_DOCUMENT_DOWNLOAD`: `allowed`, `forbidden`, or `owner_choice` (the default), where the owner decides per `Document`, which may be downloaded unless they change it or their default. A user who may not gets `403`, and every `Document` tells the user whether they may (`can_download`). This keeps the original file inside the instance, not its content from being copied: it is no DRM;
+- The download is named after the `Document`'s own catalog data, "Title - Author & Author" as calibre names files, or after the name it was uploaded with when it is uncataloged, with characters file systems forbid replaced by `_` and the extension of its media type;
+- The file is sent after the transaction commits, so a long download holds no transaction open. It answers range requests, so an interrupted download resumes, and its ETag is the file's SHA-256, so a client revalidates its copy with `304` instead of downloading it again. Responses are never reused without asking the server, which checks each time that the user may still download the file;
 - The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
 - Only EPUB and PDF files are accepted. The format is detected from the file's bytes, never from the declared `Content-Type` or the extension, and anything else is rejected with `415`;
 - An upload larger than `LUM_MAX_UPLOAD_SIZE` (512 MiB by default) is rejected with `413` before it is read, or with `422` when the client sends it without a `Content-Length`;
@@ -85,6 +88,8 @@ The Documents domain is responsible for managing files and their associated meta
 - [RDA](https://www.rdatoolkit.org/) and [MARC 21](https://www.loc.gov/marc/bibliographic/) field 245: The title elements of a `Manifestation` (title, subtitle, part number and part name) and its edition statement (field 250);
 - [EDTF](https://www.loc.gov/standards/datetime/) (ISO 8601-2): The publication date, which is often partial or uncertain;
 - [IANA Media Types](https://www.iana.org/assignments/media-types/) (RFC 6838): How a file's format is identified and stored;
+- [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (RFC 9110): Range and conditional requests on downloads;
+- [Content-Disposition](https://www.rfc-editor.org/rfc/rfc6266) (RFC 6266) and [RFC 8187](https://www.rfc-editor.org/rfc/rfc8187): The download's file name, in UTF-8 with an ASCII fallback;
 - [EPUB 3](https://www.w3.org/TR/epub-33/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/): The EPUB package metadata the extractor reads;
 - [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles, as codes or terms; roles from other vocabularies count as missing;
 - [ONIX code list 5](https://www.editeur.org/14/Code-Lists/): Identifier types some EPUBs declare for their ISBN or DOI.
@@ -97,7 +102,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User`: The account, with a username, a real name and a bio;
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
-- `UserSettings`: The preferences of a `User`: the visibility new Documents get, and whether other users see the account.
+- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, and whether other users see the account.
 
 #### Domain Rules
 
@@ -113,7 +118,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - Every endpoint but registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows `LUM_USER_VISIBILITY`: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
-- A user without saved settings has every default: private Documents and a private account.
+- A user without saved settings has every default: private Documents that may be downloaded, and a private account.
 
 #### Standards
 
