@@ -8,6 +8,7 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"strings"
 	"time"
 
@@ -35,6 +36,8 @@ type Document struct {
 	Description string `json:"description,omitempty"`
 	// OriginalFilename holds the value of the "original_filename" field.
 	OriginalFilename string `json:"original_filename,omitempty"`
+	// Visibility holds the value of the "visibility" field.
+	Visibility sharing.Visibility `json:"visibility,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DocumentQuery when eager-loading is set.
 	Edges        DocumentEdges `json:"edges"`
@@ -94,7 +97,7 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case document.FieldManifestationID, document.FieldOwnerID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case document.FieldDescription, document.FieldOriginalFilename:
+		case document.FieldDescription, document.FieldOriginalFilename, document.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case document.FieldCreatedAt, document.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -164,6 +167,12 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field original_filename", values[i])
 			} else if value.Valid {
 				_m.OriginalFilename = value.String
+			}
+		case document.FieldVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field visibility", values[i])
+			} else if value.Valid {
+				_m.Visibility = sharing.Visibility(value.String)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -240,6 +249,9 @@ func (_m *Document) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("original_filename=")
 	builder.WriteString(_m.OriginalFilename)
+	builder.WriteString(", ")
+	builder.WriteString("visibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
 	builder.WriteByte(')')
 	return builder.String()
 }

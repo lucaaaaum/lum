@@ -4,6 +4,7 @@ package document
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -399,6 +400,36 @@ func OriginalFilenameEqualFold(v string) predicate.Document {
 // OriginalFilenameContainsFold applies the ContainsFold predicate on the "original_filename" field.
 func OriginalFilenameContainsFold(v string) predicate.Document {
 	return predicate.Document(sql.FieldContainsFold(FieldOriginalFilename, v))
+}
+
+// VisibilityEQ applies the EQ predicate on the "visibility" field.
+func VisibilityEQ(v sharing.Visibility) predicate.Document {
+	vc := v
+	return predicate.Document(sql.FieldEQ(FieldVisibility, vc))
+}
+
+// VisibilityNEQ applies the NEQ predicate on the "visibility" field.
+func VisibilityNEQ(v sharing.Visibility) predicate.Document {
+	vc := v
+	return predicate.Document(sql.FieldNEQ(FieldVisibility, vc))
+}
+
+// VisibilityIn applies the In predicate on the "visibility" field.
+func VisibilityIn(vs ...sharing.Visibility) predicate.Document {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Document(sql.FieldIn(FieldVisibility, v...))
+}
+
+// VisibilityNotIn applies the NotIn predicate on the "visibility" field.
+func VisibilityNotIn(vs ...sharing.Visibility) predicate.Document {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Document(sql.FieldNotIn(FieldVisibility, v...))
 }
 
 // HasFile applies the HasEdge predicate on the "file" edge.

@@ -10,6 +10,7 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -114,6 +115,20 @@ func (_c *DocumentCreate) SetNillableOriginalFilename(v *string) *DocumentCreate
 	return _c
 }
 
+// SetVisibility sets the "visibility" field.
+func (_c *DocumentCreate) SetVisibility(v sharing.Visibility) *DocumentCreate {
+	_c.mutation.SetVisibility(v)
+	return _c
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableVisibility(v *sharing.Visibility) *DocumentCreate {
+	if v != nil {
+		_c.SetVisibility(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -186,6 +201,10 @@ func (_c *DocumentCreate) defaults() {
 		v := document.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		v := document.DefaultVisibility
+		_c.mutation.SetVisibility(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -211,6 +230,14 @@ func (_c *DocumentCreate) check() error {
 	if v, ok := _c.mutation.OriginalFilename(); ok {
 		if err := document.OriginalFilenameValidator(v); err != nil {
 			return &ValidationError{Name: "original_filename", err: fmt.Errorf(`ent: validator failed for field "Document.original_filename": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		return &ValidationError{Name: "visibility", err: errors.New(`ent: missing required field "Document.visibility"`)}
+	}
+	if v, ok := _c.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
 		}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
@@ -266,6 +293,10 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OriginalFilename(); ok {
 		_spec.SetField(document.FieldOriginalFilename, field.TypeString, value)
 		_node.OriginalFilename = value
+	}
+	if value, ok := _c.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+		_node.Visibility = value
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

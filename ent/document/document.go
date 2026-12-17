@@ -3,6 +3,8 @@
 package document
 
 import (
+	"fmt"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -29,6 +31,8 @@ const (
 	FieldDescription = "description"
 	// FieldOriginalFilename holds the string denoting the original_filename field in the database.
 	FieldOriginalFilename = "original_filename"
+	// FieldVisibility holds the string denoting the visibility field in the database.
+	FieldVisibility = "visibility"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
@@ -70,6 +74,7 @@ var Columns = []string{
 	FieldOwnerID,
 	FieldDescription,
 	FieldOriginalFilename,
+	FieldVisibility,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -96,6 +101,18 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+const DefaultVisibility sharing.Visibility = "private"
+
+// VisibilityValidator is a validator for the "visibility" field enum values. It is called by the builders before save.
+func VisibilityValidator(v sharing.Visibility) error {
+	switch v {
+	case "private", "public":
+		return nil
+	default:
+		return fmt.Errorf("document: invalid enum value for visibility field: %q", v)
+	}
+}
 
 // OrderOption defines the ordering options for the Document queries.
 type OrderOption func(*sql.Selector)
@@ -138,6 +155,11 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByOriginalFilename orders the results by the original_filename field.
 func ByOriginalFilename(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOriginalFilename, opts...).ToFunc()
+}
+
+// ByVisibility orders the results by the visibility field.
+func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVisibility, opts...).ToFunc()
 }
 
 // ByFileField orders the results by file field.

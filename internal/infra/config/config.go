@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"charm.land/log/v2"
+
+	"lum/internal/domain/auth"
 )
 
 type Config struct {
@@ -23,6 +25,11 @@ type Config struct {
 	// MetadataSources are the external catalogs cataloging may query, in order
 	// of preference.
 	MetadataSources []string
+	// Registration says who may create an account once the administrator's
+	// exists.
+	Registration auth.Registration
+	// UserVisibility says whether users see one another's accounts.
+	UserVisibility auth.UserVisibility
 }
 
 const (
@@ -34,15 +41,19 @@ const (
 	envLogLevel        = "LUM_LOG_LEVEL"
 	envMaxUploadSize   = "LUM_MAX_UPLOAD_SIZE"
 	envMetadataSources = "LUM_METADATA_SOURCES"
+	envRegistration    = "LUM_REGISTRATION"
+	envUserVisibility  = "LUM_USER_VISIBILITY"
 )
 
 const (
-	defaultAddr          = ":8080"
-	defaultDBPath        = "lum.db"
-	defaultDataDir       = "data"
-	defaultJWTTTL        = 24 * time.Hour
-	defaultLogLevel      = log.InfoLevel
-	defaultMaxUploadSize = 512 << 20
+	defaultAddr           = ":8080"
+	defaultDBPath         = "lum.db"
+	defaultDataDir        = "data"
+	defaultJWTTTL         = 24 * time.Hour
+	defaultLogLevel       = log.InfoLevel
+	defaultMaxUploadSize  = 512 << 20
+	defaultRegistration   = auth.RegistrationClosed
+	defaultUserVisibility = auth.UserVisibilityUserChoice
 )
 
 // MetadataSourceOpenLibrary names Open Library in LUM_METADATA_SOURCES.
@@ -69,6 +80,8 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		LogLevel:        defaultLogLevel,
 		MaxUploadSize:   defaultMaxUploadSize,
 		MetadataSources: defaultMetadataSources,
+		Registration:    defaultRegistration,
+		UserVisibility:  defaultUserVisibility,
 	}
 	var errs []error
 
@@ -117,6 +130,22 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 			errs = append(errs, err)
 		} else {
 			cfg.MetadataSources = sources
+		}
+	}
+
+	if v := getenv(envRegistration); v != "" {
+		if registration, err := parseEnum[auth.Registration](envRegistration, v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.Registration = registration
+		}
+	}
+
+	if v := getenv(envUserVisibility); v != "" {
+		if visibility, err := parseEnum[auth.UserVisibility](envUserVisibility, v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.UserVisibility = visibility
 		}
 	}
 
@@ -191,4 +220,17 @@ func parseMetadataSources(v string) ([]string, error) {
 		}
 	}
 	return sources, nil
+}
+
+type enum interface {
+	~string
+	Values() []string
+}
+
+func parseEnum[E enum](name, v string) (E, error) {
+	value := E(strings.ToLower(strings.TrimSpace(v)))
+	if !slices.Contains(value.Values(), string(value)) {
+		return "", fmt.Errorf("%s: unknown value %q; use %s", name, v, strings.Join(value.Values(), ", "))
+	}
+	return value, nil
 }

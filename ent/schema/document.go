@@ -5,6 +5,8 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+
+	"lum/internal/domain/sharing"
 )
 
 // Document holds the schema definition for the Document entity.
@@ -25,6 +27,11 @@ func (Document) Fields() []ent.Field {
 		field.UUID("owner_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("description").MaxLen(4000).Optional(),
 		field.String("original_filename").MaxLen(255).Optional().Immutable(),
+		// Who besides the owner sees the Document. A Document without an
+		// owner is seen by no one, whatever its visibility.
+		field.Enum("visibility").
+			GoType(sharing.Visibility("")).
+			Default(string(sharing.Private)),
 	}
 }
 

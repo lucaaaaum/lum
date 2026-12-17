@@ -9,6 +9,8 @@ import (
 	"lum/ent/document"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/ent/usersettings"
+	"lum/internal/domain/auth"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -85,6 +87,20 @@ func (_c *UserCreate) SetNillableBio(v *string) *UserCreate {
 	return _c
 }
 
+// SetRole sets the "role" field.
+func (_c *UserCreate) SetRole(v auth.Role) *UserCreate {
+	_c.mutation.SetRole(v)
+	return _c
+}
+
+// SetNillableRole sets the "role" field if the given value is not nil.
+func (_c *UserCreate) SetNillableRole(v *auth.Role) *UserCreate {
+	if v != nil {
+		_c.SetRole(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserCreate) SetID(v uuid.UUID) *UserCreate {
 	_c.mutation.SetID(v)
@@ -131,6 +147,25 @@ func (_c *UserCreate) SetNillablePasswordID(id *uuid.UUID) *UserCreate {
 // SetPassword sets the "password" edge to the UserPassword entity.
 func (_c *UserCreate) SetPassword(v *UserPassword) *UserCreate {
 	return _c.SetPasswordID(v.ID)
+}
+
+// SetSettingsID sets the "settings" edge to the UserSettings entity by ID.
+func (_c *UserCreate) SetSettingsID(id uuid.UUID) *UserCreate {
+	_c.mutation.SetSettingsID(id)
+	return _c
+}
+
+// SetNillableSettingsID sets the "settings" edge to the UserSettings entity by ID if the given value is not nil.
+func (_c *UserCreate) SetNillableSettingsID(id *uuid.UUID) *UserCreate {
+	if id != nil {
+		_c = _c.SetSettingsID(*id)
+	}
+	return _c
+}
+
+// SetSettings sets the "settings" edge to the UserSettings entity.
+func (_c *UserCreate) SetSettings(v *UserSettings) *UserCreate {
+	return _c.SetSettingsID(v.ID)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -184,6 +219,10 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Role(); !ok {
+		v := user.DefaultRole
+		_c.mutation.SetRole(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if user.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized user.DefaultID (forgotten import ent/runtime?)")
@@ -218,6 +257,14 @@ func (_c *UserCreate) check() error {
 	if v, ok := _c.mutation.Bio(); ok {
 		if err := user.BioValidator(v); err != nil {
 			return &ValidationError{Name: "bio", err: fmt.Errorf(`ent: validator failed for field "User.bio": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Role(); !ok {
+		return &ValidationError{Name: "role", err: errors.New(`ent: missing required field "User.role"`)}
+	}
+	if v, ok := _c.mutation.Role(); ok {
+		if err := user.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "User.role": %w`, err)}
 		}
 	}
 	return nil
@@ -275,6 +322,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldBio, field.TypeString, value)
 		_node.Bio = value
 	}
+	if value, ok := _c.mutation.Role(); ok {
+		_spec.SetField(user.FieldRole, field.TypeEnum, value)
+		_node.Role = value
+	}
 	if nodes := _c.mutation.DocumentsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -300,6 +351,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userpassword.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SettingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   user.SettingsTable,
+			Columns: []string{user.SettingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
