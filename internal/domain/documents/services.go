@@ -17,9 +17,12 @@ import (
 
 // StorageService keeps file contents under slash-separated paths relative to
 // the storage root. Store never overwrites: it fails with fs.ErrExist when the
-// path is taken, so callers pick another name instead of losing a file.
+// path is taken, so callers pick another name instead of losing a file. Open
+// returns a seekable reader so downloads can answer range requests (RFC 9110,
+// section 14), and fails with fs.ErrNotExist when nothing is stored there.
 type StorageService interface {
 	Store(ctx context.Context, path string, content io.Reader) error
+	Open(ctx context.Context, path string) (io.ReadSeekCloser, error)
 	Delete(ctx context.Context, path string) error
 }
 

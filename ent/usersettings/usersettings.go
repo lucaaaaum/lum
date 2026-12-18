@@ -25,6 +25,8 @@ const (
 	FieldUserID = "user_id"
 	// FieldDefaultDocumentVisibility holds the string denoting the default_document_visibility field in the database.
 	FieldDefaultDocumentVisibility = "default_document_visibility"
+	// FieldDefaultDocumentDownloadable holds the string denoting the default_document_downloadable field in the database.
+	FieldDefaultDocumentDownloadable = "default_document_downloadable"
 	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
 	FieldProfileVisibility = "profile_visibility"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -47,6 +49,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldUserID,
 	FieldDefaultDocumentVisibility,
+	FieldDefaultDocumentDownloadable,
 	FieldProfileVisibility,
 }
 
@@ -67,6 +70,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultDefaultDocumentDownloadable holds the default value on creation for the "default_document_downloadable" field.
+	DefaultDefaultDocumentDownloadable bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -121,6 +126,11 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultDocumentVisibility orders the results by the default_document_visibility field.
 func ByDefaultDocumentVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultDocumentVisibility, opts...).ToFunc()
+}
+
+// ByDefaultDocumentDownloadable orders the results by the default_document_downloadable field.
+func ByDefaultDocumentDownloadable(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultDocumentDownloadable, opts...).ToFunc()
 }
 
 // ByProfileVisibility orders the results by the profile_visibility field.

@@ -48,8 +48,9 @@ type SettingsResponse struct {
 
 type UpdateSettingsRequest struct {
 	Body struct {
-		DefaultDocumentVisibility *sharing.Visibility `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
-		ProfileVisibility         *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+		DefaultDocumentVisibility   *sharing.Visibility `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
+		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
+		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
 	}
 }
 
@@ -168,8 +169,9 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		return nil, err
 	}
 	settings, err := users.UpdateSettings(ctx, client, viewer.ID, users.SettingsChanges{
-		DefaultDocumentVisibility: request.Body.DefaultDocumentVisibility,
-		ProfileVisibility:         request.Body.ProfileVisibility,
+		DefaultDocumentVisibility:   request.Body.DefaultDocumentVisibility,
+		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
+		ProfileVisibility:           request.Body.ProfileVisibility,
 	})
 	if err != nil {
 		return nil, err

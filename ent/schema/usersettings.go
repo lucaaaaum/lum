@@ -29,6 +29,8 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("default_document_visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// Whether a new Document may be downloaded whole by those who see it.
+		field.Bool("default_document_downloadable").Default(true),
 		// Whether other users see the account; it applies only when the
 		// instance lets users choose (LUM_USER_VISIBILITY=user_choice).
 		field.Enum("profile_visibility").

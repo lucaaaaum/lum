@@ -12,6 +12,7 @@ import (
 	"charm.land/log/v2"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/sharing"
 )
 
 type Config struct {
@@ -30,30 +31,35 @@ type Config struct {
 	Registration auth.Registration
 	// UserVisibility says whether users see one another's accounts.
 	UserVisibility auth.UserVisibility
+	// DocumentDownload says whether those who see a Document may download its
+	// whole file.
+	DocumentDownload sharing.DownloadPolicy
 }
 
 const (
-	envAddr            = "LUM_ADDR"
-	envDBPath          = "LUM_DB_PATH"
-	envDataDir         = "LUM_DATA_DIR"
-	envJWTSecret       = "LUM_JWT_SECRET"
-	envJWTTTL          = "LUM_JWT_TTL"
-	envLogLevel        = "LUM_LOG_LEVEL"
-	envMaxUploadSize   = "LUM_MAX_UPLOAD_SIZE"
-	envMetadataSources = "LUM_METADATA_SOURCES"
-	envRegistration    = "LUM_REGISTRATION"
-	envUserVisibility  = "LUM_USER_VISIBILITY"
+	envAddr             = "LUM_ADDR"
+	envDBPath           = "LUM_DB_PATH"
+	envDataDir          = "LUM_DATA_DIR"
+	envJWTSecret        = "LUM_JWT_SECRET"
+	envJWTTTL           = "LUM_JWT_TTL"
+	envLogLevel         = "LUM_LOG_LEVEL"
+	envMaxUploadSize    = "LUM_MAX_UPLOAD_SIZE"
+	envMetadataSources  = "LUM_METADATA_SOURCES"
+	envRegistration     = "LUM_REGISTRATION"
+	envUserVisibility   = "LUM_USER_VISIBILITY"
+	envDocumentDownload = "LUM_DOCUMENT_DOWNLOAD"
 )
 
 const (
-	defaultAddr           = ":8080"
-	defaultDBPath         = "lum.db"
-	defaultDataDir        = "data"
-	defaultJWTTTL         = 24 * time.Hour
-	defaultLogLevel       = log.InfoLevel
-	defaultMaxUploadSize  = 512 << 20
-	defaultRegistration   = auth.RegistrationClosed
-	defaultUserVisibility = auth.UserVisibilityUserChoice
+	defaultAddr             = ":8080"
+	defaultDBPath           = "lum.db"
+	defaultDataDir          = "data"
+	defaultJWTTTL           = 24 * time.Hour
+	defaultLogLevel         = log.InfoLevel
+	defaultMaxUploadSize    = 512 << 20
+	defaultRegistration     = auth.RegistrationClosed
+	defaultUserVisibility   = auth.UserVisibilityUserChoice
+	defaultDocumentDownload = sharing.DownloadOwnerChoice
 )
 
 // MetadataSourceOpenLibrary names Open Library in LUM_METADATA_SOURCES.
@@ -73,15 +79,16 @@ func Load() (Config, error) {
 
 func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
-		Addr:            defaultAddr,
-		DBPath:          defaultDBPath,
-		DataDir:         defaultDataDir,
-		JWTTTL:          defaultJWTTTL,
-		LogLevel:        defaultLogLevel,
-		MaxUploadSize:   defaultMaxUploadSize,
-		MetadataSources: defaultMetadataSources,
-		Registration:    defaultRegistration,
-		UserVisibility:  defaultUserVisibility,
+		Addr:             defaultAddr,
+		DBPath:           defaultDBPath,
+		DataDir:          defaultDataDir,
+		JWTTTL:           defaultJWTTTL,
+		LogLevel:         defaultLogLevel,
+		MaxUploadSize:    defaultMaxUploadSize,
+		MetadataSources:  defaultMetadataSources,
+		Registration:     defaultRegistration,
+		UserVisibility:   defaultUserVisibility,
+		DocumentDownload: defaultDocumentDownload,
 	}
 	var errs []error
 
@@ -146,6 +153,14 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 			errs = append(errs, err)
 		} else {
 			cfg.UserVisibility = visibility
+		}
+	}
+
+	if v := getenv(envDocumentDownload); v != "" {
+		if policy, err := parseEnum[sharing.DownloadPolicy](envDocumentDownload, v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.DocumentDownload = policy
 		}
 	}
 

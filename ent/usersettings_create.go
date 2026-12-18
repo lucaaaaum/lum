@@ -71,6 +71,20 @@ func (_c *UserSettingsCreate) SetNillableDefaultDocumentVisibility(v *sharing.Vi
 	return _c
 }
 
+// SetDefaultDocumentDownloadable sets the "default_document_downloadable" field.
+func (_c *UserSettingsCreate) SetDefaultDocumentDownloadable(v bool) *UserSettingsCreate {
+	_c.mutation.SetDefaultDocumentDownloadable(v)
+	return _c
+}
+
+// SetNillableDefaultDocumentDownloadable sets the "default_document_downloadable" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableDefaultDocumentDownloadable(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetDefaultDocumentDownloadable(*v)
+	}
+	return _c
+}
+
 // SetProfileVisibility sets the "profile_visibility" field.
 func (_c *UserSettingsCreate) SetProfileVisibility(v sharing.Visibility) *UserSettingsCreate {
 	_c.mutation.SetProfileVisibility(v)
@@ -151,6 +165,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultDefaultDocumentVisibility
 		_c.mutation.SetDefaultDocumentVisibility(v)
 	}
+	if _, ok := _c.mutation.DefaultDocumentDownloadable(); !ok {
+		v := usersettings.DefaultDefaultDocumentDownloadable
+		_c.mutation.SetDefaultDocumentDownloadable(v)
+	}
 	if _, ok := _c.mutation.ProfileVisibility(); !ok {
 		v := usersettings.DefaultProfileVisibility
 		_c.mutation.SetProfileVisibility(v)
@@ -179,6 +197,9 @@ func (_c *UserSettingsCreate) check() error {
 		if err := usersettings.DefaultDocumentVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "default_document_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_document_visibility": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.DefaultDocumentDownloadable(); !ok {
+		return &ValidationError{Name: "default_document_downloadable", err: errors.New(`ent: missing required field "UserSettings.default_document_downloadable"`)}
 	}
 	if _, ok := _c.mutation.ProfileVisibility(); !ok {
 		return &ValidationError{Name: "profile_visibility", err: errors.New(`ent: missing required field "UserSettings.profile_visibility"`)}
@@ -237,6 +258,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.DefaultDocumentVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentVisibility, field.TypeEnum, value)
 		_node.DefaultDocumentVisibility = value
+	}
+	if value, ok := _c.mutation.DefaultDocumentDownloadable(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
+		_node.DefaultDocumentDownloadable = value
 	}
 	if value, ok := _c.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)

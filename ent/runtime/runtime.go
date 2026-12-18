@@ -371,6 +371,10 @@ func init() {
 	documentDescOriginalFilename := documentFields[4].Descriptor()
 	// document.OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
 	document.OriginalFilenameValidator = documentDescOriginalFilename.Validators[0].(func(string) error)
+	// documentDescDownloadable is the schema descriptor for downloadable field.
+	documentDescDownloadable := documentFields[6].Descriptor()
+	// document.DefaultDownloadable holds the default value on creation for the downloadable field.
+	document.DefaultDownloadable = documentDescDownloadable.Default.(bool)
 	// documentDescID is the schema descriptor for id field.
 	documentDescID := documentMixinFields0[0].Descriptor()
 	// document.DefaultID holds the default value on creation for the id field.
@@ -904,6 +908,10 @@ func init() {
 	usersettings.DefaultUpdatedAt = usersettingsDescUpdatedAt.Default.(func() time.Time)
 	// usersettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	usersettings.UpdateDefaultUpdatedAt = usersettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// usersettingsDescDefaultDocumentDownloadable is the schema descriptor for default_document_downloadable field.
+	usersettingsDescDefaultDocumentDownloadable := usersettingsFields[2].Descriptor()
+	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
+	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
 	// usersettingsDescID is the schema descriptor for id field.
 	usersettingsDescID := usersettingsMixinFields0[0].Descriptor()
 	// usersettings.DefaultID holds the default value on creation for the id field.

@@ -127,6 +127,20 @@ func (_u *DocumentUpdate) SetNillableVisibility(v *sharing.Visibility) *Document
 	return _u
 }
 
+// SetDownloadable sets the "downloadable" field.
+func (_u *DocumentUpdate) SetDownloadable(v bool) *DocumentUpdate {
+	_u.mutation.SetDownloadable(v)
+	return _u
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableDownloadable(v *bool) *DocumentUpdate {
+	if v != nil {
+		_u.SetDownloadable(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
 	return _u.SetFileID(v.ID)
@@ -245,6 +259,9 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
 		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -447,6 +464,20 @@ func (_u *DocumentUpdateOne) SetNillableVisibility(v *sharing.Visibility) *Docum
 	return _u
 }
 
+// SetDownloadable sets the "downloadable" field.
+func (_u *DocumentUpdateOne) SetDownloadable(v bool) *DocumentUpdateOne {
+	_u.mutation.SetDownloadable(v)
+	return _u
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableDownloadable(v *bool) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetDownloadable(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
 	return _u.SetFileID(v.ID)
@@ -595,6 +626,9 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
 		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{

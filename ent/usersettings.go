@@ -28,6 +28,8 @@ type UserSettings struct {
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// DefaultDocumentVisibility holds the value of the "default_document_visibility" field.
 	DefaultDocumentVisibility sharing.Visibility `json:"default_document_visibility,omitempty"`
+	// DefaultDocumentDownloadable holds the value of the "default_document_downloadable" field.
+	DefaultDocumentDownloadable bool `json:"default_document_downloadable,omitempty"`
 	// ProfileVisibility holds the value of the "profile_visibility" field.
 	ProfileVisibility sharing.Visibility `json:"profile_visibility,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -61,6 +63,8 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case usersettings.FieldDefaultDocumentDownloadable:
+			values[i] = new(sql.NullBool)
 		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
@@ -111,6 +115,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field default_document_visibility", values[i])
 			} else if value.Valid {
 				_m.DefaultDocumentVisibility = sharing.Visibility(value.String)
+			}
+		case usersettings.FieldDefaultDocumentDownloadable:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field default_document_downloadable", values[i])
+			} else if value.Valid {
+				_m.DefaultDocumentDownloadable = value.Bool
 			}
 		case usersettings.FieldProfileVisibility:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -170,6 +180,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_document_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultDocumentVisibility))
+	builder.WriteString(", ")
+	builder.WriteString("default_document_downloadable=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DefaultDocumentDownloadable))
 	builder.WriteString(", ")
 	builder.WriteString("profile_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProfileVisibility))

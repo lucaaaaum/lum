@@ -92,6 +92,11 @@ func OriginalFilename(v string) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldOriginalFilename, v))
 }
 
+// Downloadable applies equality check predicate on the "downloadable" field. It's identical to DownloadableEQ.
+func Downloadable(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldCreatedAt, v))
@@ -430,6 +435,16 @@ func VisibilityNotIn(vs ...sharing.Visibility) predicate.Document {
 		v[i] = vs[i]
 	}
 	return predicate.Document(sql.FieldNotIn(FieldVisibility, v...))
+}
+
+// DownloadableEQ applies the EQ predicate on the "downloadable" field.
+func DownloadableEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
+}
+
+// DownloadableNEQ applies the NEQ predicate on the "downloadable" field.
+func DownloadableNEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldDownloadable, v))
 }
 
 // HasFile applies the HasEdge predicate on the "file" edge.

@@ -22,17 +22,19 @@ func Settings(ctx context.Context, client *ent.Client, userId uuid.UUID) (*ent.U
 
 func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 	return &ent.UserSettings{
-		UserID:                    userId,
-		DefaultDocumentVisibility: sharing.Private,
-		ProfileVisibility:         sharing.Private,
+		UserID:                      userId,
+		DefaultDocumentVisibility:   sharing.Private,
+		DefaultDocumentDownloadable: true,
+		ProfileVisibility:           sharing.Private,
 	}
 }
 
 // SettingsChanges holds the settings a user changes; nil fields stay as they
 // are.
 type SettingsChanges struct {
-	DefaultDocumentVisibility *sharing.Visibility
-	ProfileVisibility         *sharing.Visibility
+	DefaultDocumentVisibility   *sharing.Visibility
+	DefaultDocumentDownloadable *bool
+	ProfileVisibility           *sharing.Visibility
 }
 
 // UpdateSettings applies changes to a user's settings, saving them for the
@@ -43,6 +45,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		return client.UserSettings.Create().
 			SetUserID(userId).
 			SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+			SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 			SetNillableProfileVisibility(changes.ProfileVisibility).
 			Save(ctx)
 	}
@@ -51,6 +54,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 	}
 	return settings.Update().
 		SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 		SetNillableProfileVisibility(changes.ProfileVisibility).
 		Save(ctx)
 }

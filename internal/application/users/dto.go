@@ -27,13 +27,15 @@ func FromEntity(u *ent.User) *UserDto {
 }
 
 type SettingsDto struct {
-	DefaultDocumentVisibility sharing.Visibility `json:"default_document_visibility" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
-	ProfileVisibility         sharing.Visibility `json:"profile_visibility" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+	DefaultDocumentVisibility   sharing.Visibility `json:"default_document_visibility" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
+	DefaultDocumentDownloadable bool               `json:"default_document_downloadable" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
+	ProfileVisibility           sharing.Visibility `json:"profile_visibility" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
 }
 
 func SettingsFromEntity(s *ent.UserSettings) *SettingsDto {
 	return &SettingsDto{
-		DefaultDocumentVisibility: s.DefaultDocumentVisibility,
-		ProfileVisibility:         s.ProfileVisibility,
+		DefaultDocumentVisibility:   s.DefaultDocumentVisibility,
+		DefaultDocumentDownloadable: s.DefaultDocumentDownloadable,
+		ProfileVisibility:           s.ProfileVisibility,
 	}
 }

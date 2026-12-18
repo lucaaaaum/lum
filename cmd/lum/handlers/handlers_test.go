@@ -18,6 +18,7 @@ import (
 	_ "lum/ent/runtime"
 	"lum/internal/application/uow"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/sharing"
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/database"
 	"lum/internal/infra/documents/filesystem"
@@ -30,6 +31,11 @@ const (
 )
 
 func newTestAPI(t *testing.T, registration auth.Registration, userVisibility auth.UserVisibility) humatest.TestAPI {
+	t.Helper()
+	return newTestAPIWithDownload(t, registration, userVisibility, sharing.DownloadOwnerChoice)
+}
+
+func newTestAPIWithDownload(t *testing.T, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) humatest.TestAPI {
 	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "lum.db")
@@ -59,7 +65,7 @@ func newTestAPI(t *testing.T, registration auth.Registration, userVisibility aut
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, userVisibility).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, registration).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, 1<<20, nil).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, 1<<20, download, nil).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
@@ -105,10 +111,12 @@ type userBody struct {
 }
 
 type documentBody struct {
-	Id          string
-	Description string
-	OwnerId     string `json:"owner_id"`
-	Visibility  string
+	Id           string
+	Description  string
+	OwnerId      string `json:"owner_id"`
+	Visibility   string
+	Downloadable bool
+	CanDownload  bool `json:"can_download"`
 }
 
 type page[T any] struct {
@@ -324,7 +332,7 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 
 	settings := api.Patch("/users/me/settings", machado, map[string]any{"default_document_visibility": "public"})
 	expectStatus(t, settings, http.StatusOK)
-	if got := decode[map[string]string](t, api.Get("/users/me/settings", machado)); got["default_document_visibility"] != "public" || got["profile_visibility"] != "private" {
+	if got := decode[map[string]any](t, api.Get("/users/me/settings", machado)); got["default_document_visibility"] != "public" || got["profile_visibility"] != "private" {
 		t.Errorf("settings = %v, want public documents and a private profile", got)
 	}
 
@@ -349,6 +357,97 @@ func TestRegisterAndLoginNeedNoToken(t *testing.T) {
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}
+		}
+	}
+}
+
+// The upload helper stores "%PDF-1.4\n<description>\n%%EOF\n".
+func TestTheOwnerDownloadsTheFile(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+	doc := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+
+	response := api.Get("/documents/"+doc.Id+"/file/download", machado)
+	expectStatus(t, response, http.StatusOK)
+	if got, want := response.Body.String(), "%PDF-1.4\nDom Casmurro\n%%EOF\n"; got != want {
+		t.Errorf("body = %q, want %q", got, want)
+	}
+	header := response.Header()
+	if got := header.Get("Content-Type"); got != "application/pdf" {
+		t.Errorf("Content-Type = %q, want application/pdf", got)
+	}
+	if got, want := header.Get("Content-Disposition"), `attachment; filename="dom-casmurro.pdf"`; got != want {
+		t.Errorf("Content-Disposition = %q, want %q", got, want)
+	}
+
+	etag := header.Get("ETag")
+	expectStatus(t, api.Get("/documents/"+doc.Id+"/file/download", machado, "If-None-Match: "+etag), http.StatusNotModified)
+
+	partial := api.Get("/documents/"+doc.Id+"/file/download", machado, "Range: bytes=0-7")
+	expectStatus(t, partial, http.StatusPartialContent)
+	if got := partial.Body.String(); got != "%PDF-1.4" {
+		t.Errorf("range body = %q, want %%PDF-1.4", got)
+	}
+}
+
+func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	bentinho := registerAndLogin(t, api, "bentinho", nil)
+	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	if !doc.Downloadable {
+		t.Fatal("downloadable = false, want true by default")
+	}
+	download := "/documents/" + doc.Id + "/file/download"
+	expectStatus(t, api.Get(download, bentinho), http.StatusOK)
+
+	expectStatus(t, api.Patch("/documents/"+doc.Id, capitu, map[string]any{"downloadable": false}), http.StatusOK)
+	expectStatus(t, api.Get(download, bentinho), http.StatusForbidden)
+	expectStatus(t, api.Get(download, capitu), http.StatusOK)
+	if seen := decode[documentBody](t, api.Get("/documents/"+doc.Id, bentinho)); seen.CanDownload {
+		t.Error("can_download = true for another user, want false")
+	}
+	if seen := decode[documentBody](t, api.Get("/documents/"+doc.Id, capitu)); !seen.CanDownload {
+		t.Error("can_download = false for the owner, want true")
+	}
+
+	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"default_document_downloadable": false}), http.StatusOK)
+	if later := upload(t, api, capitu, map[string]string{"description": "later"}); later.Downloadable {
+		t.Error("downloadable = true, want the owner's default, false")
+	}
+}
+
+func TestAForbiddingInstanceBlocksEveryoneButTheOwner(t *testing.T) {
+	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadForbidden)
+	admin := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	download := "/documents/" + doc.Id + "/file/download"
+
+	expectStatus(t, api.Get(download, admin), http.StatusForbidden)
+	expectStatus(t, api.Get(download, capitu), http.StatusOK)
+}
+
+func TestAHiddenDocumentCannotBeDownloaded(t *testing.T) {
+	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadAllowed)
+	registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	bentinho := registerAndLogin(t, api, "bentinho", nil)
+	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+
+	expectStatus(t, api.Get("/documents/"+doc.Id+"/file/download", bentinho), http.StatusNotFound)
+}
+
+func TestAttachmentCarriesTheNameInUTF8(t *testing.T) {
+	tests := []struct{ name, want string }{
+		{"Dom Casmurro - Machado de Assis.epub", `attachment; filename="Dom Casmurro - Machado de Assis.epub"`},
+		{"Memórias Póstumas.epub", `attachment; filename="Memorias Postumas.epub"; filename*=UTF-8''Mem%C3%B3rias%20P%C3%B3stumas.epub`},
+		{"Война и мир.epub", `attachment; filename="_____ _ ___.epub"; filename*=UTF-8''%D0%92%D0%BE%D0%B9%D0%BD%D0%B0%20%D0%B8%20%D0%BC%D0%B8%D1%80.epub`},
+	}
+	for _, tt := range tests {
+		if got := attachment(tt.name); got != tt.want {
+			t.Errorf("attachment(%q) = %q, want %q", tt.name, got, tt.want)
 		}
 	}
 }
