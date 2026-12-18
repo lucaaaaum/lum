@@ -12,6 +12,7 @@ import (
 	"charm.land/log/v2"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
 
@@ -34,6 +35,11 @@ type Config struct {
 	// DocumentDownload says whether those who see a Document may download its
 	// whole file.
 	DocumentDownload sharing.DownloadPolicy
+	// LibraryLayout says where stored files go and whether they follow
+	// changes to the catalog.
+	LibraryLayout documents.LibraryLayout
+	// LibraryTemplate says where the layout places a cataloged file.
+	LibraryTemplate documents.PathTemplate
 }
 
 const (
@@ -48,6 +54,8 @@ const (
 	envRegistration     = "LUM_REGISTRATION"
 	envUserVisibility   = "LUM_USER_VISIBILITY"
 	envDocumentDownload = "LUM_DOCUMENT_DOWNLOAD"
+	envLibraryLayout    = "LUM_LIBRARY_LAYOUT"
+	envLibraryTemplate  = "LUM_LIBRARY_TEMPLATE"
 )
 
 const (
@@ -60,6 +68,7 @@ const (
 	defaultRegistration     = auth.RegistrationClosed
 	defaultUserVisibility   = auth.UserVisibilityUserChoice
 	defaultDocumentDownload = sharing.DownloadOwnerChoice
+	defaultLibraryLayout    = documents.LibraryOrganized
 )
 
 // MetadataSourceOpenLibrary names Open Library in LUM_METADATA_SOURCES.
@@ -89,6 +98,8 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		Registration:     defaultRegistration,
 		UserVisibility:   defaultUserVisibility,
 		DocumentDownload: defaultDocumentDownload,
+		LibraryLayout:    defaultLibraryLayout,
+		LibraryTemplate:  documents.DefaultPathTemplate(),
 	}
 	var errs []error
 
@@ -161,6 +172,22 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 			errs = append(errs, err)
 		} else {
 			cfg.DocumentDownload = policy
+		}
+	}
+
+	if v := getenv(envLibraryLayout); v != "" {
+		if layout, err := parseEnum[documents.LibraryLayout](envLibraryLayout, v); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.LibraryLayout = layout
+		}
+	}
+
+	if v := getenv(envLibraryTemplate); v != "" {
+		if template, err := documents.ParsePathTemplate(v); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", envLibraryTemplate, err))
+		} else {
+			cfg.LibraryTemplate = template
 		}
 	}
 
