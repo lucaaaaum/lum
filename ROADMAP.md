@@ -28,8 +28,14 @@
 
 ### Storage
 
-- [ ] Human-readable library layout (author / work / manifestation), built from the catalog.
-- [ ] Move the file and update `File.path` when catalog metadata changes, behind a setting.
+- [x] Human-readable library layout (author / work / manifestation), built from the catalog.
+- [x] Move the file and update `File.path` when catalog metadata changes, behind a setting (`LUM_LIBRARY_LAYOUT`).
+- [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
+- [ ] Library layout and template in the TOML configuration file.
+- [ ] Library layout and template editable by the administrator through the API, then the interface.
+- [ ] Name that stands for a missing author (`Various`), as a setting.
+- [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
+- [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
 - [x] Endpoint to download a Document's file.
 - [x] Download name (`Content-Disposition`) from the Document's own catalog data.
 - [ ] Download name template, as a setting.
@@ -38,11 +44,11 @@
 - [ ] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
-- [ ] Decide: author directory from `name` or `sort_name`.
-- [ ] Decide: second level from the Work or the Expression.
-- [ ] Decide: moving uncataloged files into the library once cataloged.
-- [ ] Decide: several authors, no author (anthologies) and omnibus editions.
-- [ ] Decide: shape of the storage interface (a path or a domain entity).
+- [x] Decide: author directory from `name` or `sort_name`.
+- [x] Decide: second level from the Work or the Expression.
+- [x] Decide: moving uncataloged files into the library once cataloged.
+- [x] Decide: several authors, no author (anthologies) and omnibus editions.
+- [x] Decide: shape of the storage interface (a path or a domain entity).
 
 ### Two-way sync with the folder
 
