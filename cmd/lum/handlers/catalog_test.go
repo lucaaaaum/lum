@@ -3,9 +3,12 @@ package handlers
 import (
 	"archive/zip"
 	"bytes"
+	"io/fs"
 	"mime/multipart"
 	"net/http"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,6 +16,7 @@ import (
 
 	"lum/internal/domain/auth"
 	"lum/internal/domain/catalog"
+	"lum/internal/domain/sharing"
 )
 
 // epub builds an EPUB 3 whose package declares a title, an author and an
@@ -166,5 +170,35 @@ func TestRoleFiltersAcceptTheDomainRoles(t *testing.T) {
 		if got, want := field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {
 			t.Errorf("%s.Role enum = %q, want %q", requestType.Name(), got, want)
 		}
+	}
+}
+
+func TestUploadsAreArrangedInTheLibrary(t *testing.T) {
+	dir := t.TempDir()
+	api := newTestAPIIn(t, dir, auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	first := uploadEPUB(t, api, machado, epub(t, "Dom Casmurro", "Machado de Assis", "9780000000002"))
+	uploadEPUB(t, api, machado, epub(t, "Dom Casmurro", "machado de assis", "9780000000002"))
+
+	assertStoredFiles(t, filepath.Join(dir, "data"),
+		"Machado de Assis/Dom Casmurro/Dom Casmurro (pt-BR) (2).epub",
+		"Machado de Assis/Dom Casmurro/Dom Casmurro (pt-BR).epub",
+	)
+	expectStatus(t, api.Get("/documents/"+first.Id+"/file/download", machado), http.StatusOK)
+}
+
+func assertStoredFiles(t *testing.T, root string, want ...string) {
+	t.Helper()
+	var got []string
+	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			rel, _ := filepath.Rel(root, p)
+			got = append(got, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	if !slices.Equal(got, want) {
+		t.Errorf("stored files = %q, want %q", got, want)
 	}
 }

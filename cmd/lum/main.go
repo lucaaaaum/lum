@@ -87,18 +87,19 @@ func main() {
 
 	unitOfWorkManager := uow.NewManager(db)
 	sources := metadataSources(cfg.MetadataSources)
+	library := documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate}
 	var enqueueLookup func(context.Context, uuid.UUID) error
 	var jobs *river.Client[*sql.Tx]
 	if len(sources) > 0 {
 		log.Info("Starting the job queue...", "metadata_sources", cfg.MetadataSources)
-		jobs = startJobs(cfg.DBPath, unitOfWorkManager, sources)
+		jobs = startJobs(cfg.DBPath, unitOfWorkManager, sources, filesystemStorageService, library)
 		enqueueLookup = workers.EnqueueMetadataLookup(jobInserter(db))
 	}
 
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, enqueueLookup).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, library, enqueueLookup).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 
 	server := &http.Server{Addr: cfg.Addr, Handler: mux}
@@ -126,7 +127,7 @@ func metadataSources(names []string) []documents.MetadataSource {
 // startJobs runs River on a pool of its own with a single connection, as its
 // SQLite driver advises: River's internal work runs in parallel, which SQLite
 // only serializes, and the API's pool keeps serving requests meanwhile.
-func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []documents.MetadataSource) *river.Client[*sql.Tx] {
+func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []documents.MetadataSource, storage documents.StorageService, library documents.LibrarySettings) *river.Client[*sql.Tx] {
 	pool, err := database.Open(dbPath)
 	if err != nil {
 		log.Fatalf("Failed to open the job queue's database connection: %v", err)
@@ -134,7 +135,7 @@ func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []document
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, library)); err != nil {
 		log.Fatalf("Failed to register the metadata lookup worker: %v", err)
 	}
 	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
