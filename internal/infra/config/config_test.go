@@ -21,7 +21,7 @@ import (
 const testSecret = "0123456789abcdef0123456789abcdef"
 
 func TestLoadDefaults(t *testing.T) {
-	cfg, err := load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(nil))
+	cfg, err := Load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestLoadOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := load(env(map[string]string{
+	cfg, err := Load(env(map[string]string{
 		"LUM_ADDR":              "127.0.0.1:9000",
 		"LUM_DB_PATH":           "/var/lib/lum/lum.db",
 		"LUM_DATA_DIR":          "/var/lib/lum/data",
@@ -105,7 +105,7 @@ func TestLoadOverrides(t *testing.T) {
 }
 
 func TestLoadSecretFromFile(t *testing.T) {
-	cfg, err := load(
+	cfg, err := Load(
 		env(map[string]string{"LUM_JWT_SECRET_FILE": "/run/secrets/jwt"}),
 		files(map[string]string{"/run/secrets/jwt": testSecret + "\n"}),
 	)
@@ -118,14 +118,14 @@ func TestLoadSecretFromFile(t *testing.T) {
 }
 
 func TestLoadSecretFileMissing(t *testing.T) {
-	_, err := load(env(map[string]string{"LUM_JWT_SECRET_FILE": "/run/secrets/jwt"}), files(nil))
+	_, err := Load(env(map[string]string{"LUM_JWT_SECRET_FILE": "/run/secrets/jwt"}), files(nil))
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("err = %v, want fs.ErrNotExist", err)
 	}
 }
 
 func TestLoadTurnsMetadataSourcesOff(t *testing.T) {
-	cfg, err := load(env(map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_SOURCES": "none"}), files(nil))
+	cfg, err := Load(env(map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_SOURCES": "none"}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := load(env(tt.vars), files(tt.files))
+			_, err := Load(env(tt.vars), files(tt.files))
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("err = %v, want it to contain %q", err, tt.want)
 			}
@@ -229,7 +229,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 }
 
 func TestLoadReportsAllErrors(t *testing.T) {
-	_, err := load(env(map[string]string{"LUM_JWT_TTL": "0s", "LUM_LOG_LEVEL": "verbose"}), files(nil))
+	_, err := Load(env(map[string]string{"LUM_JWT_TTL": "0s", "LUM_LOG_LEVEL": "verbose"}), files(nil))
 	if err == nil {
 		t.Fatal("load succeeded, want an error")
 	}
@@ -275,7 +275,7 @@ func TestLoadFromFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := load(env(nil), files(map[string]string{
+	cfg, err := Load(env(nil), files(map[string]string{
 		"/etc/lum/lum.toml": fullFile,
 		"/etc/lum/jwt":      testSecret + "\n",
 	}))
@@ -304,7 +304,7 @@ func TestLoadFromFile(t *testing.T) {
 }
 
 func TestLoadEnvironmentOverridesFile(t *testing.T) {
-	cfg, err := load(
+	cfg, err := Load(
 		env(map[string]string{"LUM_ADDR": ":9090", "LUM_DB_PATH": "other.db", "LUM_JWT_SECRET": testSecret}),
 		files(map[string]string{"lum.toml": "[server]\naddr = \":7000\"\n[database]\npath = \"lum.db\"\n[auth]\njwt_secret_file = \"missing\"\nregistration = \"open\"\n"}),
 	)
@@ -320,7 +320,7 @@ func TestLoadEnvironmentOverridesFile(t *testing.T) {
 }
 
 func TestLoadSecretFromFileSetting(t *testing.T) {
-	cfg, err := load(env(nil), files(map[string]string{"lum.toml": "[auth]\njwt_secret = \"" + testSecret + "\"\n"}))
+	cfg, err := Load(env(nil), files(map[string]string{"lum.toml": "[auth]\njwt_secret = \"" + testSecret + "\"\n"}))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -330,7 +330,7 @@ func TestLoadSecretFromFileSetting(t *testing.T) {
 }
 
 func TestLoadTurnsMetadataSourcesOffFromFile(t *testing.T) {
-	cfg, err := load(
+	cfg, err := Load(
 		env(map[string]string{"LUM_JWT_SECRET": testSecret}),
 		files(map[string]string{"lum.toml": "[metadata]\nsources = []\n"}),
 	)
@@ -392,7 +392,7 @@ func TestLoadFindsFile(t *testing.T) {
 			for _, path := range tt.files {
 				contents[path] = ""
 			}
-			cfg, err := load(env(vars), files(contents))
+			cfg, err := Load(env(vars), files(contents))
 			if err != nil {
 				t.Fatalf("load: %v", err)
 			}
@@ -468,7 +468,7 @@ func TestLoadRejectsInvalidFiles(t *testing.T) {
 			if tt.content != "" {
 				contents["lum.toml"] = tt.content
 			}
-			_, err := load(env(tt.vars), files(contents))
+			_, err := Load(env(tt.vars), files(contents))
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("err = %v, want it to contain %q", err, tt.want)
 			}
@@ -478,11 +478,11 @@ func TestLoadRejectsInvalidFiles(t *testing.T) {
 
 func TestExampleFileHoldsTheDefaults(t *testing.T) {
 	const example = "../../../lum.example.toml"
-	cfg, err := load(env(map[string]string{"LUM_CONFIG_FILE": example, "LUM_JWT_SECRET": testSecret}), os.ReadFile)
+	cfg, err := Load(env(map[string]string{"LUM_CONFIG_FILE": example, "LUM_JWT_SECRET": testSecret}), os.ReadFile)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	defaults, err := load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(nil))
+	defaults, err := Load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -188,11 +187,9 @@ type value struct {
 	source string
 }
 
-func Load() (Config, error) {
-	return load(os.Getenv, os.ReadFile)
-}
-
-func load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
+// Load reads the settings from the configuration file and the environment,
+// through getenv and readFile, reporting every invalid setting at once.
+func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
 		Addr:             defaultAddr,
 		DBPath:           defaultDBPath,
