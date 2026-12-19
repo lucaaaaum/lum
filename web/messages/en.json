@@ -1,4 +1,25 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"tagline": "Your library, anywhere."
+	"tagline": "Your library, anywhere.",
+	"username": "Username",
+	"password": "Password",
+	"password_hint": "At least 15 characters. A few words you will remember make a good one.",
+	"name": "Name",
+	"name_hint": "Optional. Your name as others should see it.",
+	"sign_in": "Sign in",
+	"sign_in_description": "Sign in to your library.",
+	"sign_in_failed": "Wrong username or password.",
+	"sign_out": "Sign out",
+	"no_account": "No account yet?",
+	"create_account": "Create an account",
+	"create_account_description": "Your account on {instance}.",
+	"have_account": "Already have an account?",
+	"registration_closed": "On {instance}, accounts are created by its administrator. Ask for yours.",
+	"username_taken": "This username is taken.",
+	"setup_title": "Welcome to lum",
+	"setup_description": "Create the administrator's account. It manages {instance}: its settings and who may join.",
+	"setup_submit": "Create the administrator",
+	"signed_in_as": "Signed in as {name}",
+	"error_unexpected": "Something went wrong. Try again in a moment.",
+	"error_offline": "Can't reach {instance}. Check your connection."
 }
