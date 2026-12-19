@@ -308,7 +308,34 @@ func TestFiltersFollowTheLinksBetweenRecords(t *testing.T) {
 	}
 	expressions, _, err := ListExpressionsOfWork(ctx, client, capitu.ID, domCasmurro.ID, everything)
 	if err != nil || len(expressions) != 1 {
-		t.Errorf("expressions of Dom Casmurro = %d, %v", len(expressions), err)
+		t.Fatalf("expressions of Dom Casmurro = %d, %v", len(expressions), err)
+	}
+
+	if _, total, _ := ListManifestations(ctx, client, capitu.ID, ManifestationFilter{ExpressionId: &expressions[0].ID}, everything); total != 2 {
+		t.Errorf("editions of the Portuguese text = %d, want 2", total)
+	}
+	garnier := client.Agent.Query().Where(agent.Name("Garnier")).OnlyX(ctx)
+	if _, total, _ := ListManifestations(ctx, client, capitu.ID, ManifestationFilter{AgentId: &garnier.ID, Role: catalog.ManifestationRolePublisher}, everything); total != 2 {
+		t.Errorf("editions Garnier published = %d, want 2", total)
+	}
+	if _, total, _ := ListManifestations(ctx, client, capitu.ID, ManifestationFilter{AgentId: &machado.ID}, everything); total != 0 {
+		t.Errorf("editions Machado contributed to = %d, want 0, since he wrote the Work", total)
+	}
+	if _, total, _ := ListManifestations(ctx, client, capitu.ID, ManifestationFilter{Query: "978-0-00-000000"}, everything); total != 0 {
+		t.Errorf("editions matching a partial ISBN = %d, want 0", total)
+	}
+
+	if found, _, _ := ListExpressions(ctx, client, capitu.ID, ExpressionFilter{Query: "edipo"}, everything); len(found) != 1 || found[0].Edges.Work.Title != "Édipo Rei" {
+		t.Errorf("expressions matching edipo = %d, want the text of Édipo Rei", len(found))
+	}
+	if _, total, _ := ListExpressions(ctx, client, capitu.ID, ExpressionFilter{WorkId: &domCasmurro.ID}, everything); total != 1 {
+		t.Errorf("expressions of Dom Casmurro = %d, want 1", total)
+	}
+	if _, total, _ := ListExpressions(ctx, client, capitu.ID, ExpressionFilter{AgentId: &machado.ID, Role: catalog.ExpressionRoleTranslator}, everything); total != 0 {
+		t.Errorf("expressions Machado translated = %d, want 0", total)
+	}
+	if found, err := GetExpression(ctx, client, capitu.ID, expressions[0].ID); err != nil || found.Edges.Work.Title != "Dom Casmurro" {
+		t.Errorf("GetExpression = %v, %v; want the text of Dom Casmurro", found, err)
 	}
 
 	page, total, _ := ListWorks(ctx, client, capitu.ID, WorkFilter{}, Page{Offset: 1, Limit: 1})

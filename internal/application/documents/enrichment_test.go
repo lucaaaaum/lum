@@ -4,9 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"lum/ent"
 	"lum/ent/workcontribution"
 	"lum/internal/domain/catalog"
 	documentsdomain "lum/internal/domain/documents"
+
+	"github.com/google/uuid"
 )
 
 func TestLookupQuerySendsTheISBN(t *testing.T) {
@@ -112,5 +115,58 @@ func TestEnrichAddsAuthorsToAWorkWithout(t *testing.T) {
 	authors := workOf(t, m).QueryContributions().WithAgent().AllX(ctx)
 	if len(authors) != 1 || authors[0].Edges.Agent.Name != "Machado de Assis" || authors[0].Position != 1 {
 		t.Errorf("authors = %+v, want Machado de Assis once", authors)
+	}
+}
+
+func TestEnrichLeavesTheTextsOfAnOmnibusEditionAlone(t *testing.T) {
+	client := openClient(t)
+	ctx := context.Background()
+	file := domCasmurro("9780000000002")
+	file.Date = ""
+	file.Languages = nil
+	omnibus := catalogOrFail(t, client, file)
+	quincasBorba := catalogOrFail(t, client, book("Quincas Borba", "Machado de Assis"))
+	second := quincasBorba.QueryExpressions().OnlyX(ctx)
+	client.Manifestation.UpdateOne(omnibus).AddExpressions(second).ExecX(ctx)
+
+	err := Enrich(ctx, client, omnibus.ID, documentsdomain.Metadata{
+		Date:       "1899",
+		Languages:  []string{"pt"},
+		OriginDate: "1899",
+	})
+	if err != nil {
+		t.Fatalf("Enrich: %v", err)
+	}
+	if got := client.Manifestation.GetX(ctx, omnibus.ID); got.PublicationDate != "1899" {
+		t.Errorf("publication date = %q, want the source's 1899", got.PublicationDate)
+	}
+	for _, e := range client.Manifestation.GetX(ctx, omnibus.ID).QueryExpressions().WithWork().AllX(ctx) {
+		if e.Edges.Work.OriginDate != "" {
+			t.Errorf("origin date of %q = %q, want it left alone", e.Edges.Work.Title, e.Edges.Work.OriginDate)
+		}
+		if e.Edges.Work.Title == "Dom Casmurro" && e.Language != "und" {
+			t.Errorf("language of Dom Casmurro's text = %q, want und left alone", e.Language)
+		}
+	}
+}
+
+func TestEnrichFillsAnUndeterminedLanguage(t *testing.T) {
+	client := openClient(t)
+	ctx := context.Background()
+	file := domCasmurro("9780000000002")
+	file.Languages = nil
+	m := catalogOrFail(t, client, file)
+
+	if err := Enrich(ctx, client, m.ID, documentsdomain.Metadata{Languages: []string{"por"}}); err != nil {
+		t.Fatalf("Enrich: %v", err)
+	}
+	if got := m.QueryExpressions().OnlyX(ctx).Language; got != "pt" {
+		t.Errorf("language = %q, want the source's, canonicalized to pt", got)
+	}
+}
+
+func TestEnrichReportsAMissingManifestation(t *testing.T) {
+	if err := Enrich(context.Background(), openClient(t), uuid.New(), documentsdomain.Metadata{}); !ent.IsNotFound(err) {
+		t.Errorf("Enrich = %v, want not found", err)
 	}
 }
