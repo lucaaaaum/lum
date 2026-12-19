@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -33,13 +34,14 @@ func TestLoadDefaults(t *testing.T) {
 		JWTTTL:           defaultJWTTTL,
 		LogLevel:         defaultLogLevel,
 		MaxUploadSize:    defaultMaxUploadSize,
-		MetadataSources:  []string{"openlibrary"},
+		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
 		Registration:     auth.RegistrationClosed,
 		UserVisibility:   auth.UserVisibilityUserChoice,
 		DocumentDownload: sharing.DownloadOwnerChoice,
 		LibraryLayout:    documents.LibraryOrganized,
 		LibraryTemplate:  documents.DefaultPathTemplate(),
 	}
+	want.Given = map[string]bool{"auth.jwt_secret": true}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
@@ -92,13 +94,14 @@ func TestLoadOverrides(t *testing.T) {
 		JWTTTL:           90 * time.Minute,
 		LogLevel:         log.DebugLevel,
 		MaxUploadSize:    1 << 20,
-		MetadataSources:  []string{"openlibrary"},
+		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
 		Registration:     auth.RegistrationOpen,
 		UserVisibility:   auth.UserVisibilityPublic,
 		DocumentDownload: sharing.DownloadForbidden,
 		LibraryLayout:    documents.LibraryFixed,
 		LibraryTemplate:  template,
 	}
+	want.Given = everyKeyBut("auth.jwt_secret_file")
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
@@ -291,13 +294,14 @@ func TestLoadFromFile(t *testing.T) {
 		JWTTTL:           90 * time.Minute,
 		LogLevel:         log.DebugLevel,
 		MaxUploadSize:    1 << 20,
-		MetadataSources:  []string{"openlibrary"},
+		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
 		Registration:     auth.RegistrationOpen,
 		UserVisibility:   auth.UserVisibilityPublic,
 		DocumentDownload: sharing.DownloadForbidden,
 		LibraryLayout:    documents.LibraryFixed,
 		LibraryTemplate:  template,
 	}
+	want.Given = everyKeyBut("auth.jwt_secret")
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
@@ -476,9 +480,32 @@ func TestLoadRejectsInvalidFiles(t *testing.T) {
 	}
 }
 
-func TestExampleFileHoldsTheDefaults(t *testing.T) {
-	const example = "../../../lum.example.toml"
-	cfg, err := Load(env(map[string]string{"LUM_CONFIG_FILE": example, "LUM_JWT_SECRET": testSecret}), os.ReadFile)
+func everyKeyBut(excluded string) map[string]bool {
+	keys := map[string]bool{}
+	for _, s := range allSettings {
+		if s.key != excluded {
+			keys[s.key] = true
+		}
+	}
+	return keys
+}
+
+func TestTheExampleFileShowsTheDefaults(t *testing.T) {
+	content, err := os.ReadFile("../../../lum.example.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	setting := regexp.MustCompile(`^# ([a-z_]+ = .*)$`)
+	var uncommented []string
+	for line := range strings.Lines(string(content)) {
+		line = strings.TrimSuffix(line, "\n")
+		if match := setting.FindStringSubmatch(line); match != nil && !strings.HasPrefix(match[1], "jwt_secret") {
+			line = match[1]
+		}
+		uncommented = append(uncommented, line)
+	}
+	const example = "/etc/lum/lum.toml"
+	cfg, err := Load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(map[string]string{example: strings.Join(uncommented, "\n")}))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -487,9 +514,20 @@ func TestExampleFileHoldsTheDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	defaults.File = example
-	defaults.DBPath = filepath.Join("../../..", defaultDBPath)
-	defaults.DataDir = filepath.Join("../../..", defaultDataDir)
+	defaults.Given = everyKeyBut("auth.jwt_secret_file")
+	defaults.DBPath = filepath.Join("/etc/lum", defaultDBPath)
+	defaults.DataDir = filepath.Join("/etc/lum", defaultDataDir)
 	if !reflect.DeepEqual(cfg, defaults) {
 		t.Errorf("got %+v, want the defaults %+v", cfg, defaults)
+	}
+}
+
+func TestTheExampleFileSetsNothing(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"LUM_CONFIG_FILE": "../../../lum.example.toml", "LUM_JWT_SECRET": testSecret}), os.ReadFile)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if want := map[string]bool{"auth.jwt_secret": true}; !reflect.DeepEqual(cfg.Given, want) {
+		t.Errorf("Given = %v, want only the secret, so copying the example locks no setting", cfg.Given)
 	}
 }

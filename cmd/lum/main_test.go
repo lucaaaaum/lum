@@ -2,7 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"lum/internal/application/system"
+	"lum/internal/infra/config"
 	"net"
 	"net/http"
 	"os"
@@ -168,4 +172,97 @@ func TestBuildVersionFallsBackToTheModuleVersion(t *testing.T) {
 	if got := buildVersion(); got != "v0.1.0" {
 		t.Errorf("buildVersion() = %q, want the linked version", got)
 	}
+}
+
+func TestEverySystemSettingIsLockedByItsKeyInTheFile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "lum.toml")
+	content := `[auth]
+jwt_secret = "` + testSecret + `"
+registration = "open"
+user_visibility = "public"
+[documents]
+download = "allowed"
+[library]
+layout = "fixed"
+template = "{title}"
+[metadata]
+sources = []
+`
+	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(func(name string) string {
+		if name == "LUM_CONFIG_FILE" {
+			return file
+		}
+		return ""
+	}, os.ReadFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	configured := configuredSettings(cfg)
+	for _, key := range system.Keys {
+		if !configured.Locked[key] {
+			t.Errorf("%s is not locked by the file that sets it", key)
+		}
+	}
+	if configured.Settings.Library.Template.String() != "{title}" || configured.Settings.Registration != "open" || len(configured.Settings.MetadataSources) != 0 {
+		t.Errorf("settings = %+v, want the file's", configured.Settings)
+	}
+}
+
+func TestTheAPIShowsWhichSettingsTheFileLocks(t *testing.T) {
+	dir := t.TempDir()
+	addr := freeAddr(t)
+	getenv := configuredIn(t, dir, fmt.Sprintf("[server]\naddr = %q\n[library]\ntemplate = \"{title}\"\n[metadata]\nsources = []\n", addr))
+	ctx, cancel := context.WithCancel(context.Background())
+	stopped := make(chan error, 1)
+	go func() { stopped <- run(ctx, getenv, os.ReadFile) }()
+	t.Cleanup(func() {
+		cancel()
+		<-stopped
+	})
+	base := "http://" + addr
+	waitUntilServing(t, base+"/openapi.json", stopped)
+
+	account := `{"username":"machado","password":"memorias postumas de bras cubas"}`
+	post(t, base+"/auth/register", account)
+	var login struct{ Token string }
+	json.Unmarshal(post(t, base+"/auth/login", account), &login)
+
+	request, _ := http.NewRequest(http.MethodGet, base+"/system/settings", nil)
+	request.Header.Set("Authorization", "Bearer "+login.Token)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var settings struct {
+		Auth    struct{ Registration struct{ Locked bool } }
+		Library struct {
+			Template struct {
+				Value  string
+				Locked bool
+			}
+		}
+	}
+	json.NewDecoder(response.Body).Decode(&settings)
+	if settings.Library.Template.Value != "{title}" || !settings.Library.Template.Locked || !settings.Auth.Registration.Locked {
+		t.Errorf("settings = %+v, want the template and the registration the file sets, locked", settings)
+	}
+}
+
+func post(t *testing.T, url, body string) []byte {
+	t.Helper()
+	response, err := http.Post(url, "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	content, _ := io.ReadAll(response.Body)
+	if response.StatusCode >= 300 {
+		t.Fatalf("POST %s = %d: %s", url, response.StatusCode, content)
+	}
+	return content
 }

@@ -11,6 +11,7 @@ import (
 
 	"lum/ent"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/documents"
 )
@@ -51,28 +52,43 @@ func EnqueueMetadataLookup(inserter *river.Client[*sql.Tx]) func(context.Context
 }
 
 // MetadataLookupWorker fills in what a Manifestation, its Expression and its
-// Work lack from the external sources, asked in order of preference. What it
-// fills in can change where their files belong, so it arranges them too.
+// Work lack from the external sources the settings in force list, asked in
+// order of preference. What it fills in can change where their files belong,
+// so it arranges them too.
 type MetadataLookupWorker struct {
 	river.WorkerDefaults[MetadataLookupArgs]
-	uow     *uow.Manager
-	sources []documents.MetadataSource
-	storage documents.StorageService
-	library documents.LibrarySettings
+	uow        *uow.Manager
+	sources    map[documents.MetadataSourceName]documents.MetadataSource
+	storage    documents.StorageService
+	configured system.Configured
 }
 
-func NewMetadataLookupWorker(uow *uow.Manager, sources []documents.MetadataSource, storage documents.StorageService, library documents.LibrarySettings) *MetadataLookupWorker {
-	return &MetadataLookupWorker{uow: uow, sources: sources, storage: storage, library: library}
+// NewMetadataLookupWorker takes every source lum knows; each job asks only
+// those the settings in force list.
+func NewMetadataLookupWorker(uow *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, storage documents.StorageService, configured system.Configured) *MetadataLookupWorker {
+	return &MetadataLookupWorker{uow: uow, sources: sources, storage: storage, configured: configured}
 }
 
 // Work keeps the lookups outside any transaction, since they are slow and can
-// hang, and filling only empty fields makes a retried job harmless.
+// hang, and filling only empty fields makes a retried job harmless. A job left
+// over from before every source was turned off is cancelled, as when no
+// source knows the publication.
 func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[MetadataLookupArgs]) error {
 	var query documents.MetadataQuery
+	var sources []documents.MetadataSource
 	err := w.uow.Read(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
 			return err
+		}
+		settings, err := system.Current(ctx, client, w.configured)
+		if err != nil {
+			return err
+		}
+		for _, name := range settings.MetadataSources {
+			if source, ok := w.sources[name]; ok {
+				sources = append(sources, source)
+			}
 		}
 		query, err = appdocuments.LookupQuery(ctx, client, job.Args.ManifestationId)
 		return err
@@ -84,7 +100,7 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 		return err
 	}
 
-	found, err := w.lookup(ctx, query)
+	found, err := lookup(ctx, sources, query)
 	if errors.Is(err, documents.ErrNotFound) {
 		return river.JobCancel(err)
 	}
@@ -97,10 +113,14 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 		if err != nil {
 			return err
 		}
+		settings, err := system.Current(ctx, client, w.configured)
+		if err != nil {
+			return err
+		}
 		if err := appdocuments.Enrich(ctx, client, job.Args.ManifestationId, found); err != nil {
 			return err
 		}
-		return appdocuments.ArrangeFilesOfWorks(ctx, client, w.storage, w.library, job.Args.ManifestationId)
+		return appdocuments.ArrangeFilesOfWorks(ctx, client, w.storage, settings.Library, job.Args.ManifestationId)
 	})
 	if ent.IsNotFound(err) {
 		return nil
@@ -110,10 +130,10 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 
 // lookup asks each source in turn, each filling only what the ones before it
 // left empty, and stops once nothing is missing.
-func (w *MetadataLookupWorker) lookup(ctx context.Context, query documents.MetadataQuery) (documents.Metadata, error) {
+func lookup(ctx context.Context, sources []documents.MetadataSource, query documents.MetadataQuery) (documents.Metadata, error) {
 	var merged documents.Metadata
 	found := false
-	for _, source := range w.sources {
+	for _, source := range sources {
 		meta, err := source.Lookup(ctx, query)
 		if errors.Is(err, documents.ErrNotFound) {
 			continue

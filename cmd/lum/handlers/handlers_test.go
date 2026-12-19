@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	_ "lum/ent/runtime"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/auth"
 	"lum/internal/domain/documents"
@@ -47,6 +48,27 @@ func newTestAPIWithDownload(t *testing.T, registration auth.Registration, userVi
 // and data/.
 func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy, enqueueLookup func(context.Context, uuid.UUID) error) humatest.TestAPI {
 	t.Helper()
+	if enqueueLookup == nil {
+		enqueueLookup = func(context.Context, uuid.UUID) error { return nil }
+	}
+	return newTestAPIFor(t, dir, configuredWith(registration, userVisibility, download), enqueueLookup, func(context.Context, documents.LibrarySettings) error { return nil })
+}
+
+func configuredWith(registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) system.Configured {
+	return system.Configured{
+		Settings: system.Settings{
+			Registration:     registration,
+			UserVisibility:   userVisibility,
+			DocumentDownload: download,
+			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		},
+		Locked: map[system.Key]bool{},
+	}
+}
+
+func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error) humatest.TestAPI {
+	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
 		t.Fatal(err)
@@ -72,10 +94,11 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 	api.UseMiddleware(Authenticate(api, tokens))
 	manager := uow.NewManager(db)
 	hashes := argon.NewArgonHashService()
-	NewUsersHandler(manager, hashes, userVisibility).MapEndpoints(api)
-	NewAuthHandler(manager, hashes, tokens, registration).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, 1<<20, download, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}, enqueueLookup).MapEndpoints(api)
+	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
+	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
+	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
 

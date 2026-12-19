@@ -11,11 +11,13 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
 	"lum/internal/domain/documents"
 	"lum/internal/infra/documents/filesystem"
 )
 
-func TestLibraryArrangementMovesEveryFileUnderTheTemplate(t *testing.T) {
+func TestLibraryArrangementMovesEveryFileWhereTheSettingsInForcePlaceIt(t *testing.T) {
 	manager, client := openManager(t)
 	ctx := context.Background()
 	m := catalogDomCasmurro(t, client)
@@ -43,10 +45,14 @@ func TestLibraryArrangementMovesEveryFileUnderTheTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	library := documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: template}
+	configured := system.Configured{Settings: system.Settings{Library: documents.LibrarySettings{Layout: documents.LibraryFlat, Template: documents.DefaultPathTemplate()}}}
+	organized := documents.LibraryOrganized
+	if _, err := system.Update(ctx, client, configured, system.Changes{LibraryLayout: &organized, LibraryTemplate: &template}); err != nil {
+		t.Fatal(err)
+	}
 	job := &river.Job[LibraryArrangementArgs]{JobRow: &rivertype.JobRow{}}
 
-	if err := NewLibraryArrangementWorker(manager, storage, library).Work(ctx, job); err != nil {
+	if err := NewLibraryArrangementWorker(manager, storage, configured).Work(ctx, job); err != nil {
 		t.Fatalf("Work: %v", err)
 	}
 
@@ -59,5 +65,32 @@ func TestLibraryArrangementMovesEveryFileUnderTheTemplate(t *testing.T) {
 	}
 	if left := client.File.Query().CountX(ctx); left != files {
 		t.Errorf("%d File rows, want %d", left, files)
+	}
+}
+
+func TestAnArrangementIsScheduledOncePerSettings(t *testing.T) {
+	ctx := context.Background()
+	db, inserter := openJobQueue(t)
+	enqueue := EnqueueLibraryArrangement(inserter)
+	manager := uow.NewManager(db)
+	other, err := documents.ParsePathTemplate("{author}/{title}")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, library := range []documents.LibrarySettings{
+		{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+		{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+		{Layout: documents.LibraryOrganized, Template: other},
+	} {
+		if err := manager.Write(ctx, func(ctx context.Context) error { return enqueue(ctx, library) }); err != nil {
+			t.Fatalf("enqueue: %v", err)
+		}
+	}
+	if got := countJobs(t, db, LibraryArrangementArgs{}.Kind(), QueueLibrary); got != 2 {
+		t.Errorf("arrangements = %d, want one per settings", got)
+	}
+	if err := enqueue(ctx, documents.LibrarySettings{}); err == nil {
+		t.Error("enqueue outside a unit of work succeeded, want an error")
 	}
 }
