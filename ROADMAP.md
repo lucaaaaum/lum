@@ -37,7 +37,7 @@
 - [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
 - [x] Library layout and template in the TOML configuration file.
 - [x] Library layout and template editable by the administrator through the API.
-- [ ] Library layout and template editable by the administrator through the interface.
+- [x] Library layout and template editable by the administrator through the interface.
 - [ ] Name that stands for a missing author (`Various`), as a setting.
 - [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
 - [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
@@ -183,7 +183,7 @@
 - [x] Document screen: detail, edit and download.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
-- [ ] System settings screen, for the administrator.
+- [x] System settings screen, for the administrator.
 
 ### Desktop and mobile apps
 
