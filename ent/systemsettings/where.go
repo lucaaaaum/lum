@@ -68,6 +68,11 @@ func UpdatedAt(v time.Time) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// InstanceName applies equality check predicate on the "instance_name" field. It's identical to InstanceNameEQ.
+func InstanceName(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldInstanceName, v))
+}
+
 // LibraryTemplate applies equality check predicate on the "library_template" field. It's identical to LibraryTemplateEQ.
 func LibraryTemplate(v string) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldLibraryTemplate, v))
@@ -151,6 +156,81 @@ func UpdatedAtLT(v time.Time) predicate.SystemSettings {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// InstanceNameEQ applies the EQ predicate on the "instance_name" field.
+func InstanceNameEQ(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldInstanceName, v))
+}
+
+// InstanceNameNEQ applies the NEQ predicate on the "instance_name" field.
+func InstanceNameNEQ(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldInstanceName, v))
+}
+
+// InstanceNameIn applies the In predicate on the "instance_name" field.
+func InstanceNameIn(vs ...string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldInstanceName, vs...))
+}
+
+// InstanceNameNotIn applies the NotIn predicate on the "instance_name" field.
+func InstanceNameNotIn(vs ...string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldInstanceName, vs...))
+}
+
+// InstanceNameGT applies the GT predicate on the "instance_name" field.
+func InstanceNameGT(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldInstanceName, v))
+}
+
+// InstanceNameGTE applies the GTE predicate on the "instance_name" field.
+func InstanceNameGTE(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldInstanceName, v))
+}
+
+// InstanceNameLT applies the LT predicate on the "instance_name" field.
+func InstanceNameLT(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldInstanceName, v))
+}
+
+// InstanceNameLTE applies the LTE predicate on the "instance_name" field.
+func InstanceNameLTE(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldInstanceName, v))
+}
+
+// InstanceNameContains applies the Contains predicate on the "instance_name" field.
+func InstanceNameContains(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldContains(FieldInstanceName, v))
+}
+
+// InstanceNameHasPrefix applies the HasPrefix predicate on the "instance_name" field.
+func InstanceNameHasPrefix(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldHasPrefix(FieldInstanceName, v))
+}
+
+// InstanceNameHasSuffix applies the HasSuffix predicate on the "instance_name" field.
+func InstanceNameHasSuffix(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldHasSuffix(FieldInstanceName, v))
+}
+
+// InstanceNameIsNil applies the IsNil predicate on the "instance_name" field.
+func InstanceNameIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldInstanceName))
+}
+
+// InstanceNameNotNil applies the NotNil predicate on the "instance_name" field.
+func InstanceNameNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldInstanceName))
+}
+
+// InstanceNameEqualFold applies the EqualFold predicate on the "instance_name" field.
+func InstanceNameEqualFold(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEqualFold(FieldInstanceName, v))
+}
+
+// InstanceNameContainsFold applies the ContainsFold predicate on the "instance_name" field.
+func InstanceNameContainsFold(v string) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldContainsFold(FieldInstanceName, v))
 }
 
 // RegistrationEQ applies the EQ predicate on the "registration" field.

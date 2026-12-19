@@ -176,7 +176,9 @@ func TestBuildVersionFallsBackToTheModuleVersion(t *testing.T) {
 
 func TestEverySystemSettingIsLockedByItsKeyInTheFile(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "lum.toml")
-	content := `[auth]
+	content := `[instance]
+name = "Biblioteca de Itaguaí"
+[auth]
 jwt_secret = "` + testSecret + `"
 registration = "open"
 user_visibility = "public"
@@ -207,7 +209,7 @@ sources = []
 			t.Errorf("%s is not locked by the file that sets it", key)
 		}
 	}
-	if configured.Settings.Library.Template.String() != "{title}" || configured.Settings.Registration != "open" || len(configured.Settings.MetadataSources) != 0 {
+	if configured.Settings.InstanceName != "Biblioteca de Itaguaí" || configured.Settings.Library.Template.String() != "{title}" || configured.Settings.Registration != "open" || len(configured.Settings.MetadataSources) != 0 {
 		t.Errorf("settings = %+v, want the file's", configured.Settings)
 	}
 }

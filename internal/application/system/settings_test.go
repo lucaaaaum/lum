@@ -41,6 +41,7 @@ func configured(locked ...Key) Configured {
 	}
 	return Configured{
 		Settings: Settings{
+			InstanceName:     "lum",
 			Registration:     auth.RegistrationClosed,
 			UserVisibility:   auth.UserVisibilityUserChoice,
 			DocumentDownload: sharing.DownloadOwnerChoice,
@@ -75,6 +76,7 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 	}
 
 	got, err := Update(ctx, client, configured(), Changes{
+		InstanceName:     pointer("Biblioteca de Itaguaí"),
 		Registration:     pointer(auth.RegistrationOpen),
 		UserVisibility:   pointer(auth.UserVisibilityPublic),
 		DocumentDownload: pointer(sharing.DownloadForbidden),
@@ -86,6 +88,7 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		t.Fatalf("Update: %v", err)
 	}
 	want := Settings{
+		InstanceName:     "Biblioteca de Itaguaí",
 		Registration:     auth.RegistrationOpen,
 		UserVisibility:   auth.UserVisibilityPublic,
 		DocumentDownload: sharing.DownloadForbidden,
@@ -105,12 +108,12 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		t.Errorf("second Update = %+v, want only the registration changed: %+v", got, want)
 	}
 
-	locked := configured(KeyRegistration, KeyLibraryTemplate, KeyMetadataSources)
+	locked := configured(KeyInstanceName, KeyRegistration, KeyLibraryTemplate, KeyMetadataSources)
 	got, err = Current(ctx, client, locked)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Registration != auth.RegistrationClosed || got.Library.Template.String() != documents.DefaultPathTemplate().String() || !slices.Equal(got.MetadataSources, locked.Settings.MetadataSources) {
+	if got.InstanceName != "lum" || got.Registration != auth.RegistrationClosed || got.Library.Template.String() != documents.DefaultPathTemplate().String() || !slices.Equal(got.MetadataSources, locked.Settings.MetadataSources) {
 		t.Errorf("Current = %+v, want the configured values of the locked settings", got)
 	}
 	if got.Library.Layout != documents.LibraryFixed {

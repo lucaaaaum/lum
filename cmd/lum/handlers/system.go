@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -108,6 +109,10 @@ func (h *SystemHandler) UpdateSettings(ctx context.Context, request *UpdateSyste
 
 func settingsChanges(body system.SystemSettingsChangesDto) (system.Changes, error) {
 	var changes system.Changes
+	if body.Instance != nil && body.Instance.Name != nil {
+		name := strings.TrimSpace(*body.Instance.Name)
+		changes.InstanceName = &name
+	}
 	if body.Auth != nil {
 		changes.Registration = body.Auth.Registration
 		changes.UserVisibility = body.Auth.UserVisibility

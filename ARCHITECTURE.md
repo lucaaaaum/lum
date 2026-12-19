@@ -212,13 +212,14 @@ The System domain holds the instance settings the administrator may change while
 
 #### Domain Rules
 
-- The settings the administrator may change are, grouped and named as in the configuration file: `auth.registration`, `auth.user_visibility`, `documents.download`, `library.layout`, `library.template` and `metadata.sources`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
+- The settings the administrator may change are, grouped and named as in the configuration file: `instance.name`, `auth.registration`, `auth.user_visibility`, `documents.download`, `library.layout`, `library.template` and `metadata.sources`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
 - Each setting in force is, by precedence: the default, then what the administrator saved, then the configuration file, then the environment. A setting the file or the environment sets is locked: the administrator cannot change it, so a declarative deployment stays the source of truth;
 - What the administrator saved for a setting the file or the environment now locks stays saved, unused, and applies again if the key leaves the file and the environment;
-- `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, an invalid template or an unknown metadata source answers `422`, and anyone but the administrator gets `403`;
+- `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, a blank instance name, an invalid template or an unknown metadata source answers `422`, and anyone but the administrator gets `403`;
 - A change applies at once: every request and every job reads the settings in force;
 - A new library layout or template schedules the arrangement of the whole library, which moves the stored files in the background. One waiting or running per layout and template is enough, so a change made while an arrangement runs schedules another;
 - Turning every metadata source off cancels the lookups still waiting, without asking any source.
+- `instance.name` is what clients show for the instance, such as the name of the library that runs it: `lum` by default, trimmed, never blank and at most 100 characters.
 
 #### Standards
 

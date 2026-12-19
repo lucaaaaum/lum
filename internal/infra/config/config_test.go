@@ -27,6 +27,7 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
+		InstanceName:     defaultInstanceName,
 		Addr:             defaultAddr,
 		DBPath:           defaultDBPath,
 		DataDir:          defaultDataDir,
@@ -69,6 +70,7 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, err := Load(env(map[string]string{
+		"LUM_INSTANCE_NAME":     " Biblioteca Municipal ",
 		"LUM_ADDR":              "127.0.0.1:9000",
 		"LUM_DB_PATH":           "/var/lib/lum/lum.db",
 		"LUM_DATA_DIR":          "/var/lib/lum/data",
@@ -87,6 +89,7 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
+		InstanceName:     "Biblioteca Municipal",
 		Addr:             "127.0.0.1:9000",
 		DBPath:           "/var/lib/lum/lum.db",
 		DataDir:          "/var/lib/lum/data",
@@ -176,6 +179,16 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			want: "LUM_JWT_TTL must be positive",
 		},
 		{
+			name: "blank instance name",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_INSTANCE_NAME": "  "},
+			want: "LUM_INSTANCE_NAME is blank",
+		},
+		{
+			name: "long instance name",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_INSTANCE_NAME": strings.Repeat("a", 101)},
+			want: "LUM_INSTANCE_NAME is longer than 100 characters",
+		},
+		{
 			name: "unknown log level",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LOG_LEVEL": "verbose"},
 			want: "LUM_LOG_LEVEL",
@@ -246,6 +259,9 @@ func TestLoadReportsAllErrors(t *testing.T) {
 const fullFile = `
 log_level = "debug"
 
+[instance]
+name = "Biblioteca de Itaguaí"
+
 [server]
 addr = "127.0.0.1:9000"
 max_upload_size = 1048576
@@ -287,6 +303,7 @@ func TestLoadFromFile(t *testing.T) {
 	}
 	want := Config{
 		File:             "/etc/lum/lum.toml",
+		InstanceName:     "Biblioteca de Itaguaí",
 		Addr:             "127.0.0.1:9000",
 		DBPath:           "/etc/lum/lum.db",
 		DataDir:          "/srv/lum/data",

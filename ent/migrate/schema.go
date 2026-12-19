@@ -432,6 +432,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "instance_name", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "open"}},
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},

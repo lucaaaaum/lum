@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/log/v2"
 	"github.com/BurntSushi/toml"
@@ -25,7 +26,9 @@ type Config struct {
 	File string
 	// Given holds the file keys, such as library.template, of the settings
 	// the file or the environment set, which nothing else may change.
-	Given         map[string]bool
+	Given map[string]bool
+	// InstanceName is what clients show for this lum.
+	InstanceName  string
 	Addr          string
 	DBPath        string
 	DataDir       string
@@ -53,6 +56,7 @@ type Config struct {
 
 const (
 	envConfigFile       = "LUM_CONFIG_FILE"
+	envInstanceName     = "LUM_INSTANCE_NAME"
 	envAddr             = "LUM_ADDR"
 	envDBPath           = "LUM_DB_PATH"
 	envDataDir          = "LUM_DATA_DIR"
@@ -70,6 +74,7 @@ const (
 )
 
 const (
+	defaultInstanceName     = "lum"
 	defaultAddr             = ":8080"
 	defaultDBPath           = "lum.db"
 	defaultDataDir          = "data"
@@ -118,6 +123,10 @@ type setting struct {
 var settings = []setting{
 	{env: envLogLevel, key: "log_level", apply: func(cfg *Config, name, v string) (err error) {
 		cfg.LogLevel, err = parseLogLevel(name, v)
+		return err
+	}},
+	{env: envInstanceName, key: "instance.name", apply: func(cfg *Config, name, v string) (err error) {
+		cfg.InstanceName, err = parseInstanceName(name, v)
 		return err
 	}},
 	{env: envAddr, key: "server.addr", apply: func(cfg *Config, _, v string) error {
@@ -189,6 +198,7 @@ type value struct {
 // through getenv and readFile, reporting every invalid setting at once.
 func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
+		InstanceName:     defaultInstanceName,
 		Addr:             defaultAddr,
 		DBPath:           defaultDBPath,
 		DataDir:          defaultDataDir,
@@ -415,6 +425,21 @@ func parseLogLevel(name, v string) (log.Level, error) {
 		return 0, fmt.Errorf("%s: %w", name, err)
 	}
 	return level, nil
+}
+
+// maxInstanceNameLength matches what the administrator may save through the
+// API.
+const maxInstanceNameLength = 100
+
+func parseInstanceName(name, v string) (string, error) {
+	instanceName := strings.TrimSpace(v)
+	switch {
+	case instanceName == "":
+		return "", fmt.Errorf("%s is blank", name)
+	case utf8.RuneCountInString(instanceName) > maxInstanceNameLength:
+		return "", fmt.Errorf("%s is longer than %d characters", name, maxInstanceNameLength)
+	}
+	return instanceName, nil
 }
 
 func parseMaxUploadSize(name, v string) (int64, error) {
