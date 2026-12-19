@@ -62,7 +62,19 @@ The Documents domain is responsible for managing files and their associated meta
 - An upload larger than `LUM_MAX_UPLOAD_SIZE` (512 MiB by default) is rejected with `413` before it is read, or with `422` when the client sends it without a `Content-Length`;
 - The `Document` keeps the name the file was uploaded with and returns it as `original_filename`; a name over 255 bytes is rejected with `422`;
 - An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
-- New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`);
+- New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`), and a cataloged one is then moved into the library, by default as `Author/Work/Title (language, publisher, year).ext` (`Machado de Assis/Dom Casmurro/Dom Casmurro (pt, Garnier, 1899).epub`), so the directory reads as a library without lum:
+  - the administrator changes the path with `LUM_LIBRARY_TEMPLATE`, directories and a file name separated by `/` and mixing text with fields in braces: `{author}`, `{authors}` (all, joined by ` & `), `{work}`, `{title}`, `{subtitle}`, `{part}`, `{language}`, `{publisher}`, `{year}`, `{isbn}` and `{translator}`. The default is `{author}/{work}/{title}. {part} ({language}, {publisher}, {year})`. An invalid template stops the boot with the reason;
+  - text around a field the edition lacks goes with it, so a missing publisher gives `Dom Casmurro (pt, 1899)`, and none of the three gives `Dom Casmurro`;
+  - `{author}` is the Work's first author, by `name` rather than `sort_name`, whose commas some tools mishandle; a Work without an author goes under the edition's compiler, or `Various`;
+  - for an omnibus of several Works, `{work}` is the edition's own title, and `{author}` the first author of its first Work;
+  - a second file of the same place gets a number: `Dom Casmurro (pt, Garnier, 1899) (2).epub`;
+  - characters file systems forbid become `_`, and each name fits 255 bytes;
+  - a `File` shared by several Documents follows the catalog of the oldest one that is cataloged;
+- When the background lookup fills in what changes where a file belongs (a Work's authors, an edition's publisher or date), the files of every edition of that Work move with it;
+- `LUM_LIBRARY_LAYOUT` chooses the layout: `organized` (the default) moves files whenever the catalog changes their place, `fixed` places a file once, when first cataloged, and never moves it again, and `flat` keeps every file under `uncataloged/`;
+- On every start, unless the layout is `flat`, a background job walks the whole library and moves what is out of place, such as files stored under another template or before the layout existed. Files already in place are left alone;
+- A file missing from storage is left where its `File` says it is, without failing the upload or the job;
+- A move commits with the transaction: the file is first linked under its new path, and its old path is removed only after the commit, so a download started meanwhile still finds it. Directories left empty are removed;
 - The storage never overwrites a file, never shows a partial write under the final name, and no path can escape its root;
 - The disk is not part of the database transaction, so when the upload does not commit, the stored bytes are deleted;
 - The API never exposes where a file is stored, because a shared `File` would reveal another user's choices;
@@ -202,7 +214,7 @@ The startup routine is responsible for initializing the application and its depe
 4. Create the token and hashing services;
 5. Apply the job queue's migrations;
 6. Open the storage root, creating the directory if it does not exist;
-7. When a metadata source is enabled, start the job queue;
+7. Start the job queue, and schedule the arrangement of the library unless its layout is `flat`;
 8. Require the bearer token on the operations that declare it, and register the handlers on the API;
 9. Start the HTTP server and listen for incoming requests;
 10. On `SIGINT` or `SIGTERM`, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.

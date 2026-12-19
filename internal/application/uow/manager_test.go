@@ -189,7 +189,52 @@ func TestOutsideAUnitOfWork(t *testing.T) {
 	if err := OnRollback(context.Background(), func() {}); !errors.Is(err, errNoUnitOfWork) {
 		t.Errorf("OnRollback() error = %v, want %v", err, errNoUnitOfWork)
 	}
+	if err := OnCommit(context.Background(), func() {}); !errors.Is(err, errNoUnitOfWork) {
+		t.Errorf("OnCommit() error = %v, want %v", err, errNoUnitOfWork)
+	}
 	if _, err := Transaction(context.Background()); !errors.Is(err, errNoUnitOfWork) {
 		t.Errorf("Transaction() error = %v, want %v", err, errNoUnitOfWork)
+	}
+}
+
+func TestFollowUpsRunInOrderOnlyAfterACommit(t *testing.T) {
+	manager := NewManager(openDatabase(t))
+	var followUps []string
+	usersWhenFollowedUp := -1
+
+	err := manager.Write(context.Background(), func(ctx context.Context) error {
+		if err := createUser(ctx, "machado"); err != nil {
+			return err
+		}
+		OnCommit(ctx, func() {
+			followUps = append(followUps, "first")
+			usersWhenFollowedUp = countUsers(t, manager)
+		})
+		OnCommit(ctx, func() { followUps = append(followUps, "second") })
+		return nil
+	})
+
+	if err != nil {
+		t.Fatalf("Write() error = %v", err)
+	}
+	if want := []string{"first", "second"}; !slices.Equal(followUps, want) {
+		t.Errorf("follow-ups = %v, want %v", followUps, want)
+	}
+	if usersWhenFollowedUp != 1 {
+		t.Errorf("users seen by the follow-up = %d, want the committed 1", usersWhenFollowedUp)
+	}
+}
+
+func TestFollowUpsDoNotRunWhenTheWorkFails(t *testing.T) {
+	manager := NewManager(openDatabase(t))
+	followedUp := false
+
+	manager.Write(context.Background(), func(ctx context.Context) error {
+		OnCommit(ctx, func() { followedUp = true })
+		return errors.New("failure")
+	})
+
+	if followedUp {
+		t.Error("follow-up ran although the unit rolled back")
 	}
 }

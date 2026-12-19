@@ -28,8 +28,14 @@
 
 ### Storage
 
-- [ ] Human-readable library layout (author / work / manifestation), built from the catalog.
-- [ ] Move the file and update `File.path` when catalog metadata changes, behind a setting.
+- [x] Human-readable library layout (author / work / manifestation), built from the catalog.
+- [x] Move the file and update `File.path` when catalog metadata changes, behind a setting (`LUM_LIBRARY_LAYOUT`).
+- [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
+- [ ] Library layout and template in the TOML configuration file.
+- [ ] Library layout and template editable by the administrator through the API, then the interface.
+- [ ] Name that stands for a missing author (`Various`), as a setting.
+- [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
+- [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
 - [x] Endpoint to download a Document's file.
 - [x] Download name (`Content-Disposition`) from the Document's own catalog data.
 - [ ] Download name template, as a setting.
@@ -38,11 +44,11 @@
 - [ ] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
-- [ ] Decide: author directory from `name` or `sort_name`.
-- [ ] Decide: second level from the Work or the Expression.
-- [ ] Decide: moving uncataloged files into the library once cataloged.
-- [ ] Decide: several authors, no author (anthologies) and omnibus editions.
-- [ ] Decide: shape of the storage interface (a path or a domain entity).
+- [x] Decide: author directory from `name` or `sort_name`.
+- [x] Decide: second level from the Work or the Expression.
+- [x] Decide: moving uncataloged files into the library once cataloged.
+- [x] Decide: several authors, no author (anthologies) and omnibus editions.
+- [x] Decide: shape of the storage interface (a path or a domain entity).
 
 ### Two-way sync with the folder
 
@@ -67,9 +73,23 @@
 
 - [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
 - [ ] Documents visible without login (public to anyone), as a third visibility level.
-- [ ] Per-user data (holding): reading status, rating, progress, annotations.
+- [ ] Per-user data (holding): reading status, rating, progress.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
+
+### Annotations
+
+- [ ] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
+- [ ] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document.
+- [ ] Default visibility of new annotations (`private`), as a user setting.
+- [ ] Likes and dislikes on public annotations.
+- [ ] Replies on public annotations.
+- [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [ ] Popular highlights: the most highlighted passages of a book.
+- [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
+- [ ] Decide: whether private highlights count, anonymously, in popular highlights.
+- [ ] Decide: replies nested or one level deep.
 
 ### Fixes
 

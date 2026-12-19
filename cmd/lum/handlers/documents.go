@@ -35,17 +35,19 @@ type DocumentsHandler struct {
 	storageService documents.StorageService
 	maxUploadSize  int64
 	downloadPolicy sharing.DownloadPolicy
+	library        documents.LibrarySettings
 	// enqueueLookup schedules the lookup of a Manifestation in the external
 	// sources; nil when every source is turned off.
 	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, downloadPolicy sharing.DownloadPolicy, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, downloadPolicy sharing.DownloadPolicy, library documents.LibrarySettings, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:            uow,
 		storageService: storageService,
 		maxUploadSize:  maxUploadSize,
 		downloadPolicy: downloadPolicy,
+		library:        library,
 		enqueueLookup:  enqueueLookup,
 	}
 }
@@ -193,7 +195,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		if _, err := formFile.Seek(0, io.SeekStart); err != nil {
 			return nil, fmt.Errorf("rewinding the upload: %w", err)
 		}
-		path := "uncataloged/" + uuid.Must(uuid.NewV7()).String() + mt.Extension()
+		path := appdocuments.UncatalogedPath(mt.Extension())
 		if err := h.storageService.Store(ctx, path, formFile); err != nil {
 			return nil, fmt.Errorf("storing the upload: %w", err)
 		}
@@ -236,6 +238,9 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if manifestation != nil {
 		if err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Exec(ctx); err != nil {
 			return nil, err
+		}
+		if err := appdocuments.Arrange(ctx, client, h.storageService, h.library, file.ID); err != nil {
+			return nil, fmt.Errorf("arranging the file in the library: %w", err)
 		}
 		if h.enqueueLookup != nil {
 			if err := h.enqueueLookup(ctx, manifestation.ID); err != nil {

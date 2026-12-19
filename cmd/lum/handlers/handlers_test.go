@@ -18,6 +18,7 @@ import (
 	_ "lum/ent/runtime"
 	"lum/internal/application/uow"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/database"
@@ -37,7 +38,13 @@ func newTestAPI(t *testing.T, registration auth.Registration, userVisibility aut
 
 func newTestAPIWithDownload(t *testing.T, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) humatest.TestAPI {
 	t.Helper()
-	dir := t.TempDir()
+	return newTestAPIIn(t, t.TempDir(), registration, userVisibility, download)
+}
+
+// newTestAPIIn keeps the database and the stored files under dir, in lum.db
+// and data/.
+func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) humatest.TestAPI {
+	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
 		t.Fatal(err)
@@ -65,7 +72,7 @@ func newTestAPIWithDownload(t *testing.T, registration auth.Registration, userVi
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, userVisibility).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, registration).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, 1<<20, download, nil).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, 1<<20, download, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}, nil).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }

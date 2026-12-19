@@ -51,15 +51,18 @@ func EnqueueMetadataLookup(inserter *river.Client[*sql.Tx]) func(context.Context
 }
 
 // MetadataLookupWorker fills in what a Manifestation, its Expression and its
-// Work lack from the external sources, asked in order of preference.
+// Work lack from the external sources, asked in order of preference. What it
+// fills in can change where their files belong, so it arranges them too.
 type MetadataLookupWorker struct {
 	river.WorkerDefaults[MetadataLookupArgs]
 	uow     *uow.Manager
 	sources []documents.MetadataSource
+	storage documents.StorageService
+	library documents.LibrarySettings
 }
 
-func NewMetadataLookupWorker(uow *uow.Manager, sources []documents.MetadataSource) *MetadataLookupWorker {
-	return &MetadataLookupWorker{uow: uow, sources: sources}
+func NewMetadataLookupWorker(uow *uow.Manager, sources []documents.MetadataSource, storage documents.StorageService, library documents.LibrarySettings) *MetadataLookupWorker {
+	return &MetadataLookupWorker{uow: uow, sources: sources, storage: storage, library: library}
 }
 
 // Work keeps the lookups outside any transaction, since they are slow and can
@@ -94,7 +97,10 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 		if err != nil {
 			return err
 		}
-		return appdocuments.Enrich(ctx, client, job.Args.ManifestationId, found)
+		if err := appdocuments.Enrich(ctx, client, job.Args.ManifestationId, found); err != nil {
+			return err
+		}
+		return appdocuments.ArrangeFilesOfWorks(ctx, client, w.storage, w.library, job.Args.ManifestationId)
 	})
 	if ent.IsNotFound(err) {
 		return nil

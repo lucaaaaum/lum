@@ -2,7 +2,9 @@ package filesystem
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -47,6 +49,7 @@ func (s *FilesystemStorageService) Store(ctx context.Context, path string, conte
 
 	if err := s.writeAndReplace(name, content); err != nil {
 		s.root.Remove(name)
+		s.removeEmptyDirs(filepath.Dir(name))
 		return err
 	}
 	return nil
@@ -78,6 +81,40 @@ func (s *FilesystemStorageService) Open(ctx context.Context, path string) (io.Re
 	return s.root.Open(filepath.FromSlash(path))
 }
 
+// A hard link shares the bytes without copying them. Filesystems without hard
+// links get a copy, which Store writes as carefully as an upload.
+func (s *FilesystemStorageService) Link(ctx context.Context, path, newPath string) error {
+	name, newName := filepath.FromSlash(path), filepath.FromSlash(newPath)
+	if err := s.root.MkdirAll(filepath.Dir(newName), 0o750); err != nil {
+		return err
+	}
+	err := s.root.Link(name, newName)
+	if err == nil || errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	source, openErr := s.root.Open(name)
+	if openErr != nil {
+		s.removeEmptyDirs(filepath.Dir(newName))
+		return openErr
+	}
+	defer source.Close()
+	return s.Store(ctx, newPath, source)
+}
+
 func (s *FilesystemStorageService) Delete(ctx context.Context, path string) error {
-	return s.root.Remove(filepath.FromSlash(path))
+	name := filepath.FromSlash(path)
+	if err := s.root.Remove(name); err != nil {
+		return err
+	}
+	s.removeEmptyDirs(filepath.Dir(name))
+	return nil
+}
+
+// removeEmptyDirs climbs towards the root removing directories until one
+// still holds something, so moving a library's files leaves no empty author
+// or work directories behind.
+func (s *FilesystemStorageService) removeEmptyDirs(dir string) {
+	for dir != "." && s.root.Remove(dir) == nil {
+		dir = filepath.Dir(dir)
+	}
 }

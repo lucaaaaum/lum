@@ -87,18 +87,23 @@ func main() {
 
 	unitOfWorkManager := uow.NewManager(db)
 	sources := metadataSources(cfg.MetadataSources)
+	library := documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate}
+	log.Info("Starting the job queue...", "metadata_sources", cfg.MetadataSources, "library_layout", library.Layout, "library_template", library.Template)
+	jobs := startJobs(cfg.DBPath, unitOfWorkManager, sources, filesystemStorageService, library)
 	var enqueueLookup func(context.Context, uuid.UUID) error
-	var jobs *river.Client[*sql.Tx]
 	if len(sources) > 0 {
-		log.Info("Starting the job queue...", "metadata_sources", cfg.MetadataSources)
-		jobs = startJobs(cfg.DBPath, unitOfWorkManager, sources)
 		enqueueLookup = workers.EnqueueMetadataLookup(jobInserter(db))
+	}
+	if library.Layout != documents.LibraryFlat {
+		if _, err := jobs.Insert(context.Background(), workers.LibraryArrangementArgs{}, nil); err != nil {
+			log.Fatalf("Failed to schedule the library arrangement: %v", err)
+		}
 	}
 
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, enqueueLookup).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, library, enqueueLookup).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 
 	server := &http.Server{Addr: cfg.Addr, Handler: mux}
@@ -123,10 +128,11 @@ func metadataSources(names []string) []documents.MetadataSource {
 	return sources
 }
 
-// startJobs runs River on a pool of its own with a single connection, as its
+// startJobs runs the library arrangement and, when a metadata source is
+// enabled, the metadata lookups. River runs on a pool of its own with a single connection, as its
 // SQLite driver advises: River's internal work runs in parallel, which SQLite
 // only serializes, and the API's pool keeps serving requests meanwhile.
-func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []documents.MetadataSource) *river.Client[*sql.Tx] {
+func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []documents.MetadataSource, storage documents.StorageService, library documents.LibrarySettings) *river.Client[*sql.Tx] {
 	pool, err := database.Open(dbPath)
 	if err != nil {
 		log.Fatalf("Failed to open the job queue's database connection: %v", err)
@@ -134,13 +140,20 @@ func startJobs(dbPath string, unitOfWorkManager *uow.Manager, sources []document
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources)); err != nil {
-		log.Fatalf("Failed to register the metadata lookup worker: %v", err)
+	queues := map[string]river.QueueConfig{
+		workers.QueueLibrary: {MaxWorkers: 1},
+	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewLibraryArrangementWorker(unitOfWorkManager, storage, library)); err != nil {
+		log.Fatalf("Failed to register the library arrangement worker: %v", err)
+	}
+	if len(sources) > 0 {
+		if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, library)); err != nil {
+			log.Fatalf("Failed to register the metadata lookup worker: %v", err)
+		}
+		queues[workers.QueueMetadata] = river.QueueConfig{MaxWorkers: 1}
 	}
 	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
-		Queues: map[string]river.QueueConfig{
-			workers.QueueMetadata: {MaxWorkers: 1},
-		},
+		Queues:          queues,
 		Workers:         riverWorkers,
 		SoftStopTimeout: jobSoftStopTimeout,
 	})
@@ -178,9 +191,7 @@ func shutdown(server *http.Server, jobs *river.Client[*sql.Tx]) {
 	if err := server.Shutdown(ctx); err != nil {
 		log.Error("Failed to stop the server", "error", err)
 	}
-	if jobs != nil {
-		if err := jobs.Stop(ctx); err != nil {
-			log.Error("Failed to stop the job queue", "error", err)
-		}
+	if err := jobs.Stop(ctx); err != nil {
+		log.Error("Failed to stop the job queue", "error", err)
 	}
 }

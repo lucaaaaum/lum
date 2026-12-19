@@ -42,6 +42,7 @@ type unit struct {
 	transaction  *sql.Tx
 	client       *ent.Client
 	compensators []func()
+	followUps    []func()
 }
 
 func run(ctx context.Context, db *sql.DB, options *sql.TxOptions, work func(context.Context) error) (err error) {
@@ -67,7 +68,13 @@ func run(ctx context.Context, db *sql.DB, options *sql.TxOptions, work func(cont
 	if err = work(context.WithValue(ctx, unitKey{}, current)); err != nil {
 		return err
 	}
-	return transaction.Commit()
+	if err = transaction.Commit(); err != nil {
+		return err
+	}
+	for _, followUp := range current.followUps {
+		followUp()
+	}
+	return nil
 }
 
 // transactionDriver runs Ent on a transaction that is already open: the
@@ -128,5 +135,18 @@ func OnRollback(ctx context.Context, compensate func()) error {
 		return err
 	}
 	current.compensators = append(current.compensators, compensate)
+	return nil
+}
+
+// OnCommit registers work outside the database that must wait for the unit of
+// work in ctx to commit, such as removing a file's old copy, which readers of
+// the state before the commit may still open. It runs, in registration order,
+// only after a successful commit.
+func OnCommit(ctx context.Context, followUp func()) error {
+	current, err := unitFrom(ctx)
+	if err != nil {
+		return err
+	}
+	current.followUps = append(current.followUps, followUp)
 	return nil
 }

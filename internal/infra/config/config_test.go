@@ -11,6 +11,7 @@ import (
 	"charm.land/log/v2"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
 
@@ -33,6 +34,8 @@ func TestLoadDefaults(t *testing.T) {
 		Registration:     auth.RegistrationClosed,
 		UserVisibility:   auth.UserVisibilityUserChoice,
 		DocumentDownload: sharing.DownloadOwnerChoice,
+		LibraryLayout:    documents.LibraryOrganized,
+		LibraryTemplate:  documents.DefaultPathTemplate(),
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -56,6 +59,10 @@ func files(contents map[string]string) func(string) ([]byte, error) {
 }
 
 func TestLoadOverrides(t *testing.T) {
+	template, err := documents.ParsePathTemplate("{author}/{year} - {title}")
+	if err != nil {
+		t.Fatal(err)
+	}
 	cfg, err := load(env(map[string]string{
 		"LUM_ADDR":              "127.0.0.1:9000",
 		"LUM_DB_PATH":           "/var/lib/lum/lum.db",
@@ -68,6 +75,8 @@ func TestLoadOverrides(t *testing.T) {
 		"LUM_REGISTRATION":      "Open",
 		"LUM_USER_VISIBILITY":   "public",
 		"LUM_DOCUMENT_DOWNLOAD": "Forbidden",
+		"LUM_LIBRARY_LAYOUT":    "Fixed",
+		"LUM_LIBRARY_TEMPLATE":  "{author}/{year} - {title}",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
@@ -84,6 +93,8 @@ func TestLoadOverrides(t *testing.T) {
 		Registration:     auth.RegistrationOpen,
 		UserVisibility:   auth.UserVisibilityPublic,
 		DocumentDownload: sharing.DownloadForbidden,
+		LibraryLayout:    documents.LibraryFixed,
+		LibraryTemplate:  template,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -192,6 +203,16 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			name: "unknown document download policy",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_DOCUMENT_DOWNLOAD": "admin_only"},
 			want: "LUM_DOCUMENT_DOWNLOAD: unknown value \"admin_only\"",
+		},
+		{
+			name: "unknown library layout",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LIBRARY_LAYOUT": "by_author"},
+			want: "LUM_LIBRARY_LAYOUT: unknown value \"by_author\"",
+		},
+		{
+			name: "invalid library template",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LIBRARY_TEMPLATE": "{author}/{isbn13}"},
+			want: "LUM_LIBRARY_TEMPLATE: the path template \"{author}/{isbn13}\": unknown field {isbn13}",
 		},
 	}
 	for _, tt := range tests {
