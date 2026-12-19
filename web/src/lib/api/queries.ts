@@ -43,3 +43,9 @@ export const documentQuery = (documentId: string) => ({
 	queryFn: () =>
 		bodyOf(api.GET('/documents/{document_id}', { params: { path: { document_id: documentId } } }))
 });
+
+/** The signed-in user's preferences. */
+export const mySettingsQuery = () => ({
+	queryKey: ['users', 'me', 'settings'],
+	queryFn: () => bodyOf(api.GET('/users/me/settings'))
+});

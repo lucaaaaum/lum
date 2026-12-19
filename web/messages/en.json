@@ -52,5 +52,17 @@
 	"description": "Description",
 	"save": "Save",
 	"saved": "Saved.",
-	"discard_changes": "Discard changes"
+	"discard_changes": "Discard changes",
+	"settings": "Settings",
+	"account": "Account",
+	"role": "Role",
+	"role_admin": "Administrator",
+	"role_member": "Member",
+	"new_documents": "New documents",
+	"new_documents_visibility": "Who sees the documents you add",
+	"new_documents_downloadable_hint": "Those who see your new documents may download the whole file, when {instance} leaves this to each owner. You can change it on each document.",
+	"profile": "Profile",
+	"profile_visibility": "Who sees your account",
+	"profile_visibility_description": "Applies when {instance} lets each user choose.",
+	"profile_private_hint": "Only you and the administrator of {instance}."
 }

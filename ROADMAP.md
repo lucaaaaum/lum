@@ -182,7 +182,7 @@
 - [x] Documents screen: list and upload.
 - [x] Document screen: detail, edit and download.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
-- [ ] User settings screen.
+- [x] User settings screen.
 - [ ] System settings screen, for the administrator.
 
 ### Desktop and mobile apps

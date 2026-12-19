@@ -6,12 +6,12 @@
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
 	import { documentQuery, meQuery, queryClient, serverQuery } from '#lib/api/queries.js';
+	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
 		type Document,
@@ -71,6 +71,15 @@
 			draft = draftFrom(saved);
 		}
 	}));
+
+	const visibilityOptions = $derived([
+		{ value: 'private' as const, label: m.visibility_private(), hint: m.visibility_private_hint() },
+		{
+			value: 'public' as const,
+			label: m.visibility_public(),
+			hint: m.visibility_public_hint({ instance })
+		}
+	]);
 
 	const fetchFile = createMutation(() => ({
 		mutationFn: (document: Document) => download(document)
@@ -163,35 +172,19 @@
 					<Textarea id="description" bind:value={draft.description} maxlength={4000} rows={5} />
 				</div>
 
-				<fieldset class="grid gap-3">
-					<legend class="mb-3 text-sm font-medium">{m.visibility()}</legend>
-					<RadioGroup.Root bind:value={draft.visibility} class="grid gap-3">
-						<div class="flex items-start gap-3">
-							<RadioGroup.Item value="private" id="visibility-private" />
-							<div class="grid gap-1">
-								<Label for="visibility-private">{m.visibility_private()}</Label>
-								<p class="text-sm text-muted-foreground">{m.visibility_private_hint()}</p>
-							</div>
-						</div>
-						<div class="flex items-start gap-3">
-							<RadioGroup.Item value="public" id="visibility-public" />
-							<div class="grid gap-1">
-								<Label for="visibility-public">{m.visibility_public()}</Label>
-								<p class="text-sm text-muted-foreground">
-									{m.visibility_public_hint({ instance })}
-								</p>
-							</div>
-						</div>
-					</RadioGroup.Root>
-				</fieldset>
+				<ChoiceField
+					bind:value={draft.visibility}
+					name="visibility"
+					legend={m.visibility()}
+					options={visibilityOptions}
+				/>
 
-				<div class="flex items-start gap-3">
-					<Switch id="downloadable" bind:checked={draft.downloadable} class="mt-0.5" />
-					<div class="grid gap-1">
-						<Label for="downloadable">{m.downloadable()}</Label>
-						<p class="text-sm text-muted-foreground">{m.downloadable_hint({ instance })}</p>
-					</div>
-				</div>
+				<SwitchField
+					bind:checked={draft.downloadable}
+					id="downloadable"
+					label={m.downloadable()}
+					hint={m.downloadable_hint({ instance })}
+				/>
 
 				{#if save.error}
 					<Alert.Root variant="destructive">
