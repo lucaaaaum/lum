@@ -48,6 +48,7 @@ The API lives under `/api/v1`. While it runs, its reference is at `/api/v1/docs`
 
 | Resource     | What it holds                    |
 | ------------ | -------------------------------- |
+| `/server`    | The instance's name and version  |
 | `/auth`      | Registration and login           |
 | `/users`     | The accounts                     |
 | `/documents` | Uploaded files and their details |

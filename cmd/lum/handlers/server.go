@@ -1,0 +1,66 @@
+package handlers
+
+import (
+	"context"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/domain/auth"
+)
+
+type ServerHandler struct {
+	uow        *uow.Manager
+	version    string
+	configured system.Configured
+}
+
+func NewServerHandler(uow *uow.Manager, version string, configured system.Configured) *ServerHandler {
+	return &ServerHandler{
+		uow:        uow,
+		version:    version,
+		configured: configured,
+	}
+}
+
+func (h *ServerHandler) MapEndpoints(api huma.API) {
+	serverGroup := huma.NewGroup(api, "/server")
+	serverGroup.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Server")
+	})
+	read, _ := newReadWriteRouters(serverGroup, h.uow)
+	get(read, "", h.GetServer, public, func(o *huma.Operation) {
+		o.Description = "Describes this lum to a client before anyone logs in: its name, its version, and which screens to offer to enter it."
+	})
+}
+
+type ServerResponse struct {
+	Body struct {
+		Name         string            `json:"name" doc:"What clients show for this lum, such as the name of the library that runs it"`
+		Version      string            `json:"version" doc:"Version of lum this server runs"`
+		Registration auth.Registration `json:"registration" enum:"closed,open" doc:"Whether anyone may create an account (open), or only the administrator creates them (closed)"`
+		NeedsSetup   bool              `json:"needs_setup" doc:"Whether no account exists yet, so the next one to register becomes the administrator, whatever the registration setting says"`
+	}
+}
+
+func (h *ServerHandler) GetServer(ctx context.Context, _ *struct{}) (*ServerResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	hasAccounts, err := client.User.Query().Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	response := &ServerResponse{}
+	response.Body.Name = settings.InstanceName
+	response.Body.Version = h.version
+	response.Body.Registration = settings.Registration
+	response.Body.NeedsSetup = !hasAccounts
+	return response, nil
+}
