@@ -175,7 +175,7 @@ func TestRoleFiltersAcceptTheDomainRoles(t *testing.T) {
 
 func TestUploadsAreArrangedInTheLibrary(t *testing.T) {
 	dir := t.TempDir()
-	api := newTestAPIIn(t, dir, auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice)
+	api := newTestAPIIn(t, dir, auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice, nil)
 	machado := registerAndLogin(t, api, "machado", nil)
 
 	first := uploadEPUB(t, api, machado, epub(t, "Dom Casmurro", "Machado de Assis", "9780000000002"))
@@ -201,4 +201,41 @@ func assertStoredFiles(t *testing.T, root string, want ...string) {
 	if !slices.Equal(got, want) {
 		t.Errorf("stored files = %q, want %q", got, want)
 	}
+}
+
+func TestExpressionsAndAgentsAreReadThroughTheAPI(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	bentinho := registerAndLogin(t, api, "bentinho", nil)
+	uploadEPUB(t, api, capitu, epub(t, "Dom Casmurro", "Machado de Assis", "9780000000002"))
+	const missing = "/01a1551e-be8f-7d54-a1d9-deb9472d1f85"
+
+	expressions := decode[page[idBody]](t, api.Get("/expressions", capitu))
+	if expressions.TotalCount != 1 {
+		t.Fatalf("expressions = %d, want 1", expressions.TotalCount)
+	}
+	expression := "/expressions/" + expressions.Items[0].Id
+	got := decode[struct {
+		Language string
+		Work     summaryBody
+	}](t, api.Get(expression, capitu))
+	if got.Language != "pt-BR" || got.Work.Title != "Dom Casmurro" || len(got.Work.Authors) != 1 || got.Work.Authors[0].Name != "Machado de Assis" {
+		t.Errorf("expression = %+v, want the pt-BR text of Dom Casmurro by Machado de Assis", got)
+	}
+	expectStatus(t, api.Get(expression, bentinho), http.StatusNotFound)
+	expectStatus(t, api.Get("/expressions"+missing, capitu), http.StatusNotFound)
+	expectStatus(t, api.Get("/works"+missing, capitu), http.StatusNotFound)
+
+	agents := decode[page[struct{ Id, Name, Kind string }]](t, api.Get("/agents?q=assis&kind=person", capitu))
+	if agents.TotalCount != 1 || agents.Items[0].Name != "Machado de Assis" {
+		t.Errorf("agents matching assis = %+v, want Machado de Assis", agents)
+	}
+	if organizations := decode[page[idBody]](t, api.Get("/agents?kind=organization", capitu)); organizations.TotalCount != 0 {
+		t.Errorf("organizations = %d, want none", organizations.TotalCount)
+	}
+	if seen := decode[page[idBody]](t, api.Get("/agents", bentinho)); seen.TotalCount != 0 {
+		t.Errorf("bentinho lists %d agents, want 0", seen.TotalCount)
+	}
+	expectStatus(t, api.Get("/agents"+missing+"/names", capitu), http.StatusNotFound)
 }

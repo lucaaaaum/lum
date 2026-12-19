@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/google/uuid"
 
 	_ "lum/ent/runtime"
 	"lum/internal/application/uow"
@@ -38,12 +40,12 @@ func newTestAPI(t *testing.T, registration auth.Registration, userVisibility aut
 
 func newTestAPIWithDownload(t *testing.T, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) humatest.TestAPI {
 	t.Helper()
-	return newTestAPIIn(t, t.TempDir(), registration, userVisibility, download)
+	return newTestAPIIn(t, t.TempDir(), registration, userVisibility, download, nil)
 }
 
 // newTestAPIIn keeps the database and the stored files under dir, in lum.db
 // and data/.
-func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) humatest.TestAPI {
+func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy, enqueueLookup func(context.Context, uuid.UUID) error) humatest.TestAPI {
 	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
@@ -72,7 +74,7 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, userVisibility).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, registration).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, 1<<20, download, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}, nil).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, 1<<20, download, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
