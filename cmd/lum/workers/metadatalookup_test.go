@@ -12,7 +12,9 @@ import (
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riversqlite"
 	"github.com/riverqueue/river/rivertype"
 	_ "modernc.org/sqlite"
 
@@ -21,6 +23,7 @@ import (
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/application/uow"
 	"lum/internal/domain/documents"
+	"lum/internal/infra/database"
 	"lum/internal/infra/documents/filesystem"
 )
 
@@ -63,6 +66,59 @@ func catalogDomCasmurro(t *testing.T, client *ent.Client) *ent.Manifestation {
 
 func job(manifestationId [16]byte) *river.Job[MetadataLookupArgs] {
 	return &river.Job[MetadataLookupArgs]{JobRow: &rivertype.JobRow{}, Args: MetadataLookupArgs{ManifestationId: manifestationId}}
+}
+
+func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "lum.db")
+	if err := database.Migrate(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.MigrateJobs(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	db, err := database.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	inserter, err := river.NewClient(riversqlite.New(db), &river.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	enqueue := EnqueueMetadataLookup(inserter)
+	manager := uow.NewManager(db)
+	jobs := func() int {
+		var count int
+		if err := db.QueryRow("SELECT count(*) FROM river_job WHERE kind = ? AND queue = ?", MetadataLookupArgs{}.Kind(), QueueMetadata).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+
+	committed, rolledBack := uuid.New(), uuid.New()
+	for range 2 {
+		if err := manager.Write(ctx, func(ctx context.Context) error { return enqueue(ctx, committed) }); err != nil {
+			t.Fatalf("enqueue: %v", err)
+		}
+	}
+	failure := errors.New("the upload failed")
+	err = manager.Write(ctx, func(ctx context.Context) error {
+		if err := enqueue(ctx, rolledBack); err != nil {
+			return err
+		}
+		return failure
+	})
+	if !errors.Is(err, failure) {
+		t.Fatalf("Write = %v, want the upload's failure", err)
+	}
+	if got := jobs(); got != 1 {
+		t.Errorf("jobs = %d, want one for the committed upload, however often it was scheduled", got)
+	}
+
+	if err := enqueue(ctx, uuid.New()); err == nil {
+		t.Error("enqueue outside a unit of work succeeded, want an error")
+	}
 }
 
 func TestWorkFillsInFromTheSourcesInOrder(t *testing.T) {
