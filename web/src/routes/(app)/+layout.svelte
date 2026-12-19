@@ -27,7 +27,9 @@
 	<div class="flex min-h-svh flex-col">
 		<header class="border-b">
 			<div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-				<a href={resolve('/(app)')} class="truncate font-semibold">{server.data?.name ?? 'lum'}</a>
+				<a href={resolve('/(app)/documents')} class="truncate font-semibold">
+					{server.data?.name ?? 'lum'}
+				</a>
 				<div class="flex items-center gap-3 text-sm">
 					{#if me.data}
 						<span class="truncate text-muted-foreground">{me.data.name ?? me.data.username}</span>
