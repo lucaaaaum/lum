@@ -18,6 +18,10 @@
 
 - [x] TOML configuration file, with precedence default < file < environment.
 
+### Tests
+
+- [ ] At least 95% code coverage before v0.1.0.
+
 ### Releases
 
 - [x] CI on every PR: `nix build` and `go test ./...`.
