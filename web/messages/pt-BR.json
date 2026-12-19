@@ -52,5 +52,17 @@
 	"description": "Descrição",
 	"save": "Salvar",
 	"saved": "Salvo.",
-	"discard_changes": "Descartar alterações"
+	"discard_changes": "Descartar alterações",
+	"settings": "Configurações",
+	"account": "Conta",
+	"role": "Papel",
+	"role_admin": "Administrador",
+	"role_member": "Membro",
+	"new_documents": "Novos documentos",
+	"new_documents_visibility": "Quem vê os documentos que você adiciona",
+	"new_documents_downloadable_hint": "Quem vê seus novos documentos pode baixar o arquivo inteiro, quando {instance} deixa isso a cargo de cada dono. Você pode mudar isso em cada documento.",
+	"profile": "Perfil",
+	"profile_visibility": "Quem vê sua conta",
+	"profile_visibility_description": "Vale quando {instance} deixa cada usuário escolher.",
+	"profile_private_hint": "Só você e a administração de {instance}."
 }
