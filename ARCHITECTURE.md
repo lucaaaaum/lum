@@ -208,8 +208,8 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 The startup routine is responsible for initializing the application and its dependencies. It performs the following steps:
 
-1. Load the configuration from environment variables, stopping with every invalid setting listed at once;
-2. Set the log level;
+1. Load the configuration from the TOML file, when one is found, and from environment variables, which override it, stopping with every invalid setting listed at once;
+2. Set the log level, and log which configuration file was read;
 3. Apply the database migrations the SQLite database has not run yet, stopping if one fails or leaves a row without its parent, then open the database, always with foreign keys on;
 4. Create the token and hashing services;
 5. Apply the job queue's migrations;

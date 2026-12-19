@@ -49,6 +49,9 @@ func main() {
 		log.Fatalf("Invalid configuration:\n%v", err)
 	}
 	log.SetLevel(cfg.LogLevel)
+	if cfg.File != "" {
+		log.Info("Read the configuration file", "path", cfg.File)
+	}
 
 	log.Info("Migrating the database...", "path", cfg.DBPath)
 	if err := database.Migrate(cfg.DBPath); err != nil {

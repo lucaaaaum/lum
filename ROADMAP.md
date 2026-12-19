@@ -16,7 +16,11 @@
 
 ### Configuration
 
-- [ ] TOML configuration file, with precedence default < file < environment.
+- [x] TOML configuration file, with precedence default < file < environment.
+
+### Tests
+
+- [ ] At least 95% code coverage before v0.1.0.
 
 ### Releases
 
@@ -31,7 +35,7 @@
 - [x] Human-readable library layout (author / work / manifestation), built from the catalog.
 - [x] Move the file and update `File.path` when catalog metadata changes, behind a setting (`LUM_LIBRARY_LAYOUT`).
 - [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
-- [ ] Library layout and template in the TOML configuration file.
+- [x] Library layout and template in the TOML configuration file.
 - [ ] Library layout and template editable by the administrator through the API, then the interface.
 - [ ] Name that stands for a missing author (`Various`), as a setting.
 - [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
