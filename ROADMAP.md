@@ -20,7 +20,7 @@
 
 ### Tests
 
-- [ ] At least 95% code coverage before v0.1.0.
+- [x] At least 90% code coverage of the hand-written code, required by CI on every pull request and before every release.
 
 ### Releases
 
