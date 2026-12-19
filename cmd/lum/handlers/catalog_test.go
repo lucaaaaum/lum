@@ -175,7 +175,7 @@ func TestRoleFiltersAcceptTheDomainRoles(t *testing.T) {
 
 func TestUploadsAreArrangedInTheLibrary(t *testing.T) {
 	dir := t.TempDir()
-	api := newTestAPIIn(t, dir, auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice)
+	api := newTestAPIIn(t, dir, auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice, nil)
 	machado := registerAndLogin(t, api, "machado", nil)
 
 	first := uploadEPUB(t, api, machado, epub(t, "Dom Casmurro", "Machado de Assis", "9780000000002"))
