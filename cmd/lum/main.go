@@ -137,6 +137,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
+	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
 
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {

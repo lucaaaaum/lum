@@ -168,7 +168,7 @@
 
 - [x] Instance name, as a setting the administrator changes (`LUM_INSTANCE_NAME`).
 - [x] API under `/api/v1`, leaving the other paths to the interface.
-- [ ] `GET /api/v1/server`, without a token: name, version, registration and whether the instance needs its administrator.
+- [x] `GET /api/v1/server`, without a token: name, version, registration and whether the instance needs its administrator.
 - [ ] Web interface built into the binary and served by lum.
 
 ### Web interface

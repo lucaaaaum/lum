@@ -127,7 +127,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
 - Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
-- Every endpoint but registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
+- Every endpoint but the server description, registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
 - A user without saved settings has every default: private Documents that may be downloaded, and a private account.
@@ -220,6 +220,7 @@ The System domain holds the instance settings the administrator may change while
 - A new library layout or template schedules the arrangement of the whole library, which moves the stored files in the background. One waiting or running per layout and template is enough, so a change made while an arrangement runs schedules another;
 - Turning every metadata source off cancels the lookups still waiting, without asking any source.
 - `instance.name` is what clients show for the instance, such as the name of the library that runs it: `lum` by default, trimmed, never blank and at most 100 characters.
+- `GET /server` describes the instance to a client before anyone logs in, so it needs no token: its name, the version of lum it runs, its `auth.registration` setting in force, and `needs_setup`, true while no account exists, when the next one to register becomes the administrator.
 
 #### Standards
 

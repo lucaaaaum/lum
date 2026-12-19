@@ -96,6 +96,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	NewDocumentsHandler(manager, storage, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
+	NewServerHandler(manager, "test", configured).MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
 
@@ -373,7 +374,7 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 	}
 }
 
-func TestRegisterAndLoginNeedNoToken(t *testing.T) {
+func TestRegisterLoginAndTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()
 
@@ -382,7 +383,7 @@ func TestRegisterAndLoginNeedNoToken(t *testing.T) {
 			if o == nil {
 				continue
 			}
-			public := path == "/auth/register" || path == "/auth/login"
+			public := path == "/auth/register" || path == "/auth/login" || path == "/server"
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}
