@@ -31,6 +31,16 @@ type StorageService interface {
 	Delete(ctx context.Context, path string) error
 }
 
+// MetadataSourceName names an external catalog in the settings that list
+// which ones cataloging asks.
+type MetadataSourceName string
+
+const MetadataSourceOpenLibrary MetadataSourceName = "openlibrary"
+
+func (MetadataSourceName) Values() []string {
+	return []string{string(MetadataSourceOpenLibrary)}
+}
+
 // MetadataSource looks a publication up in an external catalog, such as Open
 // Library, to fill in what a file leaves out. It returns ErrNotFound when the
 // catalog has no such publication, which no retry will change.

@@ -15,6 +15,7 @@ import (
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
 	"lum/ent/schema"
+	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -781,6 +782,43 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	systemsettingsMixin := schema.SystemSettings{}.Mixin()
+	systemsettingsMixinFields0 := systemsettingsMixin[0].Fields()
+	_ = systemsettingsMixinFields0
+	systemsettingsFields := schema.SystemSettings{}.Fields()
+	_ = systemsettingsFields
+	// systemsettingsDescCreatedAt is the schema descriptor for created_at field.
+	systemsettingsDescCreatedAt := systemsettingsMixinFields0[1].Descriptor()
+	// systemsettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	systemsettings.DefaultCreatedAt = systemsettingsDescCreatedAt.Default.(func() time.Time)
+	// systemsettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	systemsettingsDescUpdatedAt := systemsettingsMixinFields0[2].Descriptor()
+	// systemsettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	systemsettings.DefaultUpdatedAt = systemsettingsDescUpdatedAt.Default.(func() time.Time)
+	// systemsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	systemsettings.UpdateDefaultUpdatedAt = systemsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// systemsettingsDescLibraryTemplate is the schema descriptor for library_template field.
+	systemsettingsDescLibraryTemplate := systemsettingsFields[4].Descriptor()
+	// systemsettings.LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
+	systemsettings.LibraryTemplateValidator = func() func(string) error {
+		validators := systemsettingsDescLibraryTemplate.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(library_template string) error {
+			for _, fn := range fns {
+				if err := fn(library_template); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// systemsettingsDescID is the schema descriptor for id field.
+	systemsettingsDescID := systemsettingsMixinFields0[0].Descriptor()
+	// systemsettings.DefaultID holds the default value on creation for the id field.
+	systemsettings.DefaultID = systemsettingsDescID.Default.(func() uuid.UUID)
 	userMixin := schema.User{}.Mixin()
 	userHooks := schema.User{}.Hooks()
 	user.Hooks[0] = userHooks[0]

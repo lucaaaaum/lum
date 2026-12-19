@@ -39,6 +39,9 @@ type ManifestationContribution func(*sql.Selector)
 // ManifestationIdentifier is the predicate function for manifestationidentifier builders.
 type ManifestationIdentifier func(*sql.Selector)
 
+// SystemSettings is the predicate function for systemsettings builders.
+type SystemSettings func(*sql.Selector)
+
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
 
