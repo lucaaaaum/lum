@@ -174,7 +174,7 @@
 ### Web interface
 
 - [x] SvelteKit (single-page application) and shadcn-svelte in `web/`.
-- [ ] Typed API client generated from the OpenAPI document.
+- [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [ ] Language choice, as a user setting.
 - [x] Interface build and checks in the Nix build and CI.

@@ -10,3 +10,6 @@ bun.lockb
 # The Go package web, beside the interface
 web.go
 build/
+# Written by the Go tests, and generated from it
+src/lib/api/openapi.json
+src/lib/api/schema.d.ts

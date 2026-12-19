@@ -14,3 +14,6 @@ vite.config.ts.timestamp-*
 # Paraglide
 src/lib/paraglide
 project.inlang/cache/
+
+# Generated from the OpenAPI document
+src/lib/api/schema.d.ts
