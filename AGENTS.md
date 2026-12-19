@@ -145,6 +145,7 @@ The repository follows Git Flow without a `develop` branch. Work for a version g
 - The interface always talks to the lum that served it, through relative `/api/v1` paths. The development server (`npm run dev`) proxies `/api` to `LUM_DEV_API`, so it runs on one origin too.
 - Imports from `src/lib` go through the `#lib` subpath import of `package.json`, which maps files, not directories: name the file, `#lib/components/ui/card/index.js`, never `#lib/components/ui/card`.
 - shadcn-svelte components are added with `npx shadcn-svelte@latest add <name>`, which writes them to `src/lib/components/ui/<name>`; `components.json` holds its settings. Compose them in our own components rather than editing them, so a later `add` can update them.
+- Every text the interface shows is a message in `web/messages/<locale>.json`, one file per BCP 47 locale (`en`, the base, and `pt-BR`), compiled by [Paraglide](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) into `src/lib/paraglide` (git-ignored, rebuilt by `npm run messages`, `check` and `build`) and called as `m.<key>()`. Add each new key to every locale at once. The locale is the one saved in `localStorage`, else the browser's first language lum has (`navigator.languages`, full tag first, then its base language), else English. Its message-format plugin loads from `node_modules`, never a CDN, so the Nix build works offline.
 - Prettier formats every file (`npm run format`), and CI fails on unformatted ones.
 
 ## Code style

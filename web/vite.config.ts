@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -18,7 +19,18 @@ export default defineConfig({
 			},
 			// A single-page application: lum serves index.html for every path
 			// that names no file, and the browser routes it.
-			adapter: adapter({ pages: 'build/site', assets: 'build/site', fallback: 'index.html' })
+			adapter: adapter({
+				pages: 'build/site',
+				assets: 'build/site',
+				fallback: 'index.html'
+			})
+		}),
+
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/paraglide',
+			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
+			emitTsDeclarations: true
 		})
 	],
 	server: {

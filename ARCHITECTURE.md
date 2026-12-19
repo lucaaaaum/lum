@@ -8,7 +8,7 @@ The project is structured as follows:
 
 - `cmd/`: Contains application entry points;
 - `ent/`: Contains entities and the generated code for the database schema, using the [Ent framework](https://entgo.io/);
-- `web/`: Contains the web interface, a SvelteKit single-page application with shadcn-svelte components. The Go package `web` embeds its build, `web/build/site`, so the binary serves it;
+- `web/`: Contains the web interface, a SvelteKit single-page application with shadcn-svelte components, in English and Portuguese (`web/messages`), following the browser's language. The Go package `web` embeds its build, `web/build/site`, so the binary serves it;
 - `internal/`: Contains the application code, organized into domain, application, and infrastructure layers;
     - `internal/domain/`: Contains the domain layer, which defines the core business logic and interfaces for the application and infrastructure layers;
     - `internal/application/`: Contains the application layer, which orchestrates the domain logic and handles application-specific concerns;
