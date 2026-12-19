@@ -3,6 +3,9 @@ package config
 import (
 	"errors"
 	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -234,5 +237,259 @@ func TestLoadReportsAllErrors(t *testing.T) {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want it to mention %s", err, want)
 		}
+	}
+}
+
+const fullFile = `
+log_level = "debug"
+
+[server]
+addr = "127.0.0.1:9000"
+max_upload_size = 1048576
+
+[database]
+path = "lum.db"
+
+[storage]
+data_dir = "/srv/lum/data"
+
+[auth]
+jwt_secret_file = "jwt"
+jwt_ttl = "90m"
+registration = "open"
+user_visibility = "public"
+
+[documents]
+download = "forbidden"
+
+[library]
+layout = "fixed"
+template = "{author}/{year} - {title}"
+
+[metadata]
+sources = ["openlibrary"]
+`
+
+func TestLoadFromFile(t *testing.T) {
+	template, err := documents.ParsePathTemplate("{author}/{year} - {title}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := load(env(nil), files(map[string]string{
+		"/etc/lum/lum.toml": fullFile,
+		"/etc/lum/jwt":      testSecret + "\n",
+	}))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	want := Config{
+		File:             "/etc/lum/lum.toml",
+		Addr:             "127.0.0.1:9000",
+		DBPath:           "/etc/lum/lum.db",
+		DataDir:          "/srv/lum/data",
+		JWTSecret:        testSecret,
+		JWTTTL:           90 * time.Minute,
+		LogLevel:         log.DebugLevel,
+		MaxUploadSize:    1 << 20,
+		MetadataSources:  []string{"openlibrary"},
+		Registration:     auth.RegistrationOpen,
+		UserVisibility:   auth.UserVisibilityPublic,
+		DocumentDownload: sharing.DownloadForbidden,
+		LibraryLayout:    documents.LibraryFixed,
+		LibraryTemplate:  template,
+	}
+	if !reflect.DeepEqual(cfg, want) {
+		t.Errorf("got %+v, want %+v", cfg, want)
+	}
+}
+
+func TestLoadEnvironmentOverridesFile(t *testing.T) {
+	cfg, err := load(
+		env(map[string]string{"LUM_ADDR": ":9090", "LUM_DB_PATH": "other.db", "LUM_JWT_SECRET": testSecret}),
+		files(map[string]string{"lum.toml": "[server]\naddr = \":7000\"\n[database]\npath = \"lum.db\"\n[auth]\njwt_secret_file = \"missing\"\nregistration = \"open\"\n"}),
+	)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.Addr != ":9090" || cfg.DBPath != "other.db" || cfg.JWTSecret != testSecret {
+		t.Errorf("Addr, DBPath, JWTSecret = %q, %q, %q, want the environment's", cfg.Addr, cfg.DBPath, cfg.JWTSecret)
+	}
+	if cfg.Registration != auth.RegistrationOpen {
+		t.Errorf("Registration = %q, want the file's %q", cfg.Registration, auth.RegistrationOpen)
+	}
+}
+
+func TestLoadSecretFromFileSetting(t *testing.T) {
+	cfg, err := load(env(nil), files(map[string]string{"lum.toml": "[auth]\njwt_secret = \"" + testSecret + "\"\n"}))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.JWTSecret != testSecret {
+		t.Errorf("JWTSecret = %q, want %q", cfg.JWTSecret, testSecret)
+	}
+}
+
+func TestLoadTurnsMetadataSourcesOffFromFile(t *testing.T) {
+	cfg, err := load(
+		env(map[string]string{"LUM_JWT_SECRET": testSecret}),
+		files(map[string]string{"lum.toml": "[metadata]\nsources = []\n"}),
+	)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if len(cfg.MetadataSources) != 0 {
+		t.Errorf("MetadataSources = %v, want none", cfg.MetadataSources)
+	}
+}
+
+func TestLoadFindsFile(t *testing.T) {
+	tests := []struct {
+		name  string
+		vars  map[string]string
+		files []string
+		want  string
+	}{
+		{
+			name:  "named by the environment",
+			vars:  map[string]string{"LUM_CONFIG_FILE": "/srv/lum.toml"},
+			files: []string{"/srv/lum.toml", "lum.toml"},
+			want:  "/srv/lum.toml",
+		},
+		{
+			name:  "working directory first",
+			vars:  map[string]string{"XDG_CONFIG_HOME": "/xdg", "HOME": "/home/ada"},
+			files: []string{"lum.toml", "/xdg/lum/lum.toml", "/home/ada/.config/lum/lum.toml", "/etc/lum/lum.toml"},
+			want:  "lum.toml",
+		},
+		{
+			name:  "XDG_CONFIG_HOME before the home directory",
+			vars:  map[string]string{"XDG_CONFIG_HOME": "/xdg", "HOME": "/home/ada"},
+			files: []string{"/xdg/lum/lum.toml", "/home/ada/.config/lum/lum.toml", "/etc/lum/lum.toml"},
+			want:  "/xdg/lum/lum.toml",
+		},
+		{
+			name:  "home directory even when XDG_CONFIG_HOME is elsewhere",
+			vars:  map[string]string{"XDG_CONFIG_HOME": "/xdg", "HOME": "/home/ada"},
+			files: []string{"/home/ada/.config/lum/lum.toml", "/etc/lum/lum.toml"},
+			want:  "/home/ada/.config/lum/lum.toml",
+		},
+		{
+			name:  "relative XDG_CONFIG_HOME ignored",
+			vars:  map[string]string{"XDG_CONFIG_HOME": "xdg"},
+			files: []string{"xdg/lum/lum.toml", "/etc/lum/lum.toml"},
+			want:  "/etc/lum/lum.toml",
+		},
+		{
+			name: "none",
+			want: "",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			vars := map[string]string{"LUM_JWT_SECRET": testSecret}
+			maps.Copy(vars, tt.vars)
+			contents := map[string]string{}
+			for _, path := range tt.files {
+				contents[path] = ""
+			}
+			cfg, err := load(env(vars), files(contents))
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			if cfg.File != tt.want {
+				t.Errorf("File = %q, want %q", cfg.File, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoadRejectsInvalidFiles(t *testing.T) {
+	tests := []struct {
+		name    string
+		vars    map[string]string
+		content string
+		want    string
+	}{
+		{
+			name: "missing named file",
+			vars: map[string]string{"LUM_CONFIG_FILE": "/srv/lum.toml"},
+			want: "LUM_CONFIG_FILE: open /srv/lum.toml",
+		},
+		{
+			name:    "not TOML",
+			content: "addr: 8080",
+			want:    "lum.toml: toml:",
+		},
+		{
+			name:    "unknown setting",
+			content: "[sever]\naddr = \":8080\"\n",
+			want:    `lum.toml: unknown setting "sever.addr"`,
+		},
+		{
+			name:    "string for an integer",
+			content: "[server]\nmax_upload_size = \"512MiB\"\n",
+			want:    "lum.toml: server.max_upload_size: want an integer",
+		},
+		{
+			name:    "integer for a string",
+			content: "[server]\naddr = 8080\n",
+			want:    "lum.toml: server.addr: want a string",
+		},
+		{
+			name:    "string for a list",
+			content: "[metadata]\nsources = \"openlibrary\"\n",
+			want:    "lum.toml: metadata.sources: want a list of strings",
+		},
+		{
+			name:    "invalid value",
+			content: "[auth]\njwt_ttl = \"-1h\"\n",
+			want:    "lum.toml: auth.jwt_ttl must be positive",
+		},
+		{
+			name:    "unknown enum value",
+			content: "[library]\nlayout = \"by_author\"\n",
+			want:    `lum.toml: library.layout: unknown value "by_author"`,
+		},
+		{
+			name:    "secret and secret file",
+			vars:    map[string]string{"LUM_JWT_SECRET": ""},
+			content: "[auth]\njwt_secret = \"" + testSecret + "\"\njwt_secret_file = \"jwt\"\n",
+			want:    "lum.toml: auth.jwt_secret and lum.toml: auth.jwt_secret_file are both set",
+		},
+		{
+			name:    "empty secret",
+			content: "[auth]\njwt_secret = \"\"\n",
+			want:    "LUM_JWT_SECRET or LUM_JWT_SECRET_FILE is required",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			contents := map[string]string{}
+			if tt.content != "" {
+				contents["lum.toml"] = tt.content
+			}
+			_, err := load(env(tt.vars), files(contents))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want it to contain %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestExampleFileHoldsTheDefaults(t *testing.T) {
+	const example = "../../../lum.example.toml"
+	cfg, err := load(env(map[string]string{"LUM_CONFIG_FILE": example, "LUM_JWT_SECRET": testSecret}), os.ReadFile)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	defaults, err := load(env(map[string]string{"LUM_JWT_SECRET": testSecret}), files(nil))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	defaults.File = example
+	defaults.DBPath = filepath.Join("../../..", defaultDBPath)
+	defaults.DataDir = filepath.Join("../../..", defaultDataDir)
+	if !reflect.DeepEqual(cfg, defaults) {
+		t.Errorf("got %+v, want the defaults %+v", cfg, defaults)
 	}
 }
