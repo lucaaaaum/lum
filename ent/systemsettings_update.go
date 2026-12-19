@@ -38,6 +38,26 @@ func (_u *SystemSettingsUpdate) SetUpdatedAt(v time.Time) *SystemSettingsUpdate 
 	return _u
 }
 
+// SetInstanceName sets the "instance_name" field.
+func (_u *SystemSettingsUpdate) SetInstanceName(v string) *SystemSettingsUpdate {
+	_u.mutation.SetInstanceName(v)
+	return _u
+}
+
+// SetNillableInstanceName sets the "instance_name" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableInstanceName(v *string) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetInstanceName(*v)
+	}
+	return _u
+}
+
+// ClearInstanceName clears the value of the "instance_name" field.
+func (_u *SystemSettingsUpdate) ClearInstanceName() *SystemSettingsUpdate {
+	_u.mutation.ClearInstanceName()
+	return _u
+}
+
 // SetRegistration sets the "registration" field.
 func (_u *SystemSettingsUpdate) SetRegistration(v auth.Registration) *SystemSettingsUpdate {
 	_u.mutation.SetRegistration(v)
@@ -199,6 +219,11 @@ func (_u *SystemSettingsUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SystemSettingsUpdate) check() error {
+	if v, ok := _u.mutation.InstanceName(); ok {
+		if err := systemsettings.InstanceNameValidator(v); err != nil {
+			return &ValidationError{Name: "instance_name", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.instance_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Registration(); ok {
 		if err := systemsettings.RegistrationValidator(v); err != nil {
 			return &ValidationError{Name: "registration", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.registration": %w`, err)}
@@ -241,6 +266,12 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(systemsettings.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.InstanceName(); ok {
+		_spec.SetField(systemsettings.FieldInstanceName, field.TypeString, value)
+	}
+	if _u.mutation.InstanceNameCleared() {
+		_spec.ClearField(systemsettings.FieldInstanceName, field.TypeString)
 	}
 	if value, ok := _u.mutation.Registration(); ok {
 		_spec.SetField(systemsettings.FieldRegistration, field.TypeEnum, value)
@@ -306,6 +337,26 @@ type SystemSettingsUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SystemSettingsUpdateOne) SetUpdatedAt(v time.Time) *SystemSettingsUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetInstanceName sets the "instance_name" field.
+func (_u *SystemSettingsUpdateOne) SetInstanceName(v string) *SystemSettingsUpdateOne {
+	_u.mutation.SetInstanceName(v)
+	return _u
+}
+
+// SetNillableInstanceName sets the "instance_name" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableInstanceName(v *string) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetInstanceName(*v)
+	}
+	return _u
+}
+
+// ClearInstanceName clears the value of the "instance_name" field.
+func (_u *SystemSettingsUpdateOne) ClearInstanceName() *SystemSettingsUpdateOne {
+	_u.mutation.ClearInstanceName()
 	return _u
 }
 
@@ -483,6 +534,11 @@ func (_u *SystemSettingsUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SystemSettingsUpdateOne) check() error {
+	if v, ok := _u.mutation.InstanceName(); ok {
+		if err := systemsettings.InstanceNameValidator(v); err != nil {
+			return &ValidationError{Name: "instance_name", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.instance_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Registration(); ok {
 		if err := systemsettings.RegistrationValidator(v); err != nil {
 			return &ValidationError{Name: "registration", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.registration": %w`, err)}
@@ -542,6 +598,12 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(systemsettings.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.InstanceName(); ok {
+		_spec.SetField(systemsettings.FieldInstanceName, field.TypeString, value)
+	}
+	if _u.mutation.InstanceNameCleared() {
+		_spec.ClearField(systemsettings.FieldInstanceName, field.TypeString)
 	}
 	if value, ok := _u.mutation.Registration(); ok {
 		_spec.SetField(systemsettings.FieldRegistration, field.TypeEnum, value)

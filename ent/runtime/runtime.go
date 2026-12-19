@@ -797,8 +797,26 @@ func init() {
 	systemsettings.DefaultUpdatedAt = systemsettingsDescUpdatedAt.Default.(func() time.Time)
 	// systemsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	systemsettings.UpdateDefaultUpdatedAt = systemsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// systemsettingsDescInstanceName is the schema descriptor for instance_name field.
+	systemsettingsDescInstanceName := systemsettingsFields[0].Descriptor()
+	// systemsettings.InstanceNameValidator is a validator for the "instance_name" field. It is called by the builders before save.
+	systemsettings.InstanceNameValidator = func() func(string) error {
+		validators := systemsettingsDescInstanceName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(instance_name string) error {
+			for _, fn := range fns {
+				if err := fn(instance_name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// systemsettingsDescLibraryTemplate is the schema descriptor for library_template field.
-	systemsettingsDescLibraryTemplate := systemsettingsFields[4].Descriptor()
+	systemsettingsDescLibraryTemplate := systemsettingsFields[5].Descriptor()
 	// systemsettings.LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	systemsettings.LibraryTemplateValidator = func() func(string) error {
 		validators := systemsettingsDescLibraryTemplate.Validators

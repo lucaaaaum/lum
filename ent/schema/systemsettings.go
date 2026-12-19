@@ -1,6 +1,9 @@
 package schema
 
 import (
+	"errors"
+	"strings"
+
 	"entgo.io/ent"
 	"entgo.io/ent/schema/field"
 
@@ -26,6 +29,11 @@ func (SystemSettings) Mixin() []ent.Mixin {
 // Fields of the SystemSettings.
 func (SystemSettings) Fields() []ent.Field {
 	return []ent.Field{
+		field.String("instance_name").
+			MaxLen(100).
+			Validate(validateInstanceName).
+			Optional().
+			Nillable(),
 		field.Enum("registration").
 			GoType(auth.Registration("")).
 			Optional().
@@ -53,6 +61,13 @@ func (SystemSettings) Fields() []ent.Field {
 		field.JSON("metadata_sources", []documents.MetadataSourceName{}).
 			Optional(),
 	}
+}
+
+func validateInstanceName(name string) error {
+	if strings.TrimSpace(name) == "" {
+		return errors.New("the instance name is blank")
+	}
+	return nil
 }
 
 func validatePathTemplate(source string) error {

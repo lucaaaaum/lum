@@ -22,6 +22,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldInstanceName holds the string denoting the instance_name field in the database.
+	FieldInstanceName = "instance_name"
 	// FieldRegistration holds the string denoting the registration field in the database.
 	FieldRegistration = "registration"
 	// FieldUserVisibility holds the string denoting the user_visibility field in the database.
@@ -43,6 +45,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldInstanceName,
 	FieldRegistration,
 	FieldUserVisibility,
 	FieldDocumentDownload,
@@ -68,6 +71,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// InstanceNameValidator is a validator for the "instance_name" field. It is called by the builders before save.
+	InstanceNameValidator func(string) error
 	// LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	LibraryTemplateValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -130,6 +135,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByInstanceName orders the results by the instance_name field.
+func ByInstanceName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInstanceName, opts...).ToFunc()
 }
 
 // ByRegistration orders the results by the registration field.

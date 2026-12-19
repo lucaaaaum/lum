@@ -26,6 +26,8 @@ type SystemSettings struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// InstanceName holds the value of the "instance_name" field.
+	InstanceName *string `json:"instance_name,omitempty"`
 	// Registration holds the value of the "registration" field.
 	Registration *auth.Registration `json:"registration,omitempty"`
 	// UserVisibility holds the value of the "user_visibility" field.
@@ -48,7 +50,7 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case systemsettings.FieldMetadataSources:
 			values[i] = new([]byte)
-		case systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
+		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
 			values[i] = new(sql.NullString)
 		case systemsettings.FieldCreatedAt, systemsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -86,6 +88,13 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case systemsettings.FieldInstanceName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field instance_name", values[i])
+			} else if value.Valid {
+				_m.InstanceName = new(string)
+				*_m.InstanceName = value.String
 			}
 		case systemsettings.FieldRegistration:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -171,6 +180,11 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.InstanceName; v != nil {
+		builder.WriteString("instance_name=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	if v := _m.Registration; v != nil {
 		builder.WriteString("registration=")

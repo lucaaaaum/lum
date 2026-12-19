@@ -19,6 +19,9 @@ type setting[T any] struct {
 }
 
 type systemSettingsBody struct {
+	Instance struct {
+		Name setting[string]
+	}
 	Auth struct {
 		Registration   setting[string]
 		UserVisibility setting[string] `json:"user_visibility"`
@@ -131,5 +134,19 @@ func TestANewLayoutOrTemplateRearrangesTheLibrary(t *testing.T) {
 	expectStatus(t, api.Patch("/system/settings", admin, map[string]any{"library": map[string]any{"layout": "fixed"}}), http.StatusOK)
 	if len(scheduled) != 2 || scheduled[0].Template.String() != "{author}/{title}" || scheduled[1].Layout != documents.LibraryFixed {
 		t.Errorf("scheduled %+v, want one arrangement per change that moves files", scheduled)
+	}
+}
+
+func TestTheAdministratorNamesTheInstance(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
+	admin := registerAndLogin(t, api, "machado", nil)
+
+	if got := decode[systemSettingsBody](t, api.Get("/system/settings", admin)); got.Instance.Name.Value != "lum" || got.Instance.Name.Locked {
+		t.Errorf("instance name = %+v, want the configured lum, unlocked", got.Instance.Name)
+	}
+	expectStatus(t, api.Patch("/system/settings", admin, map[string]any{"instance": map[string]any{"name": "   "}}), http.StatusUnprocessableEntity)
+	got := decode[systemSettingsBody](t, api.Patch("/system/settings", admin, map[string]any{"instance": map[string]any{"name": "  Biblioteca de Itaguaí "}}))
+	if got.Instance.Name.Value != "Biblioteca de Itaguaí" {
+		t.Errorf("instance name = %q, want the new one, trimmed", got.Instance.Name.Value)
 	}
 }

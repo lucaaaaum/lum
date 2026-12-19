@@ -52,6 +52,20 @@ func (_c *SystemSettingsCreate) SetNillableUpdatedAt(v *time.Time) *SystemSettin
 	return _c
 }
 
+// SetInstanceName sets the "instance_name" field.
+func (_c *SystemSettingsCreate) SetInstanceName(v string) *SystemSettingsCreate {
+	_c.mutation.SetInstanceName(v)
+	return _c
+}
+
+// SetNillableInstanceName sets the "instance_name" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableInstanceName(v *string) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetInstanceName(*v)
+	}
+	return _c
+}
+
 // SetRegistration sets the "registration" field.
 func (_c *SystemSettingsCreate) SetRegistration(v auth.Registration) *SystemSettingsCreate {
 	_c.mutation.SetRegistration(v)
@@ -199,6 +213,11 @@ func (_c *SystemSettingsCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "SystemSettings.updated_at"`)}
 	}
+	if v, ok := _c.mutation.InstanceName(); ok {
+		if err := systemsettings.InstanceNameValidator(v); err != nil {
+			return &ValidationError{Name: "instance_name", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.instance_name": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.Registration(); ok {
 		if err := systemsettings.RegistrationValidator(v); err != nil {
 			return &ValidationError{Name: "registration", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.registration": %w`, err)}
@@ -266,6 +285,10 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(systemsettings.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.InstanceName(); ok {
+		_spec.SetField(systemsettings.FieldInstanceName, field.TypeString, value)
+		_node.InstanceName = &value
 	}
 	if value, ok := _c.mutation.Registration(); ok {
 		_spec.SetField(systemsettings.FieldRegistration, field.TypeEnum, value)

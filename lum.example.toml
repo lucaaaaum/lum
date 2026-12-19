@@ -10,6 +10,10 @@
 # debug, info, warn, error or fatal
 # log_level = "info"
 
+[instance]
+# What clients show for this lum, such as the name of the library that runs it.
+# name = "lum"
+
 [server]
 # addr = ":8080"
 # Largest upload POST /documents accepts, in bytes.

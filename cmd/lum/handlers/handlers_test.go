@@ -57,6 +57,7 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 func configuredWith(registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) system.Configured {
 	return system.Configured{
 		Settings: system.Settings{
+			InstanceName:     "lum",
 			Registration:     registration,
 			UserVisibility:   userVisibility,
 			DocumentDownload: download,

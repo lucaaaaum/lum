@@ -173,6 +173,7 @@ func configuredSettings(cfg config.Config) system.Configured {
 	}
 	return system.Configured{
 		Settings: system.Settings{
+			InstanceName:     cfg.InstanceName,
 			Registration:     cfg.Registration,
 			UserVisibility:   cfg.UserVisibility,
 			DocumentDownload: cfg.DocumentDownload,

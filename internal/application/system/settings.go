@@ -20,6 +20,7 @@ import (
 type Key string
 
 const (
+	KeyInstanceName     Key = "instance.name"
 	KeyRegistration     Key = "auth.registration"
 	KeyUserVisibility   Key = "auth.user_visibility"
 	KeyDocumentDownload Key = "documents.download"
@@ -30,6 +31,7 @@ const (
 
 // Keys lists every setting the administrator may change while lum runs.
 var Keys = []Key{
+	KeyInstanceName,
 	KeyRegistration,
 	KeyUserVisibility,
 	KeyDocumentDownload,
@@ -40,6 +42,9 @@ var Keys = []Key{
 
 // Settings are the instance settings in force.
 type Settings struct {
+	// InstanceName is what clients show for this lum, such as the name of
+	// the library that runs it.
+	InstanceName     string
 	Registration     auth.Registration
 	UserVisibility   auth.UserVisibility
 	DocumentDownload sharing.DownloadPolicy
@@ -79,6 +84,7 @@ func Current(ctx context.Context, client *ent.Client, configured Configured) (Se
 func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	settings := configured.Settings
 	locked := configured.Locked
+	override(&settings.InstanceName, saved.InstanceName, locked[KeyInstanceName])
 	override(&settings.Registration, saved.Registration, locked[KeyRegistration])
 	override(&settings.UserVisibility, saved.UserVisibility, locked[KeyUserVisibility])
 	override(&settings.DocumentDownload, saved.DocumentDownload, locked[KeyDocumentDownload])
@@ -103,6 +109,7 @@ func override[T any](setting *T, saved *T, locked bool) {
 // Changes holds the settings the administrator changes; nil fields stay as
 // they are.
 type Changes struct {
+	InstanceName     *string
 	Registration     *auth.Registration
 	UserVisibility   *auth.UserVisibility
 	DocumentDownload *sharing.DownloadPolicy
@@ -154,6 +161,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 	}
 	if exists {
 		update := client.SystemSettings.UpdateOneID(rowId).
+			SetNillableInstanceName(changes.InstanceName).
 			SetNillableRegistration(changes.Registration).
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
@@ -166,6 +174,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 	} else {
 		create := client.SystemSettings.Create().
 			SetID(rowId).
+			SetNillableInstanceName(changes.InstanceName).
 			SetNillableRegistration(changes.Registration).
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
@@ -184,6 +193,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 
 func lockedBy(configured Configured, changes Changes) []Key {
 	changed := map[Key]bool{
+		KeyInstanceName:     changes.InstanceName != nil,
 		KeyRegistration:     changes.Registration != nil,
 		KeyUserVisibility:   changes.UserVisibility != nil,
 		KeyDocumentDownload: changes.DocumentDownload != nil,

@@ -12125,6 +12125,7 @@ type SystemSettingsMutation struct {
 	id                     *uuid.UUID
 	created_at             *time.Time
 	updated_at             *time.Time
+	instance_name          *string
 	registration           *auth.Registration
 	user_visibility        *auth.UserVisibility
 	document_download      *sharing.DownloadPolicy
@@ -12312,6 +12313,55 @@ func (m *SystemSettingsMutation) OldUpdatedAt(ctx context.Context) (v time.Time,
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *SystemSettingsMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetInstanceName sets the "instance_name" field.
+func (m *SystemSettingsMutation) SetInstanceName(s string) {
+	m.instance_name = &s
+}
+
+// InstanceName returns the value of the "instance_name" field in the mutation.
+func (m *SystemSettingsMutation) InstanceName() (r string, exists bool) {
+	v := m.instance_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInstanceName returns the old "instance_name" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldInstanceName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInstanceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInstanceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInstanceName: %w", err)
+	}
+	return oldValue.InstanceName, nil
+}
+
+// ClearInstanceName clears the value of the "instance_name" field.
+func (m *SystemSettingsMutation) ClearInstanceName() {
+	m.instance_name = nil
+	m.clearedFields[systemsettings.FieldInstanceName] = struct{}{}
+}
+
+// InstanceNameCleared returns if the "instance_name" field was cleared in this mutation.
+func (m *SystemSettingsMutation) InstanceNameCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldInstanceName]
+	return ok
+}
+
+// ResetInstanceName resets all changes to the "instance_name" field.
+func (m *SystemSettingsMutation) ResetInstanceName() {
+	m.instance_name = nil
+	delete(m.clearedFields, systemsettings.FieldInstanceName)
 }
 
 // SetRegistration sets the "registration" field.
@@ -12658,12 +12708,15 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, systemsettings.FieldUpdatedAt)
+	}
+	if m.instance_name != nil {
+		fields = append(fields, systemsettings.FieldInstanceName)
 	}
 	if m.registration != nil {
 		fields = append(fields, systemsettings.FieldRegistration)
@@ -12695,6 +12748,8 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case systemsettings.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case systemsettings.FieldInstanceName:
+		return m.InstanceName()
 	case systemsettings.FieldRegistration:
 		return m.Registration()
 	case systemsettings.FieldUserVisibility:
@@ -12720,6 +12775,8 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldCreatedAt(ctx)
 	case systemsettings.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case systemsettings.FieldInstanceName:
+		return m.OldInstanceName(ctx)
 	case systemsettings.FieldRegistration:
 		return m.OldRegistration(ctx)
 	case systemsettings.FieldUserVisibility:
@@ -12754,6 +12811,13 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case systemsettings.FieldInstanceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInstanceName(v)
 		return nil
 	case systemsettings.FieldRegistration:
 		v, ok := value.(auth.Registration)
@@ -12827,6 +12891,9 @@ func (m *SystemSettingsMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *SystemSettingsMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(systemsettings.FieldInstanceName) {
+		fields = append(fields, systemsettings.FieldInstanceName)
+	}
 	if m.FieldCleared(systemsettings.FieldRegistration) {
 		fields = append(fields, systemsettings.FieldRegistration)
 	}
@@ -12859,6 +12926,9 @@ func (m *SystemSettingsMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *SystemSettingsMutation) ClearField(name string) error {
 	switch name {
+	case systemsettings.FieldInstanceName:
+		m.ClearInstanceName()
+		return nil
 	case systemsettings.FieldRegistration:
 		m.ClearRegistration()
 		return nil
@@ -12890,6 +12960,9 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case systemsettings.FieldInstanceName:
+		m.ResetInstanceName()
 		return nil
 	case systemsettings.FieldRegistration:
 		m.ResetRegistration()

@@ -1,4 +1,4 @@
-h1:VEeG27nvo/d95eOzQ39t6RYXmPQ4O0lO0zOKvaFXV2I=
+h1:/rEZODGaelyw0BUHkNL+ooXaO63aNqtBXcAVohXM1jc=
 20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
 20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
 20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=
@@ -6,3 +6,4 @@ h1:VEeG27nvo/d95eOzQ39t6RYXmPQ4O0lO0zOKvaFXV2I=
 20261217113808_add_sort_and_search_keys.up.sql h1:GxNF8v3Pid7odH3utg1kR4hx+drO1oM7O2fFyLWa6dA=
 20261217121600_add_document_downloadable.up.sql h1:BaqIZfvArXGJBgoCFOGu/47X1WfO/jVO7eTNch/qWNQ=
 20261219124933_add_system_settings.up.sql h1:FAwwHP6PhcGbC38I3MsE6hij08m3tVE+sIBxuhZp0yk=
+20261219134016_add_instance_name.up.sql h1:35tPCws/ATu90bjQSxlo42tgTrtzcC/+WBckQxRsjZs=

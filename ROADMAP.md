@@ -161,3 +161,36 @@
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
 - [ ] Orphan cleanup of Agents no longer referenced.
+
+## Clients
+
+### Server
+
+- [x] Instance name, as a setting the administrator changes (`LUM_INSTANCE_NAME`).
+- [ ] API under `/api/v1`, leaving the other paths to the interface.
+- [ ] `GET /api/v1/server`, without a token: name, version, registration and whether the instance needs its administrator.
+- [ ] Web interface built into the binary and served by lum.
+
+### Web interface
+
+- [ ] SvelteKit (single-page application) and shadcn-svelte in `web/`.
+- [ ] Typed API client generated from the OpenAPI document.
+- [ ] Interface in English and Portuguese, following the browser's language.
+- [ ] Language choice, as a user setting.
+- [ ] Interface build and checks in the Nix build and CI.
+- [ ] Sign-in, first setup and registration screens.
+- [ ] Documents screens: list, upload, detail, edit and download.
+- [ ] User settings screen.
+- [ ] System settings screen, for the administrator.
+
+### Desktop and mobile apps
+
+- [ ] Desktop apps (Windows, macOS, Linux) with Tauri 2, sharing the web interface.
+- [ ] lum as the desktop app's sidecar: a local library with no server to set up.
+- [ ] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [ ] Android and iOS apps with Tauri 2, as clients.
+- [ ] Choosing among several saved servers in the apps.
+- [ ] CORS for the apps' origins, and further allowed origins as a setting.
+- [ ] Choosing another server from the browser too.
+- [ ] Offline reading on mobile, once Readium LCP exists.
+- [ ] Builds and signing of the apps in CI.

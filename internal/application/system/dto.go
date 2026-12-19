@@ -9,10 +9,15 @@ import (
 // SystemSettingsDto groups the settings as the configuration file does, each with
 // its value in force and whether the file or the environment locks it.
 type SystemSettingsDto struct {
+	Instance  InstanceSettingsDto  `json:"instance"`
 	Auth      AuthSettingsDto      `json:"auth"`
 	Documents DocumentsSettingsDto `json:"documents"`
 	Library   LibrarySettingsDto   `json:"library"`
 	Metadata  MetadataSettingsDto  `json:"metadata"`
+}
+
+type InstanceSettingsDto struct {
+	Name TextSettingDto `json:"name" doc:"What clients show for this lum, such as the name of the library that runs it"`
 }
 
 type AuthSettingsDto struct {
@@ -70,6 +75,9 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 		sources = []documents.MetadataSourceName{}
 	}
 	return &SystemSettingsDto{
+		Instance: InstanceSettingsDto{
+			Name: TextSettingDto{Value: settings.InstanceName, Locked: locked[KeyInstanceName]},
+		},
 		Auth: AuthSettingsDto{
 			Registration:   RegistrationSettingDto{Value: settings.Registration, Locked: locked[KeyRegistration]},
 			UserVisibility: UserVisibilitySettingDto{Value: settings.UserVisibility, Locked: locked[KeyUserVisibility]},
@@ -90,6 +98,9 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 // SystemSettingsChangesDto is what the administrator sends to change settings,
 // grouped as the configuration file does; settings left out stay as they are.
 type SystemSettingsChangesDto struct {
+	Instance *struct {
+		Name *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"What clients show for this lum, such as the name of the library that runs it"`
+	} `json:"instance,omitempty"`
 	Auth *struct {
 		Registration   *auth.Registration   `json:"registration,omitempty" enum:"closed,open" doc:"Who may create an account once the administrator's exists"`
 		UserVisibility *auth.UserVisibility `json:"user_visibility,omitempty" enum:"public,private,user_choice" doc:"Whether users see one another's accounts"`
