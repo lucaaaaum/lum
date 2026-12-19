@@ -178,7 +178,7 @@
 - [x] Interface in English and Portuguese, following the browser's language.
 - [ ] Language choice, as a user setting.
 - [x] Interface build and checks in the Nix build and CI.
-- [ ] Sign-in, first setup and registration screens.
+- [x] Sign-in, first setup and registration screens.
 - [ ] Documents screens: list, upload, detail, edit and download.
 - [ ] User settings screen.
 - [ ] System settings screen, for the administrator.

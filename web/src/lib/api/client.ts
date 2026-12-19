@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch';
+import { session, signOut } from '#lib/session.svelte.js';
 import type { components, paths } from './schema.js';
 
 /** A Problem Details body (RFC 9457), as lum answers every error. */
@@ -6,6 +7,22 @@ export type Problem = components['schemas']['ErrorModel'];
 
 /** The API of the lum that served the interface. */
 export const api = createClient<paths>({ baseUrl: '/api/v1' });
+
+api.use({
+	onRequest({ request }) {
+		if (session.token) {
+			request.headers.set('Authorization', `Bearer ${session.token}`);
+		}
+		return request;
+	},
+	// A token lum refuses has expired or names a deleted account: the user
+	// must sign in again.
+	onResponse({ response }) {
+		if (response.status === 401 && session.token) {
+			signOut();
+		}
+	}
+});
 
 /** An error answer from the API, with its problem when it sent one. */
 export class ApiError extends Error {
