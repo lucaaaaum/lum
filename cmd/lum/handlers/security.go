@@ -20,8 +20,8 @@ const bearerScheme = "bearer"
 // realm names the protection space in challenges (RFC 9110, section 11.6.1).
 const realm = "lum"
 
-// SecuritySchemes declares the bearer token in the OpenAPI document.
-func SecuritySchemes() map[string]*huma.SecurityScheme {
+// securitySchemes declares the bearer token in the OpenAPI document.
+func securitySchemes() map[string]*huma.SecurityScheme {
 	return map[string]*huma.SecurityScheme{
 		bearerScheme: {
 			Type:         "http",
@@ -32,10 +32,10 @@ func SecuritySchemes() map[string]*huma.SecurityScheme {
 	}
 }
 
-// Authenticate admits a request to an operation that declares the bearer
+// authenticate admits a request to an operation that declares the bearer
 // scheme only with a valid token, and passes the user it names on to the
 // operation.
-func Authenticate(api huma.API, tokens auth.TokenService) func(huma.Context, func(huma.Context)) {
+func authenticate(api huma.API, tokens auth.TokenService) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		if !requiresToken(ctx.Operation()) {
 			next(ctx)

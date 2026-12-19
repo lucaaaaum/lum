@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"charm.land/log/v2"
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riversqlite"
 
@@ -88,10 +86,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	if err != nil {
 		return fmt.Errorf("failed to create the JWT service: %w", err)
 	}
-	apiConfig := huma.DefaultConfig("lum", buildVersion())
-	apiConfig.Components.SecuritySchemes = handlers.SecuritySchemes()
-	api := humago.New(mux, apiConfig)
-	api.UseMiddleware(handlers.Authenticate(api, jwtService))
+	api := handlers.NewAPI(mux, buildVersion(), jwtService)
 
 	argonService := argon.NewArgonHashService()
 
