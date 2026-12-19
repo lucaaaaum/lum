@@ -40,6 +40,14 @@ func TestRunServesTheAPIUntilItsContextEnds(t *testing.T) {
 		if response.StatusCode != http.StatusCreated {
 			t.Errorf("POST /auth/register = %d, want %d", response.StatusCode, http.StatusCreated)
 		}
+		page, err := http.Get("http://" + addr + "/documents")
+		if err != nil {
+			t.Fatal(err)
+		}
+		page.Body.Close()
+		if page.StatusCode != http.StatusOK && page.StatusCode != http.StatusNotFound {
+			t.Errorf("GET /documents = %d, want the interface's page, or 404 when it was not built", page.StatusCode)
+		}
 
 		cancel()
 		select {

@@ -28,6 +28,7 @@ import (
 	"lum/internal/infra/documents/filesystem"
 	"lum/internal/infra/documents/openlibrary"
 	"lum/internal/infra/hashing/argon"
+	"lum/web"
 )
 
 const (
@@ -87,6 +88,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		return fmt.Errorf("failed to create the JWT service: %w", err)
 	}
 	api := handlers.NewAPI(mux, buildVersion(), jwtService)
+	mux.Handle("/", handlers.Interface(web.Files()))
 
 	argonService := argon.NewArgonHashService()
 
