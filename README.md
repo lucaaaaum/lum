@@ -26,7 +26,14 @@ Authors, translators, publishers and every other contributor are **agents**, cre
 nix build
 ```
 
-If you badly want to use another build system, the regular `go build ./cmd/lum` works too, as long as you have Go 1.26.
+It builds the web interface and embeds it in the binary. Without nix, build the interface first (Node.js 24), then lum (Go 1.26):
+
+```sh
+(cd web && npm ci && npm run build)
+go build ./cmd/lum
+```
+
+A lum built without the interface still serves the API, and its pages say how to build the interface.
 
 ## Running it
 
@@ -60,7 +67,7 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 
 ## Contributing
 
-We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools and ent.
+We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools, ent and Node.js.
 
 Settings for local runs go in a `.env` file at the repository root: copy `.env.example` and fill in `LUM_JWT_SECRET` (`openssl rand -base64 32` makes a good one). It is gitignored, and direnv loads it (see below).
 

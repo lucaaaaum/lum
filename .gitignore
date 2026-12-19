@@ -146,6 +146,3 @@ result-*
 ### Local environment ###
 .env
 /lum.toml
-
-### Web interface build
-/web/build/site/

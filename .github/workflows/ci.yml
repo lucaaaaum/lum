@@ -73,3 +73,21 @@ jobs:
       # never has to make up for what the work before it left untested.
       - name: Test
         run: nix develop .#ci --command .github/scripts/coverage.sh --require
+
+  web:
+    name: Web interface
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - name: Install
+        run: nix develop ..#web --command npm ci
+      - name: Check formatting
+        run: nix develop ..#web --command npm run lint
+      - name: Check types
+        run: nix develop ..#web --command npm run check
