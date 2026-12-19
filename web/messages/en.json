@@ -36,5 +36,21 @@
 	"uploading": "Sending {name} ({remaining} left)…",
 	"upload_too_large": "This file is larger than this server accepts.",
 	"upload_unsupported": "Only EPUB and PDF files can be added.",
-	"dismiss": "Dismiss"
+	"dismiss": "Dismiss",
+	"document_not_found": "This document doesn’t exist, or you can’t see it.",
+	"download": "Download",
+	"downloading": "Downloading…",
+	"download_refused": "Downloading this document isn’t allowed.",
+	"published": "Published",
+	"file_name": "File name",
+	"added": "Added",
+	"visibility": "Who sees it",
+	"visibility_private_hint": "Only you.",
+	"visibility_public_hint": "Every user of {instance}.",
+	"downloadable": "Allow downloads",
+	"downloadable_hint": "Those who see it may download the whole file, when {instance} leaves this to each owner.",
+	"description": "Description",
+	"save": "Save",
+	"saved": "Saved.",
+	"discard_changes": "Discard changes"
 }

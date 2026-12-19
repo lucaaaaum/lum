@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { ChevronLeft, ChevronRight, Lock } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
@@ -37,24 +38,32 @@
 	{:else if documents.data}
 		<ul class="divide-y rounded-lg border">
 			{#each documents.data.items ?? [] as document (document.id)}
-				<li class="grid gap-1 p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-3">
-						<p class="min-w-0 font-medium break-words">{titleOf(document)}</p>
-						<div class="flex shrink-0 items-center gap-1.5">
-							{#if document.visibility === 'private'}
-								<Lock class="size-3.5 text-muted-foreground" aria-label={m.visibility_private()} />
-							{/if}
-							<Badge variant="secondary">{formatOf(document)}</Badge>
+				<li>
+					<a
+						href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
+						class="grid gap-1 p-3 transition-colors hover:bg-muted/50 sm:p-4"
+					>
+						<div class="flex items-start justify-between gap-3">
+							<p class="min-w-0 font-medium break-words">{titleOf(document)}</p>
+							<div class="flex shrink-0 items-center gap-1.5">
+								{#if document.visibility === 'private'}
+									<Lock
+										class="size-3.5 text-muted-foreground"
+										aria-label={m.visibility_private()}
+									/>
+								{/if}
+								<Badge variant="secondary">{formatOf(document)}</Badge>
+							</div>
 						</div>
-					</div>
-					{#if authorsOf(document)}
-						<p class="text-sm break-words">{authorsOf(document)}</p>
-					{/if}
-					<p class="text-xs text-muted-foreground">
-						{formatSize(document.file.size)} · {m.added_on({
-							date: formatDate(document.created_at)
-						})}
-					</p>
+						{#if authorsOf(document)}
+							<p class="text-sm break-words">{authorsOf(document)}</p>
+						{/if}
+						<p class="text-xs text-muted-foreground">
+							{formatSize(document.file.size)} · {m.added_on({
+								date: formatDate(document.created_at)
+							})}
+						</p>
+					</a>
 				</li>
 			{/each}
 		</ul>

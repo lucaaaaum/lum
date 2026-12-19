@@ -1,3 +1,4 @@
+import { ApiError, api } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -42,4 +43,35 @@ export function formatSize(bytes: number): string {
 
 export function formatDate(timestamp: string): string {
 	return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(timestamp));
+}
+
+/**
+ * Saves a document's whole file under the name lum gives it. The request
+ * needs the bearer token, which a plain link cannot send, so the file is
+ * fetched first and then handed to the browser.
+ */
+export async function download(document: Document) {
+	const { data, response } = await api.GET('/documents/{document_id}/file/download', {
+		params: { path: { document_id: document.id } },
+		parseAs: 'blob'
+	});
+	if (!response.ok || !data) {
+		throw new ApiError(response.status);
+	}
+	const link = window.document.createElement('a');
+	link.href = URL.createObjectURL(data);
+	link.download = fileNameOf(response) ?? titleOf(document);
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
+// RFC 6266: filename* carries the UTF-8 name (RFC 8187), filename an ASCII
+// fallback.
+function fileNameOf(response: Response): string | undefined {
+	const disposition = response.headers.get('Content-Disposition') ?? '';
+	const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+	if (encoded) {
+		return decodeURIComponent(encoded[1]);
+	}
+	return /filename="([^"]*)"/i.exec(disposition)?.[1];
 }
