@@ -37,6 +37,8 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 - `internal/application/`: application services (use cases), such as cataloging, enrichment and the library layout (`internal/application/documents`: `Catalog`, `LookupQuery`, `Enrich`, `Arrange`), accounts and settings (`internal/application/users`: `Register`, `CreateAccount`, `Settings`, `UpdateSettings`), the instance settings the administrator changes (`internal/application/system`: `Configured`, `Current`, `Update`), the visibility predicates (`documents.VisibleTo`, `users.VisibleTo`), the download name (`documents.DownloadName`), the DTOs with their entity→DTO constructors (`documents.DocumentDto`, `users.UserDto`), and the unit of work (`internal/application/uow`).
 - `internal/infra/`: concrete implementations and anything that talks to the outside world: JWT, Argon2id, configuration loading (`internal/infra/config`), the database connection and its migrations (`internal/infra/database`), local file storage (`internal/infra/documents/filesystem`), the EPUB metadata extractor (`internal/infra/documents/metadata`) and the Open Library metadata source (`internal/infra/documents/openlibrary`). River's background workers live outside `internal/`, in `cmd/lum/workers`, next to the handlers.
 
+`web/`, outside `internal/` too, holds the web interface. Its Go package `web` embeds `web/build/site`, which the interface build writes and git ignores, beside a committed `.gitkeep` that lets lum compile before the interface is built; `handlers.Interface` serves it on every path outside `/api/v1`.
+
 ### Unit of work
 
 Every HTTP operation runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.

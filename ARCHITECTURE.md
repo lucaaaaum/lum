@@ -8,6 +8,7 @@ The project is structured as follows:
 
 - `cmd/`: Contains application entry points;
 - `ent/`: Contains entities and the generated code for the database schema, using the [Ent framework](https://entgo.io/);
+- `web/`: Contains the web interface. The Go package `web` embeds its build, `web/build/site`, so the binary serves it;
 - `internal/`: Contains the application code, organized into domain, application, and infrastructure layers;
     - `internal/domain/`: Contains the domain layer, which defines the core business logic and interfaces for the application and infrastructure layers;
     - `internal/application/`: Contains the application layer, which orchestrates the domain logic and handles application-specific concerns;
@@ -238,6 +239,7 @@ The startup routine is responsible for initializing the application and its depe
 6. Open the storage root, creating the directory if it does not exist;
 7. Read the system settings in force, start the job queue, and schedule the arrangement of the library unless its layout in force is `flat`;
 8. Build the API under `/api/v1`, with its OpenAPI document at `/api/v1/openapi.json`, which names `/api/v1` as its server so its paths are relative to it, and its reference at `/api/v1/docs`; a path under `/api/v1` no operation takes answers a `404` problem. Then require the bearer token on the operations that declare it, and register the handlers on it;
-9. Listen on the configured address, stopping if it is taken, and serve the incoming requests;
-10. On `SIGINT` or `SIGTERM`, or when its context ends, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
+9. Serve the web interface on every other path: a file of its build when the path names one, its page otherwise, so the browser routes it. Files named after their contents (`/_app/immutable/`) may be cached for a year, the rest is revalidated on every load. A lum built without the interface says how to build it;
+10. Listen on the configured address, stopping if it is taken, and serve the incoming requests;
+11. On `SIGINT` or `SIGTERM`, or when its context ends, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
 
