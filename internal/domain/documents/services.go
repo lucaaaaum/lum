@@ -95,24 +95,6 @@ type MetadataExtractor interface {
 	Extract(ctx context.Context, r io.ReaderAt, size int64) (*Metadata, error)
 }
 
-func (m *Metadata) GetISBN() string {
-	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == string(identifiers.SchemeISBN) {
-			return identifier.Value
-		}
-	}
-	return ""
-}
-
-func (m *Metadata) GetISSN() string {
-	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == string(identifiers.SchemeISSN) {
-			return identifier.Value
-		}
-	}
-	return ""
-}
-
 func (m *Metadata) GetTitle() string {
 	if len(m.Titles) > 0 {
 		return m.Titles[0]
