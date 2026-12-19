@@ -36,7 +36,8 @@
 - [x] Move the file and update `File.path` when catalog metadata changes, behind a setting (`LUM_LIBRARY_LAYOUT`).
 - [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
 - [x] Library layout and template in the TOML configuration file.
-- [ ] Library layout and template editable by the administrator through the API, then the interface.
+- [x] Library layout and template editable by the administrator through the API.
+- [ ] Library layout and template editable by the administrator through the interface.
 - [ ] Name that stands for a missing author (`Various`), as a setting.
 - [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
 - [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
@@ -111,7 +112,7 @@
 - [x] `LUM_USER_VISIBILITY` (`public`, `private`, `user_choice` by default, with users private unless they choose).
 - [x] User settings entity, with the default visibility of new Documents (`private`) and of the profile.
 - [x] `GET /users/me` and `GET` / `PATCH /users/me/settings`.
-- [ ] Instance settings editable by the admin through the API.
+- [x] Instance settings editable by the admin through the API (`/system/settings`), locked where the configuration file or the environment sets them.
 - [ ] Invitation links.
 - [ ] Admin endpoints to change roles and delete accounts.
 - [ ] Revoke tokens on logout and password change.

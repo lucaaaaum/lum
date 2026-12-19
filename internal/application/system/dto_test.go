@@ -1,0 +1,57 @@
+package system
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/sharing"
+)
+
+func TestEnumTagsMatchTheDomain(t *testing.T) {
+	changes := reflect.TypeOf(SystemSettingsChangesDto{})
+	nested := func(group, field string) reflect.StructField {
+		g, _ := changes.FieldByName(group)
+		f, _ := g.Type.Elem().FieldByName(field)
+		return f
+	}
+	valueOf := func(dto any) reflect.StructField {
+		f, _ := reflect.TypeOf(dto).FieldByName("Value")
+		return f
+	}
+	tests := []struct {
+		name   string
+		field  reflect.StructField
+		values []string
+	}{
+		{"registration", valueOf(RegistrationSettingDto{}), auth.Registration("").Values()},
+		{"user visibility", valueOf(UserVisibilitySettingDto{}), auth.UserVisibility("").Values()},
+		{"document download", valueOf(DocumentDownloadSettingDto{}), sharing.DownloadPolicy("").Values()},
+		{"library layout", valueOf(LibraryLayoutSettingDto{}), documents.LibraryLayout("").Values()},
+		{"metadata sources", valueOf(MetadataSourcesSettingDto{}), documents.MetadataSourceName("").Values()},
+		{"registration change", nested("Auth", "Registration"), auth.Registration("").Values()},
+		{"user visibility change", nested("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
+		{"document download change", nested("Documents", "Download"), sharing.DownloadPolicy("").Values()},
+		{"library layout change", nested("Library", "Layout"), documents.LibraryLayout("").Values()},
+		{"metadata sources change", nested("Metadata", "Sources"), documents.MetadataSourceName("").Values()},
+	}
+	for _, tt := range tests {
+		if got, want := tt.field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {
+			t.Errorf("%s enum = %q, want %q", tt.name, got, want)
+		}
+	}
+}
+
+func TestNoMetadataSourceIsAnEmptyList(t *testing.T) {
+	settings := configured(KeyLibraryTemplate).Settings
+	settings.MetadataSources = nil
+	dto := FromSettings(settings, configured(KeyLibraryTemplate))
+	if dto.Metadata.Sources.Value == nil || len(dto.Metadata.Sources.Value) != 0 {
+		t.Errorf("sources = %#v, want an empty list, never null", dto.Metadata.Sources.Value)
+	}
+	if !dto.Library.Template.Locked || dto.Library.Layout.Locked {
+		t.Errorf("template locked = %v, layout locked = %v; want only the template locked", dto.Library.Template.Locked, dto.Library.Layout.Locked)
+	}
+}

@@ -15,13 +15,13 @@ import (
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riversqlite"
 
 	"lum/cmd/lum/handlers"
 	"lum/cmd/lum/workers"
 	_ "lum/ent/runtime"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/documents"
 	"lum/internal/infra/auth/jwt"
@@ -102,37 +102,46 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	defer filesystemStorageService.Close()
 
 	unitOfWorkManager := uow.NewManager(db)
-	sources := metadataSources(cfg.MetadataSources)
-	library := documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate}
-	log.Info("Starting the job queue...", "metadata_sources", cfg.MetadataSources, "library_layout", library.Layout, "library_template", library.Template)
+	configured := configuredSettings(cfg)
+	var settings system.Settings
+	err = unitOfWorkManager.Read(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		settings, err = system.Current(ctx, client, configured)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("failed to read the system settings: %w", err)
+	}
+
+	log.Info("Starting the job queue...", "metadata_sources", settings.MetadataSources, "library_layout", settings.Library.Layout, "library_template", settings.Library.Template)
 	jobsPool, err := database.Open(cfg.DBPath)
 	if err != nil {
 		return fmt.Errorf("failed to open the job queue's database connection: %w", err)
 	}
 	defer jobsPool.Close()
-	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, sources, filesystemStorageService, library)
+	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), filesystemStorageService, configured)
 	if err != nil {
 		return err
 	}
-	var enqueueLookup func(context.Context, uuid.UUID) error
-	if len(sources) > 0 {
-		inserter, err := river.NewClient(riversqlite.New(db), &river.Config{})
-		if err != nil {
-			return errors.Join(fmt.Errorf("failed to create the job inserter: %w", err), stopJobs(jobs))
-		}
-		enqueueLookup = workers.EnqueueMetadataLookup(inserter)
+	inserter, err := river.NewClient(riversqlite.New(db), &river.Config{})
+	if err != nil {
+		return errors.Join(fmt.Errorf("failed to create the job inserter: %w", err), stopJobs(jobs))
 	}
-	if library.Layout != documents.LibraryFlat {
-		if _, err := jobs.Insert(ctx, workers.LibraryArrangementArgs{}, nil); err != nil {
+	if settings.Library.Layout != documents.LibraryFlat {
+		if _, err := jobs.Insert(ctx, workers.ArrangementOf(settings.Library), nil); err != nil {
 			return errors.Join(fmt.Errorf("failed to schedule the library arrangement: %w", err), stopJobs(jobs))
 		}
 	}
 
 	log.Info("Setting up the handlers...")
-	handlers.NewUsersHandler(unitOfWorkManager, argonService, cfg.UserVisibility).MapEndpoints(api)
-	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, cfg.Registration).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, cfg.DocumentDownload, library, enqueueLookup).MapEndpoints(api)
+	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
@@ -154,38 +163,52 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	}
 }
 
-func metadataSources(names []string) []documents.MetadataSource {
-	var sources []documents.MetadataSource
-	for _, name := range names {
-		switch name {
-		case config.MetadataSourceOpenLibrary:
-			sources = append(sources, openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()))
-		}
+// configuredSettings is what the defaults, the configuration file and the
+// environment give the settings the administrator may change, locking those
+// the file or the environment set.
+func configuredSettings(cfg config.Config) system.Configured {
+	locked := map[system.Key]bool{}
+	for _, key := range system.Keys {
+		locked[key] = cfg.Given[string(key)]
 	}
-	return sources
+	return system.Configured{
+		Settings: system.Settings{
+			Registration:     cfg.Registration,
+			UserVisibility:   cfg.UserVisibility,
+			DocumentDownload: cfg.DocumentDownload,
+			Library:          documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:  cfg.MetadataSources,
+		},
+		Locked: locked,
+	}
 }
 
-// startJobs runs the library arrangement and, when a metadata source is
-// enabled, the metadata lookups. River runs on a pool of its own with a single
-// connection, as its SQLite driver advises: River's internal work runs in
-// parallel, which SQLite only serializes, and the API's pool keeps serving
-// requests meanwhile. The jobs outlive ctx, so that stopping lum lets the
-// running ones finish instead of cancelling them.
-func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources []documents.MetadataSource, storage documents.StorageService, library documents.LibrarySettings) (*river.Client[*sql.Tx], error) {
+// metadataSources builds every source lum knows; the settings in force pick
+// which ones a lookup asks.
+func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
+	return map[documents.MetadataSourceName]documents.MetadataSource{
+		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
+	}
+}
+
+// startJobs runs the library arrangement and the metadata lookups. River runs
+// on a pool of its own with a single connection, as its SQLite driver advises:
+// River's internal work runs in parallel, which SQLite only serializes, and
+// the API's pool keeps serving requests meanwhile. The jobs outlive ctx, so
+// that stopping lum lets the running ones finish instead of cancelling them.
+func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
-	queues := map[string]river.QueueConfig{
-		workers.QueueLibrary: {MaxWorkers: 1},
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewLibraryArrangementWorker(unitOfWorkManager, storage, library)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewLibraryArrangementWorker(unitOfWorkManager, storage, configured)); err != nil {
 		return nil, fmt.Errorf("failed to register the library arrangement worker: %w", err)
 	}
-	if len(sources) > 0 {
-		if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, library)); err != nil {
-			return nil, fmt.Errorf("failed to register the metadata lookup worker: %w", err)
-		}
-		queues[workers.QueueMetadata] = river.QueueConfig{MaxWorkers: 1}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, configured)); err != nil {
+		return nil, fmt.Errorf("failed to register the metadata lookup worker: %w", err)
+	}
+	queues := map[string]river.QueueConfig{
+		workers.QueueLibrary:  {MaxWorkers: 1},
+		workers.QueueMetadata: {MaxWorkers: 1},
 	}
 	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
 		Queues:          queues,

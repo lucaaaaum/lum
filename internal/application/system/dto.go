@@ -1,0 +1,107 @@
+package system
+
+import (
+	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/sharing"
+)
+
+// SystemSettingsDto groups the settings as the configuration file does, each with
+// its value in force and whether the file or the environment locks it.
+type SystemSettingsDto struct {
+	Auth      AuthSettingsDto      `json:"auth"`
+	Documents DocumentsSettingsDto `json:"documents"`
+	Library   LibrarySettingsDto   `json:"library"`
+	Metadata  MetadataSettingsDto  `json:"metadata"`
+}
+
+type AuthSettingsDto struct {
+	Registration   RegistrationSettingDto   `json:"registration" doc:"Who may create an account once the administrator's exists"`
+	UserVisibility UserVisibilitySettingDto `json:"user_visibility" doc:"Whether users see one another's accounts"`
+}
+
+type DocumentsSettingsDto struct {
+	Download DocumentDownloadSettingDto `json:"download" doc:"Whether users who see a Document may download its whole file"`
+}
+
+type LibrarySettingsDto struct {
+	Layout   LibraryLayoutSettingDto `json:"layout" doc:"Where stored files go and whether they follow changes to the catalog"`
+	Template TextSettingDto          `json:"template" doc:"Where the layout places a cataloged file, with fields such as {author} and {title}"`
+}
+
+type MetadataSettingsDto struct {
+	Sources MetadataSourcesSettingDto `json:"sources" doc:"External catalogs that fill in what a file leaves out, in order of preference; none turns lookups off"`
+}
+
+type RegistrationSettingDto struct {
+	Value  auth.Registration `json:"value" enum:"closed,open"`
+	Locked bool              `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type UserVisibilitySettingDto struct {
+	Value  auth.UserVisibility `json:"value" enum:"public,private,user_choice"`
+	Locked bool                `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type DocumentDownloadSettingDto struct {
+	Value  sharing.DownloadPolicy `json:"value" enum:"allowed,forbidden,owner_choice"`
+	Locked bool                   `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type LibraryLayoutSettingDto struct {
+	Value  documents.LibraryLayout `json:"value" enum:"organized,fixed,flat"`
+	Locked bool                    `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type TextSettingDto struct {
+	Value  string `json:"value"`
+	Locked bool   `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type MetadataSourcesSettingDto struct {
+	Value  []documents.MetadataSourceName `json:"value" enum:"openlibrary"`
+	Locked bool                           `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
+	locked := configured.Locked
+	sources := settings.MetadataSources
+	if sources == nil {
+		sources = []documents.MetadataSourceName{}
+	}
+	return &SystemSettingsDto{
+		Auth: AuthSettingsDto{
+			Registration:   RegistrationSettingDto{Value: settings.Registration, Locked: locked[KeyRegistration]},
+			UserVisibility: UserVisibilitySettingDto{Value: settings.UserVisibility, Locked: locked[KeyUserVisibility]},
+		},
+		Documents: DocumentsSettingsDto{
+			Download: DocumentDownloadSettingDto{Value: settings.DocumentDownload, Locked: locked[KeyDocumentDownload]},
+		},
+		Library: LibrarySettingsDto{
+			Layout:   LibraryLayoutSettingDto{Value: settings.Library.Layout, Locked: locked[KeyLibraryLayout]},
+			Template: TextSettingDto{Value: settings.Library.Template.String(), Locked: locked[KeyLibraryTemplate]},
+		},
+		Metadata: MetadataSettingsDto{
+			Sources: MetadataSourcesSettingDto{Value: sources, Locked: locked[KeyMetadataSources]},
+		},
+	}
+}
+
+// SystemSettingsChangesDto is what the administrator sends to change settings,
+// grouped as the configuration file does; settings left out stay as they are.
+type SystemSettingsChangesDto struct {
+	Auth *struct {
+		Registration   *auth.Registration   `json:"registration,omitempty" enum:"closed,open" doc:"Who may create an account once the administrator's exists"`
+		UserVisibility *auth.UserVisibility `json:"user_visibility,omitempty" enum:"public,private,user_choice" doc:"Whether users see one another's accounts"`
+	} `json:"auth,omitempty"`
+	Documents *struct {
+		Download *sharing.DownloadPolicy `json:"download,omitempty" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+	} `json:"documents,omitempty"`
+	Library *struct {
+		Layout   *documents.LibraryLayout `json:"layout,omitempty" enum:"organized,fixed,flat" doc:"Where stored files go and whether they follow changes to the catalog"`
+		Template *string                  `json:"template,omitempty" maxLength:"1000" doc:"Where the layout places a cataloged file, with fields such as {author} and {title}"`
+	} `json:"library,omitempty"`
+	Metadata *struct {
+		Sources *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
+	} `json:"metadata,omitempty"`
+}

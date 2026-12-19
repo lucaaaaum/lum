@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	"lum/ent"
 	_ "lum/ent/runtime"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/documents"
 	"lum/internal/infra/database"
@@ -68,13 +70,13 @@ func job(manifestationId [16]byte) *river.Job[MetadataLookupArgs] {
 	return &river.Job[MetadataLookupArgs]{JobRow: &rivertype.JobRow{}, Args: MetadataLookupArgs{ManifestationId: manifestationId}}
 }
 
-func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
-	ctx := context.Background()
+func openJobQueue(t *testing.T) (*sql.DB, *river.Client[*sql.Tx]) {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "lum.db")
 	if err := database.Migrate(path); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.MigrateJobs(ctx, path); err != nil {
+	if err := database.MigrateJobs(context.Background(), path); err != nil {
 		t.Fatal(err)
 	}
 	db, err := database.Open(path)
@@ -86,15 +88,24 @@ func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return db, inserter
+}
+
+func countJobs(t *testing.T, db *sql.DB, kind, queue string) int {
+	t.Helper()
+	var count int
+	if err := db.QueryRow("SELECT count(*) FROM river_job WHERE kind = ? AND queue = ?", kind, queue).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
+	ctx := context.Background()
+	db, inserter := openJobQueue(t)
 	enqueue := EnqueueMetadataLookup(inserter)
 	manager := uow.NewManager(db)
-	jobs := func() int {
-		var count int
-		if err := db.QueryRow("SELECT count(*) FROM river_job WHERE kind = ? AND queue = ?", MetadataLookupArgs{}.Kind(), QueueMetadata).Scan(&count); err != nil {
-			t.Fatal(err)
-		}
-		return count
-	}
+	jobs := func() int { return countJobs(t, db, MetadataLookupArgs{}.Kind(), QueueMetadata) }
 
 	committed, rolledBack := uuid.New(), uuid.New()
 	for range 2 {
@@ -103,7 +114,7 @@ func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
 		}
 	}
 	failure := errors.New("the upload failed")
-	err = manager.Write(ctx, func(ctx context.Context) error {
+	err := manager.Write(ctx, func(ctx context.Context) error {
 		if err := enqueue(ctx, rolledBack); err != nil {
 			return err
 		}
@@ -121,13 +132,27 @@ func TestTheLookupIsScheduledOnceWithItsUnitOfWork(t *testing.T) {
 	}
 }
 
+// lookupWorker asks sources in the order given, as the settings in force
+// list them.
+func lookupWorker(manager *uow.Manager, storage documents.StorageService, library documents.LibrarySettings, sources ...documents.MetadataSource) *MetadataLookupWorker {
+	known := map[documents.MetadataSourceName]documents.MetadataSource{}
+	var names []documents.MetadataSourceName
+	for i, source := range sources {
+		name := documents.MetadataSourceName(fmt.Sprintf("source%d", i))
+		known[name] = source
+		names = append(names, name)
+	}
+	configured := system.Configured{Settings: system.Settings{Library: library, MetadataSources: names}}
+	return NewMetadataLookupWorker(manager, known, storage, configured)
+}
+
 func TestWorkFillsInFromTheSourcesInOrder(t *testing.T) {
 	manager, client := openManager(t)
 	m := catalogDomCasmurro(t, client)
 	first := &fakeSource{meta: &documents.Metadata{Subtitle: "Romance"}}
 	second := &fakeSource{meta: &documents.Metadata{Subtitle: "Ignored", Description: "A story about Capitu."}}
 
-	if err := NewMetadataLookupWorker(manager, []documents.MetadataSource{first, second}, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}).Work(context.Background(), job(m.ID)); err != nil {
+	if err := lookupWorker(manager, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}, first, second).Work(context.Background(), job(m.ID)); err != nil {
 		t.Fatalf("Work: %v", err)
 	}
 
@@ -145,7 +170,7 @@ func TestWorkCancelsWhenNoSourceKnowsThePublication(t *testing.T) {
 	m := catalogDomCasmurro(t, client)
 	source := &fakeSource{err: documents.ErrNotFound}
 
-	err := NewMetadataLookupWorker(manager, []documents.MetadataSource{source}, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}).Work(context.Background(), job(m.ID))
+	err := lookupWorker(manager, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}, source).Work(context.Background(), job(m.ID))
 
 	var cancel *rivertype.JobCancelError
 	if !errors.As(err, &cancel) {
@@ -158,7 +183,7 @@ func TestWorkRetriesWhenASourceFails(t *testing.T) {
 	m := catalogDomCasmurro(t, client)
 	failure := errors.New("unavailable")
 
-	err := NewMetadataLookupWorker(manager, []documents.MetadataSource{&fakeSource{err: failure}}, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}).Work(context.Background(), job(m.ID))
+	err := lookupWorker(manager, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}, &fakeSource{err: failure}).Work(context.Background(), job(m.ID))
 
 	var cancel *rivertype.JobCancelError
 	if !errors.Is(err, failure) || errors.As(err, &cancel) {
@@ -170,7 +195,7 @@ func TestWorkSkipsADeletedManifestation(t *testing.T) {
 	manager, _ := openManager(t)
 	source := &fakeSource{meta: &documents.Metadata{}}
 
-	if err := NewMetadataLookupWorker(manager, []documents.MetadataSource{source}, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}).Work(context.Background(), job([16]byte{1})); err != nil {
+	if err := lookupWorker(manager, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}, source).Work(context.Background(), job([16]byte{1})); err != nil {
 		t.Errorf("Work error = %v, want none", err)
 	}
 	if len(source.queries) != 0 {
@@ -202,7 +227,7 @@ func TestWorkArrangesTheFilesWhatItFillsInMoves(t *testing.T) {
 		Contributors: []documents.Contributor{{Name: "Machado de Assis", Roles: []documents.Role{{Value: "aut"}}, Creator: true}},
 	}}
 
-	if err := NewMetadataLookupWorker(manager, []documents.MetadataSource{source}, storage, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}).Work(ctx, job(m.ID)); err != nil {
+	if err := lookupWorker(manager, storage, documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()}, source).Work(ctx, job(m.ID)); err != nil {
 		t.Fatalf("Work: %v", err)
 	}
 
@@ -215,5 +240,25 @@ func TestWorkArrangesTheFilesWhatItFillsInMoves(t *testing.T) {
 	}
 	if got, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(want))); err != nil || string(got) != "capitu" {
 		t.Errorf("new path holds %q, %v", got, err)
+	}
+}
+
+func TestWorkAsksOnlyTheSourcesInForce(t *testing.T) {
+	manager, client := openManager(t)
+	m := catalogDomCasmurro(t, client)
+	source := &fakeSource{meta: &documents.Metadata{Description: "A story about Capitu."}}
+	worker := lookupWorker(manager, nil, documents.LibrarySettings{Layout: documents.LibraryFlat}, source)
+	if _, err := system.Update(context.Background(), client, worker.configured, system.Changes{MetadataSources: &[]documents.MetadataSourceName{}}); err != nil {
+		t.Fatal(err)
+	}
+
+	err := worker.Work(context.Background(), job(m.ID))
+
+	var cancel *rivertype.JobCancelError
+	if !errors.As(err, &cancel) {
+		t.Errorf("Work error = %v, want a cancellation once lookups are off", err)
+	}
+	if len(source.queries) != 0 {
+		t.Errorf("the source was asked %d times, want none once lookups are off", len(source.queries))
 	}
 }

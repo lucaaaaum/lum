@@ -14,6 +14,7 @@ import (
 	"lum/ent"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/auth"
@@ -25,15 +26,15 @@ type AuthHandler struct {
 	uow          *uow.Manager
 	hashService  hashing.HashService
 	tokenService auth.TokenService
-	registration auth.Registration
+	configured   system.Configured
 }
 
-func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService, registration auth.Registration) *AuthHandler {
+func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService, configured system.Configured) *AuthHandler {
 	return &AuthHandler{
 		uow:          uow,
 		hashService:  hashService,
 		tokenService: tokenService,
-		registration: registration,
+		configured:   configured,
 	}
 }
 
@@ -42,7 +43,7 @@ type AccountBody struct {
 	Password          string              `json:"password" minLength:"15" maxLength:"256" doc:"Password (NIST SP 800-63B: 15 to 256 characters, no composition rules)"`
 	Name              *string             `json:"name,omitempty" minLength:"1" maxLength:"500" doc:"Real name of the person, in natural order"`
 	Bio               *string             `json:"bio,omitempty" minLength:"1" maxLength:"500" doc:"Short biography written by the user"`
-	ProfileVisibility *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice). Private when omitted"`
+	ProfileVisibility *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice). Private when omitted"`
 }
 
 type RegisterRequest struct {
@@ -76,7 +77,7 @@ func (h *AuthHandler) MapEndpoints(api huma.API) {
 	read, write := newReadWriteRouters(authGroup, h.uow)
 	post(write, "/register", h.Register, public, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
-		o.Description = "Creates an account. The first account of an instance becomes its administrator; after it, registration is open only when LUM_REGISTRATION=open, and answers 403 otherwise."
+		o.Description = "Creates an account. The first account of an instance becomes its administrator; after it, registration is open only when the auth.registration setting is open, and answers 403 otherwise."
 		o.Errors = append(o.Errors, http.StatusForbidden, http.StatusConflict)
 	})
 	post(read, "/login", h.Login, public, func(o *huma.Operation) {
@@ -95,7 +96,11 @@ func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*
 		return nil, err
 	}
 
-	created, err := users.Register(ctx, client, h.registration, account)
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	created, err := users.Register(ctx, client, settings.Registration, account)
 	if errors.Is(err, users.ErrRegistrationClosed) {
 		return nil, huma.Error403Forbidden("Registration is closed; ask the administrator for an account")
 	}

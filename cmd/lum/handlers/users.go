@@ -9,6 +9,7 @@ import (
 
 	"lum/ent"
 	"lum/ent/user"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/auth"
@@ -17,16 +18,16 @@ import (
 )
 
 type UsersHandler struct {
-	uow            *uow.Manager
-	hashService    hashing.HashService
-	userVisibility auth.UserVisibility
+	uow         *uow.Manager
+	hashService hashing.HashService
+	configured  system.Configured
 }
 
-func NewUsersHandler(uow *uow.Manager, hashService hashing.HashService, userVisibility auth.UserVisibility) *UsersHandler {
+func NewUsersHandler(uow *uow.Manager, hashService hashing.HashService, configured system.Configured) *UsersHandler {
 	return &UsersHandler{
-		uow:            uow,
-		hashService:    hashService,
-		userVisibility: userVisibility,
+		uow:         uow,
+		hashService: hashService,
+		configured:  configured,
 	}
 }
 
@@ -49,8 +50,8 @@ type SettingsResponse struct {
 type UpdateSettingsRequest struct {
 	Body struct {
 		DefaultDocumentVisibility   *sharing.Visibility `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
-		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
-		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
+		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
 	}
 }
 
@@ -61,7 +62,7 @@ func (h *UsersHandler) MapEndpoints(api huma.API) {
 	})
 	read, write := newReadWriteRouters(usersGroup, h.uow)
 	get(read, "", h.GetUsers, func(o *huma.Operation) {
-		o.Description = "Lists the accounts the user may see: their own, every one for the administrator, and the others as LUM_USER_VISIBILITY says."
+		o.Description = "Lists the accounts the user may see: their own, every one for the administrator, and the others as the auth.user_visibility setting says."
 	})
 	post(write, "", h.CreateUser, adminOnly, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
@@ -84,7 +85,11 @@ func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*Pag
 		return nil, err
 	}
 
-	query := client.User.Query().Where(users.VisibleTo(viewer, h.userVisibility))
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	query := client.User.Query().Where(users.VisibleTo(viewer, settings.UserVisibility))
 	totalCount, err := query.Clone().Count(ctx)
 	if err != nil {
 		return nil, err
@@ -190,8 +195,12 @@ func (h *UsersHandler) GetUser(ctx context.Context, request *GetUserRequest) (*U
 	if err != nil {
 		return nil, err
 	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
 	found, err := client.User.Query().
-		Where(user.ID(request.UserId), users.VisibleTo(viewer, h.userVisibility)).
+		Where(user.ID(request.UserId), users.VisibleTo(viewer, settings.UserVisibility)).
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("User not found")

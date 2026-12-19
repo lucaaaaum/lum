@@ -23,6 +23,7 @@ import (
 	"lum/ent/document"
 	"lum/ent/file"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/documents"
@@ -34,20 +35,18 @@ type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
 	maxUploadSize  int64
-	downloadPolicy sharing.DownloadPolicy
-	library        documents.LibrarySettings
+	configured     system.Configured
 	// enqueueLookup schedules the lookup of a Manifestation in the external
-	// sources; nil when every source is turned off.
+	// sources.
 	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, downloadPolicy sharing.DownloadPolicy, library documents.LibrarySettings, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:            uow,
 		storageService: storageService,
 		maxUploadSize:  maxUploadSize,
-		downloadPolicy: downloadPolicy,
-		library:        library,
+		configured:     configured,
 		enqueueLookup:  enqueueLookup,
 	}
 }
@@ -79,7 +78,7 @@ type UpdateDocumentRequest struct {
 	Body struct {
 		Description  *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
 		Visibility   *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
-		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
+		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
 	}
 }
 
@@ -132,7 +131,7 @@ func downloadResponses(o *huma.Operation) {
 		"application/epub+zip": {Schema: binary},
 		"application/pdf":      {Schema: binary},
 	}
-	o.Description = "Downloads the whole file of a document, named after its catalog data. Supports range and conditional requests (RFC 9110). Users other than the owner get 403 when LUM_DOCUMENT_DOWNLOAD, or the owner under owner_choice, forbids it."
+	o.Description = "Downloads the whole file of a document, named after its catalog data. Supports range and conditional requests (RFC 9110). Users other than the owner get 403 when the documents.download setting, or the owner under owner_choice, forbids it."
 	o.Responses = map[string]*huma.Response{
 		"200": {Description: "The whole file", Content: content},
 		"206": {Description: "The requested range of the file", Content: content},
@@ -231,6 +230,10 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		return nil, err
 	}
 
+	instance, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
 	manifestation, err := h.catalog(ctx, client, mt.String(), formFile, formFile.Size)
 	if err != nil {
 		return nil, fmt.Errorf("cataloging the document: %w", err)
@@ -239,10 +242,10 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		if err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Exec(ctx); err != nil {
 			return nil, err
 		}
-		if err := appdocuments.Arrange(ctx, client, h.storageService, h.library, file.ID); err != nil {
+		if err := appdocuments.Arrange(ctx, client, h.storageService, instance.Library, file.ID); err != nil {
 			return nil, fmt.Errorf("arranging the file in the library: %w", err)
 		}
-		if h.enqueueLookup != nil {
+		if len(instance.MetadataSources) > 0 {
 			if err := h.enqueueLookup(ctx, manifestation.ID); err != nil {
 				return nil, fmt.Errorf("scheduling the metadata lookup: %w", err)
 			}
@@ -253,7 +256,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(owner, created)}, nil
+	return &DocumentResponse{Body: dto(instance.DocumentDownload, owner, created)}, nil
 }
 
 // The disk is not part of the transaction, so a unit of work that does not
@@ -294,7 +297,11 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(viewer, doc)}, nil
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: dto(settings.DocumentDownload, viewer, doc)}, nil
 }
 
 func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
@@ -312,12 +319,20 @@ func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID
 	return doc, err
 }
 
-func (h *DocumentsHandler) dto(viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
-	return appdocuments.FromEntity(doc, h.canDownload(viewer, doc))
+func (h *DocumentsHandler) settings(ctx context.Context) (system.Settings, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return system.Settings{}, err
+	}
+	return system.Current(ctx, client, h.configured)
 }
 
-func (h *DocumentsHandler) canDownload(viewer *ent.User, doc *ent.Document) bool {
-	return h.downloadPolicy.Permits(ownedBy(doc, viewer), doc.Downloadable)
+func dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc))
+}
+
+func canDownload(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) bool {
+	return policy.Permits(ownedBy(doc, viewer), doc.Downloadable)
 }
 
 func ownedBy(doc *ent.Document, user *ent.User) bool {
@@ -337,7 +352,11 @@ func (h *DocumentsHandler) DownloadDocument(ctx context.Context, request *GetDoc
 	if err != nil {
 		return nil, err
 	}
-	if !h.canDownload(viewer, doc) {
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !canDownload(settings.DocumentDownload, viewer, doc) {
 		return nil, huma.Error403Forbidden("The document's file may not be downloaded")
 	}
 
@@ -412,6 +431,10 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 		return nil, err
 	}
 
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
 	query := client.Document.Query().Where(appdocuments.VisibleTo(viewer.ID))
 	totalCount, err := query.Clone().Count(ctx)
 	if err != nil {
@@ -428,7 +451,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	}
 	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		items[i] = h.dto(viewer, doc)
+		items[i] = dto(settings.DocumentDownload, viewer, doc)
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
@@ -468,5 +491,9 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(viewer, updated)}, nil
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: dto(settings.DocumentDownload, viewer, updated)}, nil
 }

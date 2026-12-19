@@ -22,7 +22,10 @@ import (
 type Config struct {
 	// File is the configuration file the settings were read from, empty when
 	// none was found.
-	File          string
+	File string
+	// Given holds the file keys, such as library.template, of the settings
+	// the file or the environment set, which nothing else may change.
+	Given         map[string]bool
 	Addr          string
 	DBPath        string
 	DataDir       string
@@ -32,7 +35,7 @@ type Config struct {
 	MaxUploadSize int64
 	// MetadataSources are the external catalogs cataloging may query, in order
 	// of preference.
-	MetadataSources []string
+	MetadataSources []documents.MetadataSourceName
 	// Registration says who may create an account once the administrator's
 	// exists.
 	Registration auth.Registration
@@ -86,16 +89,11 @@ const (
 	userConfigDir = ".config"
 )
 
-// MetadataSourceOpenLibrary names Open Library in LUM_METADATA_SOURCES.
-const MetadataSourceOpenLibrary = "openlibrary"
-
 // noMetadataSources turns external lookups off. A word, rather than an empty
 // value, because an empty variable reads the same as an unset one.
 const noMetadataSources = "none"
 
-var defaultMetadataSources = []string{MetadataSourceOpenLibrary}
-
-var knownMetadataSources = []string{MetadataSourceOpenLibrary}
+var defaultMetadataSources = []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary}
 
 type kind int
 
@@ -218,6 +216,12 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 	}
 	overrideWithEnvironment(values, getenv)
 
+	cfg.Given = map[string]bool{}
+	for _, s := range allSettings {
+		if _, ok := values[s.env]; ok {
+			cfg.Given[s.key] = true
+		}
+	}
 	for _, s := range settings {
 		if v, ok := values[s.env]; ok {
 			errs = append(errs, s.apply(&cfg, v.source, v.text))
@@ -456,15 +460,15 @@ func parseLibraryTemplate(name, v string) (documents.PathTemplate, error) {
 	return template, nil
 }
 
-func parseMetadataSources(name, v string) ([]string, error) {
+func parseMetadataSources(name, v string) ([]documents.MetadataSourceName, error) {
 	if strings.TrimSpace(v) == noMetadataSources {
-		return nil, nil
+		return []documents.MetadataSourceName{}, nil
 	}
-	var sources []string
-	for source := range strings.SplitSeq(v, ",") {
-		source = strings.ToLower(strings.TrimSpace(source))
-		if !slices.Contains(knownMetadataSources, source) {
-			return nil, fmt.Errorf("%s: unknown source %q; use %s, or %q to turn lookups off", name, source, strings.Join(knownMetadataSources, ", "), noMetadataSources)
+	var sources []documents.MetadataSourceName
+	for text := range strings.SplitSeq(v, ",") {
+		source := documents.MetadataSourceName(strings.ToLower(strings.TrimSpace(text)))
+		if !slices.Contains(source.Values(), string(source)) {
+			return nil, fmt.Errorf("%s: unknown source %q; use %s, or %q to turn lookups off", name, source, strings.Join(source.Values(), ", "), noMetadataSources)
 		}
 		if !slices.Contains(sources, source) {
 			sources = append(sources, source)
