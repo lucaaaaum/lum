@@ -236,7 +236,7 @@ The startup routine is responsible for initializing the application and its depe
 5. Apply the job queue's migrations;
 6. Open the storage root, creating the directory if it does not exist;
 7. Read the system settings in force, start the job queue, and schedule the arrangement of the library unless its layout in force is `flat`;
-8. Require the bearer token on the operations that declare it, and register the handlers on the API;
+8. Build the API under `/api/v1`, with its OpenAPI document at `/api/v1/openapi.json`, which names `/api/v1` as its server so its paths are relative to it, and its reference at `/api/v1/docs`; a path under `/api/v1` no operation takes answers a `404` problem. Then require the bearer token on the operations that declare it, and register the handlers on it;
 9. Listen on the configured address, stopping if it is taken, and serve the incoming requests;
 10. On `SIGINT` or `SIGTERM`, or when its context ends, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
 

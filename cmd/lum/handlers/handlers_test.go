@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 
@@ -89,10 +88,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 		t.Fatal(err)
 	}
 
-	config := huma.DefaultConfig("lum", "test")
-	config.Components.SecuritySchemes = SecuritySchemes()
-	api := humago.New(http.NewServeMux(), config)
-	api.UseMiddleware(Authenticate(api, tokens))
+	api := NewAPI(http.NewServeMux(), "test", tokens)
 	manager := uow.NewManager(db)
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)

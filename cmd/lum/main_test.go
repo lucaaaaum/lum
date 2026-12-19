@@ -31,8 +31,8 @@ func TestRunServesTheAPIUntilItsContextEnds(t *testing.T) {
 		stopped := make(chan error, 1)
 		go func() { stopped <- run(ctx, getenv, os.ReadFile) }()
 
-		waitUntilServing(t, "http://"+addr+"/openapi.json", stopped)
-		response, err := http.Post("http://"+addr+"/auth/register", "application/json", strings.NewReader(`{"username":"machado","password":"memorias postumas de bras cubas"}`))
+		waitUntilServing(t, "http://"+addr+"/api/v1/openapi.json", stopped)
+		response, err := http.Post("http://"+addr+"/api/v1/auth/register", "application/json", strings.NewReader(`{"username":"machado","password":"memorias postumas de bras cubas"}`))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -226,14 +226,14 @@ func TestTheAPIShowsWhichSettingsTheFileLocks(t *testing.T) {
 		<-stopped
 	})
 	base := "http://" + addr
-	waitUntilServing(t, base+"/openapi.json", stopped)
+	waitUntilServing(t, base+"/api/v1/openapi.json", stopped)
 
 	account := `{"username":"machado","password":"memorias postumas de bras cubas"}`
-	post(t, base+"/auth/register", account)
+	post(t, base+"/api/v1/auth/register", account)
 	var login struct{ Token string }
-	json.Unmarshal(post(t, base+"/auth/login", account), &login)
+	json.Unmarshal(post(t, base+"/api/v1/auth/login", account), &login)
 
-	request, _ := http.NewRequest(http.MethodGet, base+"/system/settings", nil)
+	request, _ := http.NewRequest(http.MethodGet, base+"/api/v1/system/settings", nil)
 	request.Header.Set("Authorization", "Bearer "+login.Token)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {

@@ -7,7 +7,7 @@ lum is a multi-user library manager: a server that keeps your e-books and catalo
 
 ## How it works
 
-Users upload their files (EPUB or PDF) to `POST /documents`. lum detects the format from the bytes, stores them once even when several users upload the same file, and reads the metadata embedded in EPUBs to tie the document to the edition it embodies, found or created by its ISBN.
+Users upload their files (EPUB or PDF) to `POST /api/v1/documents`. lum detects the format from the bytes, stores them once even when several users upload the same file, and reads the metadata embedded in EPUBs to tie the document to the edition it embodies, found or created by its ISBN.
 
 The catalog follows the models libraries use (FRBR and its successor, IFLA LRM):
 
@@ -44,13 +44,14 @@ lum keeps its catalog in a SQLite database and its files in a local directory, a
 
 ## Using it
 
-While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
+The API lives under `/api/v1`. While it runs, its reference is at `/api/v1/docs`, and the OpenAPI spec at `/api/v1/openapi.json` (or `/api/v1/openapi.yaml`). The paths below are relative to `/api/v1`.
 
 | Resource     | What it holds                    |
 | ------------ | -------------------------------- |
 | `/auth`      | Registration and login           |
 | `/users`     | The accounts                     |
 | `/documents` | Uploaded files and their details |
+| `/system`    | The instance settings            |
 
 Logging in returns a JWT. Passwords are hashed with Argon2id, and usernames are compared case-insensitively, so `Machado` and `machado` are the same account.
 
