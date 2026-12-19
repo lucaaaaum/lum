@@ -1,8 +1,15 @@
 import { QueryClient } from '@tanstack/svelte-query';
-import { api, bodyOf } from './client.js';
+import { ApiError, api, bodyOf } from './client.js';
 
 /** The cache every screen shares. */
-export const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			// Asking again cannot change lum's answer to a request it refused.
+			retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500)
+		}
+	}
+});
 
 /** The instance the interface belongs to, which anyone may read. */
 export const serverQuery = () => ({
@@ -28,4 +35,11 @@ export const documentsQuery = (page: number) => ({
 				params: { query: { limit: documentsPerPage, offset: page * documentsPerPage } }
 			})
 		)
+});
+
+/** A document the user sees. */
+export const documentQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId],
+	queryFn: () =>
+		bodyOf(api.GET('/documents/{document_id}', { params: { path: { document_id: documentId } } }))
 });

@@ -180,7 +180,8 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
-- [ ] Document screen: detail, edit and download.
+- [x] Document screen: detail, edit and download.
+- [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [ ] User settings screen.
 - [ ] System settings screen, for the administrator.
 
