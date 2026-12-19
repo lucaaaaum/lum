@@ -191,9 +191,9 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
-- [ ] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
-- [ ] Upload button at the top of the screen.
-- [ ] Upload icon and message only while the user has no documents.
+- [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
+- [x] Upload button at the top of the screen.
+- [x] Upload icon and message only while the user has no documents.
 - [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
