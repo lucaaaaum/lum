@@ -54,7 +54,7 @@ The Documents domain is responsible for managing files and their associated meta
 - The user who uploads a file owns its `Document`. A `Document` is `private`, seen by its owner alone, or `public`, seen by every user of the instance, and never by anonymous visitors. An upload that does not choose takes the owner's default, private unless they change it;
 - The administrator gets no exception, and a `Document` without an owner is seen by no one. A `Document` the user may not see is `404`, as if it did not exist;
 - Only the owner changes a `Document` (its description, visibility and whether it may be downloaded). Another user gets `403` for a public one;
-- `GET /documents/{id}/file/download` sends the whole file of a `Document` the user sees. Its owner may always download it; other users, the administrator included, follow `LUM_DOCUMENT_DOWNLOAD`: `allowed`, `forbidden`, or `owner_choice` (the default), where the owner decides per `Document`, which may be downloaded unless they change it or their default. A user who may not gets `403`, and every `Document` tells the user whether they may (`can_download`). This keeps the original file inside the instance, not its content from being copied: it is no DRM;
+- `GET /documents/{id}/file/download` sends the whole file of a `Document` the user sees. Its owner may always download it; other users, the administrator included, follow the `documents.download` setting (see *System*): `allowed`, `forbidden`, or `owner_choice` (the default), where the owner decides per `Document`, which may be downloaded unless they change it or their default. A user who may not gets `403`, and every `Document` tells the user whether they may (`can_download`). This keeps the original file inside the instance, not its content from being copied: it is no DRM;
 - The download is named after the `Document`'s own catalog data, "Title - Author & Author" as calibre names files, or after the name it was uploaded with when it is uncataloged, with characters file systems forbid replaced by `_` and the extension of its media type;
 - The file is sent after the transaction commits, so a long download holds no transaction open. It answers range requests, so an interrupted download resumes, and its ETag is the file's SHA-256, so a client revalidates its copy with `304` instead of downloading it again. Responses are never reused without asking the server, which checks each time that the user may still download the file;
 - The client never sends a `Manifestation`. The upload links one from the file's own metadata instead, in the same transaction;
@@ -63,7 +63,7 @@ The Documents domain is responsible for managing files and their associated meta
 - The `Document` keeps the name the file was uploaded with and returns it as `original_filename`; a name over 255 bytes is rejected with `422`;
 - An upload whose SHA-256 digest matches an existing `File` reuses it, and nothing is written to storage;
 - New files are stored as `uncataloged/<UUIDv7>.<ext>`, relative to the storage root (`LUM_DATA_DIR`), and a cataloged one is then moved into the library, by default as `Author/Work/Title (language, publisher, year).ext` (`Machado de Assis/Dom Casmurro/Dom Casmurro (pt, Garnier, 1899).epub`), so the directory reads as a library without lum:
-  - the administrator changes the path with `LUM_LIBRARY_TEMPLATE`, directories and a file name separated by `/` and mixing text with fields in braces: `{author}`, `{authors}` (all, joined by ` & `), `{work}`, `{title}`, `{subtitle}`, `{part}`, `{language}`, `{publisher}`, `{year}`, `{isbn}` and `{translator}`. The default is `{author}/{work}/{title}. {part} ({language}, {publisher}, {year})`. An invalid template stops the boot with the reason;
+  - the administrator changes the path with the `library.template` setting (see *System*), directories and a file name separated by `/` and mixing text with fields in braces: `{author}`, `{authors}` (all, joined by ` & `), `{work}`, `{title}`, `{subtitle}`, `{part}`, `{language}`, `{publisher}`, `{year}`, `{isbn}` and `{translator}`. The default is `{author}/{work}/{title}. {part} ({language}, {publisher}, {year})`. An invalid template in the configuration stops the boot with the reason;
   - text around a field the edition lacks goes with it, so a missing publisher gives `Dom Casmurro (pt, 1899)`, and none of the three gives `Dom Casmurro`;
   - `{author}` is the Work's first author, by `name` rather than `sort_name`, whose commas some tools mishandle; a Work without an author goes under the edition's compiler, or `Various`;
   - for an omnibus of several Works, `{work}` is the edition's own title, and `{author}` the first author of its first Work;
@@ -71,7 +71,7 @@ The Documents domain is responsible for managing files and their associated meta
   - characters file systems forbid become `_`, and each name fits 255 bytes;
   - a `File` shared by several Documents follows the catalog of the oldest one that is cataloged;
 - When the background lookup fills in what changes where a file belongs (a Work's authors, an edition's publisher or date), the files of every edition of that Work move with it;
-- `LUM_LIBRARY_LAYOUT` chooses the layout: `organized` (the default) moves files whenever the catalog changes their place, `fixed` places a file once, when first cataloged, and never moves it again, and `flat` keeps every file under `uncataloged/`;
+- The `library.layout` setting chooses the layout: `organized` (the default) moves files whenever the catalog changes their place, `fixed` places a file once, when first cataloged, and never moves it again, and `flat` keeps every file under `uncataloged/`;
 - On every start, unless the layout is `flat`, a background job walks the whole library and moves what is out of place, such as files stored under another template or before the layout existed. Files already in place are left alone;
 - A file missing from storage is left where its `File` says it is, without failing the upload or the job;
 - A move commits with the transaction: the file is first linked under its new path, and its old path is removed only after the commit, so a download started meanwhile still finds it. Directories left empty are removed;
@@ -92,7 +92,7 @@ The Documents domain is responsible for managing files and their associated meta
 - A user sees a catalog record only through a `Document` they may see: an edition through its Documents, an expression through its editions, a work through its expressions, and an agent through its credits on what the user sees, or through a relation to such an agent (a pseudonym, a relative). A private `Document` never reveals what the instance holds, and a record the user may not see is `404`;
 - Listings sort by title or name, ignoring case, accents and punctuation, and using the sort title or sort name when there is one, so "O Alienista" sorts as "Alienista, O". Expressions sort by their work's title, then by language, so the translations of a work stay together;
 - `q` finds a part of the title or name, ignoring case, accents and punctuation: a work also by the title of its expressions (a translated title), an agent also by its sort name and variant names, and an edition also by its ISBN however it is written;
-- Once an upload is cataloged, its `Manifestation` is looked up in the external metadata sources (`LUM_METADATA_SOURCES`, Open Library by default) in the background, once per `Manifestation`. The lookup sends only the ISBN, or the title and first author when there is none, and the answer only fills what is still empty: the subtitle, description, publication date, missing identifiers and publisher of the `Manifestation`, the language of its `Expression`, and the first publication date, description and authors of its `Work`. Without an ISBN only the `Work` is filled, since a search finds a work and not an edition. Nothing the file or a person set is ever overwritten;
+- Once an upload is cataloged, its `Manifestation` is looked up in the external metadata sources the `metadata.sources` setting lists (Open Library by default) in the background, once per `Manifestation`. The lookup sends only the ISBN, or the title and first author when there is none, and the answer only fills what is still empty: the subtitle, description, publication date, missing identifiers and publisher of the `Manifestation`, the language of its `Expression`, and the first publication date, description and authors of its `Work`. Without an ISBN only the `Work` is filled, since a search finds a work and not an edition. Nothing the file or a person set is ever overwritten;
 
 #### Standards
 
@@ -119,7 +119,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 #### Domain Rules
 
 - A user registers with a username and a password, and may add a name, a bio and whether other users see the account;
-- The first account of an instance becomes its administrator. After it, registration follows `LUM_REGISTRATION`: closed by default, which answers `403` and leaves account creation to the administrator (`POST /users`), or open;
+- The first account of an instance becomes its administrator. After it, registration follows the `auth.registration` setting: closed by default, which answers `403` and leaves account creation to the administrator (`POST /users`), or open;
 - An instance that already had accounts before roles existed makes its oldest account the administrator;
 - The username is normalized before saving, so `Machado` and `machado` are the same account, and a taken username is rejected with `409`;
 - The name is a single free-form field in natural order, with no given/family split. Extra spaces are trimmed and collapsed;
@@ -129,7 +129,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
 - Every endpoint but registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
-- Users always see their own account, and the administrator sees every one. Whether they see one another follows `LUM_USER_VISIBILITY`: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
+- Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
 - A user without saved settings has every default: private Documents that may be downloaded, and a private account.
 
 #### Standards
@@ -204,6 +204,26 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 - [Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) (RFC 6750): Authentication;
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Error bodies.
 
+### System
+
+The System domain holds the instance settings the administrator may change while lum runs. It provides the following entity:
+
+- `SystemSettings`: What the administrator changed through the API, in a single row. A setting the administrator never changed is unset there.
+
+#### Domain Rules
+
+- The settings the administrator may change are, grouped and named as in the configuration file: `auth.registration`, `auth.user_visibility`, `documents.download`, `library.layout`, `library.template` and `metadata.sources`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
+- Each setting in force is, by precedence: the default, then what the administrator saved, then the configuration file, then the environment. A setting the file or the environment sets is locked: the administrator cannot change it, so a declarative deployment stays the source of truth;
+- What the administrator saved for a setting the file or the environment now locks stays saved, unused, and applies again if the key leaves the file and the environment;
+- `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, an invalid template or an unknown metadata source answers `422`, and anyone but the administrator gets `403`;
+- A change applies at once: every request and every job reads the settings in force;
+- A new library layout or template schedules the arrangement of the whole library, which moves the stored files in the background. One waiting or running per layout and template is enough, so a change made while an arrangement runs schedules another;
+- Turning every metadata source off cancels the lookups still waiting, without asking any source.
+
+#### Standards
+
+- [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): The `409` and `422` bodies.
+
 ## Startup Routine
 
 The startup routine is responsible for initializing the application and its dependencies. `main` only hands the process's environment, file reader and context to `run`, which performs the following steps and returns the error that stops any of them, for `main` to log before exiting with a failure:
@@ -214,7 +234,7 @@ The startup routine is responsible for initializing the application and its depe
 4. Create the token and hashing services;
 5. Apply the job queue's migrations;
 6. Open the storage root, creating the directory if it does not exist;
-7. Start the job queue, and schedule the arrangement of the library unless its layout is `flat`;
+7. Read the system settings in force, start the job queue, and schedule the arrangement of the library unless its layout in force is `flat`;
 8. Require the bearer token on the operations that declare it, and register the handlers on the API;
 9. Listen on the configured address, stopping if it is taken, and serve the incoming requests;
 10. On `SIGINT` or `SIGTERM`, or when its context ends, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
