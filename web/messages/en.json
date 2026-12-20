@@ -124,5 +124,15 @@
 	"reader_loading": "Opening the book…",
 	"reader_not_readable": "lum can't show documents in this format yet.",
 	"reader_unreadable": "This file can't be read: it may be damaged or protected by DRM.",
-	"reader_frame_title": "Text of {title}"
+	"reader_frame_title": "Text of {title}",
+	"reading": "Reading",
+	"reader_fetch_ahead": "Pages fetched ahead",
+	"reader_fetch_ahead_hint": "Pages the reader fetches beyond the one you are on, so turning them never waits. Fewer save data on a metered connection. At most {limit} on {instance}.",
+	"reader_fetch_behind": "Pages fetched back",
+	"reader_fetch_behind_hint": "Pages the reader keeps ready behind the one you are on, for when you turn back. At most {limit} on {instance}.",
+	"reader_limits": "Reader",
+	"reader_limits_description": "How far the reader may fetch beyond the page shown, a page being a screen when scrolling. Each user may fetch less, never more.",
+	"reader_fetch_ahead_limit": "Most pages fetched ahead",
+	"reader_fetch_behind_limit": "Most pages fetched back",
+	"reader_fetch_limit_hint": "From 0 to 100. Lowering it keeps each user's choice, which applies again once the limit is raised."
 }

@@ -35,6 +35,8 @@ type SettingsChanges struct {
 	DefaultDocumentVisibility   *sharing.Visibility
 	DefaultDocumentDownloadable *bool
 	ProfileVisibility           *sharing.Visibility
+	ReaderFetchAhead            *int
+	ReaderFetchBehind           *int
 }
 
 // UpdateSettings applies changes to a user's settings, saving them for the
@@ -47,6 +49,8 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
 			SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 			SetNillableProfileVisibility(changes.ProfileVisibility).
+			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 			Save(ctx)
 	}
 	if err != nil {
@@ -56,5 +60,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
 		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 		SetNillableProfileVisibility(changes.ProfileVisibility).
+		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 		Save(ctx)
 }

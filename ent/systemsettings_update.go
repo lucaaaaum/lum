@@ -176,6 +176,60 @@ func (_u *SystemSettingsUpdate) ClearMetadataSources() *SystemSettingsUpdate {
 	return _u
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdate) SetReaderFetchAhead(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetReaderFetchAhead()
+	_u.mutation.SetReaderFetchAhead(v)
+	return _u
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableReaderFetchAhead(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetReaderFetchAhead(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchAhead adds value to the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdate) AddReaderFetchAhead(v int) *SystemSettingsUpdate {
+	_u.mutation.AddReaderFetchAhead(v)
+	return _u
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdate) ClearReaderFetchAhead() *SystemSettingsUpdate {
+	_u.mutation.ClearReaderFetchAhead()
+	return _u
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdate) SetReaderFetchBehind(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetReaderFetchBehind()
+	_u.mutation.SetReaderFetchBehind(v)
+	return _u
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableReaderFetchBehind(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetReaderFetchBehind(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchBehind adds value to the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdate) AddReaderFetchBehind(v int) *SystemSettingsUpdate {
+	_u.mutation.AddReaderFetchBehind(v)
+	return _u
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdate) ClearReaderFetchBehind() *SystemSettingsUpdate {
+	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
 // Mutation returns the SystemSettingsMutation object of the builder.
 func (_u *SystemSettingsUpdate) Mutation() *SystemSettingsMutation {
 	return _u.mutation
@@ -249,6 +303,16 @@ func (_u *SystemSettingsUpdate) check() error {
 			return &ValidationError{Name: "library_template", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_template": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
+		if err := systemsettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReaderFetchBehind(); ok {
+		if err := systemsettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -313,6 +377,24 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.MetadataSourcesCleared() {
 		_spec.ClearField(systemsettings.FieldMetadataSources, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchAhead(); ok {
+		_spec.AddField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchAheadCleared() {
+		_spec.ClearField(systemsettings.FieldReaderFetchAhead, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchBehind(); ok {
+		_spec.AddField(systemsettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchBehindCleared() {
+		_spec.ClearField(systemsettings.FieldReaderFetchBehind, field.TypeInt)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -478,6 +560,60 @@ func (_u *SystemSettingsUpdateOne) ClearMetadataSources() *SystemSettingsUpdateO
 	return _u
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdateOne) SetReaderFetchAhead(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetReaderFetchAhead()
+	_u.mutation.SetReaderFetchAhead(v)
+	return _u
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableReaderFetchAhead(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetReaderFetchAhead(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchAhead adds value to the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdateOne) AddReaderFetchAhead(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddReaderFetchAhead(v)
+	return _u
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (_u *SystemSettingsUpdateOne) ClearReaderFetchAhead() *SystemSettingsUpdateOne {
+	_u.mutation.ClearReaderFetchAhead()
+	return _u
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdateOne) SetReaderFetchBehind(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetReaderFetchBehind()
+	_u.mutation.SetReaderFetchBehind(v)
+	return _u
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableReaderFetchBehind(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetReaderFetchBehind(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchBehind adds value to the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdateOne) AddReaderFetchBehind(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddReaderFetchBehind(v)
+	return _u
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (_u *SystemSettingsUpdateOne) ClearReaderFetchBehind() *SystemSettingsUpdateOne {
+	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
 // Mutation returns the SystemSettingsMutation object of the builder.
 func (_u *SystemSettingsUpdateOne) Mutation() *SystemSettingsMutation {
 	return _u.mutation
@@ -564,6 +700,16 @@ func (_u *SystemSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "library_template", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_template": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
+		if err := systemsettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReaderFetchBehind(); ok {
+		if err := systemsettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -645,6 +791,24 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.MetadataSourcesCleared() {
 		_spec.ClearField(systemsettings.FieldMetadataSources, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchAhead(); ok {
+		_spec.AddField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchAheadCleared() {
+		_spec.ClearField(systemsettings.FieldReaderFetchAhead, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchBehind(); ok {
+		_spec.AddField(systemsettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchBehindCleared() {
+		_spec.ClearField(systemsettings.FieldReaderFetchBehind, field.TypeInt)
 	}
 	_node = &SystemSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

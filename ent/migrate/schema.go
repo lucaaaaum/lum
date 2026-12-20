@@ -439,6 +439,8 @@ var (
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
 		{Name: "library_template", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "metadata_sources", Type: field.TypeJSON, Nullable: true},
+		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 	}
 	// SystemSettingsTable holds the schema information for the "system_settings" table.
 	SystemSettingsTable = &schema.Table{
@@ -492,6 +494,8 @@ var (
 		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
 	// UserSettingsTable holds the schema information for the "user_settings" table.
@@ -502,7 +506,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[6]},
+				Columns:    []*schema.Column{UserSettingsColumns[8]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

@@ -52,25 +52,30 @@ type Config struct {
 	LibraryLayout documents.LibraryLayout
 	// LibraryTemplate says where the layout places a cataloged file.
 	LibraryTemplate documents.PathTemplate
+	// ReaderFetch is how many pages the reader may fetch beyond the one
+	// shown; each user may fetch less.
+	ReaderFetch documents.ReaderFetch
 }
 
 const (
-	envConfigFile       = "LUM_CONFIG_FILE"
-	envInstanceName     = "LUM_INSTANCE_NAME"
-	envAddr             = "LUM_ADDR"
-	envDBPath           = "LUM_DB_PATH"
-	envDataDir          = "LUM_DATA_DIR"
-	envJWTSecret        = "LUM_JWT_SECRET"
-	envJWTSecretFile    = "LUM_JWT_SECRET_FILE"
-	envJWTTTL           = "LUM_JWT_TTL"
-	envLogLevel         = "LUM_LOG_LEVEL"
-	envMaxUploadSize    = "LUM_MAX_UPLOAD_SIZE"
-	envMetadataSources  = "LUM_METADATA_SOURCES"
-	envRegistration     = "LUM_REGISTRATION"
-	envUserVisibility   = "LUM_USER_VISIBILITY"
-	envDocumentDownload = "LUM_DOCUMENT_DOWNLOAD"
-	envLibraryLayout    = "LUM_LIBRARY_LAYOUT"
-	envLibraryTemplate  = "LUM_LIBRARY_TEMPLATE"
+	envConfigFile        = "LUM_CONFIG_FILE"
+	envInstanceName      = "LUM_INSTANCE_NAME"
+	envAddr              = "LUM_ADDR"
+	envDBPath            = "LUM_DB_PATH"
+	envDataDir           = "LUM_DATA_DIR"
+	envJWTSecret         = "LUM_JWT_SECRET"
+	envJWTSecretFile     = "LUM_JWT_SECRET_FILE"
+	envJWTTTL            = "LUM_JWT_TTL"
+	envLogLevel          = "LUM_LOG_LEVEL"
+	envMaxUploadSize     = "LUM_MAX_UPLOAD_SIZE"
+	envMetadataSources   = "LUM_METADATA_SOURCES"
+	envRegistration      = "LUM_REGISTRATION"
+	envUserVisibility    = "LUM_USER_VISIBILITY"
+	envDocumentDownload  = "LUM_DOCUMENT_DOWNLOAD"
+	envLibraryLayout     = "LUM_LIBRARY_LAYOUT"
+	envLibraryTemplate   = "LUM_LIBRARY_TEMPLATE"
+	envReaderFetchAhead  = "LUM_READER_FETCH_AHEAD"
+	envReaderFetchBehind = "LUM_READER_FETCH_BEHIND"
 )
 
 const (
@@ -169,6 +174,14 @@ var settings = []setting{
 		cfg.LibraryTemplate, err = parseLibraryTemplate(name, v)
 		return err
 	}},
+	{env: envReaderFetchAhead, key: "reader.fetch_ahead", kind: integer, apply: func(cfg *Config, name, v string) (err error) {
+		cfg.ReaderFetch.Ahead, err = parseReaderFetchPages(name, v)
+		return err
+	}},
+	{env: envReaderFetchBehind, key: "reader.fetch_behind", kind: integer, apply: func(cfg *Config, name, v string) (err error) {
+		cfg.ReaderFetch.Behind, err = parseReaderFetchPages(name, v)
+		return err
+	}},
 	{env: envMetadataSources, key: "metadata.sources", kind: list, apply: func(cfg *Config, name, v string) (err error) {
 		cfg.MetadataSources, err = parseMetadataSources(name, v)
 		return err
@@ -211,6 +224,7 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		DocumentDownload: defaultDocumentDownload,
 		LibraryLayout:    defaultLibraryLayout,
 		LibraryTemplate:  documents.DefaultPathTemplate(),
+		ReaderFetch:      documents.DefaultReaderFetch(),
 	}
 	var errs []error
 
@@ -483,6 +497,17 @@ func parseLibraryTemplate(name, v string) (documents.PathTemplate, error) {
 		return documents.PathTemplate{}, fmt.Errorf("%s: %w", name, err)
 	}
 	return template, nil
+}
+
+func parseReaderFetchPages(name, v string) (int, error) {
+	pages, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", name, err)
+	}
+	if !documents.IsValidReaderFetchPages(pages) {
+		return 0, fmt.Errorf("%s must be between 0 and %d, got %s", name, documents.MaxReaderFetchPages, v)
+	}
+	return pages, nil
 }
 
 func parseMetadataSources(name, v string) ([]documents.MetadataSourceName, error) {

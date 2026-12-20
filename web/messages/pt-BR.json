@@ -124,5 +124,15 @@
 	"reader_loading": "Abrindo o livro…",
 	"reader_not_readable": "O lum ainda não mostra documentos neste formato.",
 	"reader_unreadable": "Não é possível ler este arquivo: ele pode estar danificado ou protegido por DRM.",
-	"reader_frame_title": "Texto de {title}"
+	"reader_frame_title": "Texto de {title}",
+	"reading": "Leitura",
+	"reader_fetch_ahead": "Páginas buscadas à frente",
+	"reader_fetch_ahead_hint": "Páginas que o leitor busca além da que você está lendo, para que virá-las nunca espere. Menos páginas economizam dados numa conexão limitada. No máximo {limit} em {instance}.",
+	"reader_fetch_behind": "Páginas buscadas para trás",
+	"reader_fetch_behind_hint": "Páginas que o leitor deixa prontas antes da que você está lendo, para quando você voltar. No máximo {limit} em {instance}.",
+	"reader_limits": "Leitor",
+	"reader_limits_description": "Até onde o leitor pode buscar além da página mostrada, sendo uma página uma tela na rolagem. Cada usuário pode buscar menos, nunca mais.",
+	"reader_fetch_ahead_limit": "Máximo de páginas buscadas à frente",
+	"reader_fetch_behind_limit": "Máximo de páginas buscadas para trás",
+	"reader_fetch_limit_hint": "De 0 a 100. Baixar o limite mantém a escolha de cada usuário, que volta a valer quando o limite sobe."
 }

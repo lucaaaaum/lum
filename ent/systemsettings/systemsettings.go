@@ -36,6 +36,10 @@ const (
 	FieldLibraryTemplate = "library_template"
 	// FieldMetadataSources holds the string denoting the metadata_sources field in the database.
 	FieldMetadataSources = "metadata_sources"
+	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
+	FieldReaderFetchAhead = "reader_fetch_ahead"
+	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
+	FieldReaderFetchBehind = "reader_fetch_behind"
 	// Table holds the table name of the systemsettings in the database.
 	Table = "system_settings"
 )
@@ -52,6 +56,8 @@ var Columns = []string{
 	FieldLibraryLayout,
 	FieldLibraryTemplate,
 	FieldMetadataSources,
+	FieldReaderFetchAhead,
+	FieldReaderFetchBehind,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -75,6 +81,10 @@ var (
 	InstanceNameValidator func(string) error
 	// LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	LibraryTemplateValidator func(string) error
+	// ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
+	ReaderFetchAheadValidator func(int) error
+	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
+	ReaderFetchBehindValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -165,4 +175,14 @@ func ByLibraryLayout(opts ...sql.OrderTermOption) OrderOption {
 // ByLibraryTemplate orders the results by the library_template field.
 func ByLibraryTemplate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLibraryTemplate, opts...).ToFunc()
+}
+
+// ByReaderFetchAhead orders the results by the reader_fetch_ahead field.
+func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReaderFetchAhead, opts...).ToFunc()
+}
+
+// ByReaderFetchBehind orders the results by the reader_fetch_behind field.
+func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReaderFetchBehind, opts...).ToFunc()
 }

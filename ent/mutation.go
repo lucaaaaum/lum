@@ -12133,6 +12133,10 @@ type SystemSettingsMutation struct {
 	library_template       *string
 	metadata_sources       *[]documents.MetadataSourceName
 	appendmetadata_sources []documents.MetadataSourceName
+	reader_fetch_ahead     *int
+	addreader_fetch_ahead  *int
+	reader_fetch_behind    *int
+	addreader_fetch_behind *int
 	clearedFields          map[string]struct{}
 	done                   bool
 	oldValue               func(context.Context) (*SystemSettings, error)
@@ -12674,6 +12678,146 @@ func (m *SystemSettingsMutation) ResetMetadataSources() {
 	delete(m.clearedFields, systemsettings.FieldMetadataSources)
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (m *SystemSettingsMutation) SetReaderFetchAhead(i int) {
+	m.reader_fetch_ahead = &i
+	m.addreader_fetch_ahead = nil
+}
+
+// ReaderFetchAhead returns the value of the "reader_fetch_ahead" field in the mutation.
+func (m *SystemSettingsMutation) ReaderFetchAhead() (r int, exists bool) {
+	v := m.reader_fetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReaderFetchAhead returns the old "reader_fetch_ahead" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldReaderFetchAhead(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReaderFetchAhead is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReaderFetchAhead requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReaderFetchAhead: %w", err)
+	}
+	return oldValue.ReaderFetchAhead, nil
+}
+
+// AddReaderFetchAhead adds i to the "reader_fetch_ahead" field.
+func (m *SystemSettingsMutation) AddReaderFetchAhead(i int) {
+	if m.addreader_fetch_ahead != nil {
+		*m.addreader_fetch_ahead += i
+	} else {
+		m.addreader_fetch_ahead = &i
+	}
+}
+
+// AddedReaderFetchAhead returns the value that was added to the "reader_fetch_ahead" field in this mutation.
+func (m *SystemSettingsMutation) AddedReaderFetchAhead() (r int, exists bool) {
+	v := m.addreader_fetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (m *SystemSettingsMutation) ClearReaderFetchAhead() {
+	m.reader_fetch_ahead = nil
+	m.addreader_fetch_ahead = nil
+	m.clearedFields[systemsettings.FieldReaderFetchAhead] = struct{}{}
+}
+
+// ReaderFetchAheadCleared returns if the "reader_fetch_ahead" field was cleared in this mutation.
+func (m *SystemSettingsMutation) ReaderFetchAheadCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldReaderFetchAhead]
+	return ok
+}
+
+// ResetReaderFetchAhead resets all changes to the "reader_fetch_ahead" field.
+func (m *SystemSettingsMutation) ResetReaderFetchAhead() {
+	m.reader_fetch_ahead = nil
+	m.addreader_fetch_ahead = nil
+	delete(m.clearedFields, systemsettings.FieldReaderFetchAhead)
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (m *SystemSettingsMutation) SetReaderFetchBehind(i int) {
+	m.reader_fetch_behind = &i
+	m.addreader_fetch_behind = nil
+}
+
+// ReaderFetchBehind returns the value of the "reader_fetch_behind" field in the mutation.
+func (m *SystemSettingsMutation) ReaderFetchBehind() (r int, exists bool) {
+	v := m.reader_fetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReaderFetchBehind returns the old "reader_fetch_behind" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldReaderFetchBehind(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReaderFetchBehind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReaderFetchBehind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReaderFetchBehind: %w", err)
+	}
+	return oldValue.ReaderFetchBehind, nil
+}
+
+// AddReaderFetchBehind adds i to the "reader_fetch_behind" field.
+func (m *SystemSettingsMutation) AddReaderFetchBehind(i int) {
+	if m.addreader_fetch_behind != nil {
+		*m.addreader_fetch_behind += i
+	} else {
+		m.addreader_fetch_behind = &i
+	}
+}
+
+// AddedReaderFetchBehind returns the value that was added to the "reader_fetch_behind" field in this mutation.
+func (m *SystemSettingsMutation) AddedReaderFetchBehind() (r int, exists bool) {
+	v := m.addreader_fetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (m *SystemSettingsMutation) ClearReaderFetchBehind() {
+	m.reader_fetch_behind = nil
+	m.addreader_fetch_behind = nil
+	m.clearedFields[systemsettings.FieldReaderFetchBehind] = struct{}{}
+}
+
+// ReaderFetchBehindCleared returns if the "reader_fetch_behind" field was cleared in this mutation.
+func (m *SystemSettingsMutation) ReaderFetchBehindCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldReaderFetchBehind]
+	return ok
+}
+
+// ResetReaderFetchBehind resets all changes to the "reader_fetch_behind" field.
+func (m *SystemSettingsMutation) ResetReaderFetchBehind() {
+	m.reader_fetch_behind = nil
+	m.addreader_fetch_behind = nil
+	delete(m.clearedFields, systemsettings.FieldReaderFetchBehind)
+}
+
 // Where appends a list predicates to the SystemSettingsMutation builder.
 func (m *SystemSettingsMutation) Where(ps ...predicate.SystemSettings) {
 	m.predicates = append(m.predicates, ps...)
@@ -12708,7 +12852,7 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
@@ -12736,6 +12880,12 @@ func (m *SystemSettingsMutation) Fields() []string {
 	if m.metadata_sources != nil {
 		fields = append(fields, systemsettings.FieldMetadataSources)
 	}
+	if m.reader_fetch_ahead != nil {
+		fields = append(fields, systemsettings.FieldReaderFetchAhead)
+	}
+	if m.reader_fetch_behind != nil {
+		fields = append(fields, systemsettings.FieldReaderFetchBehind)
+	}
 	return fields
 }
 
@@ -12762,6 +12912,10 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.LibraryTemplate()
 	case systemsettings.FieldMetadataSources:
 		return m.MetadataSources()
+	case systemsettings.FieldReaderFetchAhead:
+		return m.ReaderFetchAhead()
+	case systemsettings.FieldReaderFetchBehind:
+		return m.ReaderFetchBehind()
 	}
 	return nil, false
 }
@@ -12789,6 +12943,10 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldLibraryTemplate(ctx)
 	case systemsettings.FieldMetadataSources:
 		return m.OldMetadataSources(ctx)
+	case systemsettings.FieldReaderFetchAhead:
+		return m.OldReaderFetchAhead(ctx)
+	case systemsettings.FieldReaderFetchBehind:
+		return m.OldReaderFetchBehind(ctx)
 	}
 	return nil, fmt.Errorf("unknown SystemSettings field %s", name)
 }
@@ -12861,6 +13019,20 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMetadataSources(v)
 		return nil
+	case systemsettings.FieldReaderFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReaderFetchAhead(v)
+		return nil
+	case systemsettings.FieldReaderFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReaderFetchBehind(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings field %s", name)
 }
@@ -12868,13 +13040,26 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *SystemSettingsMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addreader_fetch_ahead != nil {
+		fields = append(fields, systemsettings.FieldReaderFetchAhead)
+	}
+	if m.addreader_fetch_behind != nil {
+		fields = append(fields, systemsettings.FieldReaderFetchBehind)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *SystemSettingsMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case systemsettings.FieldReaderFetchAhead:
+		return m.AddedReaderFetchAhead()
+	case systemsettings.FieldReaderFetchBehind:
+		return m.AddedReaderFetchBehind()
+	}
 	return nil, false
 }
 
@@ -12883,6 +13068,20 @@ func (m *SystemSettingsMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *SystemSettingsMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case systemsettings.FieldReaderFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReaderFetchAhead(v)
+		return nil
+	case systemsettings.FieldReaderFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReaderFetchBehind(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings numeric field %s", name)
 }
@@ -12911,6 +13110,12 @@ func (m *SystemSettingsMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(systemsettings.FieldMetadataSources) {
 		fields = append(fields, systemsettings.FieldMetadataSources)
+	}
+	if m.FieldCleared(systemsettings.FieldReaderFetchAhead) {
+		fields = append(fields, systemsettings.FieldReaderFetchAhead)
+	}
+	if m.FieldCleared(systemsettings.FieldReaderFetchBehind) {
+		fields = append(fields, systemsettings.FieldReaderFetchBehind)
 	}
 	return fields
 }
@@ -12947,6 +13152,12 @@ func (m *SystemSettingsMutation) ClearField(name string) error {
 	case systemsettings.FieldMetadataSources:
 		m.ClearMetadataSources()
 		return nil
+	case systemsettings.FieldReaderFetchAhead:
+		m.ClearReaderFetchAhead()
+		return nil
+	case systemsettings.FieldReaderFetchBehind:
+		m.ClearReaderFetchBehind()
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings nullable field %s", name)
 }
@@ -12981,6 +13192,12 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldMetadataSources:
 		m.ResetMetadataSources()
+		return nil
+	case systemsettings.FieldReaderFetchAhead:
+		m.ResetReaderFetchAhead()
+		return nil
+	case systemsettings.FieldReaderFetchBehind:
+		m.ResetReaderFetchBehind()
 		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings field %s", name)
@@ -14447,6 +14664,10 @@ type UserSettingsMutation struct {
 	default_document_visibility   *sharing.Visibility
 	default_document_downloadable *bool
 	profile_visibility            *sharing.Visibility
+	reader_fetch_ahead            *int
+	addreader_fetch_ahead         *int
+	reader_fetch_behind           *int
+	addreader_fetch_behind        *int
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
 	cleareduser                   bool
@@ -14775,6 +14996,146 @@ func (m *UserSettingsMutation) ResetProfileVisibility() {
 	m.profile_visibility = nil
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (m *UserSettingsMutation) SetReaderFetchAhead(i int) {
+	m.reader_fetch_ahead = &i
+	m.addreader_fetch_ahead = nil
+}
+
+// ReaderFetchAhead returns the value of the "reader_fetch_ahead" field in the mutation.
+func (m *UserSettingsMutation) ReaderFetchAhead() (r int, exists bool) {
+	v := m.reader_fetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReaderFetchAhead returns the old "reader_fetch_ahead" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldReaderFetchAhead(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReaderFetchAhead is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReaderFetchAhead requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReaderFetchAhead: %w", err)
+	}
+	return oldValue.ReaderFetchAhead, nil
+}
+
+// AddReaderFetchAhead adds i to the "reader_fetch_ahead" field.
+func (m *UserSettingsMutation) AddReaderFetchAhead(i int) {
+	if m.addreader_fetch_ahead != nil {
+		*m.addreader_fetch_ahead += i
+	} else {
+		m.addreader_fetch_ahead = &i
+	}
+}
+
+// AddedReaderFetchAhead returns the value that was added to the "reader_fetch_ahead" field in this mutation.
+func (m *UserSettingsMutation) AddedReaderFetchAhead() (r int, exists bool) {
+	v := m.addreader_fetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (m *UserSettingsMutation) ClearReaderFetchAhead() {
+	m.reader_fetch_ahead = nil
+	m.addreader_fetch_ahead = nil
+	m.clearedFields[usersettings.FieldReaderFetchAhead] = struct{}{}
+}
+
+// ReaderFetchAheadCleared returns if the "reader_fetch_ahead" field was cleared in this mutation.
+func (m *UserSettingsMutation) ReaderFetchAheadCleared() bool {
+	_, ok := m.clearedFields[usersettings.FieldReaderFetchAhead]
+	return ok
+}
+
+// ResetReaderFetchAhead resets all changes to the "reader_fetch_ahead" field.
+func (m *UserSettingsMutation) ResetReaderFetchAhead() {
+	m.reader_fetch_ahead = nil
+	m.addreader_fetch_ahead = nil
+	delete(m.clearedFields, usersettings.FieldReaderFetchAhead)
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (m *UserSettingsMutation) SetReaderFetchBehind(i int) {
+	m.reader_fetch_behind = &i
+	m.addreader_fetch_behind = nil
+}
+
+// ReaderFetchBehind returns the value of the "reader_fetch_behind" field in the mutation.
+func (m *UserSettingsMutation) ReaderFetchBehind() (r int, exists bool) {
+	v := m.reader_fetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReaderFetchBehind returns the old "reader_fetch_behind" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldReaderFetchBehind(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReaderFetchBehind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReaderFetchBehind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReaderFetchBehind: %w", err)
+	}
+	return oldValue.ReaderFetchBehind, nil
+}
+
+// AddReaderFetchBehind adds i to the "reader_fetch_behind" field.
+func (m *UserSettingsMutation) AddReaderFetchBehind(i int) {
+	if m.addreader_fetch_behind != nil {
+		*m.addreader_fetch_behind += i
+	} else {
+		m.addreader_fetch_behind = &i
+	}
+}
+
+// AddedReaderFetchBehind returns the value that was added to the "reader_fetch_behind" field in this mutation.
+func (m *UserSettingsMutation) AddedReaderFetchBehind() (r int, exists bool) {
+	v := m.addreader_fetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (m *UserSettingsMutation) ClearReaderFetchBehind() {
+	m.reader_fetch_behind = nil
+	m.addreader_fetch_behind = nil
+	m.clearedFields[usersettings.FieldReaderFetchBehind] = struct{}{}
+}
+
+// ReaderFetchBehindCleared returns if the "reader_fetch_behind" field was cleared in this mutation.
+func (m *UserSettingsMutation) ReaderFetchBehindCleared() bool {
+	_, ok := m.clearedFields[usersettings.FieldReaderFetchBehind]
+	return ok
+}
+
+// ResetReaderFetchBehind resets all changes to the "reader_fetch_behind" field.
+func (m *UserSettingsMutation) ResetReaderFetchBehind() {
+	m.reader_fetch_behind = nil
+	m.addreader_fetch_behind = nil
+	delete(m.clearedFields, usersettings.FieldReaderFetchBehind)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *UserSettingsMutation) ClearUser() {
 	m.cleareduser = true
@@ -14836,7 +15197,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -14854,6 +15215,12 @@ func (m *UserSettingsMutation) Fields() []string {
 	}
 	if m.profile_visibility != nil {
 		fields = append(fields, usersettings.FieldProfileVisibility)
+	}
+	if m.reader_fetch_ahead != nil {
+		fields = append(fields, usersettings.FieldReaderFetchAhead)
+	}
+	if m.reader_fetch_behind != nil {
+		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
 	return fields
 }
@@ -14875,6 +15242,10 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.DefaultDocumentDownloadable()
 	case usersettings.FieldProfileVisibility:
 		return m.ProfileVisibility()
+	case usersettings.FieldReaderFetchAhead:
+		return m.ReaderFetchAhead()
+	case usersettings.FieldReaderFetchBehind:
+		return m.ReaderFetchBehind()
 	}
 	return nil, false
 }
@@ -14896,6 +15267,10 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldDefaultDocumentDownloadable(ctx)
 	case usersettings.FieldProfileVisibility:
 		return m.OldProfileVisibility(ctx)
+	case usersettings.FieldReaderFetchAhead:
+		return m.OldReaderFetchAhead(ctx)
+	case usersettings.FieldReaderFetchBehind:
+		return m.OldReaderFetchBehind(ctx)
 	}
 	return nil, fmt.Errorf("unknown UserSettings field %s", name)
 }
@@ -14947,6 +15322,20 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetProfileVisibility(v)
 		return nil
+	case usersettings.FieldReaderFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReaderFetchAhead(v)
+		return nil
+	case usersettings.FieldReaderFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReaderFetchBehind(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserSettings field %s", name)
 }
@@ -14954,13 +15343,26 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *UserSettingsMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addreader_fetch_ahead != nil {
+		fields = append(fields, usersettings.FieldReaderFetchAhead)
+	}
+	if m.addreader_fetch_behind != nil {
+		fields = append(fields, usersettings.FieldReaderFetchBehind)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *UserSettingsMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case usersettings.FieldReaderFetchAhead:
+		return m.AddedReaderFetchAhead()
+	case usersettings.FieldReaderFetchBehind:
+		return m.AddedReaderFetchBehind()
+	}
 	return nil, false
 }
 
@@ -14969,6 +15371,20 @@ func (m *UserSettingsMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserSettingsMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case usersettings.FieldReaderFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReaderFetchAhead(v)
+		return nil
+	case usersettings.FieldReaderFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReaderFetchBehind(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserSettings numeric field %s", name)
 }
@@ -14976,7 +15392,14 @@ func (m *UserSettingsMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *UserSettingsMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(usersettings.FieldReaderFetchAhead) {
+		fields = append(fields, usersettings.FieldReaderFetchAhead)
+	}
+	if m.FieldCleared(usersettings.FieldReaderFetchBehind) {
+		fields = append(fields, usersettings.FieldReaderFetchBehind)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -14989,6 +15412,14 @@ func (m *UserSettingsMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *UserSettingsMutation) ClearField(name string) error {
+	switch name {
+	case usersettings.FieldReaderFetchAhead:
+		m.ClearReaderFetchAhead()
+		return nil
+	case usersettings.FieldReaderFetchBehind:
+		m.ClearReaderFetchBehind()
+		return nil
+	}
 	return fmt.Errorf("unknown UserSettings nullable field %s", name)
 }
 
@@ -15013,6 +15444,12 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldProfileVisibility:
 		m.ResetProfileVisibility()
+		return nil
+	case usersettings.FieldReaderFetchAhead:
+		m.ResetReaderFetchAhead()
+		return nil
+	case usersettings.FieldReaderFetchBehind:
+		m.ResetReaderFetchBehind()
 		return nil
 	}
 	return fmt.Errorf("unknown UserSettings field %s", name)

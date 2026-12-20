@@ -142,6 +142,34 @@ func (_c *SystemSettingsCreate) SetMetadataSources(v []documents.MetadataSourceN
 	return _c
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_c *SystemSettingsCreate) SetReaderFetchAhead(v int) *SystemSettingsCreate {
+	_c.mutation.SetReaderFetchAhead(v)
+	return _c
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableReaderFetchAhead(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetReaderFetchAhead(*v)
+	}
+	return _c
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_c *SystemSettingsCreate) SetReaderFetchBehind(v int) *SystemSettingsCreate {
+	_c.mutation.SetReaderFetchBehind(v)
+	return _c
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableReaderFetchBehind(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetReaderFetchBehind(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *SystemSettingsCreate) SetID(v uuid.UUID) *SystemSettingsCreate {
 	_c.mutation.SetID(v)
@@ -243,6 +271,16 @@ func (_c *SystemSettingsCreate) check() error {
 			return &ValidationError{Name: "library_template", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_template": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
+		if err := systemsettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ReaderFetchBehind(); ok {
+		if err := systemsettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -313,6 +351,14 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.MetadataSources(); ok {
 		_spec.SetField(systemsettings.FieldMetadataSources, field.TypeJSON, value)
 		_node.MetadataSources = value
+	}
+	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
+		_node.ReaderFetchAhead = &value
+	}
+	if value, ok := _c.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(systemsettings.FieldReaderFetchBehind, field.TypeInt, value)
+		_node.ReaderFetchBehind = &value
 	}
 	return _node, _spec
 }

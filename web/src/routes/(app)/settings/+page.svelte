@@ -11,6 +11,7 @@
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
+	import PagesField from '#lib/components/pages-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -34,19 +35,35 @@
 	function draftFrom({
 		default_document_visibility,
 		default_document_downloadable,
-		profile_visibility
+		profile_visibility,
+		reader_fetch_ahead,
+		reader_fetch_behind
 	}: Settings): Settings {
-		return { default_document_visibility, default_document_downloadable, profile_visibility };
+		return {
+			default_document_visibility,
+			default_document_downloadable,
+			profile_visibility,
+			reader_fetch_ahead,
+			reader_fetch_behind
+		};
 	}
 
-	const changed = $derived(
-		draft !== null &&
-			settings.data !== undefined &&
-			JSON.stringify(draft) !== JSON.stringify(draftFrom(settings.data))
-	);
+	// Only what the user changed is sent: the reader fetches shown are bounded
+	// by the instance, and sending them back unchanged would replace a choice
+	// the server keeps for when the limit is raised again.
+	function changesFrom(draft: Settings, saved: Settings): Partial<Settings> {
+		const current = draftFrom(saved);
+		return Object.fromEntries(
+			Object.entries(draft).filter(([key, value]) => current[key as keyof Settings] !== value)
+		);
+	}
+
+	const changes = $derived(draft && settings.data ? changesFrom(draft, settings.data) : {});
+	const changed = $derived(Object.keys(changes).length > 0);
 
 	const save = createMutation(() => ({
-		mutationFn: (changes: Settings) => bodyOf(api.PATCH('/users/me/settings', { body: changes })),
+		mutationFn: (changes: Partial<Settings>) =>
+			bodyOf(api.PATCH('/users/me/settings', { body: changes })),
 		onSuccess: (saved: Settings) => {
 			queryClient.setQueryData(mySettingsQuery().queryKey, saved);
 			draft = draftFrom(saved);
@@ -86,9 +103,7 @@
 			class="grid gap-6 border-t pt-6"
 			onsubmit={(event) => {
 				event.preventDefault();
-				if (draft) {
-					save.mutate($state.snapshot(draft));
-				}
+				save.mutate(changes);
 			}}
 		>
 			<h2 class="text-lg font-medium">{m.new_documents()}</h2>
@@ -136,6 +151,25 @@
 							hint: m.visibility_public_hint({ instance })
 						}
 					]}
+				/>
+			{/if}
+
+			{#if publicSettings.data}
+				{@const limit = publicSettings.data.reader}
+				<h2 class="border-t pt-6 text-lg font-medium">{m.reading()}</h2>
+				<PagesField
+					bind:value={draft.reader_fetch_ahead}
+					id="reader-fetch-ahead"
+					label={m.reader_fetch_ahead()}
+					hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
+					max={limit.fetch_ahead}
+				/>
+				<PagesField
+					bind:value={draft.reader_fetch_behind}
+					id="reader-fetch-behind"
+					label={m.reader_fetch_behind()}
+					hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
+					max={limit.fetch_behind}
 				/>
 			{/if}
 

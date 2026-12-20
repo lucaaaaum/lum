@@ -2,6 +2,7 @@ package system
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -60,5 +61,23 @@ func TestNoMetadataSourceIsAnEmptyList(t *testing.T) {
 	}
 	if !dto.Library.Template.Locked || dto.Library.Layout.Locked {
 		t.Errorf("template locked = %v, layout locked = %v; want only the template locked", dto.Library.Template.Locked, dto.Library.Layout.Locked)
+	}
+}
+
+func TestPageBoundsMatchTheDomain(t *testing.T) {
+	changes, _ := reflect.TypeOf(SystemSettingsChangesDto{}).FieldByName("Reader")
+	value, _ := reflect.TypeOf(PagesSettingDto{}).FieldByName("Value")
+	publicReader, _ := reflect.TypeOf(PublicSystemSettingsDto{}).FieldByName("Reader")
+	fields := []reflect.StructField{value}
+	for _, name := range []string{"FetchAhead", "FetchBehind"} {
+		changed, _ := changes.Type.Elem().FieldByName(name)
+		public, _ := publicReader.Type.FieldByName(name)
+		fields = append(fields, changed, public)
+	}
+	want := strconv.Itoa(documents.MaxReaderFetchPages)
+	for _, field := range fields {
+		if got := field.Tag.Get("maximum"); got != want || field.Tag.Get("minimum") != "0" {
+			t.Errorf("%s bounds = %q to %q, want 0 to %s", field.Name, field.Tag.Get("minimum"), got, want)
+		}
 	}
 }

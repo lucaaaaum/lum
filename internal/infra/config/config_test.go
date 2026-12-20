@@ -41,6 +41,7 @@ func TestLoadDefaults(t *testing.T) {
 		DocumentDownload: sharing.DownloadOwnerChoice,
 		LibraryLayout:    documents.LibraryOrganized,
 		LibraryTemplate:  documents.DefaultPathTemplate(),
+		ReaderFetch:      documents.DefaultReaderFetch(),
 	}
 	want.Given = map[string]bool{"auth.jwt_secret": true}
 	if !reflect.DeepEqual(cfg, want) {
@@ -70,20 +71,22 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, err := Load(env(map[string]string{
-		"LUM_INSTANCE_NAME":     " Biblioteca Municipal ",
-		"LUM_ADDR":              "127.0.0.1:9000",
-		"LUM_DB_PATH":           "/var/lib/lum/lum.db",
-		"LUM_DATA_DIR":          "/var/lib/lum/data",
-		"LUM_JWT_SECRET":        testSecret,
-		"LUM_JWT_TTL":           "90m",
-		"LUM_LOG_LEVEL":         "DEBUG",
-		"LUM_MAX_UPLOAD_SIZE":   "1048576",
-		"LUM_METADATA_SOURCES":  " OpenLibrary , openlibrary",
-		"LUM_REGISTRATION":      "Open",
-		"LUM_USER_VISIBILITY":   "public",
-		"LUM_DOCUMENT_DOWNLOAD": "Forbidden",
-		"LUM_LIBRARY_LAYOUT":    "Fixed",
-		"LUM_LIBRARY_TEMPLATE":  "{author}/{year} - {title}",
+		"LUM_INSTANCE_NAME":       " Biblioteca Municipal ",
+		"LUM_ADDR":                "127.0.0.1:9000",
+		"LUM_DB_PATH":             "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":            "/var/lib/lum/data",
+		"LUM_JWT_SECRET":          testSecret,
+		"LUM_JWT_TTL":             "90m",
+		"LUM_LOG_LEVEL":           "DEBUG",
+		"LUM_MAX_UPLOAD_SIZE":     "1048576",
+		"LUM_METADATA_SOURCES":    " OpenLibrary , openlibrary",
+		"LUM_REGISTRATION":        "Open",
+		"LUM_USER_VISIBILITY":     "public",
+		"LUM_DOCUMENT_DOWNLOAD":   "Forbidden",
+		"LUM_LIBRARY_LAYOUT":      "Fixed",
+		"LUM_LIBRARY_TEMPLATE":    "{author}/{year} - {title}",
+		"LUM_READER_FETCH_AHEAD":  " 20 ",
+		"LUM_READER_FETCH_BEHIND": "0",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
@@ -103,6 +106,7 @@ func TestLoadOverrides(t *testing.T) {
 		DocumentDownload: sharing.DownloadForbidden,
 		LibraryLayout:    documents.LibraryFixed,
 		LibraryTemplate:  template,
+		ReaderFetch:      documents.ReaderFetch{Ahead: 20, Behind: 0},
 	}
 	want.Given = everyKeyBut("auth.jwt_secret_file")
 	if !reflect.DeepEqual(cfg, want) {
@@ -233,6 +237,21 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LIBRARY_TEMPLATE": "{author}/{isbn13}"},
 			want: "LUM_LIBRARY_TEMPLATE: the path template \"{author}/{isbn13}\": unknown field {isbn13}",
 		},
+		{
+			name: "reader fetch that is no number",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READER_FETCH_AHEAD": "ten"},
+			want: "LUM_READER_FETCH_AHEAD: strconv.Atoi",
+		},
+		{
+			name: "negative reader fetch",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READER_FETCH_BEHIND": "-1"},
+			want: "LUM_READER_FETCH_BEHIND must be between 0 and 100",
+		},
+		{
+			name: "reader fetch over the bound",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READER_FETCH_AHEAD": "101"},
+			want: "LUM_READER_FETCH_AHEAD must be between 0 and 100",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -287,6 +306,10 @@ template = "{author}/{year} - {title}"
 
 [metadata]
 sources = ["openlibrary"]
+
+[reader]
+fetch_ahead = 30
+fetch_behind = 2
 `
 
 func TestLoadFromFile(t *testing.T) {
@@ -317,6 +340,7 @@ func TestLoadFromFile(t *testing.T) {
 		DocumentDownload: sharing.DownloadForbidden,
 		LibraryLayout:    documents.LibraryFixed,
 		LibraryTemplate:  template,
+		ReaderFetch:      documents.ReaderFetch{Ahead: 30, Behind: 2},
 	}
 	want.Given = everyKeyBut("auth.jwt_secret")
 	if !reflect.DeepEqual(cfg, want) {

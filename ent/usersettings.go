@@ -32,6 +32,10 @@ type UserSettings struct {
 	DefaultDocumentDownloadable bool `json:"default_document_downloadable,omitempty"`
 	// ProfileVisibility holds the value of the "profile_visibility" field.
 	ProfileVisibility sharing.Visibility `json:"profile_visibility,omitempty"`
+	// ReaderFetchAhead holds the value of the "reader_fetch_ahead" field.
+	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
+	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
+	ReaderFetchBehind *int `json:"reader_fetch_behind,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserSettingsQuery when eager-loading is set.
 	Edges        UserSettingsEdges `json:"edges"`
@@ -65,6 +69,8 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case usersettings.FieldDefaultDocumentDownloadable:
 			values[i] = new(sql.NullBool)
+		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
+			values[i] = new(sql.NullInt64)
 		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
@@ -128,6 +134,20 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ProfileVisibility = sharing.Visibility(value.String)
 			}
+		case usersettings.FieldReaderFetchAhead:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field reader_fetch_ahead", values[i])
+			} else if value.Valid {
+				_m.ReaderFetchAhead = new(int)
+				*_m.ReaderFetchAhead = int(value.Int64)
+			}
+		case usersettings.FieldReaderFetchBehind:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field reader_fetch_behind", values[i])
+			} else if value.Valid {
+				_m.ReaderFetchBehind = new(int)
+				*_m.ReaderFetchBehind = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -186,6 +206,16 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("profile_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProfileVisibility))
+	builder.WriteString(", ")
+	if v := _m.ReaderFetchAhead; v != nil {
+		builder.WriteString("reader_fetch_ahead=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ReaderFetchBehind; v != nil {
+		builder.WriteString("reader_fetch_behind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

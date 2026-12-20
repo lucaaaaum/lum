@@ -99,6 +99,34 @@ func (_c *UserSettingsCreate) SetNillableProfileVisibility(v *sharing.Visibility
 	return _c
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_c *UserSettingsCreate) SetReaderFetchAhead(v int) *UserSettingsCreate {
+	_c.mutation.SetReaderFetchAhead(v)
+	return _c
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableReaderFetchAhead(v *int) *UserSettingsCreate {
+	if v != nil {
+		_c.SetReaderFetchAhead(*v)
+	}
+	return _c
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_c *UserSettingsCreate) SetReaderFetchBehind(v int) *UserSettingsCreate {
+	_c.mutation.SetReaderFetchBehind(v)
+	return _c
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableReaderFetchBehind(v *int) *UserSettingsCreate {
+	if v != nil {
+		_c.SetReaderFetchBehind(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserSettingsCreate) SetID(v uuid.UUID) *UserSettingsCreate {
 	_c.mutation.SetID(v)
@@ -209,6 +237,16 @@ func (_c *UserSettingsCreate) check() error {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
+		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ReaderFetchBehind(); ok {
+		if err := usersettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "UserSettings.user"`)}
 	}
@@ -266,6 +304,14 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
 		_node.ProfileVisibility = value
+	}
+	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
+		_node.ReaderFetchAhead = &value
+	}
+	if value, ok := _c.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
+		_node.ReaderFetchBehind = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
