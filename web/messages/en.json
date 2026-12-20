@@ -107,5 +107,22 @@
 	"library_template_hint": "Folders and file name, separated by /. Fields:",
 	"metadata_sources": "Metadata sources",
 	"metadata_sources_description": "External catalogs that fill in what a file leaves out.",
-	"source_openlibrary_hint": "The Internet Archive’s open catalog. Sends the ISBN, or the title and author, of each new edition."
+	"source_openlibrary_hint": "The Internet Archive’s open catalog. Sends the ISBN, or the title and author, of each new edition.",
+	"read": "Read",
+	"reader_back": "Back to the document",
+	"reader_contents": "Contents",
+	"reader_contents_empty": "This book has no table of contents.",
+	"reader_settings": "Reading settings",
+	"reader_flow": "Moving through the book",
+	"reader_paged": "Pages",
+	"reader_paged_hint": "Turn one page at a time.",
+	"reader_scrolled": "Scrolling",
+	"reader_scrolled_hint": "Scroll through each chapter.",
+	"reader_previous_page": "Previous page",
+	"reader_next_page": "Next page",
+	"reader_progress": "Progress through the book",
+	"reader_loading": "Opening the book…",
+	"reader_not_readable": "lum can't show documents in this format yet.",
+	"reader_unreadable": "This file can't be read: it may be damaged or protected by DRM.",
+	"reader_frame_title": "Text of {title}"
 }

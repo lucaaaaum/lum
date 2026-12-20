@@ -61,3 +61,14 @@ export const systemSettingsQuery = () => ({
 	queryKey: ['system', 'settings'],
 	queryFn: () => bodyOf(api.GET('/system/settings'))
 });
+
+/** A document seen as something to read: its units, contents and resources. */
+export const publicationQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId, 'publication'],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/publication', {
+				params: { path: { document_id: documentId } }
+			})
+		)
+});
