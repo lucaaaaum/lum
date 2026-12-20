@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { replaceState } from '$app/navigation';
+	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -38,6 +38,31 @@
 	let place = $state<Place | undefined>();
 	let failure = $state<unknown>();
 	let contentsOpen = $state(false);
+
+	// Leaving the reader takes it out of the history, so the browser's back
+	// button then leads where the document was opened from, never into the
+	// reader again.
+	const documentPage = $derived(
+		resolve('/(app)/documents/[document_id]', { document_id: documentId })
+	);
+	let openedFromDocument = $state<boolean | undefined>();
+	afterNavigate(({ from }) => {
+		openedFromDocument ??=
+			from?.route.id === '/(app)/documents/[document_id]' &&
+			from.params?.document_id === documentId;
+	});
+
+	function leave(event: MouseEvent) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+			return;
+		}
+		event.preventDefault();
+		if (openedFromDocument) {
+			history.back();
+		} else {
+			goto(documentPage, { replaceState: true });
+		}
+	}
 
 	const progress = $derived(book && place ? book.progress(place.index, place.end) : 0);
 	const heading = $derived(book && place ? book.headingAt(place.index) : undefined);
@@ -122,7 +147,8 @@
 		<Button
 			variant="ghost"
 			size="icon"
-			href={resolve('/(app)/documents/[document_id]', { document_id: documentId })}
+			href={documentPage}
+			onclick={leave}
 			aria-label={m.reader_back()}
 		>
 			<ChevronLeft />
