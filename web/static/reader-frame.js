@@ -175,14 +175,16 @@
 	}
 
 	// Images come as they get close to the screen: up to `ahead` pages
-	// forward and `behind` pages back, a page being a screen.
+	// forward and `behind` pages back, a page being a screen. The root must be
+	// this document: the implicit root is the top page's viewport, which
+	// ignores rootMargin for a frame of another origin, as this sandbox is.
 	function observe() {
 		observer?.disconnect();
 		const margin =
 			flow === 'paged'
 				? `0px ${ahead * 100}% 0px ${behind * 100}%`
 				: `${behind * 100}% 0px ${ahead * 100}% 0px`;
-		observer = new IntersectionObserver(nearby, { rootMargin: margin });
+		observer = new IntersectionObserver(nearby, { root: document, rootMargin: margin });
 		for (const element of document.body.querySelectorAll(LAZY)) {
 			observer.observe(element);
 		}
@@ -246,6 +248,7 @@
 			const url = urls.get(element.getAttribute(`data-lum-${name}`) ?? '');
 			if (url && element.getAttribute(name) !== url) {
 				element.setAttribute(name, url);
+				decodeAhead(element);
 			}
 		}
 		const sources = element.getAttribute('data-lum-srcset');
@@ -257,7 +260,17 @@
 				.map(([id, ...descriptor]) => [urls.get(id), ...descriptor].join(' '));
 			if (loaded.length > 0) {
 				element.setAttribute('srcset', loaded.join(', '));
+				decodeAhead(element);
 			}
+		}
+	}
+
+	// Browsers decode an image when it is first painted, which shows as a
+	// blink when the page turns to it; decoding as soon as it arrives avoids it.
+	/** @param {Element} element */
+	function decodeAhead(element) {
+		if (element instanceof HTMLImageElement) {
+			element.decode().catch(() => {});
 		}
 	}
 
