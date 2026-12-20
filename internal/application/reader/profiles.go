@@ -19,24 +19,33 @@ import (
 type Setting string
 
 const (
-	SettingFlow        Setting = "flow"
-	SettingFetchAhead  Setting = "fetch_ahead"
-	SettingFetchBehind Setting = "fetch_behind"
+	SettingFlow               Setting = "flow"
+	SettingFetchAhead         Setting = "fetch_ahead"
+	SettingFetchBehind        Setting = "fetch_behind"
+	SettingNotePopups         Setting = "note_popups"
+	SettingLinkPopups         Setting = "link_popups"
+	SettingExternalLinkPopups Setting = "external_link_popups"
 )
 
 func (Setting) Values() []string {
-	return []string{string(SettingFlow), string(SettingFetchAhead), string(SettingFetchBehind)}
+	return []string{
+		string(SettingFlow), string(SettingFetchAhead), string(SettingFetchBehind),
+		string(SettingNotePopups), string(SettingLinkPopups), string(SettingExternalLinkPopups),
+	}
 }
 
 // ProfileChanges holds what a user sets on a profile; nil fields stay as they
 // are, and Restore lists the settings the profile forgets, so they take their
 // default again.
 type ProfileChanges struct {
-	Name        *string
-	Flow        *reader.Flow
-	FetchAhead  *int
-	FetchBehind *int
-	Restore     []Setting
+	Name               *string
+	Flow               *reader.Flow
+	FetchAhead         *int
+	FetchBehind        *int
+	NotePopups         *bool
+	LinkPopups         *bool
+	ExternalLinkPopups *bool
+	Restore            []Setting
 }
 
 // ErrSetAndRestored is returned for a change that both sets a setting and
@@ -76,6 +85,9 @@ func CreateProfile(ctx context.Context, client *ent.Client, userId uuid.UUID, ch
 		SetNillableFlow(changes.Flow).
 		SetNillableFetchAhead(changes.FetchAhead).
 		SetNillableFetchBehind(changes.FetchBehind).
+		SetNillableNotePopups(changes.NotePopups).
+		SetNillableLinkPopups(changes.LinkPopups).
+		SetNillableExternalLinkPopups(changes.ExternalLinkPopups).
 		Save(ctx)
 }
 
@@ -86,9 +98,12 @@ func check(changes ProfileChanges, limit documents.ReaderFetch) error {
 		return documents.ErrAboveReaderFetchLimit
 	}
 	set := map[Setting]bool{
-		SettingFlow:        changes.Flow != nil,
-		SettingFetchAhead:  changes.FetchAhead != nil,
-		SettingFetchBehind: changes.FetchBehind != nil,
+		SettingFlow:               changes.Flow != nil,
+		SettingFetchAhead:         changes.FetchAhead != nil,
+		SettingFetchBehind:        changes.FetchBehind != nil,
+		SettingNotePopups:         changes.NotePopups != nil,
+		SettingLinkPopups:         changes.LinkPopups != nil,
+		SettingExternalLinkPopups: changes.ExternalLinkPopups != nil,
 	}
 	if slices.ContainsFunc(changes.Restore, func(setting Setting) bool { return set[setting] }) {
 		return ErrSetAndRestored
@@ -111,7 +126,10 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 	update := profile.Update().
 		SetNillableFlow(changes.Flow).
 		SetNillableFetchAhead(changes.FetchAhead).
-		SetNillableFetchBehind(changes.FetchBehind)
+		SetNillableFetchBehind(changes.FetchBehind).
+		SetNillableNotePopups(changes.NotePopups).
+		SetNillableLinkPopups(changes.LinkPopups).
+		SetNillableExternalLinkPopups(changes.ExternalLinkPopups)
 	if changes.Name != nil {
 		update.SetName(nameOf(changes.Name))
 	}
@@ -123,6 +141,12 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 			update.ClearFetchAhead()
 		case SettingFetchBehind:
 			update.ClearFetchBehind()
+		case SettingNotePopups:
+			update.ClearNotePopups()
+		case SettingLinkPopups:
+			update.ClearLinkPopups()
+		case SettingExternalLinkPopups:
+			update.ClearExternalLinkPopups()
 		}
 	}
 	return update.Save(ctx)

@@ -49,6 +49,18 @@
 			case 'locate':
 				goToTarget(message.target);
 				break;
+			case 'peeked':
+				post({
+					type: 'preview',
+					id: message.id,
+					rect: message.rect,
+					...summarize(
+						new DOMParser().parseFromString(message.markup, message.mediaType),
+						message.fragment,
+						message.link
+					)
+				});
+				break;
 			case 'resource':
 				arrived(message.id, message.blob);
 				break;
@@ -60,6 +72,7 @@
 	 *   files: Record<string, Blob>, settings: Settings, target: Target}} message
 	 */
 	async function show(message) {
+		leave();
 		for (const url of urls.values()) {
 			URL.revokeObjectURL(url);
 		}
@@ -443,6 +456,7 @@
 		const link = target?.closest?.('a');
 		if (link) {
 			event.preventDefault();
+			leave();
 			follow(link);
 			return;
 		}
@@ -490,6 +504,294 @@
 			go(dx < 0 ? 'next' : 'previous');
 		}
 	});
+
+	// Pointing at a link previews where it leads, in a popup the interface
+	// draws over the frame. The frame never hands it markup: it sends the
+	// text of the note or passage as a small tree of text and emphasis, which
+	// the interface renders as text, so nothing in a book reaches its page.
+	const EPUB_NAMESPACE = 'http://www.idpf.org/2007/ops';
+	const NOTE_TYPE = /\b(footnote|endnote|rearnote|note)\b/;
+	const NOTE_ROLE = /\bdoc-(footnote|endnote)\b/;
+	const NOTE_MARKER = /^[[(]?(\d{1,4}|[*†‡§¶#]{1,3}|[ivxlcdm]{1,6}|[a-z])[\])]?$/i;
+	const NOTE_LENGTH = 600;
+	const PASSAGE_LENGTH = 300;
+	const PREVIEW_DELAY = 350;
+	const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+	const BLOCKS = new Set([
+		'p', 'div', 'li', 'dd', 'dt', 'blockquote', 'aside', 'section',
+		'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'figcaption'
+	]);
+	const EMPHASIS = /** @type {Record<string, string>} */ ({
+		em: 'em', i: 'em', cite: 'em', dfn: 'em', var: 'em',
+		strong: 'strong', b: 'strong', sup: 'sup', sub: 'sub'
+	});
+
+	/** @type {HTMLAnchorElement | null} */
+	let hovered = null;
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let previewTimer;
+	let previewId = 0;
+
+	document.addEventListener('pointerover', (event) => {
+		if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
+			return;
+		}
+		const target = /** @type {Element | null} */ (event.target);
+		const link = /** @type {HTMLAnchorElement | null} */ (target?.closest?.('a[href]') ?? null);
+		if (link === hovered) {
+			return;
+		}
+		leave();
+		if (link) {
+			hovered = link;
+			previewTimer = setTimeout(() => preview(link), PREVIEW_DELAY);
+		}
+	});
+
+	document.addEventListener('pointerout', (event) => {
+		const next = /** @type {Node | null} */ (event.relatedTarget);
+		if (hovered && !(next && hovered.contains(next))) {
+			leave();
+		}
+	});
+
+	function leave() {
+		clearTimeout(previewTimer);
+		if (hovered) {
+			hovered = null;
+			post({ type: 'unpreview', id: previewId });
+		}
+	}
+
+	/** @param {HTMLAnchorElement} link */
+	function preview(link) {
+		const id = ++previewId;
+		const { left, top, right, bottom } = link.getBoundingClientRect();
+		const rect = { left, top, right, bottom };
+		const href = link.getAttribute('href') ?? '';
+		const unit = link.getAttribute('data-lum-unit');
+		const fragment = link.getAttribute('data-lum-fragment') ?? '';
+		if (unit) {
+			post({ type: 'peek', id, rect, unit, fragment, link: describe(link) });
+		} else if (href.startsWith('#')) {
+			const content = summarize(document, decodeURIComponent(href.slice(1)), describe(link));
+			post({ type: 'preview', id, rect, ...content });
+		} else if (/^(https?|mailto|tel):/i.test(href)) {
+			post({ type: 'preview', id, rect, kind: 'external', href });
+		}
+	}
+
+	/**
+	 * What the link itself says about being a note reference.
+	 * @typedef {{ids: string[], noteref: boolean, marker: boolean, raised: boolean}} LinkInfo
+	 * @param {HTMLAnchorElement} link
+	 * @returns {LinkInfo}
+	 */
+	function describe(link) {
+		const raisedBy = link.closest('sup');
+		return {
+			ids: [link.id, raisedBy?.id ?? ''].filter(Boolean),
+			noteref:
+				/\bnoteref\b/.test(epubType(link)) ||
+				/\bdoc-noteref\b/.test(link.getAttribute('role') ?? ''),
+			marker: NOTE_MARKER.test((link.textContent ?? '').trim()),
+			raised:
+				!!raisedBy ||
+				!!link.querySelector('sup') ||
+				getComputedStyle(link).verticalAlign === 'super'
+		};
+	}
+
+	/** @param {Element} element */
+	function epubType(element) {
+		return element.getAttributeNS(EPUB_NAMESPACE, 'type') || element.getAttribute('epub:type') || '';
+	}
+
+	/**
+	 * Takes what a preview shows from the document the link leads into: a
+	 * whole note, or the heading and the start of a passage.
+	 * @param {Document} source
+	 * @param {string} fragment
+	 * @param {LinkInfo} link
+	 */
+	function summarize(source, fragment, link) {
+		const body = source.body ?? source.documentElement;
+		const target = (fragment && source.getElementById(fragment)) || body;
+		const note = target === body ? null : noteOf(target, link);
+		if (note) {
+			const backlink = (/** @type {Element} */ element) => pointsTo(element, link.ids);
+			return { kind: 'note', body: paragraphs(note, backlink, NOTE_LENGTH) };
+		}
+		return { kind: 'link', ...passage(target) };
+	}
+
+	/**
+	 * The note a link leads to, when the book marks it as one (EPUB 3 or
+	 * DPUB-ARIA) or, failing that, when the link looks like a note reference:
+	 * a short marker raised above the line, or one the note links back to.
+	 * @param {Element} target
+	 * @param {LinkInfo} link
+	 */
+	function noteOf(target, link) {
+		const marked = markedNote(target);
+		if (marked) {
+			return marked;
+		}
+		const block = target.closest('p, li, aside, dd, div') ?? target;
+		if (link.noteref) {
+			return textOf(target) ? target : block;
+		}
+		if (!link.marker) {
+			return null;
+		}
+		if (link.raised || [...block.querySelectorAll('a')].some((a) => pointsTo(a, link.ids))) {
+			return textOf(target).length > 3 ? target : block;
+		}
+		return null;
+	}
+
+	/** @param {Element} target */
+	function markedNote(target) {
+		for (let element = /** @type {Element | null} */ (target); element; element = element.parentElement) {
+			if (element.localName === 'body') {
+				return null;
+			}
+			if (NOTE_TYPE.test(epubType(element)) || NOTE_ROLE.test(element.getAttribute('role') ?? '')) {
+				return element;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @param {Element} element
+	 * @param {string[]} ids
+	 */
+	function pointsTo(element, ids) {
+		if (element.localName !== 'a' || ids.length === 0) {
+			return false;
+		}
+		const href = element.getAttribute('href') ?? '';
+		const fragment = element.getAttribute('data-lum-fragment') ?? decodeURIComponent(href.slice(1));
+		return href.startsWith('#') && ids.includes(fragment);
+	}
+
+	/** @param {Element} target */
+	function passage(target) {
+		const heading = target.matches(HEADINGS) ? target : target.querySelector(HEADINGS);
+		const paragraph = firstParagraph(target);
+		const noteref = (/** @type {Element} */ element) =>
+			element.localName === 'sup' && !!element.querySelector('a');
+		return {
+			title: heading ? paragraphs(heading, noteref, 120)[0] ?? [] : [],
+			body: paragraph ? paragraphs(paragraph, noteref, PASSAGE_LENGTH) : []
+		};
+	}
+
+	/** @param {Element} target */
+	function firstParagraph(target) {
+		if (target.localName === 'p' && textOf(target)) {
+			return target;
+		}
+		const root = target.ownerDocument.body ?? target.ownerDocument.documentElement;
+		const walker = target.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+		walker.currentNode = target;
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const element = /** @type {Element} */ (node);
+			if (element.localName === 'p' && textOf(element)) {
+				return element;
+			}
+		}
+		return null;
+	}
+
+	/** @param {Element} element */
+	function textOf(element) {
+		return (element.textContent ?? '').trim();
+	}
+
+	/**
+	 * The text of an element as paragraphs of text and emphasis, cut with an
+	 * ellipsis past length characters.
+	 * @typedef {string | {tag: string, children: RichNode[]}} RichNode
+	 * @param {Element} root
+	 * @param {(element: Element) => boolean} skip
+	 * @param {number} length
+	 * @returns {RichNode[][]}
+	 */
+	function paragraphs(root, skip, length) {
+		/** @type {RichNode[][]} */
+		const result = [[]];
+		let left = length;
+		let cut = false;
+
+		/**
+		 * @param {Node} node
+		 * @param {RichNode[]} into
+		 */
+		function add(node, into) {
+			if (left <= 0) {
+				cut = true;
+				return;
+			}
+			if (node.nodeType === Node.TEXT_NODE) {
+				let text = /** @type {Text} */ (node).data.replace(/\s+/g, ' ');
+				if (text.length > left) {
+					text = text.slice(0, left).replace(/\s+\S*$/, '');
+					cut = true;
+					left = 0;
+				} else {
+					left -= text.length;
+				}
+				if (text) {
+					into.push(text);
+				}
+				return;
+			}
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
+			}
+			const element = /** @type {Element} */ (node);
+			if (skip(element)) {
+				return;
+			}
+			const name = element.localName;
+			if (name === 'br') {
+				into.push(' ');
+			} else if (BLOCKS.has(name) && element !== root) {
+				newParagraph();
+				element.childNodes.forEach((child) => add(child, result[result.length - 1]));
+				newParagraph();
+			} else if (EMPHASIS[name]) {
+				/** @type {RichNode[]} */
+				const children = [];
+				element.childNodes.forEach((child) => add(child, children));
+				if (children.length) {
+					into.push({ tag: EMPHASIS[name], children });
+				}
+			} else {
+				element.childNodes.forEach((child) => add(child, into));
+			}
+		}
+
+		function newParagraph() {
+			if (result[result.length - 1].length) {
+				result.push([]);
+			}
+		}
+
+		add(root, result[0]);
+		const filled = result.filter((paragraph) => paragraph.some(hasText));
+		if (cut && filled.length) {
+			filled[filled.length - 1].push('…');
+		}
+		return filled;
+	}
+
+	/** @param {RichNode} node @returns {boolean} */
+	function hasText(node) {
+		return typeof node === 'string' ? node.trim() !== '' : node.children.some(hasText);
+	}
 
 	post({ type: 'ready' });
 })();

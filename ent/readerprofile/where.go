@@ -87,6 +87,21 @@ func FetchBehind(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFetchBehind, v))
 }
 
+// NotePopups applies equality check predicate on the "note_popups" field. It's identical to NotePopupsEQ.
+func NotePopups(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldNotePopups, v))
+}
+
+// LinkPopups applies equality check predicate on the "link_popups" field. It's identical to LinkPopupsEQ.
+func LinkPopups(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLinkPopups, v))
+}
+
+// ExternalLinkPopups applies equality check predicate on the "external_link_popups" field. It's identical to ExternalLinkPopupsEQ.
+func ExternalLinkPopups(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldExternalLinkPopups, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldCreatedAt, v))
@@ -390,6 +405,66 @@ func FetchBehindIsNil() predicate.ReaderProfile {
 // FetchBehindNotNil applies the NotNil predicate on the "fetch_behind" field.
 func FetchBehindNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldFetchBehind))
+}
+
+// NotePopupsEQ applies the EQ predicate on the "note_popups" field.
+func NotePopupsEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldNotePopups, v))
+}
+
+// NotePopupsNEQ applies the NEQ predicate on the "note_popups" field.
+func NotePopupsNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldNotePopups, v))
+}
+
+// NotePopupsIsNil applies the IsNil predicate on the "note_popups" field.
+func NotePopupsIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldNotePopups))
+}
+
+// NotePopupsNotNil applies the NotNil predicate on the "note_popups" field.
+func NotePopupsNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldNotePopups))
+}
+
+// LinkPopupsEQ applies the EQ predicate on the "link_popups" field.
+func LinkPopupsEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLinkPopups, v))
+}
+
+// LinkPopupsNEQ applies the NEQ predicate on the "link_popups" field.
+func LinkPopupsNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldLinkPopups, v))
+}
+
+// LinkPopupsIsNil applies the IsNil predicate on the "link_popups" field.
+func LinkPopupsIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldLinkPopups))
+}
+
+// LinkPopupsNotNil applies the NotNil predicate on the "link_popups" field.
+func LinkPopupsNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldLinkPopups))
+}
+
+// ExternalLinkPopupsEQ applies the EQ predicate on the "external_link_popups" field.
+func ExternalLinkPopupsEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldExternalLinkPopups, v))
+}
+
+// ExternalLinkPopupsNEQ applies the NEQ predicate on the "external_link_popups" field.
+func ExternalLinkPopupsNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldExternalLinkPopups, v))
+}
+
+// ExternalLinkPopupsIsNil applies the IsNil predicate on the "external_link_popups" field.
+func ExternalLinkPopupsIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldExternalLinkPopups))
+}
+
+// ExternalLinkPopupsNotNil applies the NotNil predicate on the "external_link_popups" field.
+func ExternalLinkPopupsNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldExternalLinkPopups))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

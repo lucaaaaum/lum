@@ -298,6 +298,11 @@
 				flow={profile.flow.value}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
+				popups={{
+					notes: profile.note_popups.value,
+					links: profile.link_popups.value,
+					externalLinks: profile.external_link_popups.value
+				}}
 				start={{ unitId: start.unitId, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}

@@ -123,6 +123,66 @@ func (_u *ReaderProfileUpdate) ClearFetchBehind() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetNotePopups sets the "note_popups" field.
+func (_u *ReaderProfileUpdate) SetNotePopups(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetNotePopups(v)
+	return _u
+}
+
+// SetNillableNotePopups sets the "note_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableNotePopups(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetNotePopups(*v)
+	}
+	return _u
+}
+
+// ClearNotePopups clears the value of the "note_popups" field.
+func (_u *ReaderProfileUpdate) ClearNotePopups() *ReaderProfileUpdate {
+	_u.mutation.ClearNotePopups()
+	return _u
+}
+
+// SetLinkPopups sets the "link_popups" field.
+func (_u *ReaderProfileUpdate) SetLinkPopups(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetLinkPopups(v)
+	return _u
+}
+
+// SetNillableLinkPopups sets the "link_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableLinkPopups(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetLinkPopups(*v)
+	}
+	return _u
+}
+
+// ClearLinkPopups clears the value of the "link_popups" field.
+func (_u *ReaderProfileUpdate) ClearLinkPopups() *ReaderProfileUpdate {
+	_u.mutation.ClearLinkPopups()
+	return _u
+}
+
+// SetExternalLinkPopups sets the "external_link_popups" field.
+func (_u *ReaderProfileUpdate) SetExternalLinkPopups(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetExternalLinkPopups(v)
+	return _u
+}
+
+// SetNillableExternalLinkPopups sets the "external_link_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableExternalLinkPopups(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetExternalLinkPopups(*v)
+	}
+	return _u
+}
+
+// ClearExternalLinkPopups clears the value of the "external_link_popups" field.
+func (_u *ReaderProfileUpdate) ClearExternalLinkPopups() *ReaderProfileUpdate {
+	_u.mutation.ClearExternalLinkPopups()
+	return _u
+}
+
 // Mutation returns the ReaderProfileMutation object of the builder.
 func (_u *ReaderProfileUpdate) Mutation() *ReaderProfileMutation {
 	return _u.mutation
@@ -233,6 +293,24 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.FetchBehindCleared() {
 		_spec.ClearField(readerprofile.FieldFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.NotePopups(); ok {
+		_spec.SetField(readerprofile.FieldNotePopups, field.TypeBool, value)
+	}
+	if _u.mutation.NotePopupsCleared() {
+		_spec.ClearField(readerprofile.FieldNotePopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.LinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldLinkPopups, field.TypeBool, value)
+	}
+	if _u.mutation.LinkPopupsCleared() {
+		_spec.ClearField(readerprofile.FieldLinkPopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.ExternalLinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldExternalLinkPopups, field.TypeBool, value)
+	}
+	if _u.mutation.ExternalLinkPopupsCleared() {
+		_spec.ClearField(readerprofile.FieldExternalLinkPopups, field.TypeBool)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -345,6 +423,66 @@ func (_u *ReaderProfileUpdateOne) AddFetchBehind(v int) *ReaderProfileUpdateOne 
 // ClearFetchBehind clears the value of the "fetch_behind" field.
 func (_u *ReaderProfileUpdateOne) ClearFetchBehind() *ReaderProfileUpdateOne {
 	_u.mutation.ClearFetchBehind()
+	return _u
+}
+
+// SetNotePopups sets the "note_popups" field.
+func (_u *ReaderProfileUpdateOne) SetNotePopups(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetNotePopups(v)
+	return _u
+}
+
+// SetNillableNotePopups sets the "note_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableNotePopups(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetNotePopups(*v)
+	}
+	return _u
+}
+
+// ClearNotePopups clears the value of the "note_popups" field.
+func (_u *ReaderProfileUpdateOne) ClearNotePopups() *ReaderProfileUpdateOne {
+	_u.mutation.ClearNotePopups()
+	return _u
+}
+
+// SetLinkPopups sets the "link_popups" field.
+func (_u *ReaderProfileUpdateOne) SetLinkPopups(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetLinkPopups(v)
+	return _u
+}
+
+// SetNillableLinkPopups sets the "link_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableLinkPopups(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetLinkPopups(*v)
+	}
+	return _u
+}
+
+// ClearLinkPopups clears the value of the "link_popups" field.
+func (_u *ReaderProfileUpdateOne) ClearLinkPopups() *ReaderProfileUpdateOne {
+	_u.mutation.ClearLinkPopups()
+	return _u
+}
+
+// SetExternalLinkPopups sets the "external_link_popups" field.
+func (_u *ReaderProfileUpdateOne) SetExternalLinkPopups(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetExternalLinkPopups(v)
+	return _u
+}
+
+// SetNillableExternalLinkPopups sets the "external_link_popups" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableExternalLinkPopups(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetExternalLinkPopups(*v)
+	}
+	return _u
+}
+
+// ClearExternalLinkPopups clears the value of the "external_link_popups" field.
+func (_u *ReaderProfileUpdateOne) ClearExternalLinkPopups() *ReaderProfileUpdateOne {
+	_u.mutation.ClearExternalLinkPopups()
 	return _u
 }
 
@@ -488,6 +626,24 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.FetchBehindCleared() {
 		_spec.ClearField(readerprofile.FieldFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.NotePopups(); ok {
+		_spec.SetField(readerprofile.FieldNotePopups, field.TypeBool, value)
+	}
+	if _u.mutation.NotePopupsCleared() {
+		_spec.ClearField(readerprofile.FieldNotePopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.LinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldLinkPopups, field.TypeBool, value)
+	}
+	if _u.mutation.LinkPopupsCleared() {
+		_spec.ClearField(readerprofile.FieldLinkPopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.ExternalLinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldExternalLinkPopups, field.TypeBool, value)
+	}
+	if _u.mutation.ExternalLinkPopupsCleared() {
+		_spec.ClearField(readerprofile.FieldExternalLinkPopups, field.TypeBool)
 	}
 	_node = &ReaderProfile{config: _u.config}
 	_spec.Assign = _node.assignValues

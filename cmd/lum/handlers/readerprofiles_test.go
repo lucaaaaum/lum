@@ -26,9 +26,35 @@ type readerProfileBody struct {
 		Value      int
 		Customized bool
 	} `json:"fetch_behind"`
+	NotePopups         switchSetting `json:"note_popups"`
+	LinkPopups         switchSetting `json:"link_popups"`
+	ExternalLinkPopups switchSetting `json:"external_link_popups"`
+}
+
+type switchSetting struct {
+	Value      bool
+	Customized bool
 }
 
 const profiles = "/users/me/reader-profiles"
+
+func TestPopupsAreOnUntilAProfileTurnsThemOff(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Phone", "link_popups": false}))
+	if !created.NotePopups.Value || created.NotePopups.Customized || created.LinkPopups.Value || !created.LinkPopups.Customized || !created.ExternalLinkPopups.Value {
+		t.Errorf("profile = %+v, want every popup on but those of links, turned off by the profile", created)
+	}
+
+	changed := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{
+		"note_popups": false, "external_link_popups": false, "restore": []string{"link_popups"},
+	}))
+	if changed.NotePopups.Value || !changed.NotePopups.Customized || !changed.LinkPopups.Value || changed.LinkPopups.Customized || changed.ExternalLinkPopups.Value {
+		t.Errorf("profile after the change = %+v, want notes and external links off, links restored", changed)
+	}
+	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"note_popups": true, "restore": []string{"note_popups"}}), http.StatusUnprocessableEntity)
+}
 
 func TestAProfileKeepsOnlyWhatItSetsAndTakesTheRestFromItsDefaults(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)

@@ -17,12 +17,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Book } from './book.js';
+	import { richParagraphs } from '#lib/rich-text.js';
+	import LinkPreview, { type Preview } from './link-preview.svelte';
 
 	let {
 		book,
 		flow,
 		ahead,
 		behind,
+		popups,
 		start,
 		title,
 		onplace,
@@ -34,6 +37,8 @@
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
+		/** Which links show a popup when pointed at. */
+		popups: { notes: boolean; links: boolean; externalLinks: boolean };
 		start: { unitId?: string; at?: number };
 		title: string;
 		onplace: (place: Place) => void;
@@ -154,12 +159,23 @@ ${layout}
 		}
 		const message = event.data;
 		switch (message.type) {
+			case 'peek':
+				peek(message);
+				break;
+			case 'preview':
+				previewed(message);
+				break;
+			case 'unpreview':
+				closed = Math.max(closed, message.id);
+				hideSoon();
+				break;
 			case 'ready':
 				ready = true;
 				queued?.();
 				queued = undefined;
 				break;
 			case 'position': {
+				hide();
 				const unit = book.readingOrder[current];
 				if (!unit) {
 					break;
@@ -174,6 +190,7 @@ ${layout}
 				break;
 			}
 			case 'edge': {
+				hide();
 				const step = message.direction === 'next' ? 1 : -1;
 				const index = book.neighbor(current, step);
 				if (index !== undefined) {
@@ -190,15 +207,101 @@ ${layout}
 				}
 				break;
 			case 'navigate':
+				hide();
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
 				break;
 			case 'open':
+				hide();
 				if (/^(https?|mailto|tel):/i.test(message.href)) {
 					window.open(message.href, '_blank', 'noopener,noreferrer');
 				}
 				break;
 		}
+	}
+
+	let preview: Preview | undefined = $state();
+	let closed = 0;
+	let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function peek(message: { id: number; unit: string }) {
+		const unit = book.readingOrder[book.indexOf(message.unit)];
+		if (!unit || !(popups.notes || popups.links)) {
+			return;
+		}
+		try {
+			const markup = await book.markup(unit.id);
+			post({ ...message, type: 'peeked', markup, mediaType: unit.media_type });
+		} catch {
+			// A passage that cannot be fetched is simply not previewed.
+		}
+	}
+
+	function previewed(message: Record<string, unknown>) {
+		const anchor = anchorOf(message.rect);
+		if (typeof message.id !== 'number' || message.id <= closed || !anchor) {
+			return;
+		}
+		const shown = previewOf(message, anchor);
+		if (shown) {
+			clearTimeout(hideTimer);
+			preview = shown;
+		}
+	}
+
+	// The frame reports where the link is inside it; the popup is drawn over
+	// the frame, in the window's coordinates.
+	function anchorOf(rect: unknown): Preview['anchor'] | undefined {
+		const box = frame?.getBoundingClientRect();
+		if (!box || !rect || typeof rect !== 'object') {
+			return undefined;
+		}
+		const { left, top, right, bottom } = rect as Record<string, unknown>;
+		if (![left, top, right, bottom].every((value) => typeof value === 'number')) {
+			return undefined;
+		}
+		return {
+			left: box.left + (left as number),
+			top: box.top + (top as number),
+			right: box.left + (right as number),
+			bottom: box.top + (bottom as number)
+		};
+	}
+
+	function previewOf(
+		message: Record<string, unknown>,
+		anchor: Preview['anchor']
+	): Preview | undefined {
+		const body = richParagraphs(message.body);
+		switch (message.kind) {
+			case 'note':
+				return popups.notes && body.length ? { anchor, kind: 'note', body } : undefined;
+			case 'link': {
+				const title = richParagraphs([message.title])[0] ?? [];
+				return popups.links && (title.length || body.length)
+					? { anchor, kind: 'link', title, body }
+					: undefined;
+			}
+			case 'external':
+				return popups.externalLinks &&
+					typeof message.href === 'string' &&
+					/^(https?|mailto|tel):/i.test(message.href)
+					? { anchor, kind: 'external', href: message.href }
+					: undefined;
+		}
+		return undefined;
+	}
+
+	// Leaving the link gives the pointer a moment to reach the popup, so a
+	// long note can be scrolled.
+	function hideSoon() {
+		clearTimeout(hideTimer);
+		hideTimer = setTimeout(hide, 300);
+	}
+
+	function hide() {
+		clearTimeout(hideTimer);
+		preview = undefined;
 	}
 
 	onMount(() => {
@@ -238,3 +341,7 @@ ${layout}
 		style:background
 	></iframe>
 </div>
+
+{#if preview}
+	<LinkPreview {preview} onpointerenter={() => clearTimeout(hideTimer)} onpointerleave={hideSoon} />
+{/if}

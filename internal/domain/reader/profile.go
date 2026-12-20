@@ -17,11 +17,24 @@ func (Flow) Values() []string {
 // setting is forgetting it.
 type Settings struct {
 	Flow Flow
+	// NotePopups shows a footnote in a popup when its reference is pointed
+	// at, so the reader never leaves the page to read it.
+	NotePopups bool
+	// LinkPopups previews where a link to another part of the book leads.
+	LinkPopups bool
+	// ExternalLinkPopups shows where a link outside the book leads before it
+	// is opened.
+	ExternalLinkPopups bool
 }
 
 // SystemDefault is what every profile starts from, after the reading
-// research in ARCHITECTURE.md: pages, in the plain presentation. It is fixed,
-// so a reader can always return to it.
+// research in ARCHITECTURE.md: pages, in the plain presentation, with every
+// popup on. It is fixed, so a reader can always return to it.
 func SystemDefault() Settings {
-	return Settings{Flow: FlowPaged}
+	return Settings{
+		Flow:               FlowPaged,
+		NotePopups:         true,
+		LinkPopups:         true,
+		ExternalLinkPopups: true,
+	}
 }

@@ -43,6 +43,9 @@ func (ReaderProfile) Fields() []ent.Field {
 			NonNegative().
 			Optional().
 			Nillable(),
+		field.Bool("note_popups").Optional().Nillable(),
+		field.Bool("link_popups").Optional().Nillable(),
+		field.Bool("external_link_popups").Optional().Nillable(),
 	}
 }
 

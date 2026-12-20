@@ -12123,23 +12123,26 @@ func (m *ManifestationIdentifierMutation) ResetEdge(name string) error {
 // ReaderProfileMutation represents an operation that mutates the ReaderProfile nodes in the graph.
 type ReaderProfileMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	name            *string
-	flow            *reader.Flow
-	fetch_ahead     *int
-	addfetch_ahead  *int
-	fetch_behind    *int
-	addfetch_behind *int
-	clearedFields   map[string]struct{}
-	user            *uuid.UUID
-	cleareduser     bool
-	done            bool
-	oldValue        func(context.Context) (*ReaderProfile, error)
-	predicates      []predicate.ReaderProfile
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	name                 *string
+	flow                 *reader.Flow
+	fetch_ahead          *int
+	addfetch_ahead       *int
+	fetch_behind         *int
+	addfetch_behind      *int
+	note_popups          *bool
+	link_popups          *bool
+	external_link_popups *bool
+	clearedFields        map[string]struct{}
+	user                 *uuid.UUID
+	cleareduser          bool
+	done                 bool
+	oldValue             func(context.Context) (*ReaderProfile, error)
+	predicates           []predicate.ReaderProfile
 }
 
 var _ ent.Mutation = (*ReaderProfileMutation)(nil)
@@ -12579,6 +12582,153 @@ func (m *ReaderProfileMutation) ResetFetchBehind() {
 	delete(m.clearedFields, readerprofile.FieldFetchBehind)
 }
 
+// SetNotePopups sets the "note_popups" field.
+func (m *ReaderProfileMutation) SetNotePopups(b bool) {
+	m.note_popups = &b
+}
+
+// NotePopups returns the value of the "note_popups" field in the mutation.
+func (m *ReaderProfileMutation) NotePopups() (r bool, exists bool) {
+	v := m.note_popups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotePopups returns the old "note_popups" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldNotePopups(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotePopups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotePopups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotePopups: %w", err)
+	}
+	return oldValue.NotePopups, nil
+}
+
+// ClearNotePopups clears the value of the "note_popups" field.
+func (m *ReaderProfileMutation) ClearNotePopups() {
+	m.note_popups = nil
+	m.clearedFields[readerprofile.FieldNotePopups] = struct{}{}
+}
+
+// NotePopupsCleared returns if the "note_popups" field was cleared in this mutation.
+func (m *ReaderProfileMutation) NotePopupsCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldNotePopups]
+	return ok
+}
+
+// ResetNotePopups resets all changes to the "note_popups" field.
+func (m *ReaderProfileMutation) ResetNotePopups() {
+	m.note_popups = nil
+	delete(m.clearedFields, readerprofile.FieldNotePopups)
+}
+
+// SetLinkPopups sets the "link_popups" field.
+func (m *ReaderProfileMutation) SetLinkPopups(b bool) {
+	m.link_popups = &b
+}
+
+// LinkPopups returns the value of the "link_popups" field in the mutation.
+func (m *ReaderProfileMutation) LinkPopups() (r bool, exists bool) {
+	v := m.link_popups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkPopups returns the old "link_popups" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldLinkPopups(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkPopups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkPopups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkPopups: %w", err)
+	}
+	return oldValue.LinkPopups, nil
+}
+
+// ClearLinkPopups clears the value of the "link_popups" field.
+func (m *ReaderProfileMutation) ClearLinkPopups() {
+	m.link_popups = nil
+	m.clearedFields[readerprofile.FieldLinkPopups] = struct{}{}
+}
+
+// LinkPopupsCleared returns if the "link_popups" field was cleared in this mutation.
+func (m *ReaderProfileMutation) LinkPopupsCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldLinkPopups]
+	return ok
+}
+
+// ResetLinkPopups resets all changes to the "link_popups" field.
+func (m *ReaderProfileMutation) ResetLinkPopups() {
+	m.link_popups = nil
+	delete(m.clearedFields, readerprofile.FieldLinkPopups)
+}
+
+// SetExternalLinkPopups sets the "external_link_popups" field.
+func (m *ReaderProfileMutation) SetExternalLinkPopups(b bool) {
+	m.external_link_popups = &b
+}
+
+// ExternalLinkPopups returns the value of the "external_link_popups" field in the mutation.
+func (m *ReaderProfileMutation) ExternalLinkPopups() (r bool, exists bool) {
+	v := m.external_link_popups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExternalLinkPopups returns the old "external_link_popups" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldExternalLinkPopups(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExternalLinkPopups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExternalLinkPopups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExternalLinkPopups: %w", err)
+	}
+	return oldValue.ExternalLinkPopups, nil
+}
+
+// ClearExternalLinkPopups clears the value of the "external_link_popups" field.
+func (m *ReaderProfileMutation) ClearExternalLinkPopups() {
+	m.external_link_popups = nil
+	m.clearedFields[readerprofile.FieldExternalLinkPopups] = struct{}{}
+}
+
+// ExternalLinkPopupsCleared returns if the "external_link_popups" field was cleared in this mutation.
+func (m *ReaderProfileMutation) ExternalLinkPopupsCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldExternalLinkPopups]
+	return ok
+}
+
+// ResetExternalLinkPopups resets all changes to the "external_link_popups" field.
+func (m *ReaderProfileMutation) ResetExternalLinkPopups() {
+	m.external_link_popups = nil
+	delete(m.clearedFields, readerprofile.FieldExternalLinkPopups)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *ReaderProfileMutation) ClearUser() {
 	m.cleareduser = true
@@ -12640,7 +12790,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -12661,6 +12811,15 @@ func (m *ReaderProfileMutation) Fields() []string {
 	}
 	if m.fetch_behind != nil {
 		fields = append(fields, readerprofile.FieldFetchBehind)
+	}
+	if m.note_popups != nil {
+		fields = append(fields, readerprofile.FieldNotePopups)
+	}
+	if m.link_popups != nil {
+		fields = append(fields, readerprofile.FieldLinkPopups)
+	}
+	if m.external_link_popups != nil {
+		fields = append(fields, readerprofile.FieldExternalLinkPopups)
 	}
 	return fields
 }
@@ -12684,6 +12843,12 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.FetchAhead()
 	case readerprofile.FieldFetchBehind:
 		return m.FetchBehind()
+	case readerprofile.FieldNotePopups:
+		return m.NotePopups()
+	case readerprofile.FieldLinkPopups:
+		return m.LinkPopups()
+	case readerprofile.FieldExternalLinkPopups:
+		return m.ExternalLinkPopups()
 	}
 	return nil, false
 }
@@ -12707,6 +12872,12 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFetchAhead(ctx)
 	case readerprofile.FieldFetchBehind:
 		return m.OldFetchBehind(ctx)
+	case readerprofile.FieldNotePopups:
+		return m.OldNotePopups(ctx)
+	case readerprofile.FieldLinkPopups:
+		return m.OldLinkPopups(ctx)
+	case readerprofile.FieldExternalLinkPopups:
+		return m.OldExternalLinkPopups(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReaderProfile field %s", name)
 }
@@ -12764,6 +12935,27 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetFetchBehind(v)
+		return nil
+	case readerprofile.FieldNotePopups:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotePopups(v)
+		return nil
+	case readerprofile.FieldLinkPopups:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkPopups(v)
+		return nil
+	case readerprofile.FieldExternalLinkPopups:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExternalLinkPopups(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
@@ -12831,6 +13023,15 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldFetchBehind) {
 		fields = append(fields, readerprofile.FieldFetchBehind)
 	}
+	if m.FieldCleared(readerprofile.FieldNotePopups) {
+		fields = append(fields, readerprofile.FieldNotePopups)
+	}
+	if m.FieldCleared(readerprofile.FieldLinkPopups) {
+		fields = append(fields, readerprofile.FieldLinkPopups)
+	}
+	if m.FieldCleared(readerprofile.FieldExternalLinkPopups) {
+		fields = append(fields, readerprofile.FieldExternalLinkPopups)
+	}
 	return fields
 }
 
@@ -12853,6 +13054,15 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldFetchBehind:
 		m.ClearFetchBehind()
+		return nil
+	case readerprofile.FieldNotePopups:
+		m.ClearNotePopups()
+		return nil
+	case readerprofile.FieldLinkPopups:
+		m.ClearLinkPopups()
+		return nil
+	case readerprofile.FieldExternalLinkPopups:
+		m.ClearExternalLinkPopups()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile nullable field %s", name)
@@ -12882,6 +13092,15 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldFetchBehind:
 		m.ResetFetchBehind()
+		return nil
+	case readerprofile.FieldNotePopups:
+		m.ResetNotePopups()
+		return nil
+	case readerprofile.FieldLinkPopups:
+		m.ResetLinkPopups()
+		return nil
+	case readerprofile.FieldExternalLinkPopups:
+		m.ResetExternalLinkPopups()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
