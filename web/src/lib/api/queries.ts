@@ -49,3 +49,15 @@ export const mySettingsQuery = () => ({
 	queryKey: ['users', 'me', 'settings'],
 	queryFn: () => bodyOf(api.GET('/users/me/settings'))
 });
+
+/** The instance settings in force that decide which choices are the user's. */
+export const publicSettingsQuery = () => ({
+	queryKey: ['system', 'settings', 'public'],
+	queryFn: () => bodyOf(api.GET('/system/settings/public'))
+});
+
+/** The instance settings in force, which only the administrator reads. */
+export const systemSettingsQuery = () => ({
+	queryKey: ['system', 'settings'],
+	queryFn: () => bodyOf(api.GET('/system/settings'))
+});

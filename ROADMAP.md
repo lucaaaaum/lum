@@ -42,7 +42,7 @@
 - [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
 - [x] Library layout and template in the TOML configuration file.
 - [x] Library layout and template editable by the administrator through the API.
-- [ ] Library layout and template editable by the administrator through the interface.
+- [x] Library layout and template editable by the administrator through the interface.
 - [ ] Name that stands for a missing author (`Various`), as a setting.
 - [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
 - [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
@@ -50,7 +50,7 @@
 - [x] Download name (`Content-Disposition`) from the Document's own catalog data.
 - [ ] Download name template, as a setting.
 - [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
-- [ ] `downloadable` on the upload form.
+- [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [ ] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
@@ -84,6 +84,7 @@
 - [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
 - [ ] Documents visible without login (public to anyone), as a third visibility level.
 - [ ] Per-user data (holding): reading status, rating, progress.
+- [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
 
@@ -97,6 +98,12 @@
 - [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
 - [ ] Popular highlights: the most highlighted passages of a book.
 - [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [ ] Instance setting to turn annotations and comments off altogether (on by default).
+- [ ] Limits on annotations and comments (how many per user over a period, and their length), as instance settings with defaults.
+- [ ] Moderation state on public annotations and replies (`published`, `pending`, `hidden`).
+- [ ] Native modlet support: public annotations and replies sent to a modlet instance as reports, its verdicts applied to their moderation state.
+- [ ] modlet address, credentials and profile, as instance settings (off by default).
+- [ ] Decide: moderation before or after publishing, and what a `negative` or `inconclusive` verdict does.
 - [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
 - [ ] Decide: whether private highlights count, anonymously, in popular highlights.
 - [ ] Decide: replies nested or one level deep.
@@ -182,13 +189,28 @@
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [ ] Language choice, as a user setting.
+- [ ] Skeuomorphic theme, as the interface's default look.
+- [ ] Theme choice, as a user setting.
+- [ ] Default theme, as an instance setting.
+- [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
+- [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
+- [x] Upload button at the top of the screen.
+- [x] Upload icon and message only while the user has no documents.
+- [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
-- [ ] System settings screen, for the administrator.
+- [x] System settings screen, for the administrator.
+
+### MCP
+
+- [ ] MCP server with every capability of the API, acting with the permissions of the user it authenticates as.
+- [ ] Tokens with narrower permissions than their user's (read-only, no administration), for the MCP and other integrations.
+- [ ] Instance setting to turn the MCP server off (on by default).
+- [ ] Decide: MCP transport (streamable HTTP in the lum binary, stdio) and authentication (OAuth 2.1 as the MCP specification asks, or personal tokens).
 
 ### Reader
 

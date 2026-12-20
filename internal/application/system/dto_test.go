@@ -17,6 +17,11 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		f, _ := g.Type.Elem().FieldByName(field)
 		return f
 	}
+	public := func(group, field string) reflect.StructField {
+		g, _ := reflect.TypeOf(PublicSystemSettingsDto{}).FieldByName(group)
+		f, _ := g.Type.FieldByName(field)
+		return f
+	}
 	valueOf := func(dto any) reflect.StructField {
 		f, _ := reflect.TypeOf(dto).FieldByName("Value")
 		return f
@@ -36,6 +41,8 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"document download change", nested("Documents", "Download"), sharing.DownloadPolicy("").Values()},
 		{"library layout change", nested("Library", "Layout"), documents.LibraryLayout("").Values()},
 		{"metadata sources change", nested("Metadata", "Sources"), documents.MetadataSourceName("").Values()},
+		{"public user visibility", public("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
+		{"public document download", public("Documents", "Download"), sharing.DownloadPolicy("").Values()},
 	}
 	for _, tt := range tests {
 		if got, want := tt.field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {

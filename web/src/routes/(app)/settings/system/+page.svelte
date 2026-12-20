@@ -1,0 +1,303 @@
+<script lang="ts">
+	import { createMutation, createQuery } from '@tanstack/svelte-query';
+	import { Lock } from '@lucide/svelte';
+	import { api, bodyOf } from '#lib/api/client.js';
+	import { describe } from '#lib/api/errors.js';
+	import {
+		publicSettingsQuery,
+		queryClient,
+		serverQuery,
+		systemSettingsQuery
+	} from '#lib/api/queries.js';
+	import type { components } from '#lib/api/schema.js';
+	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SwitchField from '#lib/components/switch-field.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+
+	type Settings = components['schemas']['SystemSettingsDto'];
+	type Changes = components['schemas']['SystemSettingsChangesDto'];
+	type Source = components['schemas']['MetadataSourcesSettingDto']['value'] & {};
+
+	const sources: { value: Source[number]; label: string; hint: string }[] = [
+		{ value: 'openlibrary', label: 'Open Library', hint: m.source_openlibrary_hint() }
+	];
+
+	const server = createQuery(serverQuery);
+	const instance = $derived(server.data?.name ?? 'lum');
+	const settings = createQuery(systemSettingsQuery);
+
+	let draft = $state<ReturnType<typeof draftFrom> | null>(null);
+	$effect(() => {
+		if (settings.data && draft === null) {
+			draft = draftFrom(settings.data);
+		}
+	});
+
+	function draftFrom(settings: Settings) {
+		return {
+			name: settings.instance.name.value,
+			registration: settings.auth.registration.value,
+			user_visibility: settings.auth.user_visibility.value,
+			download: settings.documents.download.value,
+			layout: settings.library.layout.value,
+			template: settings.library.template.value,
+			sources: Object.fromEntries(
+				sources.map(({ value }) => [
+					value,
+					settings.metadata.sources.value?.includes(value) ?? false
+				])
+			)
+		};
+	}
+
+	// Only what the administrator changed is sent, so a setting the
+	// configuration locks is never part of the request.
+	function changesFrom(draft: ReturnType<typeof draftFrom>, settings: Settings): Changes {
+		const changes: Changes = {};
+		const chosenSources = sources.map(({ value }) => value).filter((value) => draft.sources[value]);
+		if (draft.name !== settings.instance.name.value) {
+			changes.instance = { name: draft.name };
+		}
+		if (draft.registration !== settings.auth.registration.value) {
+			changes.auth = { ...changes.auth, registration: draft.registration };
+		}
+		if (draft.user_visibility !== settings.auth.user_visibility.value) {
+			changes.auth = { ...changes.auth, user_visibility: draft.user_visibility };
+		}
+		if (draft.download !== settings.documents.download.value) {
+			changes.documents = { download: draft.download };
+		}
+		if (draft.layout !== settings.library.layout.value) {
+			changes.library = { ...changes.library, layout: draft.layout };
+		}
+		if (draft.template !== settings.library.template.value) {
+			changes.library = { ...changes.library, template: draft.template };
+		}
+		if (chosenSources.join() !== (settings.metadata.sources.value ?? []).join()) {
+			changes.metadata = { sources: chosenSources };
+		}
+		return changes;
+	}
+
+	const changes = $derived(draft && settings.data ? changesFrom(draft, settings.data) : {});
+	const changed = $derived(Object.keys(changes).length > 0);
+
+	const save = createMutation(() => ({
+		mutationFn: (changes: Changes) => bodyOf(api.PATCH('/system/settings', { body: changes })),
+		onSuccess: (saved: Settings) => {
+			queryClient.setQueryData(systemSettingsQuery().queryKey, saved);
+			queryClient.invalidateQueries({ queryKey: ['server'] });
+			queryClient.invalidateQueries({ queryKey: publicSettingsQuery().queryKey });
+			draft = draftFrom(saved);
+		}
+	}));
+</script>
+
+<svelte:head>
+	<title>{m.system_settings()} · {instance}</title>
+</svelte:head>
+
+{#snippet lockedNote(locked: boolean)}
+	{#if locked}
+		<p class="flex items-center gap-1.5 text-sm text-muted-foreground">
+			<Lock class="size-3.5 shrink-0" aria-hidden="true" />{m.setting_locked()}
+		</p>
+	{/if}
+{/snippet}
+
+<div class="grid gap-6">
+	<h1 class="text-2xl font-semibold">{m.system_settings()}</h1>
+
+	{#if settings.error}
+		<Alert.Root variant="destructive">
+			<Alert.Description>
+				{describe(settings.error, instance, { 403: m.system_settings_admin_only() })}
+			</Alert.Description>
+		</Alert.Root>
+	{:else if settings.data && draft}
+		{@const current = settings.data}
+		<form
+			class="grid gap-6"
+			onsubmit={(event) => {
+				event.preventDefault();
+				save.mutate(changes);
+			}}
+		>
+			<section class="grid gap-3">
+				<h2 class="text-lg font-medium">{m.instance()}</h2>
+				<div class="grid gap-2">
+					<Label for="instance-name">{m.instance_name()}</Label>
+					<Input
+						id="instance-name"
+						bind:value={draft.name}
+						maxlength={100}
+						required
+						disabled={current.instance.name.locked}
+						aria-describedby="instance-name-hint"
+					/>
+					<p id="instance-name-hint" class="text-sm text-muted-foreground">
+						{m.instance_name_hint()}
+					</p>
+					{@render lockedNote(current.instance.name.locked)}
+				</div>
+			</section>
+
+			<section class="grid gap-6 border-t pt-6">
+				<h2 class="text-lg font-medium">{m.accounts()}</h2>
+				<div class="grid gap-2">
+					<ChoiceField
+						bind:value={draft.registration}
+						name="registration"
+						legend={m.registration()}
+						disabled={current.auth.registration.locked}
+						options={[
+							{
+								value: 'closed',
+								label: m.registration_closed_label(),
+								hint: m.registration_closed_hint()
+							},
+							{
+								value: 'open',
+								label: m.registration_open_label(),
+								hint: m.registration_open_hint()
+							}
+						]}
+					/>
+					{@render lockedNote(current.auth.registration.locked)}
+				</div>
+				<div class="grid gap-2">
+					<ChoiceField
+						bind:value={draft.user_visibility}
+						name="user-visibility"
+						legend={m.user_visibility()}
+						disabled={current.auth.user_visibility.locked}
+						options={[
+							{
+								value: 'user_choice',
+								label: m.user_visibility_choice(),
+								hint: m.user_visibility_choice_hint()
+							},
+							{
+								value: 'public',
+								label: m.user_visibility_public(),
+								hint: m.user_visibility_public_hint()
+							},
+							{
+								value: 'private',
+								label: m.user_visibility_private(),
+								hint: m.user_visibility_private_hint()
+							}
+						]}
+					/>
+					{@render lockedNote(current.auth.user_visibility.locked)}
+				</div>
+			</section>
+
+			<section class="grid gap-3 border-t pt-6">
+				<h2 class="text-lg font-medium">{m.documents()}</h2>
+				<ChoiceField
+					bind:value={draft.download}
+					name="download"
+					legend={m.document_download()}
+					disabled={current.documents.download.locked}
+					options={[
+						{
+							value: 'owner_choice',
+							label: m.download_owner_choice(),
+							hint: m.download_owner_choice_hint()
+						},
+						{ value: 'allowed', label: m.download_allowed(), hint: m.download_allowed_hint() },
+						{ value: 'forbidden', label: m.download_forbidden(), hint: m.download_forbidden_hint() }
+					]}
+				/>
+				{@render lockedNote(current.documents.download.locked)}
+			</section>
+
+			<section class="grid gap-6 border-t pt-6">
+				<div class="grid gap-1">
+					<h2 class="text-lg font-medium">{m.library()}</h2>
+					<p class="text-sm text-muted-foreground">{m.library_description()}</p>
+				</div>
+				<div class="grid gap-2">
+					<ChoiceField
+						bind:value={draft.layout}
+						name="layout"
+						legend={m.library_layout()}
+						disabled={current.library.layout.locked}
+						options={[
+							{ value: 'organized', label: m.layout_organized(), hint: m.layout_organized_hint() },
+							{ value: 'fixed', label: m.layout_fixed(), hint: m.layout_fixed_hint() },
+							{ value: 'flat', label: m.layout_flat(), hint: m.layout_flat_hint() }
+						]}
+					/>
+					{@render lockedNote(current.library.layout.locked)}
+				</div>
+				<div class="grid gap-2">
+					<Label for="template">{m.library_template()}</Label>
+					<Input
+						id="template"
+						class="font-mono"
+						bind:value={draft.template}
+						maxlength={1000}
+						required
+						spellcheck={false}
+						autocapitalize="none"
+						disabled={current.library.template.locked}
+						aria-describedby="template-hint"
+					/>
+					<p id="template-hint" class="text-sm text-muted-foreground">
+						{m.library_template_hint()}
+						<code class="text-xs break-words">
+							{'{author} {authors} {work} {title} {subtitle} {part} {language} {publisher} {year} {isbn} {translator}'}
+						</code>
+					</p>
+					{@render lockedNote(current.library.template.locked)}
+				</div>
+			</section>
+
+			<section class="grid gap-3 border-t pt-6">
+				<div class="grid gap-1">
+					<h2 class="text-lg font-medium">{m.metadata_sources()}</h2>
+					<p class="text-sm text-muted-foreground">{m.metadata_sources_description()}</p>
+				</div>
+				{#each sources as source (source.value)}
+					<SwitchField
+						bind:checked={draft.sources[source.value]}
+						id="source-{source.value}"
+						label={source.label}
+						hint={source.hint}
+						disabled={current.metadata.sources.locked}
+					/>
+				{/each}
+				{@render lockedNote(current.metadata.sources.locked)}
+			</section>
+
+			{#if save.error}
+				<Alert.Root variant="destructive">
+					<Alert.Description class="whitespace-pre-line">
+						{describe(save.error, instance, { 409: m.setting_locked_conflict() })}
+					</Alert.Description>
+				</Alert.Root>
+			{/if}
+
+			<div class="flex items-center gap-3">
+				<Button type="submit" disabled={!changed || save.isPending}>{m.save()}</Button>
+				{#if changed}
+					<Button
+						variant="ghost"
+						onclick={() => (draft = draftFrom(current))}
+						disabled={save.isPending}
+					>
+						{m.discard_changes()}
+					</Button>
+				{:else if save.isSuccess}
+					<span class="text-sm text-muted-foreground" role="status">{m.saved()}</span>
+				{/if}
+			</div>
+		</form>
+	{/if}
+</div>

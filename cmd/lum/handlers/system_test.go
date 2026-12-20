@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"testing"
 
 	"github.com/google/uuid"
@@ -52,6 +53,24 @@ func TestOnlyTheAdministratorSeesAndChangesTheSystemSettings(t *testing.T) {
 	}
 	if got.Auth.Registration.Locked || got.Library.Template.Locked {
 		t.Errorf("settings = %+v, want none locked", got)
+	}
+}
+
+func TestEverySignedInUserSeesThePublicSettingsAlone(t *testing.T) {
+	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityPublic, sharing.DownloadForbidden)
+	registerAndLogin(t, api, "machado", nil)
+	member := registerAndLogin(t, api, "capitu", nil)
+
+	response := api.Get("/system/settings/public", member)
+	expectStatus(t, response, http.StatusOK)
+	got := decode[map[string]any](t, response)
+	want := map[string]any{
+		"auth":      map[string]any{"user_visibility": "public"},
+		"documents": map[string]any{"download": "forbidden"},
+	}
+	delete(got, "$schema")
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("public settings = %v, want %v", got, want)
 	}
 }
 

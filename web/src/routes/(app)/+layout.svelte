@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { queryClient, serverQuery } from '#lib/api/queries.js';
+	import { LogOut } from '@lucide/svelte';
+	import { meQuery, queryClient, serverQuery } from '#lib/api/queries.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { session, signOut } from '#lib/session.svelte.js';
@@ -12,10 +13,20 @@
 	let { children }: LayoutProps = $props();
 
 	const server = createQuery(serverQuery);
+	const me = createQuery(() => ({ ...meQuery(), enabled: session.token !== null }));
 	const links = $derived([
 		{ href: resolve('/(app)/documents'), label: m.documents() },
-		{ href: resolve('/(app)/settings'), label: m.settings() }
+		{ href: resolve('/(app)/settings'), label: m.settings() },
+		...(me.data?.role === 'admin'
+			? [{ href: resolve('/(app)/settings/system'), label: m.system() }]
+			: [])
 	]);
+	const current = $derived(
+		links
+			.map((link) => link.href)
+			.filter((href) => page.url.pathname === href || page.url.pathname.startsWith(href + '/'))
+			.sort((a, b) => b.length - a.length)[0]
+	);
 
 	// Signing out, or a token lum refuses, ends the session: what the cache
 	// holds belongs to that user and must not reach the next one.
@@ -31,20 +42,23 @@
 	<div class="flex min-h-svh flex-col">
 		<header class="border-b">
 			<div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-				<a href={resolve('/(app)/documents')} class="truncate font-semibold">
+				<a href={resolve('/(app)/documents')} class="min-w-12 truncate font-semibold">
 					{server.data?.name ?? 'lum'}
 				</a>
-				<nav class="flex items-center gap-1 text-sm sm:gap-3">
+				<nav class="flex shrink-0 items-center gap-0.5 text-sm sm:gap-3">
 					{#each links as link (link.href)}
 						<a
 							href={link.href}
 							class="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
-							aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}
+							aria-current={link.href === current ? 'page' : undefined}
 						>
 							{link.label}
 						</a>
 					{/each}
-					<Button variant="outline" size="sm" onclick={signOut}>{m.sign_out()}</Button>
+					<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
+						<LogOut class="sm:hidden" aria-hidden="true" />
+						<span class="hidden sm:inline">{m.sign_out()}</span>
+					</Button>
 				</nav>
 			</div>
 		</header>

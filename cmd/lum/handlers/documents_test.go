@@ -104,8 +104,10 @@ func TestAnAllowingInstanceLetsEveryoneWhoSeesTheDocumentDownload(t *testing.T) 
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
-	expectStatus(t, api.Patch("/documents/"+doc.Id, capitu, map[string]any{"downloadable": false}), http.StatusOK)
+	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public", "downloadable": "false"})
+	if doc.Downloadable {
+		t.Error("downloadable = true, want the upload's choice kept for a later owner_choice")
+	}
 
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/file/download", bentinho), http.StatusOK)
 	if seen := decode[documentBody](t, api.Get("/documents/"+doc.Id, bentinho)); !seen.CanDownload {

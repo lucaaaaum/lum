@@ -19,7 +19,9 @@ export function describe(
 		return known;
 	}
 	if (error.status === 422 && error.problem) {
-		const fields = error.problem.errors?.map((e) => `${e.location}: ${e.message}`) ?? [];
+		const fields =
+			error.problem.errors?.map((e) => (e.location ? `${e.location}: ${e.message}` : e.message)) ??
+			[];
 		return fields.length > 0 ? fields.join('\n') : (error.problem.detail ?? m.error_unexpected());
 	}
 	return m.error_unexpected();
