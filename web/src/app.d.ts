@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** How many jumps inside a book led to this entry of the history. */
+			readerDepth?: number;
+		}
 		// interface Platform {}
 	}
 }

@@ -47,7 +47,7 @@
 				go(message.direction);
 				break;
 			case 'locate':
-				locate(message.fragment);
+				goToTarget(message.target);
 				break;
 			case 'resource':
 				arrived(message.id, message.blob);
@@ -466,7 +466,7 @@
 		if (unit) {
 			post({ type: 'navigate', unit, fragment });
 		} else if (href.startsWith('#')) {
-			locate(decodeURIComponent(href.slice(1)));
+			post({ type: 'navigate', fragment: decodeURIComponent(href.slice(1)) });
 		} else if (/^(https?|mailto|tel):/i.test(href)) {
 			post({ type: 'open', href });
 		}

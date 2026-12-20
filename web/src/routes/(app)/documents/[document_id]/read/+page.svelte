@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { afterNavigate, goto, replaceState } from '$app/navigation';
+	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -61,15 +61,44 @@
 			from.params?.document_id === documentId;
 	});
 
+	// Every jump inside the book adds an entry to the history, so leaving
+	// steps back over all of them.
+	const depth = $derived(page.state.readerDepth ?? 0);
+	let leaving = false;
+
 	function leave(event: MouseEvent) {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
 			return;
 		}
 		event.preventDefault();
 		if (openedFromDocument) {
-			history.back();
+			history.go(-(depth + 1));
+		} else if (depth > 0) {
+			leaving = true;
+			history.go(-depth);
 		} else {
 			goto(documentPage, { replaceState: true });
+		}
+	}
+
+	// Following a link or an entry of the contents keeps the place it leaves
+	// in the history, so the browser's back button returns to it, as a finger
+	// kept between the pages of a printed book would.
+	function jumped() {
+		pushState(page.url.href, { readerDepth: depth + 1 });
+	}
+
+	function returned() {
+		if (leaving) {
+			leaving = false;
+			goto(documentPage, { replaceState: true });
+			return;
+		}
+		const params = new URL(location.href).searchParams;
+		const unitId = params.get('unit');
+		const at = Number(params.get('at') ?? 0);
+		if (unitId && location.pathname === page.url.pathname) {
+			reader?.goToPlace(unitId, Number.isNaN(at) ? 0 : at);
 		}
 	}
 
@@ -114,6 +143,7 @@
 
 	function open(heading: Heading) {
 		if (heading.unit_id) {
+			jumped();
 			reader?.goTo(heading.unit_id, heading.fragment ?? '');
 			contentsOpen = false;
 		}
@@ -138,7 +168,7 @@
 	<title>{title || m.documents()} · {instance}</title>
 </svelte:head>
 
-<svelte:window onkeydown={pressed} />
+<svelte:window onkeydown={pressed} onpopstate={returned} />
 
 {#snippet contents(headings: Heading[])}
 	<ol class="grid gap-1">
@@ -271,6 +301,7 @@
 				start={{ unitId: start.unitId, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
+				onjump={jumped}
 				onerror={(error) => (failure = error)}
 			/>
 			{#if !place}
