@@ -196,6 +196,7 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
+- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
 - [x] Upload icon and message only while the user has no documents.
