@@ -19,16 +19,23 @@ import (
 // the storage root. Store never overwrites: it fails with fs.ErrExist when the
 // path is taken, so callers pick another name instead of losing a file. Open
 // returns a seekable reader so downloads can answer range requests (RFC 9110,
-// section 14), and fails with fs.ErrNotExist when nothing is stored there.
-// Link stores what is at path under newPath as well, sharing the bytes when
-// the backend can, and never overwrites either; a move is a Link followed by
-// a Delete, so readers holding the old path keep finding the file until the
-// move commits. Delete also removes the directories it leaves empty.
+// section 14), with random access so an archive such as an EPUB is read
+// without loading it whole, and fails with fs.ErrNotExist when nothing is
+// stored there. Link stores what is at path under newPath as well, sharing
+// the bytes when the backend can, and never overwrites either; a move is a
+// Link followed by a Delete, so readers holding the old path keep finding the
+// file until the move commits. Delete also removes the directories it leaves
+// empty.
 type StorageService interface {
 	Store(ctx context.Context, path string, content io.Reader) error
-	Open(ctx context.Context, path string) (io.ReadSeekCloser, error)
+	Open(ctx context.Context, path string) (StoredFile, error)
 	Link(ctx context.Context, path, newPath string) error
 	Delete(ctx context.Context, path string) error
+}
+
+type StoredFile interface {
+	io.ReadSeekCloser
+	io.ReaderAt
 }
 
 // MetadataSourceName names an external catalog in the settings that list

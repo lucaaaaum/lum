@@ -35,17 +35,20 @@ import (
 type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
-	maxUploadSize  int64
-	configured     system.Configured
+	// formats reads each media type lum's reader supports as a publication.
+	formats       map[string]documents.PublicationFormat
+	maxUploadSize int64
+	configured    system.Configured
 	// enqueueLookup schedules the lookup of a Manifestation in the external
 	// sources.
 	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:            uow,
 		storageService: storageService,
+		formats:        formats,
 		maxUploadSize:  maxUploadSize,
 		configured:     configured,
 		enqueueLookup:  enqueueLookup,
@@ -102,6 +105,7 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "", h.GetDocuments, func(o *huma.Operation) {
 		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
 	})
+	h.mapPublicationEndpoints(read)
 	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
 		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
 		o.Errors = append(o.Errors, http.StatusForbidden)
@@ -262,7 +266,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: dto(instance.DocumentDownload, owner, created)}, nil
+	return &DocumentResponse{Body: h.dto(instance.DocumentDownload, owner, created)}, nil
 }
 
 // sent tells whether a form carries a value for a field, since Huma leaves an
@@ -314,7 +318,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: dto(settings.DocumentDownload, viewer, doc)}, nil
+	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, doc)}, nil
 }
 
 func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
@@ -340,8 +344,8 @@ func (h *DocumentsHandler) settings(ctx context.Context) (system.Settings, error
 	return system.Current(ctx, client, h.configured)
 }
 
-func dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
-	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc))
+func (h *DocumentsHandler) dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc), h.formats[doc.Edges.File.MediaType] != nil)
 }
 
 func canDownload(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) bool {
@@ -464,7 +468,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	}
 	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		items[i] = dto(settings.DocumentDownload, viewer, doc)
+		items[i] = h.dto(settings.DocumentDownload, viewer, doc)
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
@@ -508,5 +512,5 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: dto(settings.DocumentDownload, viewer, updated)}, nil
+	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
 }

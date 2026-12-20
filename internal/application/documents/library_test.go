@@ -174,7 +174,7 @@ func (s *memoryStorage) Store(_ context.Context, path string, content io.Reader)
 	return err
 }
 
-func (s *memoryStorage) Open(_ context.Context, path string) (io.ReadSeekCloser, error) {
+func (s *memoryStorage) Open(_ context.Context, path string) (documentsdomain.StoredFile, error) {
 	return nil, errors.ErrUnsupported
 }
 

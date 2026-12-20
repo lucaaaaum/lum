@@ -25,6 +25,7 @@ import (
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/config"
 	"lum/internal/infra/database"
+	"lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
 	"lum/internal/infra/documents/openlibrary"
 	"lum/internal/infra/hashing/argon"
@@ -136,7 +137,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
@@ -184,6 +185,13 @@ func configuredSettings(cfg config.Config) system.Configured {
 
 // metadataSources builds every source lum knows; the settings in force pick
 // which ones a lookup asks.
+// publicationFormats lists, by media type, the formats lum's reader shows.
+func publicationFormats() map[string]documents.PublicationFormat {
+	return map[string]documents.PublicationFormat{
+		"application/epub+zip": epub.NewFormat(),
+	}
+}
+
 func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
 	return map[documents.MetadataSourceName]documents.MetadataSource{
 		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),

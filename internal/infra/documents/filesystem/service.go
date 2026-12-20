@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
+
+	"lum/internal/domain/documents"
 )
 
 type FilesystemStorageService struct {
@@ -77,7 +79,7 @@ func (s *FilesystemStorageService) writeAndReplace(name string, content io.Reade
 	return err
 }
 
-func (s *FilesystemStorageService) Open(ctx context.Context, path string) (io.ReadSeekCloser, error) {
+func (s *FilesystemStorageService) Open(ctx context.Context, path string) (documents.StoredFile, error) {
 	return s.root.Open(filepath.FromSlash(path))
 }
 

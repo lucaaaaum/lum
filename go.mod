@@ -17,7 +17,8 @@ require (
 	github.com/riverqueue/river/rivertype v0.51.2
 	github.com/sfomuseum/go-edtf v1.3.0
 	golang.org/x/crypto v0.54.0
-	golang.org/x/text v0.43.0
+	golang.org/x/image v0.49.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.60.1
 )
 
@@ -58,9 +59,9 @@ require (
 	github.com/zclconf/go-cty v1.14.4 // indirect
 	github.com/zclconf/go-cty-yaml v1.1.0 // indirect
 	golang.org/x/exp v0.0.0-20231006140011-7918f672742d // indirect
-	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.77.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
