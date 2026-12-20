@@ -14,6 +14,7 @@ type SystemSettingsDto struct {
 	Documents DocumentsSettingsDto `json:"documents"`
 	Library   LibrarySettingsDto   `json:"library"`
 	Metadata  MetadataSettingsDto  `json:"metadata"`
+	Reader    ReaderSettingsDto    `json:"reader"`
 }
 
 type InstanceSettingsDto struct {
@@ -36,6 +37,11 @@ type LibrarySettingsDto struct {
 
 type MetadataSettingsDto struct {
 	Sources MetadataSourcesSettingDto `json:"sources" doc:"External catalogs that fill in what a file leaves out, in order of preference; none turns lookups off"`
+}
+
+type ReaderSettingsDto struct {
+	FetchAhead  PagesSettingDto `json:"fetch_ahead" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
+	FetchBehind PagesSettingDto `json:"fetch_behind" doc:"How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
 }
 
 type RegistrationSettingDto struct {
@@ -61,6 +67,11 @@ type LibraryLayoutSettingDto struct {
 type TextSettingDto struct {
 	Value  string `json:"value"`
 	Locked bool   `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type PagesSettingDto struct {
+	Value  int  `json:"value" minimum:"0"`
+	Locked bool `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
 type MetadataSourcesSettingDto struct {
@@ -92,6 +103,10 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 		Metadata: MetadataSettingsDto{
 			Sources: MetadataSourcesSettingDto{Value: sources, Locked: locked[KeyMetadataSources]},
 		},
+		Reader: ReaderSettingsDto{
+			FetchAhead:  PagesSettingDto{Value: settings.ReaderFetch.Ahead, Locked: locked[KeyReaderFetchAhead]},
+			FetchBehind: PagesSettingDto{Value: settings.ReaderFetch.Behind, Locked: locked[KeyReaderFetchBehind]},
+		},
 	}
 }
 
@@ -101,6 +116,7 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 type PublicSystemSettingsDto struct {
 	Auth      PublicAuthSettingsDto      `json:"auth"`
 	Documents PublicDocumentsSettingsDto `json:"documents"`
+	Reader    PublicReaderSettingsDto    `json:"reader"`
 }
 
 type PublicAuthSettingsDto struct {
@@ -111,10 +127,16 @@ type PublicDocumentsSettingsDto struct {
 	Download sharing.DownloadPolicy `json:"download" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
 }
 
+type PublicReaderSettingsDto struct {
+	FetchAhead  int `json:"fetch_ahead" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, the most a user may choose"`
+	FetchBehind int `json:"fetch_behind" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, the most a user may choose"`
+}
+
 func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
 	return &PublicSystemSettingsDto{
 		Auth:      PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
 		Documents: PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
+		Reader:    PublicReaderSettingsDto{FetchAhead: settings.ReaderFetch.Ahead, FetchBehind: settings.ReaderFetch.Behind},
 	}
 }
 
@@ -138,4 +160,8 @@ type SystemSettingsChangesDto struct {
 	Metadata *struct {
 		Sources *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
 	} `json:"metadata,omitempty"`
+	Reader *struct {
+		FetchAhead  *int `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
+		FetchBehind *int `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
+	} `json:"reader,omitempty"`
 }

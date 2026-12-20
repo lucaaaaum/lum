@@ -40,7 +40,11 @@ type SystemSettings struct {
 	LibraryTemplate *string `json:"library_template,omitempty"`
 	// MetadataSources holds the value of the "metadata_sources" field.
 	MetadataSources []documents.MetadataSourceName `json:"metadata_sources,omitempty"`
-	selectValues    sql.SelectValues
+	// ReaderFetchAhead holds the value of the "reader_fetch_ahead" field.
+	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
+	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
+	ReaderFetchBehind *int `json:"reader_fetch_behind,omitempty"`
+	selectValues      sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -50,6 +54,8 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case systemsettings.FieldMetadataSources:
 			values[i] = new([]byte)
+		case systemsettings.FieldReaderFetchAhead, systemsettings.FieldReaderFetchBehind:
+			values[i] = new(sql.NullInt64)
 		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
 			values[i] = new(sql.NullString)
 		case systemsettings.FieldCreatedAt, systemsettings.FieldUpdatedAt:
@@ -139,6 +145,20 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field metadata_sources: %w", err)
 				}
 			}
+		case systemsettings.FieldReaderFetchAhead:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field reader_fetch_ahead", values[i])
+			} else if value.Valid {
+				_m.ReaderFetchAhead = new(int)
+				*_m.ReaderFetchAhead = int(value.Int64)
+			}
+		case systemsettings.FieldReaderFetchBehind:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field reader_fetch_behind", values[i])
+			} else if value.Valid {
+				_m.ReaderFetchBehind = new(int)
+				*_m.ReaderFetchBehind = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -213,6 +233,16 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("metadata_sources=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MetadataSources))
+	builder.WriteString(", ")
+	if v := _m.ReaderFetchAhead; v != nil {
+		builder.WriteString("reader_fetch_ahead=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ReaderFetchBehind; v != nil {
+		builder.WriteString("reader_fetch_behind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

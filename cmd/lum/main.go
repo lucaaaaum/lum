@@ -178,6 +178,7 @@ func configuredSettings(cfg config.Config) system.Configured {
 			DocumentDownload: cfg.DocumentDownload,
 			Library:          documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
 			MetadataSources:  cfg.MetadataSources,
+			ReaderFetch:      cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}

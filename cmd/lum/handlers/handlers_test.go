@@ -63,6 +63,7 @@ func configuredWith(registration auth.Registration, userVisibility auth.UserVisi
 			DocumentDownload: download,
 			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
 			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			ReaderFetch:      documents.DefaultReaderFetch(),
 		},
 		Locked: map[system.Key]bool{},
 	}

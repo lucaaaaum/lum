@@ -78,6 +78,16 @@ func LibraryTemplate(v string) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldLibraryTemplate, v))
 }
 
+// ReaderFetchAhead applies equality check predicate on the "reader_fetch_ahead" field. It's identical to ReaderFetchAheadEQ.
+func ReaderFetchAhead(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchBehind applies equality check predicate on the "reader_fetch_behind" field. It's identical to ReaderFetchBehindEQ.
+func ReaderFetchBehind(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldReaderFetchBehind, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldCreatedAt, v))
@@ -476,6 +486,106 @@ func MetadataSourcesIsNil() predicate.SystemSettings {
 // MetadataSourcesNotNil applies the NotNil predicate on the "metadata_sources" field.
 func MetadataSourcesNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldMetadataSources))
+}
+
+// ReaderFetchAheadEQ applies the EQ predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadNEQ applies the NEQ predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadIn applies the In predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldReaderFetchAhead, vs...))
+}
+
+// ReaderFetchAheadNotIn applies the NotIn predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldReaderFetchAhead, vs...))
+}
+
+// ReaderFetchAheadGT applies the GT predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadGTE applies the GTE predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadLT applies the LT predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadLTE applies the LTE predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldReaderFetchAhead, v))
+}
+
+// ReaderFetchAheadIsNil applies the IsNil predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldReaderFetchAhead))
+}
+
+// ReaderFetchAheadNotNil applies the NotNil predicate on the "reader_fetch_ahead" field.
+func ReaderFetchAheadNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldReaderFetchAhead))
+}
+
+// ReaderFetchBehindEQ applies the EQ predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindNEQ applies the NEQ predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindIn applies the In predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldReaderFetchBehind, vs...))
+}
+
+// ReaderFetchBehindNotIn applies the NotIn predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldReaderFetchBehind, vs...))
+}
+
+// ReaderFetchBehindGT applies the GT predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindGTE applies the GTE predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindLT applies the LT predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindLTE applies the LTE predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldReaderFetchBehind, v))
+}
+
+// ReaderFetchBehindIsNil applies the IsNil predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldReaderFetchBehind))
+}
+
+// ReaderFetchBehindNotNil applies the NotNil predicate on the "reader_fetch_behind" field.
+func ReaderFetchBehindNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldReaderFetchBehind))
 }
 
 // And groups predicates with the AND operator between them.

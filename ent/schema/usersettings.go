@@ -36,6 +36,17 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("profile_visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// How many pages the reader fetches beyond the one shown, as the user
+		// chose it; the reader fetches no more than the instance allows, and
+		// NULL takes the instance limit.
+		field.Int("reader_fetch_ahead").
+			NonNegative().
+			Optional().
+			Nillable(),
+		field.Int("reader_fetch_behind").
+			NonNegative().
+			Optional().
+			Nillable(),
 	}
 }
 

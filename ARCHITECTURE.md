@@ -122,7 +122,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User`: The account, with a username, a real name and a bio;
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
-- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, and whether other users see the account.
+- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, and how many pages the reader fetches ahead and back.
 
 #### Domain Rules
 
@@ -138,7 +138,8 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - Every endpoint but the server description, registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
-- A user without saved settings has every default: private Documents that may be downloaded, and a private account.
+- A user without saved settings has every default: private Documents that may be downloaded, a private account, and the reader fetching as far as the instance allows;
+- How far the reader fetches is the user's choice, bounded by the instance's `reader.fetch_ahead` and `reader.fetch_behind`: the settings answer the smaller of the two, while the choice stays saved as the user made it, so lowering the limit never takes it away. A user cannot choose more than the limit in force: such a change answers `422`, and nothing in it is saved. The limit itself has no upper bound, which is the instance owner's to decide.
 
 #### Standards
 
@@ -194,7 +195,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 ### Reader
 
-A first reader is implemented for EPUB: the API side (see *Documents*) and, in the interface, the plain presentation with pages and scrolling, the table of contents and the position and progress always shown. Profiles, the settings beyond pages or scrolling, and the skeuomorphic modes are not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
+A first reader is implemented for EPUB: the API side (see *Documents*) and, in the interface, the plain presentation with pages and scrolling, the table of contents, the position and progress always shown, and how far it fetches ahead, as a user setting within an instance limit. Profiles, the other settings, and the skeuomorphic modes are not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
 
 #### Decisions
 
@@ -265,11 +266,11 @@ The System domain holds the instance settings the administrator may change while
 
 #### Domain Rules
 
-- The settings the administrator may change are, grouped and named as in the configuration file: `instance.name`, `auth.registration`, `auth.user_visibility`, `documents.download`, `library.layout`, `library.template` and `metadata.sources`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
+- The settings the administrator may change are, grouped and named as in the configuration file: `instance.name`, `auth.registration`, `auth.user_visibility`, `documents.download`, `library.layout`, `library.template`, `metadata.sources`, `reader.fetch_ahead` and `reader.fetch_behind`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
 - Each setting in force is, by precedence: the default, then what the administrator saved, then the configuration file, then the environment. A setting the file or the environment sets is locked: the administrator cannot change it, so a declarative deployment stays the source of truth;
 - What the administrator saved for a setting the file or the environment now locks stays saved, unused, and applies again if the key leaves the file and the environment;
-- `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, a blank instance name, an invalid template or an unknown metadata source answers `422`, and anyone but the administrator gets `403`;
-- `GET /system/settings/public` shows every signed-in user, never an anonymous visitor, the settings in force that decide what choices are theirs, and only those: `auth.user_visibility` and `documents.download`, in the same groups, with their values alone. A setting goes there only if every user may see it;
+- `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, a blank instance name, an invalid template, an unknown metadata source or a negative page count answers `422`, and anyone but the administrator gets `403`;
+- `GET /system/settings/public` shows every signed-in user, never an anonymous visitor, the settings in force that decide what choices are theirs, and only those: `auth.user_visibility`, `documents.download` and how far the reader may fetch (`reader`), in the same groups, with their values alone. A setting goes there only if every user may see it;
 - A change applies at once: every request and every job reads the settings in force;
 - A new library layout or template schedules the arrangement of the whole library, which moves the stored files in the background. One waiting or running per layout and template is enough, so a change made while an arrangement runs schedules another;
 - Turning every metadata source off cancels the lookups still waiting, without asking any source.

@@ -1,0 +1,39 @@
+<script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+
+	let {
+		value = $bindable(),
+		id,
+		label,
+		hint,
+		max,
+		disabled = false
+	}: {
+		value: number;
+		id: string;
+		label: string;
+		hint?: string;
+		max?: number;
+		disabled?: boolean;
+	} = $props();
+</script>
+
+<div class="grid gap-2">
+	<Label for={id}>{label}</Label>
+	<Input
+		{id}
+		type="number"
+		class="w-24"
+		bind:value
+		min={0}
+		{max}
+		step={1}
+		required
+		{disabled}
+		aria-describedby={hint ? `${id}-hint` : undefined}
+	/>
+	{#if hint}
+		<p id="{id}-hint" class="text-sm text-muted-foreground">{hint}</p>
+	{/if}
+</div>

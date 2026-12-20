@@ -833,6 +833,14 @@ func init() {
 			return nil
 		}
 	}()
+	// systemsettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
+	systemsettingsDescReaderFetchAhead := systemsettingsFields[7].Descriptor()
+	// systemsettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
+	systemsettings.ReaderFetchAheadValidator = systemsettingsDescReaderFetchAhead.Validators[0].(func(int) error)
+	// systemsettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
+	systemsettingsDescReaderFetchBehind := systemsettingsFields[8].Descriptor()
+	// systemsettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
+	systemsettings.ReaderFetchBehindValidator = systemsettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
 	systemsettingsDescID := systemsettingsMixinFields0[0].Descriptor()
 	// systemsettings.DefaultID holds the default value on creation for the id field.
@@ -968,6 +976,14 @@ func init() {
 	usersettingsDescDefaultDocumentDownloadable := usersettingsFields[2].Descriptor()
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
+	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
+	usersettingsDescReaderFetchAhead := usersettingsFields[4].Descriptor()
+	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
+	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
+	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
+	usersettingsDescReaderFetchBehind := usersettingsFields[5].Descriptor()
+	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
+	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescID is the schema descriptor for id field.
 	usersettingsDescID := usersettingsMixinFields0[0].Descriptor()
 	// usersettings.DefaultID holds the default value on creation for the id field.

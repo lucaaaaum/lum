@@ -60,6 +60,16 @@ func (SystemSettings) Fields() []ent.Field {
 		// configuration.
 		field.JSON("metadata_sources", []documents.MetadataSourceName{}).
 			Optional(),
+		// How many pages the reader may fetch beyond the one shown; each user
+		// may fetch less.
+		field.Int("reader_fetch_ahead").
+			NonNegative().
+			Optional().
+			Nillable(),
+		field.Int("reader_fetch_behind").
+			NonNegative().
+			Optional().
+			Nillable(),
 	}
 }
 

@@ -47,6 +47,7 @@ func configured(locked ...Key) Configured {
 			DocumentDownload: sharing.DownloadOwnerChoice,
 			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
 			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			ReaderFetch:      documents.DefaultReaderFetch(),
 		},
 		Locked: keys,
 	}
@@ -76,13 +77,15 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 	}
 
 	got, err := Update(ctx, client, configured(), Changes{
-		InstanceName:     pointer("Biblioteca de Itaguaí"),
-		Registration:     pointer(auth.RegistrationOpen),
-		UserVisibility:   pointer(auth.UserVisibilityPublic),
-		DocumentDownload: pointer(sharing.DownloadForbidden),
-		LibraryLayout:    pointer(documents.LibraryFixed),
-		LibraryTemplate:  &template,
-		MetadataSources:  &[]documents.MetadataSourceName{},
+		InstanceName:      pointer("Biblioteca de Itaguaí"),
+		Registration:      pointer(auth.RegistrationOpen),
+		UserVisibility:    pointer(auth.UserVisibilityPublic),
+		DocumentDownload:  pointer(sharing.DownloadForbidden),
+		LibraryLayout:     pointer(documents.LibraryFixed),
+		LibraryTemplate:   &template,
+		MetadataSources:   &[]documents.MetadataSourceName{},
+		ReaderFetchAhead:  pointer(20),
+		ReaderFetchBehind: pointer(0),
 	})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -94,6 +97,7 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		DocumentDownload: sharing.DownloadForbidden,
 		Library:          documents.LibrarySettings{Layout: documents.LibraryFixed, Template: template},
 		MetadataSources:  []documents.MetadataSourceName{},
+		ReaderFetch:      documents.ReaderFetch{Ahead: 20, Behind: 0},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Update = %+v, want %+v", got, want)
@@ -108,13 +112,16 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		t.Errorf("second Update = %+v, want only the registration changed: %+v", got, want)
 	}
 
-	locked := configured(KeyInstanceName, KeyRegistration, KeyLibraryTemplate, KeyMetadataSources)
+	locked := configured(KeyInstanceName, KeyRegistration, KeyLibraryTemplate, KeyMetadataSources, KeyReaderFetchAhead)
 	got, err = Current(ctx, client, locked)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.InstanceName != "lum" || got.Registration != auth.RegistrationClosed || got.Library.Template.String() != documents.DefaultPathTemplate().String() || !slices.Equal(got.MetadataSources, locked.Settings.MetadataSources) {
 		t.Errorf("Current = %+v, want the configured values of the locked settings", got)
+	}
+	if got.ReaderFetch != (documents.ReaderFetch{Ahead: 10, Behind: 0}) {
+		t.Errorf("reader fetch = %+v, want the configured 10 ahead, locked, and the saved 0 behind", got.ReaderFetch)
 	}
 	if got.Library.Layout != documents.LibraryFixed {
 		t.Errorf("layout = %q, want the saved fixed, since the configuration leaves it open", got.Library.Layout)

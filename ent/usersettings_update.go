@@ -77,6 +77,60 @@ func (_u *UserSettingsUpdate) SetNillableProfileVisibility(v *sharing.Visibility
 	return _u
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdate) SetReaderFetchAhead(v int) *UserSettingsUpdate {
+	_u.mutation.ResetReaderFetchAhead()
+	_u.mutation.SetReaderFetchAhead(v)
+	return _u
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableReaderFetchAhead(v *int) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetReaderFetchAhead(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchAhead adds value to the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdate) AddReaderFetchAhead(v int) *UserSettingsUpdate {
+	_u.mutation.AddReaderFetchAhead(v)
+	return _u
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdate) ClearReaderFetchAhead() *UserSettingsUpdate {
+	_u.mutation.ClearReaderFetchAhead()
+	return _u
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdate) SetReaderFetchBehind(v int) *UserSettingsUpdate {
+	_u.mutation.ResetReaderFetchBehind()
+	_u.mutation.SetReaderFetchBehind(v)
+	return _u
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableReaderFetchBehind(v *int) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetReaderFetchBehind(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchBehind adds value to the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdate) AddReaderFetchBehind(v int) *UserSettingsUpdate {
+	_u.mutation.AddReaderFetchBehind(v)
+	return _u
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdate) ClearReaderFetchBehind() *UserSettingsUpdate {
+	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
 // Mutation returns the UserSettingsMutation object of the builder.
 func (_u *UserSettingsUpdate) Mutation() *UserSettingsMutation {
 	return _u.mutation
@@ -130,6 +184,16 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
+		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReaderFetchBehind(); ok {
+		if err := usersettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -159,6 +223,24 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchAhead(); ok {
+		_spec.AddField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchAheadCleared() {
+		_spec.ClearField(usersettings.FieldReaderFetchAhead, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchBehind(); ok {
+		_spec.AddField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchBehindCleared() {
+		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -228,6 +310,60 @@ func (_u *UserSettingsUpdateOne) SetNillableProfileVisibility(v *sharing.Visibil
 	return _u
 }
 
+// SetReaderFetchAhead sets the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdateOne) SetReaderFetchAhead(v int) *UserSettingsUpdateOne {
+	_u.mutation.ResetReaderFetchAhead()
+	_u.mutation.SetReaderFetchAhead(v)
+	return _u
+}
+
+// SetNillableReaderFetchAhead sets the "reader_fetch_ahead" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableReaderFetchAhead(v *int) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetReaderFetchAhead(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchAhead adds value to the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdateOne) AddReaderFetchAhead(v int) *UserSettingsUpdateOne {
+	_u.mutation.AddReaderFetchAhead(v)
+	return _u
+}
+
+// ClearReaderFetchAhead clears the value of the "reader_fetch_ahead" field.
+func (_u *UserSettingsUpdateOne) ClearReaderFetchAhead() *UserSettingsUpdateOne {
+	_u.mutation.ClearReaderFetchAhead()
+	return _u
+}
+
+// SetReaderFetchBehind sets the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdateOne) SetReaderFetchBehind(v int) *UserSettingsUpdateOne {
+	_u.mutation.ResetReaderFetchBehind()
+	_u.mutation.SetReaderFetchBehind(v)
+	return _u
+}
+
+// SetNillableReaderFetchBehind sets the "reader_fetch_behind" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableReaderFetchBehind(v *int) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetReaderFetchBehind(*v)
+	}
+	return _u
+}
+
+// AddReaderFetchBehind adds value to the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdateOne) AddReaderFetchBehind(v int) *UserSettingsUpdateOne {
+	_u.mutation.AddReaderFetchBehind(v)
+	return _u
+}
+
+// ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
+func (_u *UserSettingsUpdateOne) ClearReaderFetchBehind() *UserSettingsUpdateOne {
+	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
 // Mutation returns the UserSettingsMutation object of the builder.
 func (_u *UserSettingsUpdateOne) Mutation() *UserSettingsMutation {
 	return _u.mutation
@@ -294,6 +430,16 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
+		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ReaderFetchBehind(); ok {
+		if err := usersettings.ReaderFetchBehindValidator(v); err != nil {
+			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -340,6 +486,24 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchAhead(); ok {
+		_spec.AddField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchAheadCleared() {
+		_spec.ClearField(usersettings.FieldReaderFetchAhead, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ReaderFetchBehind(); ok {
+		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedReaderFetchBehind(); ok {
+		_spec.AddField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
+	}
+	if _u.mutation.ReaderFetchBehindCleared() {
+		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
 	}
 	_node = &UserSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

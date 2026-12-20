@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -52,6 +53,8 @@ type UpdateSettingsRequest struct {
 		DefaultDocumentVisibility   *sharing.Visibility `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
 		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
 		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
+		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 	}
 }
 
@@ -161,7 +164,15 @@ func (h *UsersHandler) GetMySettings(ctx context.Context, _ *struct{}) (*Setting
 	if err != nil {
 		return nil, err
 	}
-	return &SettingsResponse{Body: users.SettingsFromEntity(settings)}, nil
+	return h.settingsResponse(ctx, client, settings)
+}
+
+func (h *UsersHandler) settingsResponse(ctx context.Context, client *ent.Client, settings *ent.UserSettings) (*SettingsResponse, error) {
+	instance, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	return &SettingsResponse{Body: users.SettingsFromEntity(settings, instance.ReaderFetch)}, nil
 }
 
 func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSettingsRequest) (*SettingsResponse, error) {
@@ -173,15 +184,24 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 	if err != nil {
 		return nil, err
 	}
+	instance, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
 	settings, err := users.UpdateSettings(ctx, client, viewer.ID, users.SettingsChanges{
 		DefaultDocumentVisibility:   request.Body.DefaultDocumentVisibility,
 		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
 		ProfileVisibility:           request.Body.ProfileVisibility,
-	})
+		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
+		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
+	}, instance.ReaderFetch)
+	if errors.Is(err, users.ErrAboveReaderFetchLimit) {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
 	if err != nil {
 		return nil, err
 	}
-	return &SettingsResponse{Body: users.SettingsFromEntity(settings)}, nil
+	return &SettingsResponse{Body: users.SettingsFromEntity(settings, instance.ReaderFetch)}, nil
 }
 
 // An account the user may not see answers 404, as if it did not exist (RFC

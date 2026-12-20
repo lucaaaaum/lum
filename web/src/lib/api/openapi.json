@@ -1297,6 +1297,25 @@
         ],
         "type": "object"
       },
+      "PagesSettingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "locked": {
+            "description": "Whether the configuration file or the environment sets this setting, so it cannot be changed through the API",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "locked"
+        ],
+        "type": "object"
+      },
       "PublicAuthSettingsDto": {
         "additionalProperties": false,
         "properties": {
@@ -1333,6 +1352,28 @@
         ],
         "type": "object"
       },
+      "PublicReaderSettingsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "fetch_ahead": {
+            "description": "How many pages forward the reader may fetch beyond the one shown, the most a user may choose",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fetch_behind": {
+            "description": "How many pages back the reader may fetch beyond the one shown, the most a user may choose",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fetch_ahead",
+          "fetch_behind"
+        ],
+        "type": "object"
+      },
       "PublicSystemSettingsDto": {
         "additionalProperties": false,
         "properties": {
@@ -1350,11 +1391,15 @@
           },
           "documents": {
             "$ref": "#/components/schemas/PublicDocumentsSettingsDto"
+          },
+          "reader": {
+            "$ref": "#/components/schemas/PublicReaderSettingsDto"
           }
         },
         "required": [
           "auth",
-          "documents"
+          "documents",
+          "reader"
         ],
         "type": "object"
       },
@@ -1424,6 +1469,24 @@
           "reading_order",
           "table_of_contents",
           "resources"
+        ],
+        "type": "object"
+      },
+      "ReaderSettingsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "fetch_ahead": {
+            "$ref": "#/components/schemas/PagesSettingDto",
+            "description": "How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"
+          },
+          "fetch_behind": {
+            "$ref": "#/components/schemas/PagesSettingDto",
+            "description": "How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"
+          }
+        },
+        "required": [
+          "fetch_ahead",
+          "fetch_behind"
         ],
         "type": "object"
       },
@@ -1579,12 +1642,26 @@
               "public"
             ],
             "type": "string"
+          },
+          "reader_fetch_ahead": {
+            "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reader_fetch_behind": {
+            "description": "How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
           "default_document_visibility",
           "default_document_downloadable",
-          "profile_visibility"
+          "profile_visibility",
+          "reader_fetch_ahead",
+          "reader_fetch_behind"
         ],
         "type": "object"
       },
@@ -1614,6 +1691,9 @@
           },
           "metadata": {
             "$ref": "#/components/schemas/SystemSettingsChangesDtoMetadataStruct"
+          },
+          "reader": {
+            "$ref": "#/components/schemas/SystemSettingsChangesDtoReaderStruct"
           }
         },
         "type": "object"
@@ -1704,6 +1784,24 @@
         },
         "type": "object"
       },
+      "SystemSettingsChangesDtoReaderStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "fetch_ahead": {
+            "description": "How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fetch_behind": {
+            "description": "How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SystemSettingsDto": {
         "additionalProperties": false,
         "properties": {
@@ -1730,6 +1828,9 @@
           },
           "metadata": {
             "$ref": "#/components/schemas/MetadataSettingsDto"
+          },
+          "reader": {
+            "$ref": "#/components/schemas/ReaderSettingsDto"
           }
         },
         "required": [
@@ -1737,7 +1838,8 @@
           "auth",
           "documents",
           "library",
-          "metadata"
+          "metadata",
+          "reader"
         ],
         "type": "object"
       },
@@ -1861,6 +1963,18 @@
               "public"
             ],
             "type": "string"
+          },
+          "reader_fetch_ahead": {
+            "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reader_fetch_behind": {
+            "description": "How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "type": "object"

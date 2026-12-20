@@ -29,6 +29,10 @@ const (
 	FieldDefaultDocumentDownloadable = "default_document_downloadable"
 	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
 	FieldProfileVisibility = "profile_visibility"
+	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
+	FieldReaderFetchAhead = "reader_fetch_ahead"
+	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
+	FieldReaderFetchBehind = "reader_fetch_behind"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// Table holds the table name of the usersettings in the database.
@@ -51,6 +55,8 @@ var Columns = []string{
 	FieldDefaultDocumentVisibility,
 	FieldDefaultDocumentDownloadable,
 	FieldProfileVisibility,
+	FieldReaderFetchAhead,
+	FieldReaderFetchBehind,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -72,6 +78,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultDefaultDocumentDownloadable holds the default value on creation for the "default_document_downloadable" field.
 	DefaultDefaultDocumentDownloadable bool
+	// ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
+	ReaderFetchAheadValidator func(int) error
+	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
+	ReaderFetchBehindValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -136,6 +146,16 @@ func ByDefaultDocumentDownloadable(opts ...sql.OrderTermOption) OrderOption {
 // ByProfileVisibility orders the results by the profile_visibility field.
 func ByProfileVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfileVisibility, opts...).ToFunc()
+}
+
+// ByReaderFetchAhead orders the results by the reader_fetch_ahead field.
+func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReaderFetchAhead, opts...).ToFunc()
+}
+
+// ByReaderFetchBehind orders the results by the reader_fetch_behind field.
+func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReaderFetchBehind, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

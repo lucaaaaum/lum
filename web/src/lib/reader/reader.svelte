@@ -21,6 +21,8 @@
 	let {
 		book,
 		flow,
+		ahead,
+		behind,
 		start,
 		title,
 		onplace,
@@ -28,16 +30,14 @@
 	}: {
 		book: Book;
 		flow: Flow;
+		/** How many pages the reader fetches beyond the one shown, forward and back. */
+		ahead: number;
+		behind: number;
 		start: { unitId?: string; at?: number };
 		title: string;
 		onplace: (place: Place) => void;
 		onerror: (error: unknown) => void;
 	} = $props();
-
-	// The reader fetches ahead of the reader, crossing into the next unit
-	// when it is this close. A page is a screen.
-	const ahead = 10;
-	const behind = 5;
 
 	// The size and colors of the first profile, after the research in
 	// ARCHITECTURE.md: the system's serif typeface, lines of at most 60
@@ -153,10 +153,10 @@ ${layout}
 					break;
 				}
 				onplace({ unitId: unit.id, index: current, at: message.at, end: message.end });
-				if (message.left <= ahead) {
+				if (message.left < ahead) {
 					prefetch(book.neighbor(current, 1));
 				}
-				if (message.passed <= behind) {
+				if (message.passed < behind) {
 					prefetch(book.neighbor(current, -1));
 				}
 				break;
@@ -194,15 +194,15 @@ ${layout}
 		show(first, index >= 0 && start.at !== undefined ? { at: start.at } : 'start');
 	});
 
-	// The first unit opens with the flow in force; later changes re-lay it out
-	// where the reader is.
-	let appliedFlow: Flow | undefined;
+	// The first unit opens with the settings in force; later changes re-lay it
+	// out where the reader is.
+	let applied: string | undefined;
 	$effect(() => {
-		const chosen = flow;
-		if (appliedFlow === undefined) {
-			appliedFlow = chosen;
-		} else if (chosen !== appliedFlow) {
-			appliedFlow = chosen;
+		const chosen = JSON.stringify([flow, ahead, behind]);
+		if (applied === undefined) {
+			applied = chosen;
+		} else if (chosen !== applied) {
+			applied = chosen;
 			whenReady(() => post({ type: 'settings', settings: settings() }));
 		}
 	});

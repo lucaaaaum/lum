@@ -5,6 +5,7 @@ import (
 
 	"lum/ent"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
 
@@ -30,12 +31,19 @@ type SettingsDto struct {
 	DefaultDocumentVisibility   sharing.Visibility `json:"default_document_visibility" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
 	DefaultDocumentDownloadable bool               `json:"default_document_downloadable" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
 	ProfileVisibility           sharing.Visibility `json:"profile_visibility" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+	ReaderFetchAhead            int                `json:"reader_fetch_ahead" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
+	ReaderFetchBehind           int                `json:"reader_fetch_behind" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 }
 
-func SettingsFromEntity(s *ent.UserSettings) *SettingsDto {
+// SettingsFromEntity shows what the reader fetches under the instance limit,
+// never more, while the user's own choice stays saved as they made it.
+func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *SettingsDto {
+	fetch := limit.Within(s.ReaderFetchAhead, s.ReaderFetchBehind)
 	return &SettingsDto{
 		DefaultDocumentVisibility:   s.DefaultDocumentVisibility,
 		DefaultDocumentDownloadable: s.DefaultDocumentDownloadable,
 		ProfileVisibility:           s.ProfileVisibility,
+		ReaderFetchAhead:            fetch.Ahead,
+		ReaderFetchBehind:           fetch.Behind,
 	}
 }

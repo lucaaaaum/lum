@@ -220,7 +220,7 @@
 - [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
 - [x] Book loaded in parts through paginated API requests.
 - [x] Images fetched as they come close to the screen, with their size known beforehand.
-- [ ] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
+- [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
 - [ ] Publisher's styles on or off, as a reader setting.
 - [ ] Fixed-layout EPUBs in the reader.
 - [ ] Right-to-left and vertical writing in the reader.

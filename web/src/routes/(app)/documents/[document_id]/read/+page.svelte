@@ -5,7 +5,12 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { ChevronLeft, ChevronRight, List, LoaderCircle, Type } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
-	import { documentQuery, publicationQuery, serverQuery } from '#lib/api/queries.js';
+	import {
+		documentQuery,
+		mySettingsQuery,
+		publicationQuery,
+		serverQuery
+	} from '#lib/api/queries.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -23,6 +28,7 @@
 	const documentId = $derived(page.params.document_id ?? '');
 	const document = createQuery(() => documentQuery(documentId));
 	const publication = createQuery(() => publicationQuery(documentId));
+	const settings = createQuery(mySettingsQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
 	const authors = $derived(document.data ? authorsOf(document.data) : '');
@@ -216,17 +222,19 @@
 					</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if failure}
+		{:else if failure || settings.error}
 			<div class="mx-auto max-w-xl p-4">
 				<Alert.Root variant="destructive">
-					<Alert.Description>{describe(failure, instance)}</Alert.Description>
+					<Alert.Description>{describe(failure ?? settings.error, instance)}</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if book}
+		{:else if book && settings.data}
 			<Reader
 				bind:this={reader}
 				{book}
 				{flow}
+				ahead={settings.data.reader_fetch_ahead}
+				behind={settings.data.reader_fetch_behind}
 				start={{ unitId: start.unitId, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}

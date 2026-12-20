@@ -20,13 +20,15 @@ import (
 type Key string
 
 const (
-	KeyInstanceName     Key = "instance.name"
-	KeyRegistration     Key = "auth.registration"
-	KeyUserVisibility   Key = "auth.user_visibility"
-	KeyDocumentDownload Key = "documents.download"
-	KeyLibraryLayout    Key = "library.layout"
-	KeyLibraryTemplate  Key = "library.template"
-	KeyMetadataSources  Key = "metadata.sources"
+	KeyInstanceName      Key = "instance.name"
+	KeyRegistration      Key = "auth.registration"
+	KeyUserVisibility    Key = "auth.user_visibility"
+	KeyDocumentDownload  Key = "documents.download"
+	KeyLibraryLayout     Key = "library.layout"
+	KeyLibraryTemplate   Key = "library.template"
+	KeyMetadataSources   Key = "metadata.sources"
+	KeyReaderFetchAhead  Key = "reader.fetch_ahead"
+	KeyReaderFetchBehind Key = "reader.fetch_behind"
 )
 
 // Keys lists every setting the administrator may change while lum runs.
@@ -38,6 +40,8 @@ var Keys = []Key{
 	KeyLibraryLayout,
 	KeyLibraryTemplate,
 	KeyMetadataSources,
+	KeyReaderFetchAhead,
+	KeyReaderFetchBehind,
 }
 
 // Settings are the instance settings in force.
@@ -52,6 +56,9 @@ type Settings struct {
 	// MetadataSources are the external catalogs cataloging asks, in order of
 	// preference; none turns lookups off.
 	MetadataSources []documents.MetadataSourceName
+	// ReaderFetch is how many pages the reader may fetch beyond the one
+	// shown; each user may fetch less.
+	ReaderFetch documents.ReaderFetch
 }
 
 // Configured is what the defaults, the configuration file and the environment
@@ -89,6 +96,8 @@ func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	override(&settings.UserVisibility, saved.UserVisibility, locked[KeyUserVisibility])
 	override(&settings.DocumentDownload, saved.DocumentDownload, locked[KeyDocumentDownload])
 	override(&settings.Library.Layout, saved.LibraryLayout, locked[KeyLibraryLayout])
+	override(&settings.ReaderFetch.Ahead, saved.ReaderFetchAhead, locked[KeyReaderFetchAhead])
+	override(&settings.ReaderFetch.Behind, saved.ReaderFetchBehind, locked[KeyReaderFetchBehind])
 	if saved.LibraryTemplate != nil && !locked[KeyLibraryTemplate] {
 		if template, err := documents.ParsePathTemplate(*saved.LibraryTemplate); err == nil {
 			settings.Library.Template = template
@@ -109,13 +118,15 @@ func override[T any](setting *T, saved *T, locked bool) {
 // Changes holds the settings the administrator changes; nil fields stay as
 // they are.
 type Changes struct {
-	InstanceName     *string
-	Registration     *auth.Registration
-	UserVisibility   *auth.UserVisibility
-	DocumentDownload *sharing.DownloadPolicy
-	LibraryLayout    *documents.LibraryLayout
-	LibraryTemplate  *documents.PathTemplate
-	MetadataSources  *[]documents.MetadataSourceName
+	InstanceName      *string
+	Registration      *auth.Registration
+	UserVisibility    *auth.UserVisibility
+	DocumentDownload  *sharing.DownloadPolicy
+	LibraryLayout     *documents.LibraryLayout
+	LibraryTemplate   *documents.PathTemplate
+	MetadataSources   *[]documents.MetadataSourceName
+	ReaderFetchAhead  *int
+	ReaderFetchBehind *int
 }
 
 // LockedError reports changes to settings the configuration file or the
@@ -166,7 +177,9 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
 			SetNillableLibraryLayout(changes.LibraryLayout).
-			SetNillableLibraryTemplate(template)
+			SetNillableLibraryTemplate(template).
+			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+			SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
 		if sources != nil {
 			update.SetMetadataSources(sources)
 		}
@@ -179,7 +192,9 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
 			SetNillableLibraryLayout(changes.LibraryLayout).
-			SetNillableLibraryTemplate(template)
+			SetNillableLibraryTemplate(template).
+			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+			SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
 		if sources != nil {
 			create.SetMetadataSources(sources)
 		}
@@ -193,13 +208,15 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 
 func lockedBy(configured Configured, changes Changes) []Key {
 	changed := map[Key]bool{
-		KeyInstanceName:     changes.InstanceName != nil,
-		KeyRegistration:     changes.Registration != nil,
-		KeyUserVisibility:   changes.UserVisibility != nil,
-		KeyDocumentDownload: changes.DocumentDownload != nil,
-		KeyLibraryLayout:    changes.LibraryLayout != nil,
-		KeyLibraryTemplate:  changes.LibraryTemplate != nil,
-		KeyMetadataSources:  changes.MetadataSources != nil,
+		KeyInstanceName:      changes.InstanceName != nil,
+		KeyRegistration:      changes.Registration != nil,
+		KeyUserVisibility:    changes.UserVisibility != nil,
+		KeyDocumentDownload:  changes.DocumentDownload != nil,
+		KeyLibraryLayout:     changes.LibraryLayout != nil,
+		KeyLibraryTemplate:   changes.LibraryTemplate != nil,
+		KeyMetadataSources:   changes.MetadataSources != nil,
+		KeyReaderFetchAhead:  changes.ReaderFetchAhead != nil,
+		KeyReaderFetchBehind: changes.ReaderFetchBehind != nil,
 	}
 	var locked []Key
 	for _, key := range Keys {

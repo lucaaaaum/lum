@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"lum/internal/application/system"
+	"lum/internal/domain/documents"
 	"lum/internal/infra/config"
 	"net"
 	"net/http"
@@ -197,6 +198,9 @@ layout = "fixed"
 template = "{title}"
 [metadata]
 sources = []
+[reader]
+fetch_ahead = 3
+fetch_behind = 1
 `
 	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
@@ -217,7 +221,7 @@ sources = []
 			t.Errorf("%s is not locked by the file that sets it", key)
 		}
 	}
-	if configured.Settings.InstanceName != "Biblioteca de Itaguaí" || configured.Settings.Library.Template.String() != "{title}" || configured.Settings.Registration != "open" || len(configured.Settings.MetadataSources) != 0 {
+	if configured.Settings.InstanceName != "Biblioteca de Itaguaí" || configured.Settings.Library.Template.String() != "{title}" || configured.Settings.Registration != "open" || len(configured.Settings.MetadataSources) != 0 || configured.Settings.ReaderFetch != (documents.ReaderFetch{Ahead: 3, Behind: 1}) {
 		t.Errorf("settings = %+v, want the file's", configured.Settings)
 	}
 }

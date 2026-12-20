@@ -11,6 +11,7 @@
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
+	import PagesField from '#lib/components/pages-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -45,6 +46,8 @@
 			download: settings.documents.download.value,
 			layout: settings.library.layout.value,
 			template: settings.library.template.value,
+			fetch_ahead: settings.reader.fetch_ahead.value,
+			fetch_behind: settings.reader.fetch_behind.value,
 			sources: Object.fromEntries(
 				sources.map(({ value }) => [
 					value,
@@ -76,6 +79,12 @@
 		}
 		if (draft.template !== settings.library.template.value) {
 			changes.library = { ...changes.library, template: draft.template };
+		}
+		if (draft.fetch_ahead !== settings.reader.fetch_ahead.value) {
+			changes.reader = { ...changes.reader, fetch_ahead: draft.fetch_ahead };
+		}
+		if (draft.fetch_behind !== settings.reader.fetch_behind.value) {
+			changes.reader = { ...changes.reader, fetch_behind: draft.fetch_behind };
 		}
 		if (chosenSources.join() !== (settings.metadata.sources.value ?? []).join()) {
 			changes.metadata = { sources: chosenSources };
@@ -274,6 +283,33 @@
 					/>
 				{/each}
 				{@render lockedNote(current.metadata.sources.locked)}
+			</section>
+
+			<section class="grid gap-6 border-t pt-6">
+				<div class="grid gap-1">
+					<h2 class="text-lg font-medium">{m.reader_limits()}</h2>
+					<p class="text-sm text-muted-foreground">{m.reader_limits_description()}</p>
+				</div>
+				<div class="grid gap-2">
+					<PagesField
+						bind:value={draft.fetch_ahead}
+						id="fetch-ahead"
+						label={m.reader_fetch_ahead_limit()}
+						hint={m.reader_fetch_limit_hint()}
+						disabled={current.reader.fetch_ahead.locked}
+					/>
+					{@render lockedNote(current.reader.fetch_ahead.locked)}
+				</div>
+				<div class="grid gap-2">
+					<PagesField
+						bind:value={draft.fetch_behind}
+						id="fetch-behind"
+						label={m.reader_fetch_behind_limit()}
+						hint={m.reader_fetch_limit_hint()}
+						disabled={current.reader.fetch_behind.locked}
+					/>
+					{@render lockedNote(current.reader.fetch_behind.locked)}
+				</div>
 			</section>
 
 			{#if save.error}

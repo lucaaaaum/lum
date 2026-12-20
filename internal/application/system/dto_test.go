@@ -62,3 +62,20 @@ func TestNoMetadataSourceIsAnEmptyList(t *testing.T) {
 		t.Errorf("template locked = %v, layout locked = %v; want only the template locked", dto.Library.Template.Locked, dto.Library.Layout.Locked)
 	}
 }
+
+func TestPageCountsHaveNoUpperBound(t *testing.T) {
+	changes, _ := reflect.TypeOf(SystemSettingsChangesDto{}).FieldByName("Reader")
+	value, _ := reflect.TypeOf(PagesSettingDto{}).FieldByName("Value")
+	publicReader, _ := reflect.TypeOf(PublicSystemSettingsDto{}).FieldByName("Reader")
+	fields := []reflect.StructField{value}
+	for _, name := range []string{"FetchAhead", "FetchBehind"} {
+		changed, _ := changes.Type.Elem().FieldByName(name)
+		public, _ := publicReader.Type.FieldByName(name)
+		fields = append(fields, changed, public)
+	}
+	for _, field := range fields {
+		if _, bounded := field.Tag.Lookup("maximum"); bounded || field.Tag.Get("minimum") != "0" {
+			t.Errorf("%s tag = %q, want a minimum of 0 and no maximum", field.Name, field.Tag)
+		}
+	}
+}

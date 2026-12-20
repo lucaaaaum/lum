@@ -51,3 +51,10 @@
 [metadata]
 # External catalogs that fill in metadata, in order of preference; [] turns lookups off.
 # sources = ["openlibrary"]
+
+[reader]
+# How many pages the reader fetches beyond the one shown (a page is a screen
+# when scrolling), 0 or more. Large numbers make books slower to open. Each user
+# may fetch less, never more.
+# fetch_ahead = 10
+# fetch_behind = 5
