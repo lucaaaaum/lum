@@ -8,7 +8,7 @@ lum is a multi-user library manager written in Go. It is an HTTP API built with 
 
 Every behavior a user could reasonably want another way is configurable, but ships with a default good enough that an ordinary user never has to touch it. When a behavior is decided, pick that default first, and add the setting that changes it to the roadmap when it is not built at once.
 
-[ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented.
+[ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented, with one exception: its Reader section also records the reader's decisions and the reading research behind them, ahead of the implementation, because that research guides every layout decision.
 
 After every code change, reread ARCHITECTURE.md and ROADMAP.md and bring them in line with the code:
 

@@ -18,6 +18,11 @@
 
 - [x] TOML configuration file, with precedence default < file < environment.
 
+### Secrets
+
+- [ ] Secrets stored in the database (AI provider keys, modlet credentials) encrypted with a master key from the configuration (`LUM_SECRET_KEY` / `LUM_SECRET_KEY_FILE`).
+- [ ] Stored secrets never returned by the API, only their last characters; they can be replaced or deleted.
+
 ### Tests
 
 - [x] At least 90% code coverage of the hand-written code, required by CI on every pull request and before every release.
@@ -185,6 +190,30 @@
 - [x] User settings screen.
 - [ ] System settings screen, for the administrator.
 
+### Reader
+
+- [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
+- [ ] Book loaded in parts through paginated API requests.
+- [ ] Paged mode.
+- [ ] Scrolling mode.
+- [ ] Skeuomorphic 3D scroll (parchment) mode.
+- [ ] Skeuomorphic 3D book, sized after the physical edition.
+- [ ] Position and progress always visible.
+- [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [ ] Reader settings saved on the server.
+- [ ] Named reader settings profiles, switched per device.
+- [ ] Warm night theme.
+- [ ] Typeface recommendation from the reader's measured speed.
+- [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
+- [ ] Colors and spacing test.
+- [ ] Reading speed from the tests, for the time left in the chapter and the book.
+- [ ] Optional recall prompt at the end of a chapter.
+- [ ] Spaced review of the reader's highlights.
+- [ ] "Previously" summary when a book is reopened after a pause.
+- [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
+- [ ] Line ruler, as an option.
+- [ ] Read-aloud with the text highlighted as it is read, following EPUB Media Overlays.
+
 ### Desktop and mobile apps
 
 - [ ] Desktop apps (Windows, macOS, Linux) with Tauri 2, sharing the web interface.
@@ -196,3 +225,29 @@
 - [ ] Choosing another server from the browser too.
 - [ ] Offline reading on mobile, once Readium LCP exists.
 - [ ] Builds and signing of the apps in CI.
+
+## AI
+
+- [ ] Ask an AI about a selected passage (what it means, where the author drew it from…), from the reader.
+- [ ] The selected passage sent with its surroundings (paragraph, chapter, summary so far) as the question's context.
+- [ ] Vector index for search questions ("where did this character appear before?", "which books deal with this?"), built per book on demand (when it is opened or first asked about), never for the whole library at once.
+- [x] Decide: vector index built ahead of time, or the passage and its surroundings sent as context.
+- [x] Decide: AI built into lum or a plugin (built in, with providers behind a contract).
+- [ ] AI providers through charm's fantasy library.
+- [ ] Instance providers, set by the administrator and offered to every user.
+- [ ] Personal providers, set by each user for themselves.
+- [ ] Instance setting to turn personal providers off.
+
+## Forum
+
+- [ ] Forum built into lum ("where do I find this book?", "can someone explain this passage?").
+- [ ] Instance setting to turn the forum off at any time.
+- [ ] Forum posts moderated through modlet, like public annotations.
+
+## Plugins
+
+- [ ] Plugin layer, so anyone can extend lum.
+- [x] Decide: plugin language and sandbox (WebAssembly, run by wazero or Extism, so plugins are written in any language and reach only what lum hands them).
+- [ ] Plugins as `.wasm` files dropped into a plugins directory, the same file on every platform.
+- [ ] Host functions lum offers plugins, each one an explicit capability.
+- [ ] Decide: what plugins may hook into (reader tools, access rules such as books open only to the students of a course, AI providers…).
