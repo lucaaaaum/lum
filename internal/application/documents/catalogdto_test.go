@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"lum/internal/domain/catalog"
+	documentsdomain "lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
 )
 
@@ -21,6 +22,9 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{ExpressionContributionDto{}, "Role", catalog.ExpressionRole("").Values()},
 		{ManifestationContributionDto{}, "Role", catalog.ManifestationRole("").Values()},
 		{IdentifierDto{}, "Scheme", identifiers.Scheme("").Values()},
+		{PublicationDto{}, "Layout", documentsdomain.Layout("").Values()},
+		{PublicationDto{}, "Direction", documentsdomain.Direction("").Values()},
+		{ResourceDto{}, "Loading", documentsdomain.Loading("").Values()},
 	}
 	for _, tt := range tests {
 		dtoType := reflect.TypeOf(tt.dto)

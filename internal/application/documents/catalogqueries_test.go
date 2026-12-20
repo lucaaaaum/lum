@@ -162,7 +162,7 @@ func TestADocumentSummarizesItsManifestation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	summary := FromEntity(doc, false).Manifestation
+	summary := FromEntity(doc, false, false).Manifestation
 	if summary == nil || summary.Title != "Dom Casmurro" || summary.PublicationDate != "1899" || len(summary.Authors) != 1 || summary.Authors[0].Name != "Machado de Assis" {
 		t.Errorf("summary = %+v", summary)
 	}
