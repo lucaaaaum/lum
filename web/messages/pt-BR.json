@@ -35,7 +35,6 @@
 	"upload_formats": "Você pode enviar vários de uma vez.",
 	"upload": "Enviar",
 	"drop_to_upload": "Solte para adicionar aos seus documentos",
-	"upload_downloadable_hint": "Quem vê os documentos que você adicionar agora pode baixar o arquivo inteiro.",
 	"uploading": "Enviando {name} (faltam {remaining})…",
 	"upload_too_large": "Este arquivo é maior do que este servidor aceita.",
 	"upload_unsupported": "Só é possível adicionar arquivos EPUB e PDF.",

@@ -3,15 +3,8 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { ChevronLeft, ChevronRight, Lock, Upload } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
-	import {
-		documentsPerPage,
-		documentsQuery,
-		mySettingsQuery,
-		publicSettingsQuery,
-		serverQuery
-	} from '#lib/api/queries.js';
+	import { documentsPerPage, documentsQuery, serverQuery } from '#lib/api/queries.js';
 	import DropOverlay from '#lib/components/drop-overlay.svelte';
-	import SwitchField from '#lib/components/switch-field.svelte';
 	import UploadButton from '#lib/components/upload-button.svelte';
 	import UploadStatus from '#lib/components/upload-status.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -30,44 +23,19 @@
 	const pages = $derived(Math.max(1, Math.ceil(total / documentsPerPage)));
 
 	const uploads = new Uploads(() => instance);
-	const publicSettings = createQuery(publicSettingsQuery);
-	const mySettings = createQuery(mySettingsQuery);
-	const ownersChooseDownloads = $derived(
-		publicSettings.data?.documents.download === 'owner_choice'
-	);
-
-	let downloadable = $state<{ value: boolean } | null>(null);
-	$effect(() => {
-		if (mySettings.data && downloadable === null) {
-			downloadable = { value: mySettings.data.default_document_downloadable };
-		}
-	});
-
-	function add(files: FileList) {
-		uploads.add(files, ownersChooseDownloads ? downloadable?.value : undefined);
-	}
 </script>
 
 <svelte:head>
 	<title>{m.documents()} · {instance}</title>
 </svelte:head>
 
-<DropOverlay onfiles={add} />
+<DropOverlay onfiles={(files) => uploads.add(files)} />
 
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold">{m.documents()}</h1>
-		<UploadButton onfiles={add} />
+		<UploadButton onfiles={(files) => uploads.add(files)} />
 	</div>
-
-	{#if ownersChooseDownloads && downloadable}
-		<SwitchField
-			bind:checked={downloadable.value}
-			id="upload-downloadable"
-			label={m.downloadable()}
-			hint={m.upload_downloadable_hint()}
-		/>
-	{/if}
 
 	<UploadStatus {uploads} />
 
