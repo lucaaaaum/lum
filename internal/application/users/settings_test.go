@@ -2,9 +2,11 @@ package users
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"lum/ent"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
 
@@ -29,7 +31,7 @@ func TestSettingsAreSavedOnTheirFirstChange(t *testing.T) {
 	update := func(changes SettingsChanges) {
 		t.Helper()
 		if _, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.UserSettings, error) {
-			return UpdateSettings(ctx, client, machado.ID, changes)
+			return UpdateSettings(ctx, client, machado.ID, changes, documents.DefaultReaderFetch())
 		}); err != nil {
 			t.Fatalf("UpdateSettings: %v", err)
 		}
@@ -48,5 +50,38 @@ func TestSettingsAreSavedOnTheirFirstChange(t *testing.T) {
 	update(SettingsChanges{DefaultDocumentDownloadable: &notDownloadable})
 	if got := settings(); got.ProfileVisibility != sharing.Public || got.DefaultDocumentDownloadable {
 		t.Errorf("settings after the second change = %+v, want the first change kept and downloads off", got)
+	}
+}
+
+func TestAReaderFetchAboveTheLimitIsRefusedWhole(t *testing.T) {
+	manager := openManager(t)
+	limit := documents.ReaderFetch{Ahead: 10, Behind: 5}
+	pages := func(n int) *int { return &n }
+	public := sharing.Public
+	machado, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.User, error) {
+		return client.User.Create().SetUsername("machado").Save(ctx)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	update := func(changes SettingsChanges) (*ent.UserSettings, error) {
+		return write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.UserSettings, error) {
+			return UpdateSettings(ctx, client, machado.ID, changes, limit)
+		})
+	}
+
+	if _, err := update(SettingsChanges{ProfileVisibility: &public, ReaderFetchAhead: pages(11)}); !errors.Is(err, ErrAboveReaderFetchLimit) {
+		t.Fatalf("UpdateSettings = %v, want ErrAboveReaderFetchLimit", err)
+	}
+	saved, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.UserSettings, error) {
+		return Settings(ctx, client, machado.ID)
+	})
+	if err != nil || saved.ProfileVisibility != sharing.Private || saved.ReaderFetchAhead != nil {
+		t.Errorf("settings = %+v, %v; want nothing saved from a refused change", saved, err)
+	}
+
+	saved, err = update(SettingsChanges{ReaderFetchAhead: pages(10), ReaderFetchBehind: pages(0)})
+	if err != nil || *saved.ReaderFetchAhead != 10 || *saved.ReaderFetchBehind != 0 {
+		t.Errorf("UpdateSettings at the limit = %+v, %v; want 10 and 0 saved", saved, err)
 	}
 }

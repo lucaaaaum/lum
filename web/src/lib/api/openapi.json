@@ -1306,7 +1306,6 @@
           },
           "value": {
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }
@@ -1359,14 +1358,12 @@
           "fetch_ahead": {
             "description": "How many pages forward the reader may fetch beyond the one shown, the most a user may choose",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           },
           "fetch_behind": {
             "description": "How many pages back the reader may fetch beyond the one shown, the most a user may choose",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }
@@ -1649,14 +1646,12 @@
           "reader_fetch_ahead": {
             "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           },
           "reader_fetch_behind": {
             "description": "How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }
@@ -1795,14 +1790,12 @@
           "fetch_ahead": {
             "description": "How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           },
           "fetch_behind": {
             "description": "How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }
@@ -1974,14 +1967,12 @@
           "reader_fetch_ahead": {
             "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           },
           "reader_fetch_behind": {
             "description": "How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit",
             "format": "int64",
-            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }

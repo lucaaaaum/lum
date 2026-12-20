@@ -2,7 +2,6 @@ package system
 
 import (
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -64,7 +63,7 @@ func TestNoMetadataSourceIsAnEmptyList(t *testing.T) {
 	}
 }
 
-func TestPageBoundsMatchTheDomain(t *testing.T) {
+func TestPageCountsHaveNoUpperBound(t *testing.T) {
 	changes, _ := reflect.TypeOf(SystemSettingsChangesDto{}).FieldByName("Reader")
 	value, _ := reflect.TypeOf(PagesSettingDto{}).FieldByName("Value")
 	publicReader, _ := reflect.TypeOf(PublicSystemSettingsDto{}).FieldByName("Reader")
@@ -74,10 +73,9 @@ func TestPageBoundsMatchTheDomain(t *testing.T) {
 		public, _ := publicReader.Type.FieldByName(name)
 		fields = append(fields, changed, public)
 	}
-	want := strconv.Itoa(documents.MaxReaderFetchPages)
 	for _, field := range fields {
-		if got := field.Tag.Get("maximum"); got != want || field.Tag.Get("minimum") != "0" {
-			t.Errorf("%s bounds = %q to %q, want 0 to %s", field.Name, field.Tag.Get("minimum"), got, want)
+		if _, bounded := field.Tag.Lookup("maximum"); bounded || field.Tag.Get("minimum") != "0" {
+			t.Errorf("%s tag = %q, want a minimum of 0 and no maximum", field.Name, field.Tag)
 		}
 	}
 }

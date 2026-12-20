@@ -63,11 +63,11 @@ func (SystemSettings) Fields() []ent.Field {
 		// How many pages the reader may fetch beyond the one shown; each user
 		// may fetch less.
 		field.Int("reader_fetch_ahead").
-			Range(0, documents.MaxReaderFetchPages).
+			NonNegative().
 			Optional().
 			Nillable(),
 		field.Int("reader_fetch_behind").
-			Range(0, documents.MaxReaderFetchPages).
+			NonNegative().
 			Optional().
 			Nillable(),
 	}

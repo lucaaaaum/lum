@@ -296,7 +296,6 @@
 						id="fetch-ahead"
 						label={m.reader_fetch_ahead_limit()}
 						hint={m.reader_fetch_limit_hint()}
-						max={100}
 						disabled={current.reader.fetch_ahead.locked}
 					/>
 					{@render lockedNote(current.reader.fetch_ahead.locked)}
@@ -307,7 +306,6 @@
 						id="fetch-behind"
 						label={m.reader_fetch_behind_limit()}
 						hint={m.reader_fetch_limit_hint()}
-						max={100}
 						disabled={current.reader.fetch_behind.locked}
 					/>
 					{@render lockedNote(current.reader.fetch_behind.locked)}

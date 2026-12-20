@@ -245,12 +245,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{
 			name: "negative reader fetch",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READER_FETCH_BEHIND": "-1"},
-			want: "LUM_READER_FETCH_BEHIND must be between 0 and 100",
-		},
-		{
-			name: "reader fetch over the bound",
-			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READER_FETCH_AHEAD": "101"},
-			want: "LUM_READER_FETCH_AHEAD must be between 0 and 100",
+			want: "LUM_READER_FETCH_BEHIND must not be negative",
 		},
 	}
 	for _, tt := range tests {

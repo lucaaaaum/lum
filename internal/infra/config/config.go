@@ -505,7 +505,7 @@ func parseReaderFetchPages(name, v string) (int, error) {
 		return 0, fmt.Errorf("%s: %w", name, err)
 	}
 	if !documents.IsValidReaderFetchPages(pages) {
-		return 0, fmt.Errorf("%s must be between 0 and %d, got %s", name, documents.MaxReaderFetchPages, v)
+		return 0, fmt.Errorf("%s must not be negative, got %s", name, v)
 	}
 	return pages, nil
 }

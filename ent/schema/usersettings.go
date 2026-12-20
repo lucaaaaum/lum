@@ -6,7 +6,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 
-	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
 
@@ -41,11 +40,11 @@ func (UserSettings) Fields() []ent.Field {
 		// chose it; the reader fetches no more than the instance allows, and
 		// NULL takes the instance limit.
 		field.Int("reader_fetch_ahead").
-			Range(0, documents.MaxReaderFetchPages).
+			NonNegative().
 			Optional().
 			Nillable(),
 		field.Int("reader_fetch_behind").
-			Range(0, documents.MaxReaderFetchPages).
+			NonNegative().
 			Optional().
 			Nillable(),
 	}

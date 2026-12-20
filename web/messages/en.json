@@ -134,5 +134,5 @@
 	"reader_limits_description": "How far the reader may fetch beyond the page shown, a page being a screen when scrolling. Each user may fetch less, never more.",
 	"reader_fetch_ahead_limit": "Most pages fetched ahead",
 	"reader_fetch_behind_limit": "Most pages fetched back",
-	"reader_fetch_limit_hint": "From 0 to 100. Lowering it keeps each user's choice, which applies again once the limit is raised."
+	"reader_fetch_limit_hint": "A page is a screen when scrolling. Large numbers make books slower to open and to turn through, and use more of the server and of each reader's connection. Lowering it keeps each user's choice, which applies again once the limit is raised."
 }

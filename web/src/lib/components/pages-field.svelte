@@ -14,7 +14,7 @@
 		id: string;
 		label: string;
 		hint?: string;
-		max: number;
+		max?: number;
 		disabled?: boolean;
 	} = $props();
 </script>

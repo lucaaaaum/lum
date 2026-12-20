@@ -190,20 +190,22 @@ func TestTheReaderFetchesWithinTheInstanceLimitAndKeepsTheUsersChoice(t *testing
 	if got := fetch(api.Get("/users/me/settings", capitu)); got != [2]any{float64(10), float64(5)} {
 		t.Errorf("without a choice the reader fetches %v, want the limit, 10 and 5", got)
 	}
-	if got := fetch(api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 30, "reader_fetch_behind": 2})); got != [2]any{float64(10), float64(2)} {
-		t.Errorf("choosing 30 and 2 fetches %v, want 10, the limit, and 2", got)
+	if got := fetch(api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 8, "reader_fetch_behind": 2})); got != [2]any{float64(8), float64(2)} {
+		t.Errorf("choosing 8 and 2 fetches %v, want 8 and 2", got)
 	}
-	limit(50, 1)
-	if got := fetch(api.Get("/users/me/settings", capitu)); got != [2]any{float64(30), float64(1)} {
-		t.Errorf("under a limit of 50 and 1 the reader fetches %v, want the choice, 30, and the limit, 1", got)
+	limit(3, 1)
+	if got := fetch(api.Get("/users/me/settings", capitu)); got != [2]any{float64(3), float64(1)} {
+		t.Errorf("under a lowered limit of 3 and 1 the reader fetches %v, want 3 and 1", got)
 	}
-	limit(50, 20)
-	if got := fetch(api.Get("/users/me/settings", capitu)); got != [2]any{float64(30), float64(2)} {
-		t.Errorf("once the limit is raised again the reader fetches %v, want the choice kept, 30 and 2", got)
+	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 4}), http.StatusUnprocessableEntity)
+	limit(1000, 20)
+	if got := fetch(api.Get("/users/me/settings", capitu)); got != [2]any{float64(8), float64(2)} {
+		t.Errorf("once the limit is raised again the reader fetches %v, want the choice kept, 8 and 2", got)
 	}
-	if public := decode[map[string]any](t, api.Get("/system/settings/public", capitu)); !reflect.DeepEqual(public["reader"], map[string]any{"fetch_ahead": float64(50), "fetch_behind": float64(20)}) {
-		t.Errorf("public reader settings = %v, want the limit, 50 and 20", public["reader"])
+	if public := decode[map[string]any](t, api.Get("/system/settings/public", capitu)); !reflect.DeepEqual(public["reader"], map[string]any{"fetch_ahead": float64(1000), "fetch_behind": float64(20)}) {
+		t.Errorf("public reader settings = %v, want the limit, 1000 and 20", public["reader"])
 	}
-	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 101}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 1001}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_behind": -1}), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Patch("/system/settings", admin, map[string]any{"reader": map[string]any{"fetch_behind": -1}}), http.StatusUnprocessableEntity)
 }

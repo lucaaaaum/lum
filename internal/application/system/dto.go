@@ -70,7 +70,7 @@ type TextSettingDto struct {
 }
 
 type PagesSettingDto struct {
-	Value  int  `json:"value" minimum:"0" maximum:"100"`
+	Value  int  `json:"value" minimum:"0"`
 	Locked bool `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
@@ -128,8 +128,8 @@ type PublicDocumentsSettingsDto struct {
 }
 
 type PublicReaderSettingsDto struct {
-	FetchAhead  int `json:"fetch_ahead" minimum:"0" maximum:"100" doc:"How many pages forward the reader may fetch beyond the one shown, the most a user may choose"`
-	FetchBehind int `json:"fetch_behind" minimum:"0" maximum:"100" doc:"How many pages back the reader may fetch beyond the one shown, the most a user may choose"`
+	FetchAhead  int `json:"fetch_ahead" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, the most a user may choose"`
+	FetchBehind int `json:"fetch_behind" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, the most a user may choose"`
 }
 
 func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
@@ -161,7 +161,7 @@ type SystemSettingsChangesDto struct {
 		Sources *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
 	} `json:"metadata,omitempty"`
 	Reader *struct {
-		FetchAhead  *int `json:"fetch_ahead,omitempty" minimum:"0" maximum:"100" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
-		FetchBehind *int `json:"fetch_behind,omitempty" minimum:"0" maximum:"100" doc:"How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
+		FetchAhead  *int `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
+		FetchBehind *int `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`
 	} `json:"reader,omitempty"`
 }
