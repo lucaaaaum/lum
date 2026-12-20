@@ -47,9 +47,11 @@ type UserEdges struct {
 	Password *UserPassword `json:"password,omitempty"`
 	// Settings holds the value of the settings edge.
 	Settings *UserSettings `json:"settings,omitempty"`
+	// ReaderProfiles holds the value of the reader_profiles edge.
+	ReaderProfiles []*ReaderProfile `json:"reader_profiles,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -81,6 +83,15 @@ func (e UserEdges) SettingsOrErr() (*UserSettings, error) {
 		return nil, &NotFoundError{label: usersettings.Label}
 	}
 	return nil, &NotLoadedError{edge: "settings"}
+}
+
+// ReaderProfilesOrErr returns the ReaderProfiles value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ReaderProfilesOrErr() ([]*ReaderProfile, error) {
+	if e.loadedTypes[3] {
+		return e.ReaderProfiles, nil
+	}
+	return nil, &NotLoadedError{edge: "reader_profiles"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -177,6 +188,11 @@ func (_m *User) QueryPassword() *UserPasswordQuery {
 // QuerySettings queries the "settings" edge of the User entity.
 func (_m *User) QuerySettings() *UserSettingsQuery {
 	return NewUserClient(_m.config).QuerySettings(_m)
+}
+
+// QueryReaderProfiles queries the "reader_profiles" edge of the User entity.
+func (_m *User) QueryReaderProfiles() *ReaderProfileQuery {
+	return NewUserClient(_m.config).QueryReaderProfiles(_m)
 }
 
 // Update returns a builder for updating this User.

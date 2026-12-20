@@ -230,8 +230,8 @@
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
-- [ ] Reader settings saved on the server.
-- [ ] Named reader settings profiles, switched per device.
+- [x] Reader settings saved on the server.
+- [x] Named reader settings profiles, switched per device.
 - [ ] Warm night theme.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.

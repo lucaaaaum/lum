@@ -287,6 +287,50 @@
         ],
         "type": "object"
       },
+      "CreateReaderProfileRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/CreateReaderProfileRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fetch_ahead": {
+            "description": "How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fetch_behind": {
+            "description": "How many pages back the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flow": {
+            "description": "How the reader moves through a book; left out, the profile takes the default, pages",
+            "enum": [
+              "paged",
+              "scrolled"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "DocumentDownloadSettingDto": {
         "additionalProperties": false,
         "properties": {
@@ -1231,6 +1275,39 @@
         ],
         "type": "object"
       },
+      "PageBodyProfileDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PageBodyProfileDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total_count": {
+            "description": "Number of items across all pages",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_count",
+          "items"
+        ],
+        "type": "object"
+      },
       "PageBodyUserDto": {
         "additionalProperties": false,
         "properties": {
@@ -1313,6 +1390,88 @@
         "required": [
           "value",
           "locked"
+        ],
+        "type": "object"
+      },
+      "ProfileDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ProfileDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fetch_ahead": {
+            "$ref": "#/components/schemas/ProfilePagesDto",
+            "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"
+          },
+          "fetch_behind": {
+            "$ref": "#/components/schemas/ProfilePagesDto",
+            "description": "How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"
+          },
+          "flow": {
+            "$ref": "#/components/schemas/ProfileFlowDto",
+            "description": "How the reader moves through a book: pages turned one at a time, or continuous scrolling"
+          },
+          "id": {
+            "description": "Unique identifier of the profile (UUIDv7)",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name the user gave the profile, such as the device it is for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "flow",
+          "fetch_ahead",
+          "fetch_behind"
+        ],
+        "type": "object"
+      },
+      "ProfileFlowDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "paged",
+              "scrolled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfilePagesDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes the user's own setting",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
         ],
         "type": "object"
       },
@@ -1928,6 +2087,62 @@
               "public"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateReaderProfileRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/UpdateReaderProfileRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fetch_ahead": {
+            "description": "How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fetch_behind": {
+            "description": "How many pages back the reader fetches beyond the one shown. More than the instance allows answers 422",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flow": {
+            "description": "How the reader moves through a book",
+            "enum": [
+              "paged",
+              "scrolled"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "restore": {
+            "description": "Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored",
+            "items": {
+              "enum": [
+                "flow",
+                "fetch_ahead",
+                "fetch_behind"
+              ],
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -4307,6 +4522,381 @@
         "summary": "Get users me",
         "tags": [
           "Users"
+        ]
+      }
+    },
+    "/users/me/reader-profiles": {
+      "get": {
+        "description": "Lists the user's reader profiles by name, each setting with its value in force and whether the profile sets it.",
+        "operationId": "get-users-me-reader-profiles",
+        "parameters": [
+          {
+            "description": "Maximum number of items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "description": "Maximum number of items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of items to skip",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "description": "Number of items to skip",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBodyProfileDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get users me reader profiles",
+        "tags": [
+          "Reader profiles"
+        ]
+      },
+      "post": {
+        "description": "Creates a reader profile holding only the settings given; the others take their default. A name the user already gave another profile answers 409.",
+        "operationId": "post-users-me-reader-profiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReaderProfileRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post users me reader profiles",
+        "tags": [
+          "Reader profiles"
+        ]
+      }
+    },
+    "/users/me/reader-profiles/{profile_id}": {
+      "delete": {
+        "operationId": "delete-users-me-reader-profiles-by-profile-id",
+        "parameters": [
+          {
+            "description": "Unique identifier of the profile (UUIDv7)",
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the profile (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete users me reader profiles by profile ID",
+        "tags": [
+          "Reader profiles"
+        ]
+      },
+      "get": {
+        "operationId": "get-users-me-reader-profiles-by-profile-id",
+        "parameters": [
+          {
+            "description": "Unique identifier of the profile (UUIDv7)",
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the profile (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get users me reader profiles by profile ID",
+        "tags": [
+          "Reader profiles"
+        ]
+      },
+      "patch": {
+        "description": "Changes a reader profile; settings left out stay as they are, and those listed in restore take their default again.",
+        "operationId": "patch-users-me-reader-profiles-by-profile-id",
+        "parameters": [
+          {
+            "description": "Unique identifier of the profile (UUIDv7)",
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the profile (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReaderProfileRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Patch users me reader profiles by profile ID",
+        "tags": [
+          "Reader profiles"
         ]
       }
     },

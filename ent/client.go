@@ -22,6 +22,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/readerprofile"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -63,6 +64,8 @@ type Client struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// ReaderProfile is the client for interacting with the ReaderProfile builders.
+	ReaderProfile *ReaderProfileClient
 	// SystemSettings is the client for interacting with the SystemSettings builders.
 	SystemSettings *SystemSettingsClient
 	// User is the client for interacting with the User builders.
@@ -97,6 +100,7 @@ func (c *Client) init() {
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
+	c.ReaderProfile = NewReaderProfileClient(c.config)
 	c.SystemSettings = NewSystemSettingsClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserPassword = NewUserPasswordClient(c.config)
@@ -206,6 +210,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		ReaderProfile:             NewReaderProfileClient(cfg),
 		SystemSettings:            NewSystemSettingsClient(cfg),
 		User:                      NewUserClient(cfg),
 		UserPassword:              NewUserPasswordClient(cfg),
@@ -242,6 +247,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		ReaderProfile:             NewReaderProfileClient(cfg),
 		SystemSettings:            NewSystemSettingsClient(cfg),
 		User:                      NewUserClient(cfg),
 		UserPassword:              NewUserPasswordClient(cfg),
@@ -279,8 +285,8 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
-		c.ManifestationIdentifier, c.SystemSettings, c.User, c.UserPassword,
-		c.UserSettings, c.Work, c.WorkContribution,
+		c.ManifestationIdentifier, c.ReaderProfile, c.SystemSettings, c.User,
+		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -292,8 +298,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
-		c.ManifestationIdentifier, c.SystemSettings, c.User, c.UserPassword,
-		c.UserSettings, c.Work, c.WorkContribution,
+		c.ManifestationIdentifier, c.ReaderProfile, c.SystemSettings, c.User,
+		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -324,6 +330,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ManifestationContribution.mutate(ctx, m)
 	case *ManifestationIdentifierMutation:
 		return c.ManifestationIdentifier.mutate(ctx, m)
+	case *ReaderProfileMutation:
+		return c.ReaderProfile.mutate(ctx, m)
 	case *SystemSettingsMutation:
 		return c.SystemSettings.mutate(ctx, m)
 	case *UserMutation:
@@ -2386,6 +2394,155 @@ func (c *ManifestationIdentifierClient) mutate(ctx context.Context, m *Manifesta
 	}
 }
 
+// ReaderProfileClient is a client for the ReaderProfile schema.
+type ReaderProfileClient struct {
+	config
+}
+
+// NewReaderProfileClient returns a client for the ReaderProfile from the given config.
+func NewReaderProfileClient(c config) *ReaderProfileClient {
+	return &ReaderProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `readerprofile.Hooks(f(g(h())))`.
+func (c *ReaderProfileClient) Use(hooks ...Hook) {
+	c.hooks.ReaderProfile = append(c.hooks.ReaderProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `readerprofile.Intercept(f(g(h())))`.
+func (c *ReaderProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReaderProfile = append(c.inters.ReaderProfile, interceptors...)
+}
+
+// Create returns a builder for creating a ReaderProfile entity.
+func (c *ReaderProfileClient) Create() *ReaderProfileCreate {
+	mutation := newReaderProfileMutation(c.config, OpCreate)
+	return &ReaderProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReaderProfile entities.
+func (c *ReaderProfileClient) CreateBulk(builders ...*ReaderProfileCreate) *ReaderProfileCreateBulk {
+	return &ReaderProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReaderProfileClient) MapCreateBulk(slice any, setFunc func(*ReaderProfileCreate, int)) *ReaderProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReaderProfileCreateBulk{err: fmt.Errorf("calling to ReaderProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReaderProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReaderProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReaderProfile.
+func (c *ReaderProfileClient) Update() *ReaderProfileUpdate {
+	mutation := newReaderProfileMutation(c.config, OpUpdate)
+	return &ReaderProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReaderProfileClient) UpdateOne(_m *ReaderProfile) *ReaderProfileUpdateOne {
+	mutation := newReaderProfileMutation(c.config, OpUpdateOne, withReaderProfile(_m))
+	return &ReaderProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReaderProfileClient) UpdateOneID(id uuid.UUID) *ReaderProfileUpdateOne {
+	mutation := newReaderProfileMutation(c.config, OpUpdateOne, withReaderProfileID(id))
+	return &ReaderProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReaderProfile.
+func (c *ReaderProfileClient) Delete() *ReaderProfileDelete {
+	mutation := newReaderProfileMutation(c.config, OpDelete)
+	return &ReaderProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReaderProfileClient) DeleteOne(_m *ReaderProfile) *ReaderProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReaderProfileClient) DeleteOneID(id uuid.UUID) *ReaderProfileDeleteOne {
+	builder := c.Delete().Where(readerprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReaderProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for ReaderProfile.
+func (c *ReaderProfileClient) Query() *ReaderProfileQuery {
+	return &ReaderProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReaderProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReaderProfile entity by its id.
+func (c *ReaderProfileClient) Get(ctx context.Context, id uuid.UUID) (*ReaderProfile, error) {
+	return c.Query().Where(readerprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReaderProfileClient) GetX(ctx context.Context, id uuid.UUID) *ReaderProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a ReaderProfile.
+func (c *ReaderProfileClient) QueryUser(_m *ReaderProfile) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(readerprofile.Table, readerprofile.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, readerprofile.UserTable, readerprofile.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReaderProfileClient) Hooks() []Hook {
+	return c.hooks.ReaderProfile
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReaderProfileClient) Interceptors() []Interceptor {
+	return c.inters.ReaderProfile
+}
+
+func (c *ReaderProfileClient) mutate(ctx context.Context, m *ReaderProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReaderProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReaderProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReaderProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReaderProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ReaderProfile mutation op: %q", m.Op())
+	}
+}
+
 // SystemSettingsClient is a client for the SystemSettings schema.
 type SystemSettingsClient struct {
 	config
@@ -2668,6 +2825,22 @@ func (c *UserClient) QuerySettings(_m *User) *UserSettingsQuery {
 			sqlgraph.From(user.Table, user.FieldID, id),
 			sqlgraph.To(usersettings.Table, usersettings.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, user.SettingsTable, user.SettingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReaderProfiles queries the reader_profiles edge of a User.
+func (c *UserClient) QueryReaderProfiles(_m *User) *ReaderProfileQuery {
+	query := (&ReaderProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(readerprofile.Table, readerprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ReaderProfilesTable, user.ReaderProfilesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3351,13 +3524,13 @@ type (
 	hooks struct {
 		Agent, AgentName, AgentRelation, Country, Document, Expression,
 		ExpressionContribution, File, Manifestation, ManifestationContribution,
-		ManifestationIdentifier, SystemSettings, User, UserPassword, UserSettings,
-		Work, WorkContribution []ent.Hook
+		ManifestationIdentifier, ReaderProfile, SystemSettings, User, UserPassword,
+		UserSettings, Work, WorkContribution []ent.Hook
 	}
 	inters struct {
 		Agent, AgentName, AgentRelation, Country, Document, Expression,
 		ExpressionContribution, File, Manifestation, ManifestationContribution,
-		ManifestationIdentifier, SystemSettings, User, UserPassword, UserSettings,
-		Work, WorkContribution []ent.Interceptor
+		ManifestationIdentifier, ReaderProfile, SystemSettings, User, UserPassword,
+		UserSettings, Work, WorkContribution []ent.Interceptor
 	}
 )

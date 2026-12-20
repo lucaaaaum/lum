@@ -7,11 +7,11 @@
 	import { describe } from '#lib/api/errors.js';
 	import {
 		documentQuery,
-		mySettingsQuery,
 		publicationQuery,
+		queryClient,
+		readerProfilesQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
-	import ChoiceField from '#lib/components/choice-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
@@ -19,8 +19,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { Book, type Heading } from '#lib/reader/book.js';
-	import { chooseFlow, readerFlow } from '#lib/reader/flow.svelte.js';
-	import Reader, { type Flow, type Place } from '#lib/reader/reader.svelte';
+	import { deviceProfile, useProfile } from '#lib/reader/device.svelte.js';
+	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
+	import ProfileForm from '#lib/reader/profile-form.svelte';
+	import Reader, { type Place } from '#lib/reader/reader.svelte';
+	import type { components } from '#lib/api/schema.js';
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
@@ -28,7 +31,7 @@
 	const documentId = $derived(page.params.document_id ?? '');
 	const document = createQuery(() => documentQuery(documentId));
 	const publication = createQuery(() => publicationQuery(documentId));
-	const settings = createQuery(mySettingsQuery);
+	const profiles = createQuery(readerProfilesQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
 	const authors = $derived(document.data ? authorsOf(document.data) : '');
@@ -86,13 +89,28 @@
 		replaceState(url, page.state);
 	}
 
-	let flow = $state<Flow>(readerFlow.value);
-	$effect(() => chooseFlow(flow));
+	type Profile = components['schemas']['ProfileDto'];
 
-	const flowOptions = $derived([
-		{ value: 'paged' as const, label: m.reader_paged(), hint: m.reader_paged_hint() },
-		{ value: 'scrolled' as const, label: m.reader_scrolled(), hint: m.reader_scrolled_hint() }
-	]);
+	// The profile this device reads with. A device without one, or whose
+	// profile was deleted elsewhere, asks for one before the book opens.
+	const profile = $derived((profiles.data?.items ?? []).find(({ id }) => id === deviceProfile.id));
+	let choosing = $state(false);
+	let settingsOpen = $state(false);
+	const asking = $derived(profiles.data !== undefined && (!profile || choosing));
+
+	function chosen(chosenProfile: Profile) {
+		queryClient.setQueryData(readerProfilesQuery().queryKey, (listed: typeof profiles.data) =>
+			listed && !(listed.items ?? []).some(({ id }) => id === chosenProfile.id)
+				? {
+						...listed,
+						total_count: listed.total_count + 1,
+						items: [...(listed.items ?? []), chosenProfile]
+					}
+				: listed
+		);
+		useProfile(chosenProfile.id);
+		choosing = false;
+	}
 
 	function open(heading: Heading) {
 		if (heading.unit_id) {
@@ -186,26 +204,41 @@
 			</Sheet.Content>
 		</Sheet.Root>
 
-		<Sheet.Root>
-			<Sheet.Trigger>
+		<Sheet.Root bind:open={settingsOpen}>
+			<Sheet.Trigger disabled={!profile}>
 				{#snippet child({ props })}
 					<Button {...props} variant="ghost" size="icon" aria-label={m.reader_settings()}>
 						<Type />
 					</Button>
 				{/snippet}
 			</Sheet.Trigger>
-			<Sheet.Content side="right">
+			<Sheet.Content side="right" class="overflow-y-auto">
 				<Sheet.Header>
 					<Sheet.Title>{m.reader_settings()}</Sheet.Title>
 				</Sheet.Header>
-				<div class="px-4">
-					<ChoiceField
-						bind:value={flow}
-						name="flow"
-						legend={m.reader_flow()}
-						options={flowOptions}
-					/>
-				</div>
+				{#if profile}
+					<div class="grid gap-6 px-4 pb-6">
+						<div class="flex items-center justify-between gap-3 text-sm">
+							<span>
+								<span class="text-muted-foreground">{m.reader_profile()}:</span>
+								<span class="font-medium">{profile.name}</span>
+							</span>
+							<Button
+								variant="outline"
+								size="sm"
+								onclick={() => {
+									settingsOpen = false;
+									choosing = true;
+								}}
+							>
+								{m.reader_change_profile()}
+							</Button>
+						</div>
+						{#key profile.id}
+							<ProfileForm {profile} />
+						{/key}
+					</div>
+				{/if}
 			</Sheet.Content>
 		</Sheet.Root>
 	</header>
@@ -222,19 +255,19 @@
 					</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if failure || settings.error}
+		{:else if failure || profiles.error}
 			<div class="mx-auto max-w-xl p-4">
 				<Alert.Root variant="destructive">
-					<Alert.Description>{describe(failure ?? settings.error, instance)}</Alert.Description>
+					<Alert.Description>{describe(failure ?? profiles.error, instance)}</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if book && settings.data}
+		{:else if book && profile}
 			<Reader
 				bind:this={reader}
 				{book}
-				{flow}
-				ahead={settings.data.reader_fetch_ahead}
-				behind={settings.data.reader_fetch_behind}
+				flow={profile.flow.value}
+				ahead={profile.fetch_ahead.value}
+				behind={profile.fetch_behind.value}
 				start={{ unitId: start.unitId, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
@@ -247,11 +280,21 @@
 					</span>
 				</div>
 			{/if}
-		{:else}
+		{:else if !asking}
 			<div class="grid h-full place-items-center" role="status">
 				<span class="flex items-center gap-2 text-sm text-black/60">
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
+			</div>
+		{/if}
+		{#if asking && profiles.data && !(publication.error || document.error || failure)}
+			<div class="absolute inset-0 overflow-y-auto bg-background text-foreground">
+				<ProfileChooser
+					profiles={profiles.data.items ?? []}
+					current={profile?.id}
+					onchosen={chosen}
+					oncancel={profile ? () => (choosing = false) : undefined}
+				/>
 			</div>
 		{/if}
 	</main>

@@ -16,6 +16,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import ProfileList from '#lib/reader/profile-list.svelte';
 
 	type Settings = Omit<components['schemas']['SettingsDto'], '$schema'>;
 
@@ -197,4 +198,6 @@
 			</div>
 		</form>
 	{/if}
+
+	<ProfileList />
 </div>

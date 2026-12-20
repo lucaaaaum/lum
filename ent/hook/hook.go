@@ -140,6 +140,18 @@ func (f ManifestationIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationIdentifierMutation", m)
 }
 
+// The ReaderProfileFunc type is an adapter to allow the use of ordinary
+// function as ReaderProfile mutator.
+type ReaderProfileFunc func(context.Context, *ent.ReaderProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReaderProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReaderProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReaderProfileMutation", m)
+}
+
 // The SystemSettingsFunc type is an adapter to allow the use of ordinary
 // function as SystemSettings mutator.
 type SystemSettingsFunc func(context.Context, *ent.SystemSettingsMutation) (ent.Value, error)
