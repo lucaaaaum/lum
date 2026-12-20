@@ -21,6 +21,8 @@
 			? [{ href: resolve('/(app)/settings/system'), label: m.system() }]
 			: [])
 	]);
+	// The reader takes the whole screen, with bars of its own.
+	const immersive = $derived(page.route.id === '/(app)/documents/[document_id]/read');
 	const current = $derived(
 		links
 			.map((link) => link.href)
@@ -38,7 +40,9 @@
 	});
 </script>
 
-{#if session.token}
+{#if session.token && immersive}
+	{@render children()}
+{:else if session.token}
 	<div class="flex min-h-svh flex-col">
 		<header class="border-b">
 			<div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">

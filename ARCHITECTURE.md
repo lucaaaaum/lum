@@ -8,7 +8,7 @@ The project is structured as follows:
 
 - `cmd/`: Contains application entry points;
 - `ent/`: Contains entities and the generated code for the database schema, using the [Ent framework](https://entgo.io/);
-- `web/`: Contains the web interface, a SvelteKit single-page application with shadcn-svelte components, in English and Portuguese (`web/messages`), following the browser's language. It reads the API through a client typed from a copy of the OpenAPI document (`web/src/lib/api/openapi.json`), which a test keeps equal to what lum serves; It shows a choice, such as whether a document may be downloaded or who sees the account, only where the settings in force (`GET /system/settings/public`) leave it to the user, and otherwise leaves the control out; its uploads send no `downloadable`, so the user's default applies, which the settings screen changes; The Go package `web` embeds its build, `web/build/site`, so the binary serves it;
+- `web/`: Contains the web interface, a SvelteKit single-page application with shadcn-svelte components, in English and Portuguese (`web/messages`), following the browser's language. It reads the API through a client typed from a copy of the OpenAPI document (`web/src/lib/api/openapi.json`), which a test keeps equal to what lum serves; It shows a choice, such as whether a document may be downloaded or who sees the account, only where the settings in force (`GET /system/settings/public`) leave it to the user, and otherwise leaves the control out; its uploads send no `downloadable`, so the user's default applies, which the settings screen changes; It reads a `Document` in a full-screen reader (`/documents/{id}/read`) whose text is shown in a frame sandboxed without `allow-same-origin`, to which the interface hands every unit and resource it fetched with the user's token; The Go package `web` embeds its build, `web/build/site`, so the binary serves it;
 - `internal/`: Contains the application code, organized into domain, application, and infrastructure layers;
     - `internal/domain/`: Contains the domain layer, which defines the core business logic and interfaces for the application and infrastructure layers;
     - `internal/application/`: Contains the application layer, which orchestrates the domain logic and handles application-specific concerns;
@@ -194,7 +194,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 ### Reader
 
-The API side of the reader is implemented for EPUB (see *Documents*); the reader itself, in the interface, is not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
+A first reader is implemented for EPUB: the API side (see *Documents*) and, in the interface, the plain presentation with pages and scrolling, the table of contents and the position and progress always shown. Profiles, the settings beyond pages or scrolling, and the skeuomorphic modes are not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
 
 #### Decisions
 

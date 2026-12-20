@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { ChevronLeft, Download, LoaderCircle } from '@lucide/svelte';
+	import { BookOpen, ChevronLeft, Download, LoaderCircle } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
@@ -127,8 +127,17 @@
 		</header>
 
 		<div class="flex flex-wrap items-center gap-3">
+			{#if shown.readable}
+				<Button href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}>
+					<BookOpen />{m.read()}
+				</Button>
+			{/if}
 			{#if shown.can_download}
-				<Button onclick={() => fetchFile.mutate(shown)} disabled={fetchFile.isPending}>
+				<Button
+					variant={shown.readable ? 'outline' : 'default'}
+					onclick={() => fetchFile.mutate(shown)}
+					disabled={fetchFile.isPending}
+				>
 					{#if fetchFile.isPending}
 						<LoaderCircle class="animate-spin" />{m.downloading()}
 					{:else}

@@ -107,5 +107,22 @@
 	"library_template_hint": "Pastas e nome do arquivo, separados por /. Campos:",
 	"metadata_sources": "Fontes de metadados",
 	"metadata_sources_description": "Catálogos externos que completam o que um arquivo deixa de fora.",
-	"source_openlibrary_hint": "O catálogo aberto do Internet Archive. Recebe o ISBN, ou o título e o autor, de cada nova edição."
+	"source_openlibrary_hint": "O catálogo aberto do Internet Archive. Recebe o ISBN, ou o título e o autor, de cada nova edição.",
+	"read": "Ler",
+	"reader_back": "Voltar ao documento",
+	"reader_contents": "Sumário",
+	"reader_contents_empty": "Este livro não tem sumário.",
+	"reader_settings": "Configurações de leitura",
+	"reader_flow": "Como avançar no livro",
+	"reader_paged": "Páginas",
+	"reader_paged_hint": "Vire uma página de cada vez.",
+	"reader_scrolled": "Rolagem",
+	"reader_scrolled_hint": "Role por cada capítulo.",
+	"reader_previous_page": "Página anterior",
+	"reader_next_page": "Próxima página",
+	"reader_progress": "Progresso no livro",
+	"reader_loading": "Abrindo o livro…",
+	"reader_not_readable": "O lum ainda não mostra documentos neste formato.",
+	"reader_unreadable": "Não é possível ler este arquivo: ele pode estar danificado ou protegido por DRM.",
+	"reader_frame_title": "Texto de {title}"
 }

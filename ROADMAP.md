@@ -203,6 +203,7 @@
 - [x] Upload icon and message only while the user has no documents.
 - [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
+- [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
 - [x] System settings screen, for the administrator.
@@ -217,17 +218,17 @@
 ### Reader
 
 - [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
-- [ ] Book loaded in parts through paginated API requests.
-- [ ] Images fetched as they come close to the screen, with their size known beforehand.
+- [x] Book loaded in parts through paginated API requests.
+- [x] Images fetched as they come close to the screen, with their size known beforehand.
 - [ ] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
 - [ ] Publisher's styles on or off, as a reader setting.
 - [ ] Fixed-layout EPUBs in the reader.
 - [ ] Right-to-left and vertical writing in the reader.
-- [ ] Paged mode.
-- [ ] Scrolling mode.
+- [x] Paged mode.
+- [x] Scrolling mode.
 - [ ] Skeuomorphic 3D scroll (parchment) mode.
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
-- [ ] Position and progress always visible.
+- [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [ ] Reader settings saved on the server.
 - [ ] Named reader settings profiles, switched per device.
