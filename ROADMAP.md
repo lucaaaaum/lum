@@ -232,6 +232,8 @@
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Named reader settings profiles, switched per device.
+- [ ] Profile choice and creation as a popup over the book, not a full-screen page.
+- [ ] Pages and scrolling shown visually in the profile form, instead of radio buttons.
 - [ ] Warm night theme.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
