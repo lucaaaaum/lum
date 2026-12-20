@@ -8,11 +8,16 @@
 
 	let {
 		anchor,
+		locked,
+		lockDelay,
 		onpointerenter,
 		onpointerleave,
 		children
 	}: {
 		anchor: Anchor;
+		/** Whether the popup stays while the pointer is on it; until then a bar fills over lockDelay. */
+		locked: boolean;
+		lockDelay: number;
 		onpointerenter?: () => void;
 		onpointerleave?: () => void;
 		children: Snippet;
@@ -38,7 +43,10 @@
 
 <div
 	role="tooltip"
-	class="fixed z-50 max-h-[min(24rem,60vh)] w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md"
+	class={[
+		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors',
+		locked && 'border-primary/50'
+	]}
 	style:top="{top}px"
 	style:left="{left}px"
 	style:visibility={width ? 'visible' : 'hidden'}
@@ -47,5 +55,28 @@
 	{onpointerenter}
 	{onpointerleave}
 >
-	{@render children()}
+	<div class="max-h-[min(24rem,60vh)] overflow-y-auto p-3">
+		{@render children()}
+	</div>
+	{#if !locked}
+		<div
+			class="lock absolute bottom-0 left-0 h-0.5 bg-primary/60"
+			style:animation-duration="{lockDelay}ms"
+		></div>
+	{/if}
 </div>
+
+<style>
+	.lock {
+		animation: fill linear forwards;
+	}
+
+	@keyframes fill {
+		from {
+			width: 0;
+		}
+		to {
+			width: 100%;
+		}
+	}
+</style>

@@ -49,18 +49,14 @@
 			case 'locate':
 				goToTarget(message.target);
 				break;
-			case 'peeked':
-				post({
-					type: 'preview',
-					id: message.id,
-					rect: message.rect,
-					...summarize(
-						new DOMParser().parseFromString(message.markup, message.mediaType),
-						message.fragment,
-						message.link
-					)
-				});
+			case 'summarize': {
+				const source = message.markup
+					? new DOMParser().parseFromString(message.markup, message.mediaType)
+					: document;
+				const summary = summarize(source, message.fragment, message.link);
+				post({ type: 'summary', request: message.request, ...summary });
 				break;
+			}
 			case 'resource':
 				arrived(message.id, message.blob);
 				break;
@@ -481,7 +477,7 @@
 			post({ type: 'navigate', unit, fragment });
 		} else if (href.startsWith('#')) {
 			post({ type: 'navigate', fragment: decodeURIComponent(href.slice(1)) });
-		} else if (/^(https?|mailto|tel):/i.test(href)) {
+		} else if (EXTERNAL.test(href)) {
 			post({ type: 'open', href });
 		}
 	}
@@ -506,9 +502,10 @@
 	});
 
 	// Pointing at a link previews where it leads, in a popup the interface
-	// draws over the frame. The frame never hands it markup: it sends the
-	// text of the note or passage as a small tree of text and emphasis, which
-	// the interface renders as text, so nothing in a book reaches its page.
+	// draws over the frame. The frame tells it which link is pointed at and,
+	// when asked, summarizes where a link leads; it never hands it markup,
+	// only a small tree of text, emphasis and links, which the interface
+	// renders as text, so nothing in a book reaches its page.
 	const EPUB_NAMESPACE = 'http://www.idpf.org/2007/ops';
 	const NOTE_TYPE = /\b(footnote|endnote|rearnote|note)\b/;
 	const NOTE_ROLE = /\bdoc-(footnote|endnote)\b/;
@@ -516,6 +513,7 @@
 	const NOTE_LENGTH = 600;
 	const PASSAGE_LENGTH = 300;
 	const PREVIEW_DELAY = 350;
+	const EXTERNAL = /^(https?|mailto|tel):/i;
 	const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 	const BLOCKS = new Set([
 		'p', 'div', 'li', 'dd', 'dt', 'blockquote', 'aside', 'section',
@@ -559,32 +557,40 @@
 		clearTimeout(previewTimer);
 		if (hovered) {
 			hovered = null;
-			post({ type: 'unpreview', id: previewId });
+			post({ type: 'unpoint', id: previewId });
 		}
 	}
 
 	/** @param {HTMLAnchorElement} link */
 	function preview(link) {
-		const id = ++previewId;
-		const { left, top, right, bottom } = link.getBoundingClientRect();
-		const rect = { left, top, right, bottom };
+		const to = destination(link);
+		if (to) {
+			const { left, top, right, bottom } = link.getBoundingClientRect();
+			post({ type: 'point', id: ++previewId, rect: { left, top, right, bottom }, ...to });
+		}
+	}
+
+	/**
+	 * Where a link leads: a unit of the book (none for the one it is in) and
+	 * an element of it, or a site.
+	 * @param {Element} link
+	 */
+	function destination(link) {
 		const href = link.getAttribute('href') ?? '';
 		const unit = link.getAttribute('data-lum-unit');
-		const fragment = link.getAttribute('data-lum-fragment') ?? '';
 		if (unit) {
-			post({ type: 'peek', id, rect, unit, fragment, link: describe(link) });
-		} else if (href.startsWith('#')) {
-			const content = summarize(document, decodeURIComponent(href.slice(1)), describe(link));
-			post({ type: 'preview', id, rect, ...content });
-		} else if (/^(https?|mailto|tel):/i.test(href)) {
-			post({ type: 'preview', id, rect, kind: 'external', href });
+			return { unit, fragment: link.getAttribute('data-lum-fragment') ?? '', link: describe(link) };
 		}
+		if (href.startsWith('#')) {
+			return { unit: null, fragment: decodeURIComponent(href.slice(1)), link: describe(link) };
+		}
+		return EXTERNAL.test(href) ? { href } : null;
 	}
 
 	/**
 	 * What the link itself says about being a note reference.
 	 * @typedef {{ids: string[], noteref: boolean, marker: boolean, raised: boolean}} LinkInfo
-	 * @param {HTMLAnchorElement} link
+	 * @param {Element} link
 	 * @returns {LinkInfo}
 	 */
 	function describe(link) {
@@ -598,7 +604,7 @@
 			raised:
 				!!raisedBy ||
 				!!link.querySelector('sup') ||
-				getComputedStyle(link).verticalAlign === 'super'
+				(link.ownerDocument === document && getComputedStyle(link).verticalAlign === 'super')
 		};
 	}
 
@@ -638,14 +644,15 @@
 			return marked;
 		}
 		const block = target.closest('p, li, aside, dd, div') ?? target;
+		const whole = BLOCKS.has(target.localName) ? target : block;
 		if (link.noteref) {
-			return textOf(target) ? target : block;
+			return whole;
 		}
 		if (!link.marker) {
 			return null;
 		}
 		if (link.raised || [...block.querySelectorAll('a')].some((a) => pointsTo(a, link.ids))) {
-			return textOf(target).length > 3 ? target : block;
+			return whole;
 		}
 		return null;
 	}
@@ -713,7 +720,7 @@
 	/**
 	 * The text of an element as paragraphs of text and emphasis, cut with an
 	 * ellipsis past length characters.
-	 * @typedef {string | {tag: string, children: RichNode[]}} RichNode
+	 * @typedef {string | {tag: string, children: RichNode[], link?: object}} RichNode
 	 * @param {Element} root
 	 * @param {(element: Element) => boolean} skip
 	 * @param {number} length
@@ -762,6 +769,16 @@
 				newParagraph();
 				element.childNodes.forEach((child) => add(child, result[result.length - 1]));
 				newParagraph();
+			} else if (name === 'a') {
+				/** @type {RichNode[]} */
+				const children = [];
+				element.childNodes.forEach((child) => add(child, children));
+				const to = destination(element);
+				if (to && children.length) {
+					into.push({ tag: 'a', link: to, children });
+				} else {
+					into.push(...children);
+				}
 			} else if (EMPHASIS[name]) {
 				/** @type {RichNode[]} */
 				const children = [];

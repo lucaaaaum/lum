@@ -240,6 +240,8 @@
 - [x] The same popup on links to other parts of the book, as a profile setting.
 - [x] The same popup on links to external sites, in lum's own style, as a profile setting.
 - [ ] Previews on touch screens, which cannot point at a link without following it.
+- [ ] How long a popup takes to lock, as a profile setting.
+- [ ] Confirmation before following a link that leaves the lum instance, saying it leads to external content, as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [ ] Warm night theme.

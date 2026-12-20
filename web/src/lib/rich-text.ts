@@ -1,9 +1,9 @@
 /**
- * Text with emphasis, as a tree rather than markup, so text that comes from
+ * Text with emphasis and links, as a tree rather than markup, so text that comes from
  * a book, and later from the forum and annotations, is shown as text and
  * never parsed as HTML.
  */
-export type RichNode = string | { tag: string; children: RichNode[] };
+export type RichNode = string | { tag: string; children: RichNode[]; link?: unknown };
 
 export type RichParagraph = RichNode[];
 
@@ -25,9 +25,9 @@ function richNodes(nodes: unknown[]): RichNode[] {
 			return [node];
 		}
 		if (node && typeof node === 'object' && 'tag' in node && 'children' in node) {
-			const { tag, children } = node as { tag: unknown; children: unknown };
+			const { tag, children, link } = node as { tag: unknown; children: unknown; link?: unknown };
 			if (typeof tag === 'string' && Array.isArray(children)) {
-				return [{ tag, children: richNodes(children) }];
+				return [{ tag, children: richNodes(children), link }];
 			}
 		}
 		return [];

@@ -1,25 +1,43 @@
 <script lang="ts" module>
-	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import type { RichNode, RichParagraph } from '#lib/rich-text.js';
 
+	/** Where a link leads: an element of a unit (none for its own), or a site. */
+	export type Destination =
+		{ unit: string | null; fragment: string; link: unknown } | { href: string };
+
 	/** What pointing at a link in the book shows: a note, a passage, or a site. */
-	export type Preview = { anchor: Anchor } & (
-		| { kind: 'note'; body: RichParagraph[] }
-		| { kind: 'link'; title: RichNode[]; body: RichParagraph[] }
-		| { kind: 'external'; href: string }
-	);
+	export type Preview =
+		| { kind: 'note'; unitId: string; body: RichParagraph[] }
+		| { kind: 'link'; unitId: string; title: RichNode[]; body: RichParagraph[] }
+		| { kind: 'external'; href: string };
 </script>
 
 <script lang="ts">
-	import Popup from '#lib/components/popup/popup.svelte';
+	import Popup, { type Anchor } from '#lib/components/popup/popup.svelte';
 	import RichText from '#lib/components/popup/rich-text.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		preview,
+		anchor,
+		locked,
+		lockDelay,
 		onpointerenter,
-		onpointerleave
-	}: { preview: Preview; onpointerenter: () => void; onpointerleave: () => void } = $props();
+		onpointerleave,
+		onlinkenter,
+		onlinkleave,
+		onlinkclick
+	}: {
+		preview: Preview;
+		anchor: Anchor;
+		locked: boolean;
+		lockDelay: number;
+		onpointerenter: () => void;
+		onpointerleave: () => void;
+		onlinkenter: (node: RichNode & object, element: HTMLElement) => void;
+		onlinkleave: () => void;
+		onlinkclick: (node: RichNode & object) => void;
+	} = $props();
 
 	function addressOf(href: string): { site: string; rest: string } {
 		const url = URL.parse(href);
@@ -30,7 +48,21 @@
 	}
 </script>
 
-<Popup anchor={preview.anchor} {onpointerenter} {onpointerleave}>
+{#snippet link(node: RichNode & object, text: import('svelte').Snippet)}
+	<span
+		role="link"
+		tabindex="0"
+		class="cursor-pointer underline decoration-primary/50 underline-offset-2 hover:decoration-primary"
+		onpointerenter={(event) => onlinkenter(node, event.currentTarget)}
+		onpointerleave={onlinkleave}
+		onclick={() => onlinkclick(node)}
+		onkeydown={(event) => event.key === 'Enter' && onlinkclick(node)}
+	>
+		{@render text()}
+	</span>
+{/snippet}
+
+<Popup {anchor} {locked} {lockDelay} {onpointerenter} {onpointerleave}>
 	<div class="font-serif leading-relaxed">
 		{#if preview.kind === 'external'}
 			{@const address = addressOf(preview.href)}
@@ -43,10 +75,10 @@
 			{#if preview.kind === 'note'}
 				<p class="mb-1 font-sans text-xs text-muted-foreground">{m.reader_preview_note()}</p>
 			{:else if preview.title.length}
-				<p class="mb-1 font-semibold"><RichText nodes={preview.title} /></p>
+				<p class="mb-1 font-semibold"><RichText nodes={preview.title} {link} /></p>
 			{/if}
 			{#each preview.body as paragraph, index (index)}
-				<p class="not-first:mt-2"><RichText nodes={paragraph} /></p>
+				<p class="not-first:mt-2"><RichText nodes={paragraph} {link} /></p>
 			{/each}
 		{/if}
 	</div>

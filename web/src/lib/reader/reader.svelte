@@ -17,8 +17,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Book } from './book.js';
-	import { richParagraphs } from '#lib/rich-text.js';
-	import LinkPreview, { type Preview } from './link-preview.svelte';
+	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
+	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
+	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
 
 	let {
 		book,
@@ -159,15 +161,20 @@ ${layout}
 		}
 		const message = event.data;
 		switch (message.type) {
-			case 'peek':
-				peek(message);
+			case 'point': {
+				const anchor = anchorOf(message.rect);
+				const to = destinationOf(message);
+				const unitId = book.readingOrder[current]?.id;
+				if (anchor && to && unitId) {
+					pointed(0, `frame:${message.id}`, anchor, to, unitId);
+				}
 				break;
-			case 'preview':
-				previewed(message);
+			}
+			case 'unpoint':
+				previews.point({ on: 'nothing' });
 				break;
-			case 'unpreview':
-				closed = Math.max(closed, message.id);
-				hideSoon();
+			case 'summary':
+				summarized(message);
 				break;
 			case 'ready':
 				ready = true;
@@ -175,7 +182,7 @@ ${layout}
 				queued = undefined;
 				break;
 			case 'position': {
-				hide();
+				previews.close();
 				const unit = book.readingOrder[current];
 				if (!unit) {
 					break;
@@ -190,7 +197,7 @@ ${layout}
 				break;
 			}
 			case 'edge': {
-				hide();
+				previews.close();
 				const step = message.direction === 'next' ? 1 : -1;
 				const index = book.neighbor(current, step);
 				if (index !== undefined) {
@@ -207,12 +214,12 @@ ${layout}
 				}
 				break;
 			case 'navigate':
-				hide();
+				previews.close();
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
 				break;
 			case 'open':
-				hide();
+				previews.close();
 				if (/^(https?|mailto|tel):/i.test(message.href)) {
 					window.open(message.href, '_blank', 'noopener,noreferrer');
 				}
@@ -220,38 +227,76 @@ ${layout}
 		}
 	}
 
-	let preview: Preview | undefined = $state();
-	let closed = 0;
-	let hideTimer: ReturnType<typeof setTimeout> | undefined;
+	// Popups lock after this long, so the pointer can reach them; see
+	// PopupStack.
+	const lockDelay = 1500;
+	const pointDelay = 350;
+	const external = /^(https?|mailto|tel):/i;
+	const previews = new PopupStack<Preview>(lockDelay);
+	const pending = new Map<
+		number,
+		{ level: number; opener: unknown; anchor: Anchor; unitId: string }
+	>();
+	let requests = 0;
 
-	async function peek(message: { id: number; unit: string }) {
-		const unit = book.readingOrder[book.indexOf(message.unit)];
+	/**
+	 * Previews where a link leads, at a level of the popups: 0 for a link in
+	 * the book, one deeper than its popup for a link inside a popup.
+	 */
+	async function pointed(
+		level: number,
+		opener: unknown,
+		anchor: Anchor,
+		to: Destination,
+		sourceUnitId: string
+	) {
+		previews.point({ on: 'opener', level, opener });
+		if ('href' in to) {
+			if (popups.externalLinks) {
+				previews.show(level, opener, anchor, { kind: 'external', href: to.href });
+			}
+			return;
+		}
+		const unit = book.readingOrder[book.indexOf(to.unit ?? sourceUnitId)];
 		if (!unit || !(popups.notes || popups.links)) {
 			return;
 		}
+		const request = ++requests;
+		pending.set(request, { level, opener, anchor, unitId: unit.id });
 		try {
-			const markup = await book.markup(unit.id);
-			post({ ...message, type: 'peeked', markup, mediaType: unit.media_type });
+			// The unit on screen is summarized from the frame's own document.
+			const markup =
+				unit.id === book.readingOrder[current]?.id ? undefined : await book.markup(unit.id);
+			post({
+				type: 'summarize',
+				request,
+				fragment: to.fragment,
+				link: to.link,
+				markup,
+				mediaType: unit.media_type
+			});
 		} catch {
-			// A passage that cannot be fetched is simply not previewed.
+			pending.delete(request);
 		}
 	}
 
-	function previewed(message: Record<string, unknown>) {
-		const anchor = anchorOf(message.rect);
-		if (typeof message.id !== 'number' || message.id <= closed || !anchor) {
-			return;
+	function destinationOf(value: unknown): Destination | undefined {
+		if (!value || typeof value !== 'object') {
+			return undefined;
 		}
-		const shown = previewOf(message, anchor);
-		if (shown) {
-			clearTimeout(hideTimer);
-			preview = shown;
+		const { unit, fragment, link, href } = value as Record<string, unknown>;
+		if (typeof href === 'string') {
+			return external.test(href) ? { href } : undefined;
 		}
+		if (typeof fragment !== 'string' || (unit !== null && typeof unit !== 'string')) {
+			return undefined;
+		}
+		return { unit, fragment, link };
 	}
 
 	// The frame reports where the link is inside it; the popup is drawn over
 	// the frame, in the window's coordinates.
-	function anchorOf(rect: unknown): Preview['anchor'] | undefined {
+	function anchorOf(rect: unknown): Anchor | undefined {
 		const box = frame?.getBoundingClientRect();
 		if (!box || !rect || typeof rect !== 'object') {
 			return undefined;
@@ -268,40 +313,71 @@ ${layout}
 		};
 	}
 
-	function previewOf(
-		message: Record<string, unknown>,
-		anchor: Preview['anchor']
-	): Preview | undefined {
+	function summarized(message: Record<string, unknown>) {
+		const request = pending.get(message.request as number);
+		pending.delete(message.request as number);
+		const preview = request && previewOf(message, request.unitId);
+		if (request && preview) {
+			previews.show(request.level, request.opener, request.anchor, preview);
+		}
+	}
+
+	function previewOf(message: Record<string, unknown>, unitId: string): Preview | undefined {
 		const body = richParagraphs(message.body);
 		switch (message.kind) {
 			case 'note':
-				return popups.notes && body.length ? { anchor, kind: 'note', body } : undefined;
+				return popups.notes && body.length ? { kind: 'note', unitId, body } : undefined;
 			case 'link': {
 				const title = richParagraphs([message.title])[0] ?? [];
 				return popups.links && (title.length || body.length)
-					? { anchor, kind: 'link', title, body }
+					? { kind: 'link', unitId, title, body }
 					: undefined;
 			}
-			case 'external':
-				return popups.externalLinks &&
-					typeof message.href === 'string' &&
-					/^(https?|mailto|tel):/i.test(message.href)
-					? { anchor, kind: 'external', href: message.href }
-					: undefined;
 		}
 		return undefined;
 	}
 
-	// Leaving the link gives the pointer a moment to reach the popup, so a
-	// long note can be scrolled.
-	function hideSoon() {
-		clearTimeout(hideTimer);
-		hideTimer = setTimeout(hide, 300);
+	let linkTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function enteredLink(
+		level: number,
+		node: RichNode & object,
+		element: HTMLElement,
+		unitId: string
+	) {
+		const to = destinationOf(node.link);
+		previews.point({ on: 'opener', level: level + 1, opener: node });
+		clearTimeout(linkTimer);
+		if (to) {
+			const { left, top, right, bottom } = element.getBoundingClientRect();
+			linkTimer = setTimeout(
+				() => pointed(level + 1, node, { left, top, right, bottom }, to, unitId),
+				pointDelay
+			);
+		}
 	}
 
-	function hide() {
-		clearTimeout(hideTimer);
-		preview = undefined;
+	function leftLink(level: number) {
+		clearTimeout(linkTimer);
+		previews.point({ on: 'popup', level });
+	}
+
+	function unitOf(preview: Preview): string {
+		return 'unitId' in preview ? preview.unitId : '';
+	}
+
+	function followed(node: RichNode & object, unitId: string) {
+		const to = destinationOf(node.link);
+		previews.close();
+		if (!to) {
+			return;
+		}
+		if ('href' in to) {
+			window.open(to.href, '_blank', 'noopener,noreferrer');
+		} else {
+			onjump();
+			goTo(to.unit ?? unitId, to.fragment);
+		}
 	}
 
 	onMount(() => {
@@ -342,6 +418,16 @@ ${layout}
 	></iframe>
 </div>
 
-{#if preview}
-	<LinkPreview {preview} onpointerenter={() => clearTimeout(hideTimer)} onpointerleave={hideSoon} />
-{/if}
+{#each previews.entries as entry, level (entry.key)}
+	<LinkPreview
+		preview={entry.content}
+		anchor={entry.anchor}
+		locked={entry.locked}
+		{lockDelay}
+		onpointerenter={() => previews.point({ on: 'popup', level })}
+		onpointerleave={() => previews.point({ on: 'nothing' })}
+		onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
+		onlinkleave={() => leftLink(level)}
+		onlinkclick={(node) => followed(node, unitOf(entry.content))}
+	/>
+{/each}
