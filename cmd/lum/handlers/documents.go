@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -52,9 +53,10 @@ func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageServi
 }
 
 type CreateDocumentForm struct {
-	File        huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
-	Description string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
-	Visibility  string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
+	File         huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
+	Description  string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
+	Visibility   string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
+	Downloadable bool          `form:"downloadable" required:"false" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting"`
 }
 
 type CreateDocumentRequest struct {
@@ -160,6 +162,10 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if form.Visibility != "" {
 		visibility = sharing.Visibility(form.Visibility)
 	}
+	downloadable := settings.DefaultDocumentDownloadable
+	if sent(request.RawBody.Form, "downloadable") {
+		downloadable = form.Downloadable
+	}
 	formFile := form.File
 	defer formFile.Close()
 
@@ -218,7 +224,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		SetFile(file).
 		SetOwner(owner).
 		SetVisibility(visibility).
-		SetDownloadable(settings.DefaultDocumentDownloadable)
+		SetDownloadable(downloadable)
 	if form.Description != "" {
 		documentCreate.SetDescription(form.Description)
 	}
@@ -257,6 +263,13 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		return nil, err
 	}
 	return &DocumentResponse{Body: dto(instance.DocumentDownload, owner, created)}, nil
+}
+
+// sent tells whether a form carries a value for a field, since Huma leaves an
+// absent boolean false, which would hide the user's default.
+func sent(form *multipart.Form, field string) bool {
+	values := form.Value[field]
+	return len(values) > 0 && values[0] != ""
 }
 
 // The disk is not part of the transaction, so a unit of work that does not

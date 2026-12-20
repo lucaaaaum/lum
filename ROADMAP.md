@@ -45,7 +45,7 @@
 - [x] Download name (`Content-Disposition`) from the Document's own catalog data.
 - [ ] Download name template, as a setting.
 - [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
-- [ ] `downloadable` on the upload form.
+- [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [ ] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
@@ -191,9 +191,9 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
-- [ ] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
-- [ ] Upload button at the top of the screen.
-- [ ] Upload icon and message only while the user has no documents.
+- [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
+- [x] Upload button at the top of the screen.
+- [x] Upload icon and message only while the user has no documents.
 - [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.

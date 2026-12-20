@@ -5,7 +5,13 @@
 	import { ChevronLeft, Download, LoaderCircle } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
-	import { documentQuery, meQuery, queryClient, serverQuery } from '#lib/api/queries.js';
+	import {
+		documentQuery,
+		meQuery,
+		publicSettingsQuery,
+		queryClient,
+		serverQuery
+	} from '#lib/api/queries.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -29,6 +35,10 @@
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
 	const me = createQuery(meQuery);
+	const publicSettings = createQuery(publicSettingsQuery);
+	const ownersChooseDownloads = $derived(
+		publicSettings.data?.documents.download === 'owner_choice'
+	);
 
 	const documentId = $derived(page.params.document_id ?? '');
 	const document = createQuery(() => documentQuery(documentId));
@@ -179,12 +189,14 @@
 					options={visibilityOptions}
 				/>
 
-				<SwitchField
-					bind:checked={draft.downloadable}
-					id="downloadable"
-					label={m.downloadable()}
-					hint={m.downloadable_hint({ instance })}
-				/>
+				{#if ownersChooseDownloads}
+					<SwitchField
+						bind:checked={draft.downloadable}
+						id="downloadable"
+						label={m.downloadable()}
+						hint={m.downloadable_hint()}
+					/>
+				{/if}
 
 				{#if save.error}
 					<Alert.Root variant="destructive">

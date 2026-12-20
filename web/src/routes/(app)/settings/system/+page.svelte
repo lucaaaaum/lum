@@ -3,7 +3,12 @@
 	import { Lock } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
-	import { queryClient, serverQuery, systemSettingsQuery } from '#lib/api/queries.js';
+	import {
+		publicSettingsQuery,
+		queryClient,
+		serverQuery,
+		systemSettingsQuery
+	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
@@ -86,6 +91,7 @@
 		onSuccess: (saved: Settings) => {
 			queryClient.setQueryData(systemSettingsQuery().queryKey, saved);
 			queryClient.invalidateQueries({ queryKey: ['server'] });
+			queryClient.invalidateQueries({ queryKey: publicSettingsQuery().queryKey });
 			draft = draftFrom(saved);
 		}
 	}));

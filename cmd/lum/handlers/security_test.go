@@ -40,6 +40,7 @@ func TestEveryOperationRefusesADeletedAccount(t *testing.T) {
 		"/works", "/works/" + id, "/works/" + id + "/expressions",
 		"/expressions", "/expressions/" + id,
 		"/agents", "/agents/" + id, "/agents/" + id + "/names", "/agents/" + id + "/relations",
+		"/system/settings", "/system/settings/public",
 	} {
 		expectStatus(t, api.Get(path, header), http.StatusUnauthorized)
 	}

@@ -446,6 +446,9 @@ func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
 	if later := upload(t, api, capitu, map[string]string{"description": "later"}); later.Downloadable {
 		t.Error("downloadable = true, want the owner's default, false")
 	}
+	if chosen := upload(t, api, capitu, map[string]string{"description": "chosen", "downloadable": "true"}); !chosen.Downloadable {
+		t.Error("downloadable = false, want the upload's choice, true")
+	}
 }
 
 func TestAForbiddingInstanceBlocksEveryoneButTheOwner(t *testing.T) {

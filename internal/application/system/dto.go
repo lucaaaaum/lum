@@ -95,6 +95,29 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 	}
 }
 
+// PublicSystemSettingsDto holds only the settings in force that every signed-in
+// user may see, grouped as in SystemSettingsDto, so a client offers a choice
+// only where the instance leaves it to the user.
+type PublicSystemSettingsDto struct {
+	Auth      PublicAuthSettingsDto      `json:"auth"`
+	Documents PublicDocumentsSettingsDto `json:"documents"`
+}
+
+type PublicAuthSettingsDto struct {
+	UserVisibility auth.UserVisibility `json:"user_visibility" enum:"public,private,user_choice" doc:"Whether users see one another's accounts"`
+}
+
+type PublicDocumentsSettingsDto struct {
+	Download sharing.DownloadPolicy `json:"download" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+}
+
+func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
+	return &PublicSystemSettingsDto{
+		Auth:      PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
+		Documents: PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
+	}
+}
+
 // SystemSettingsChangesDto is what the administrator sends to change settings,
 // grouped as the configuration file does; settings left out stay as they are.
 type SystemSettingsChangesDto struct {

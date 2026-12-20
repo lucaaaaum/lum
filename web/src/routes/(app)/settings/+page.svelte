@@ -2,7 +2,13 @@
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
-	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
+	import {
+		meQuery,
+		mySettingsQuery,
+		publicSettingsQuery,
+		queryClient,
+		serverQuery
+	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
@@ -16,6 +22,7 @@
 	const instance = $derived(server.data?.name ?? 'lum');
 	const me = createQuery(meQuery);
 	const settings = createQuery(mySettingsQuery);
+	const publicSettings = createQuery(publicSettingsQuery);
 
 	let draft = $state<Settings | null>(null);
 	$effect(() => {
@@ -102,32 +109,35 @@
 					}
 				]}
 			/>
-			<SwitchField
-				bind:checked={draft.default_document_downloadable}
-				id="default-document-downloadable"
-				label={m.downloadable()}
-				hint={m.new_documents_downloadable_hint({ instance })}
-			/>
+			{#if publicSettings.data?.documents.download === 'owner_choice'}
+				<SwitchField
+					bind:checked={draft.default_document_downloadable}
+					id="default-document-downloadable"
+					label={m.downloadable()}
+					hint={m.new_documents_downloadable_hint()}
+				/>
+			{/if}
 
-			<h2 class="border-t pt-6 text-lg font-medium">{m.profile()}</h2>
-			<ChoiceField
-				bind:value={draft.profile_visibility}
-				name="profile-visibility"
-				legend={m.profile_visibility()}
-				description={m.profile_visibility_description({ instance })}
-				options={[
-					{
-						value: 'private',
-						label: m.visibility_private(),
-						hint: m.profile_private_hint({ instance })
-					},
-					{
-						value: 'public',
-						label: m.visibility_public(),
-						hint: m.visibility_public_hint({ instance })
-					}
-				]}
-			/>
+			{#if publicSettings.data?.auth.user_visibility === 'user_choice'}
+				<h2 class="border-t pt-6 text-lg font-medium">{m.profile()}</h2>
+				<ChoiceField
+					bind:value={draft.profile_visibility}
+					name="profile-visibility"
+					legend={m.profile_visibility()}
+					options={[
+						{
+							value: 'private',
+							label: m.visibility_private(),
+							hint: m.profile_private_hint({ instance })
+						},
+						{
+							value: 'public',
+							label: m.visibility_public(),
+							hint: m.visibility_public_hint({ instance })
+						}
+					]}
+				/>
+			{/if}
 
 			{#if save.error}
 				<Alert.Root variant="destructive">

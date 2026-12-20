@@ -29,6 +29,10 @@ type SystemSettingsResponse struct {
 	Body *system.SystemSettingsDto
 }
 
+type PublicSystemSettingsResponse struct {
+	Body *system.PublicSystemSettingsDto
+}
+
 type UpdateSystemSettingsRequest struct {
 	Body system.SystemSettingsChangesDto
 }
@@ -41,6 +45,9 @@ func (h *SystemHandler) MapEndpoints(api huma.API) {
 	read, write := newReadWriteRouters(systemGroup, h.uow)
 	get(read, "/settings", h.GetSettings, adminOnly, func(o *huma.Operation) {
 		o.Description = "Shows the instance settings in force, grouped as in the configuration file, each with whether the configuration file or the environment locks it."
+	})
+	get(read, "/settings/public", h.GetPublicSettings, func(o *huma.Operation) {
+		o.Description = "Shows the instance settings in force that every signed-in user may see, grouped as in /system/settings, so a client offers a choice only where the instance leaves it to the user."
 	})
 	patch(write, "/settings", h.UpdateSettings, adminOnly, func(o *huma.Operation) {
 		o.Description = "Changes instance settings; those left out stay as they are. Changing a setting the configuration file or the environment sets answers 409, and nothing is changed. A new library layout or template moves the stored files in the background."
@@ -65,6 +72,21 @@ func (h *SystemHandler) GetSettings(ctx context.Context, _ *struct{}) (*SystemSe
 		return nil, err
 	}
 	return &SystemSettingsResponse{Body: system.FromSettings(settings, h.configured)}, nil
+}
+
+func (h *SystemHandler) GetPublicSettings(ctx context.Context, _ *struct{}) (*PublicSystemSettingsResponse, error) {
+	if _, err := currentUser(ctx); err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	return &PublicSystemSettingsResponse{Body: system.PublicFromSettings(settings)}, nil
 }
 
 func (h *SystemHandler) UpdateSettings(ctx context.Context, request *UpdateSystemSettingsRequest) (*SystemSettingsResponse, error) {
