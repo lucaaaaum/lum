@@ -11,6 +11,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { authorsOf, formatDate, formatOf, formatSize, titleOf } from '#lib/documents.js';
+	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
 
@@ -74,6 +75,9 @@
 						</div>
 						{#if authorsOf(document)}
 							<p class="text-sm break-words">{authorsOf(document)}</p>
+						{/if}
+						{#if document.reading}
+							<ReadingSummary reading={document.reading} />
 						{/if}
 						<p class="text-xs text-muted-foreground">
 							{formatSize(document.file.size)} · {m.added_on({

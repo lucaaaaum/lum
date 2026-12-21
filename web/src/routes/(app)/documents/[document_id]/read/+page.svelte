@@ -3,17 +3,31 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { ChevronLeft, ChevronRight, List, LoaderCircle, Type } from '@lucide/svelte';
+	import { onDestroy } from 'svelte';
+	import {
+		BookmarkCheck,
+		Check,
+		ChevronLeft,
+		ChevronRight,
+		List,
+		LoaderCircle,
+		Type
+	} from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import {
 		documentQuery,
+		publicSettingsQuery,
 		publicationQuery,
 		queryClient,
 		readerProfilesQuery,
+		readingQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
+	import RatingStars from '#lib/components/rating-stars.svelte';
+	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { authorsOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -23,6 +37,8 @@
 	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
 	import ProfileForm from '#lib/reader/profile-form.svelte';
 	import Reader, { type Place } from '#lib/reader/reader.svelte';
+	import { ReadingProgress } from '#lib/reader/progress.svelte.js';
+	import { type Position, formatProgress } from '#lib/readings.js';
 	import type { components } from '#lib/api/schema.js';
 
 	const server = createQuery(serverQuery);
@@ -36,12 +52,33 @@
 	const title = $derived(document.data ? titleOf(document.data) : '');
 	const authors = $derived(document.data ? authorsOf(document.data) : '');
 
-	// Where the reader opens: the place kept in the address, so a reload
-	// returns to it.
-	const start = {
+	const publicSettings = createQuery(publicSettingsQuery);
+	const reading = createQuery(() => readingQuery(documentId));
+	const readingKnown = $derived(reading.data !== undefined || reading.error !== null);
+
+	// Where the reader opens: the place kept in the address, so a reload or
+	// the back button returns to it, else where the user stopped on any
+	// device.
+	const addressed = {
 		unitId: page.url.searchParams.get('unit') ?? undefined,
 		at: Number(page.url.searchParams.get('at') ?? Number.NaN)
 	};
+	const start = $derived.by(() => {
+		const saved = reading.data?.position;
+		if (addressed.unitId || !saved) {
+			return addressed;
+		}
+		return { unitId: saved.unit_id, at: saved.progression, cfi: saved.cfi, text: saved.text };
+	});
+
+	let tracker: ReadingProgress | undefined = $state();
+	$effect(() => {
+		if (readingKnown && !tracker) {
+			tracker = new ReadingProgress(documentId, reading.data);
+		}
+	});
+	// Only a place the address gave can differ from the server's on opening.
+	let comparedOnOpening = !addressed.unitId;
 
 	let reader: Reader | undefined = $state();
 	let place = $state<Place | undefined>();
@@ -116,7 +153,89 @@
 		url.searchParams.set('unit', reached.unitId);
 		url.searchParams.set('at', reached.at.toFixed(4));
 		replaceState(url, page.state);
+
+		const position = positionOf(reached);
+		if (!position) {
+			return;
+		}
+		if (!comparedOnOpening) {
+			comparedOnOpening = true;
+			tracker?.compare(position, false);
+		}
+		tracker?.placed(position);
 	}
+
+	// The end of the book is the end of its last unit in reading order:
+	// notes and appendices outside it are not read through.
+	function positionOf(reached: Place): Position | undefined {
+		if (!book) {
+			return undefined;
+		}
+		const atEnd = book.neighbor(reached.index, 1) === undefined && reached.end >= 0.999;
+		return {
+			unit_id: reached.unitId,
+			cfi: reached.cfi || undefined,
+			text: reached.text || undefined,
+			progression: Math.min(1, Math.max(0, reached.at)),
+			total_progression: atEnd ? 1 : Math.min(book.progress(reached.index, reached.end), 0.999)
+		};
+	}
+
+	// Another device may have read on while this page was hidden; saving
+	// waits for the user to say which place to keep.
+	function visibilityChanged() {
+		if (globalThis.document.visibilityState === 'hidden') {
+			tracker?.flush();
+		} else if (place) {
+			const position = positionOf(place);
+			if (position) {
+				tracker?.compare(position, true);
+			}
+		}
+	}
+
+	onDestroy(() => tracker?.flush());
+
+	function goElsewhere() {
+		const saved = tracker?.elsewhere?.position;
+		tracker?.stay();
+		if (saved) {
+			jumped();
+			reader?.goToPlace(saved.unit_id, saved.progression, { cfi: saved.cfi, text: saved.text });
+		}
+	}
+
+	const elsewhere = $derived.by(() => {
+		const saved = tracker?.elsewhere?.position;
+		const index = saved && book ? book.indexOf(saved.unit_id) : -1;
+		if (!saved || !book || index < 0) {
+			return undefined;
+		}
+		return {
+			place: book.headingAt(index)?.title ?? title,
+			progress: formatProgress(saved.total_progression)
+		};
+	});
+
+	// The notice that the end marked the book as read goes away by itself,
+	// unless the pointer rests on it.
+	const FINISHED_NOTICE = 10_000;
+	let finishedTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		if (tracker?.finished) {
+			clearTimeout(finishedTimer);
+			finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE);
+		}
+	});
+
+	function dismissFinished() {
+		if (tracker) {
+			tracker.finished = undefined;
+		}
+	}
+
+	let readingOpen = $state(false);
+	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 
 	type Profile = components['schemas']['ProfileDto'];
 
@@ -169,6 +288,7 @@
 </svelte:head>
 
 <svelte:window onkeydown={pressed} onpopstate={returned} />
+<svelte:document onvisibilitychange={visibilityChanged} />
 
 {#snippet contents(headings: Heading[])}
 	<ol class="grid gap-1">
@@ -211,6 +331,24 @@
 			<span class="font-medium">{title}</span>
 			{#if authors}<span class="text-black/60"> · {authors}</span>{/if}
 		</div>
+
+		<Popover.Root bind:open={readingOpen}>
+			<Popover.Trigger disabled={!reading.data}>
+				{#snippet child({ props })}
+					<Button {...props} variant="ghost" size="icon" aria-label={m.your_reading()}>
+						<BookmarkCheck />
+					</Button>
+				{/snippet}
+			</Popover.Trigger>
+			<Popover.Content align="end" class="w-80">
+				{#if reading.data}
+					<div class="grid gap-4">
+						<p class="font-medium">{m.your_reading()}</p>
+						<ReadingFields {documentId} reading={reading.data} {shareable} {instance} />
+					</div>
+				{/if}
+			</Popover.Content>
+		</Popover.Root>
 
 		<Sheet.Root bind:open={contentsOpen}>
 			<Sheet.Trigger>
@@ -291,7 +429,7 @@
 					<Alert.Description>{describe(failure ?? profiles.error, instance)}</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if book && profile}
+		{:else if book && profile && readingKnown}
 			<Reader
 				bind:this={reader}
 				{book}
@@ -304,7 +442,7 @@
 					links: profile.link_popups.value,
 					externalLinks: profile.external_link_popups.value
 				}}
-				start={{ unitId: start.unitId, at: Number.isNaN(start.at) ? undefined : start.at }}
+				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
@@ -315,6 +453,47 @@
 					<span class="flex items-center gap-2 text-sm text-black/60">
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
+				</div>
+			{/if}
+			{#if elsewhere}
+				<div
+					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/10 bg-[#efe6d3] px-4 py-2 text-sm shadow-sm"
+					role="status"
+				>
+					<p class="min-w-0 flex-1">
+						{m.reading_elsewhere({ place: elsewhere.place, progress: elsewhere.progress })}
+					</p>
+					<div class="flex gap-2">
+						<Button size="sm" onclick={goElsewhere}>{m.reading_elsewhere_go()}</Button>
+						<Button size="sm" variant="ghost" onclick={() => tracker?.stay()}>
+							{m.reading_elsewhere_stay()}
+						</Button>
+					</div>
+				</div>
+			{/if}
+			{#if tracker?.finished}
+				<div
+					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-black/10 bg-[#fffaf0] px-4 py-3 text-sm shadow-lg"
+					role="status"
+					onpointerenter={() => clearTimeout(finishedTimer)}
+					onpointerleave={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
+				>
+					<span class="flex items-center gap-2 font-medium">
+						<Check class="size-4" aria-hidden="true" />{m.reading_finished()}
+					</span>
+					<span class="flex items-center gap-2">
+						{m.reading_finished_rating()}
+						<RatingStars
+							value={reading.data?.rating}
+							onchange={(rating) => {
+								tracker?.rate(rating);
+								dismissFinished();
+							}}
+						/>
+					</span>
+					<Button size="sm" variant="ghost" onclick={() => tracker?.undoFinished()}>
+						{m.undo()}
+					</Button>
 				</div>
 			{/if}
 		{:else if !asking}

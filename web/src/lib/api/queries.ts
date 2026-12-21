@@ -78,3 +78,23 @@ export const readerProfilesQuery = () => ({
 	queryKey: ['users', 'me', 'reader-profiles'],
 	queryFn: () => bodyOf(api.GET('/users/me/reader-profiles', { params: { query: { limit: 100 } } }))
 });
+
+/** The signed-in user's reading of a document: where they stopped, status and rating. */
+export const readingQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId, 'reading'],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/reading', { params: { path: { document_id: documentId } } })
+		)
+});
+
+/** The readings of a document other users let the signed-in user see. */
+export const readingsQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId, 'readings'],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/readings', {
+				params: { path: { document_id: documentId }, query: { limit: 100 } }
+			})
+		)
+});

@@ -10,9 +10,13 @@
 		meQuery,
 		publicSettingsQuery,
 		queryClient,
+		readingQuery,
+		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
+	import ReadingFields from '#lib/components/reading-fields.svelte';
+	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -29,6 +33,7 @@
 		titleOf
 	} from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { formatProgress } from '#lib/readings.js';
 
 	type Draft = Pick<Document, 'visibility' | 'downloadable'> & { description: string };
 
@@ -43,6 +48,10 @@
 	const documentId = $derived(page.params.document_id ?? '');
 	const document = createQuery(() => documentQuery(documentId));
 	const owned = $derived(me.data !== undefined && document.data?.owner_id === me.data.id);
+	const reading = createQuery(() => readingQuery(documentId));
+	const readings = createQuery(() => readingsQuery(documentId));
+	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
+	const position = $derived(reading.data?.position);
 
 	let draft = $state<Draft | null>(null);
 	let draftOf = '';
@@ -129,7 +138,9 @@
 		<div class="flex flex-wrap items-center gap-3">
 			{#if shown.readable}
 				<Button href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}>
-					<BookOpen />{m.read()}
+					<BookOpen />{position
+						? m.continue_reading({ progress: formatProgress(position.total_progression) })
+						: m.read()}
 				</Button>
 			{/if}
 			{#if shown.can_download}
@@ -155,6 +166,51 @@
 					{describe(fetchFile.error, instance, { 403: m.download_refused() })}
 				</Alert.Description>
 			</Alert.Root>
+		{/if}
+		{#if reading.data}
+			<section class="grid gap-4 border-t pt-6" aria-labelledby="your-reading">
+				<h2 id="your-reading" class="text-lg font-medium">{m.your_reading()}</h2>
+				<ReadingFields {documentId} reading={reading.data} {shareable} {instance} />
+				{#if position}
+					<div class="grid gap-2">
+						<span class="text-sm font-medium">{m.reading_progress()}</span>
+						<div class="flex items-center gap-3 text-sm text-muted-foreground">
+							<span
+								class="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+								role="progressbar"
+								aria-label={m.reading_progress()}
+								aria-valuemin={0}
+								aria-valuemax={100}
+								aria-valuenow={Math.round(position.total_progression * 100)}
+							>
+								<span
+									class="block h-full bg-foreground/60"
+									style:width="{position.total_progression * 100}%"
+								></span>
+							</span>
+							{#if reading.data.last_read_at}
+								{m.reading_last_read({
+									progress: formatProgress(position.total_progression),
+									date: formatDate(reading.data.last_read_at)
+								})}
+							{/if}
+						</div>
+					</div>
+				{/if}
+			</section>
+		{/if}
+		{#if readings.data?.items?.length}
+			<section class="grid gap-3 border-t pt-6" aria-labelledby="other-readers">
+				<h2 id="other-readers" class="text-lg font-medium">{m.other_readers()}</h2>
+				<ul class="grid gap-2">
+					{#each readings.data.items as other (other.user.id)}
+						<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+							<span class="font-medium">{other.user.name || other.user.username}</span>
+							<ReadingSummary reading={other.reading} />
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
 
 		<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">

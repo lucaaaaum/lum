@@ -3,7 +3,10 @@
 	export type WheelPaging = 'forward' | 'backward' | 'off';
 
 	/** Where a unit opens: its start, its end, a share of it, or an element. */
-	export type Target = 'start' | 'end' | { at: number } | { fragment: string };
+	export type Target = 'start' | 'end' | ({ at: number } & TextAnchor) | { fragment: string };
+
+	/** The text at a place, as an EPUB CFI from its document's root and the passage that starts there. */
+	export type TextAnchor = { cfi?: string; text?: string };
 
 	/** Where the reader is, as the frame reports it. */
 	export type Place = {
@@ -12,7 +15,7 @@
 		/** How far into the unit the screen starts and ends, from 0 to 1. */
 		at: number;
 		end: number;
-	};
+	} & TextAnchor;
 </script>
 
 <script lang="ts">
@@ -45,7 +48,7 @@
 		behind: number;
 		/** Which links show a popup when pointed at. */
 		popups: { notes: boolean; links: boolean; externalLinks: boolean };
-		start: { unitId?: string; at?: number };
+		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
@@ -149,8 +152,8 @@ ${layout}
 	}
 
 	/** Returns to a place the reader was at, as the frame reported it. */
-	export function goToPlace(unitId: string, at: number) {
-		open(unitId, { at });
+	export function goToPlace(unitId: string, at: number, anchor: TextAnchor = {}) {
+		open(unitId, { at, ...anchor });
 	}
 
 	function prefetch(index: number | undefined) {
@@ -191,7 +194,14 @@ ${layout}
 				if (!unit) {
 					break;
 				}
-				onplace({ unitId: unit.id, index: current, at: message.at, end: message.end });
+				onplace({
+					unitId: unit.id,
+					index: current,
+					at: message.at,
+					end: message.end,
+					cfi: message.cfi,
+					text: message.text
+				});
 				if (message.left < ahead) {
 					prefetch(book.neighbor(current, 1));
 				}
@@ -387,7 +397,12 @@ ${layout}
 	onMount(() => {
 		const index = start.unitId ? book.indexOf(start.unitId) : -1;
 		const first = index >= 0 ? index : (book.neighbor(-1, 1) ?? 0);
-		show(first, index >= 0 && start.at !== undefined ? { at: start.at } : 'start');
+		show(
+			first,
+			index >= 0 && start.at !== undefined
+				? { at: start.at, cfi: start.cfi, text: start.text }
+				: 'start'
+		);
 	});
 
 	// The first unit opens with the settings in force; later changes re-lay it
