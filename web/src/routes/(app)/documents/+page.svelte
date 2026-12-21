@@ -4,13 +4,14 @@
 	import { ChevronLeft, ChevronRight, Lock, Upload } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { documentsPerPage, documentsQuery, serverQuery } from '#lib/api/queries.js';
+	import DocumentCover from '#lib/components/document-cover.svelte';
 	import DropOverlay from '#lib/components/drop-overlay.svelte';
 	import UploadButton from '#lib/components/upload-button.svelte';
 	import UploadStatus from '#lib/components/upload-status.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { authorsOf, formatDate, formatOf, formatSize, titleOf } from '#lib/documents.js';
+	import { authorsOf, formatOf, titleOf } from '#lib/documents.js';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
@@ -54,36 +55,44 @@
 			<p>{m.upload_formats()}</p>
 		</div>
 	{:else if documents.data}
-		<ul class="divide-y rounded-lg border">
+		<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 			{#each documents.data.items ?? [] as document (document.id)}
 				<li>
 					<a
 						href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
-						class="grid gap-1 p-3 transition-colors hover:bg-muted/50 sm:p-4"
+						class="group grid gap-2 rounded-md outline-offset-4"
 					>
-						<div class="flex items-start justify-between gap-3">
-							<p class="min-w-0 font-medium break-words">{titleOf(document)}</p>
-							<div class="flex shrink-0 items-center gap-1.5">
+						<div class="relative">
+							<DocumentCover
+								{document}
+								class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
+							/>
+							<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
 								{#if document.visibility === 'private'}
-									<Lock
-										class="size-3.5 text-muted-foreground"
-										aria-label={m.visibility_private()}
-									/>
+									<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm">
+										<Lock class="size-3" aria-label={m.visibility_private()} />
+									</span>
 								{/if}
-								<Badge variant="secondary">{formatOf(document)}</Badge>
+								{#if !document.readable}
+									<Badge variant="secondary" class="bg-background/80 backdrop-blur-sm">
+										{formatOf(document)}
+									</Badge>
+								{/if}
 							</div>
 						</div>
-						{#if authorsOf(document)}
-							<p class="text-sm break-words">{authorsOf(document)}</p>
-						{/if}
-						{#if document.reading}
-							<ReadingSummary reading={document.reading} />
-						{/if}
-						<p class="text-xs text-muted-foreground">
-							{formatSize(document.file.size)} · {m.added_on({
-								date: formatDate(document.created_at)
-							})}
-						</p>
+						<div class="grid gap-0.5">
+							<p class="line-clamp-2 text-sm leading-snug font-medium break-words">
+								{titleOf(document)}
+							</p>
+							{#if authorsOf(document)}
+								<p class="line-clamp-1 text-xs break-words text-muted-foreground">
+									{authorsOf(document)}
+								</p>
+							{/if}
+							{#if document.reading}
+								<ReadingSummary reading={document.reading} />
+							{/if}
+						</div>
 					</a>
 				</li>
 			{/each}

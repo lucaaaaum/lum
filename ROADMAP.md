@@ -234,7 +234,7 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
-- [ ] Documents screen as a grid of covers.
+- [x] Documents screen as a grid of covers.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
 - [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
