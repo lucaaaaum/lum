@@ -196,7 +196,7 @@
 - [x] Catalog records visible only through a Document the user can see.
 - [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
 - [x] `?q=` substring search on the match key columns.
-- [ ] Document listing filtered by any number of combined filters (author, language, reading status, rating, shelf…).
+- [x] Document listing filtered by any number of combined filters (author, language, reading status, rating, shelf…).
 - [ ] `?sort=` to choose another order.
 - [ ] Locale-aware collation (UCA / CLDR).
 - [ ] Full-text search (SQLite FTS5).

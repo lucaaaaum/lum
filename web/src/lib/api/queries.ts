@@ -36,7 +36,7 @@ export const documentsQuery = (page: number, shelfId?: string) => ({
 					query: {
 						limit: documentsPerPage,
 						offset: page * documentsPerPage,
-						shelf_id: shelfId
+						shelf_id: shelfId ? [shelfId] : undefined
 					}
 				}
 			})
