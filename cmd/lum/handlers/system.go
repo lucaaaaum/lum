@@ -142,6 +142,9 @@ func settingsChanges(body system.SystemSettingsChangesDto) (system.Changes, erro
 	if body.Documents != nil {
 		changes.DocumentDownload = body.Documents.Download
 	}
+	if body.Reading != nil {
+		changes.ReadingVisibility = body.Reading.Visibility
+	}
 	if body.Library != nil {
 		changes.LibraryLayout = body.Library.Layout
 		if body.Library.Template != nil {

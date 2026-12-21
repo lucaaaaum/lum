@@ -41,6 +41,11 @@
 # Whether users may download whole files they see: allowed, forbidden or owner_choice.
 # download = "owner_choice"
 
+[reading]
+# Whether users may see one another's status, rating and progress on the
+# documents they see: user_choice (each reading decides) or private.
+# visibility = "user_choice"
+
 [library]
 # Where files go: organized (Author/Work/…, moved when the catalog changes),
 # fixed (placed once) or flat (all under uncataloged/).

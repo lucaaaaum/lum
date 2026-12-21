@@ -77,6 +77,11 @@ func DefaultDocumentDownloadable(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentDownloadable, v))
 }
 
+// ResumeAbandonedReadings applies equality check predicate on the "resume_abandoned_readings" field. It's identical to ResumeAbandonedReadingsEQ.
+func ResumeAbandonedReadings(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldResumeAbandonedReadings, v))
+}
+
 // ReaderFetchAhead applies equality check predicate on the "reader_fetch_ahead" field. It's identical to ReaderFetchAheadEQ.
 func ReaderFetchAhead(v int) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldReaderFetchAhead, v))
@@ -255,6 +260,46 @@ func ProfileVisibilityNotIn(vs ...sharing.Visibility) predicate.UserSettings {
 		v[i] = vs[i]
 	}
 	return predicate.UserSettings(sql.FieldNotIn(FieldProfileVisibility, v...))
+}
+
+// DefaultReadingVisibilityEQ applies the EQ predicate on the "default_reading_visibility" field.
+func DefaultReadingVisibilityEQ(v sharing.Visibility) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultReadingVisibility, vc))
+}
+
+// DefaultReadingVisibilityNEQ applies the NEQ predicate on the "default_reading_visibility" field.
+func DefaultReadingVisibilityNEQ(v sharing.Visibility) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldDefaultReadingVisibility, vc))
+}
+
+// DefaultReadingVisibilityIn applies the In predicate on the "default_reading_visibility" field.
+func DefaultReadingVisibilityIn(vs ...sharing.Visibility) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldDefaultReadingVisibility, v...))
+}
+
+// DefaultReadingVisibilityNotIn applies the NotIn predicate on the "default_reading_visibility" field.
+func DefaultReadingVisibilityNotIn(vs ...sharing.Visibility) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldDefaultReadingVisibility, v...))
+}
+
+// ResumeAbandonedReadingsEQ applies the EQ predicate on the "resume_abandoned_readings" field.
+func ResumeAbandonedReadingsEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldResumeAbandonedReadings, v))
+}
+
+// ResumeAbandonedReadingsNEQ applies the NEQ predicate on the "resume_abandoned_readings" field.
+func ResumeAbandonedReadingsNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldResumeAbandonedReadings, v))
 }
 
 // ReaderFetchAheadEQ applies the EQ predicate on the "reader_fetch_ahead" field.

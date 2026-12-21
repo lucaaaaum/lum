@@ -12,6 +12,7 @@ type SystemSettingsDto struct {
 	Instance  InstanceSettingsDto  `json:"instance"`
 	Auth      AuthSettingsDto      `json:"auth"`
 	Documents DocumentsSettingsDto `json:"documents"`
+	Reading   ReadingSettingsDto   `json:"reading"`
 	Library   LibrarySettingsDto   `json:"library"`
 	Metadata  MetadataSettingsDto  `json:"metadata"`
 	Reader    ReaderSettingsDto    `json:"reader"`
@@ -28,6 +29,10 @@ type AuthSettingsDto struct {
 
 type DocumentsSettingsDto struct {
 	Download DocumentDownloadSettingDto `json:"download" doc:"Whether users who see a Document may download its whole file"`
+}
+
+type ReadingSettingsDto struct {
+	Visibility ReadingVisibilitySettingDto `json:"visibility" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
 }
 
 type LibrarySettingsDto struct {
@@ -57,6 +62,11 @@ type UserVisibilitySettingDto struct {
 type DocumentDownloadSettingDto struct {
 	Value  sharing.DownloadPolicy `json:"value" enum:"allowed,forbidden,owner_choice"`
 	Locked bool                   `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type ReadingVisibilitySettingDto struct {
+	Value  sharing.ReadingVisibility `json:"value" enum:"user_choice,private"`
+	Locked bool                      `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
 type LibraryLayoutSettingDto struct {
@@ -96,6 +106,9 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 		Documents: DocumentsSettingsDto{
 			Download: DocumentDownloadSettingDto{Value: settings.DocumentDownload, Locked: locked[KeyDocumentDownload]},
 		},
+		Reading: ReadingSettingsDto{
+			Visibility: ReadingVisibilitySettingDto{Value: settings.ReadingVisibility, Locked: locked[KeyReadingVisibility]},
+		},
 		Library: LibrarySettingsDto{
 			Layout:   LibraryLayoutSettingDto{Value: settings.Library.Layout, Locked: locked[KeyLibraryLayout]},
 			Template: TextSettingDto{Value: settings.Library.Template.String(), Locked: locked[KeyLibraryTemplate]},
@@ -116,6 +129,7 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 type PublicSystemSettingsDto struct {
 	Auth      PublicAuthSettingsDto      `json:"auth"`
 	Documents PublicDocumentsSettingsDto `json:"documents"`
+	Reading   PublicReadingSettingsDto   `json:"reading"`
 	Reader    PublicReaderSettingsDto    `json:"reader"`
 }
 
@@ -127,6 +141,10 @@ type PublicDocumentsSettingsDto struct {
 	Download sharing.DownloadPolicy `json:"download" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
 }
 
+type PublicReadingSettingsDto struct {
+	Visibility sharing.ReadingVisibility `json:"visibility" enum:"user_choice,private" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
+}
+
 type PublicReaderSettingsDto struct {
 	FetchAhead  int `json:"fetch_ahead" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, the most a user may choose"`
 	FetchBehind int `json:"fetch_behind" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, the most a user may choose"`
@@ -136,6 +154,7 @@ func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
 	return &PublicSystemSettingsDto{
 		Auth:      PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
 		Documents: PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
+		Reading:   PublicReadingSettingsDto{Visibility: settings.ReadingVisibility},
 		Reader:    PublicReaderSettingsDto{FetchAhead: settings.ReaderFetch.Ahead, FetchBehind: settings.ReaderFetch.Behind},
 	}
 }
@@ -153,6 +172,9 @@ type SystemSettingsChangesDto struct {
 	Documents *struct {
 		Download *sharing.DownloadPolicy `json:"download,omitempty" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
 	} `json:"documents,omitempty"`
+	Reading *struct {
+		Visibility *sharing.ReadingVisibility `json:"visibility,omitempty" enum:"user_choice,private" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
+	} `json:"reading,omitempty"`
 	Library *struct {
 		Layout   *documents.LibraryLayout `json:"layout,omitempty" enum:"organized,fixed,flat" doc:"Where stored files go and whether they follow changes to the catalog"`
 		Template *string                  `json:"template,omitempty" maxLength:"1000" doc:"Where the layout places a cataloged file, with fields such as {author} and {title}"`

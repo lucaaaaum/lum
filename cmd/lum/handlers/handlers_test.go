@@ -57,13 +57,14 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 func configuredWith(registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) system.Configured {
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:     "lum",
-			Registration:     registration,
-			UserVisibility:   userVisibility,
-			DocumentDownload: download,
-			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
-			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-			ReaderFetch:      documents.DefaultReaderFetch(),
+			InstanceName:      "lum",
+			Registration:      registration,
+			UserVisibility:    userVisibility,
+			DocumentDownload:  download,
+			ReadingVisibility: sharing.ReadingVisibilityUserChoice,
+			Library:           documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+			MetadataSources:   []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			ReaderFetch:       documents.DefaultReaderFetch(),
 		},
 		Locked: map[system.Key]bool{},
 	}
@@ -98,6 +99,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
+	NewReadingsHandler(manager, configured).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
 	NewServerHandler(manager, "test", configured).MapEndpoints(api)
 	return humatest.Wrap(t, api)

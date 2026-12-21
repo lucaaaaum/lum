@@ -31,6 +31,8 @@ type SettingsDto struct {
 	DefaultDocumentVisibility   sharing.Visibility `json:"default_document_visibility" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
 	DefaultDocumentDownloadable bool               `json:"default_document_downloadable" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)"`
 	ProfileVisibility           sharing.Visibility `json:"profile_visibility" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)"`
+	DefaultReadingVisibility    sharing.Visibility `json:"default_reading_visibility" enum:"private,public" doc:"Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (LUM_READING_VISIBILITY=user_choice)"`
+	ResumeAbandonedReadings     bool               `json:"resume_abandoned_readings" doc:"Whether opening a document the user abandoned marks it as being read again"`
 	ReaderFetchAhead            int                `json:"reader_fetch_ahead" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 	ReaderFetchBehind           int                `json:"reader_fetch_behind" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 }
@@ -43,7 +45,21 @@ func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *Setti
 		DefaultDocumentVisibility:   s.DefaultDocumentVisibility,
 		DefaultDocumentDownloadable: s.DefaultDocumentDownloadable,
 		ProfileVisibility:           s.ProfileVisibility,
+		DefaultReadingVisibility:    s.DefaultReadingVisibility,
+		ResumeAbandonedReadings:     s.ResumeAbandonedReadings,
 		ReaderFetchAhead:            fetch.Ahead,
 		ReaderFetchBehind:           fetch.Behind,
 	}
+}
+
+// UserSummaryDto names an account where another record shows who it belongs
+// to.
+type UserSummaryDto struct {
+	Id       uuid.UUID `json:"id" doc:"Unique identifier of the user (UUIDv7)"`
+	Username string    `json:"username" doc:"Login name, normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
+	Name     string    `json:"name,omitempty" doc:"Real name of the person, in natural order"`
+}
+
+func SummaryFromEntity(u *ent.User) *UserSummaryDto {
+	return &UserSummaryDto{Id: u.ID, Username: u.Username, Name: u.Name}
 }

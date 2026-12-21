@@ -363,6 +363,46 @@ func DocumentDownloadNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldDocumentDownload))
 }
 
+// ReadingVisibilityEQ applies the EQ predicate on the "reading_visibility" field.
+func ReadingVisibilityEQ(v sharing.ReadingVisibility) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldEQ(FieldReadingVisibility, vc))
+}
+
+// ReadingVisibilityNEQ applies the NEQ predicate on the "reading_visibility" field.
+func ReadingVisibilityNEQ(v sharing.ReadingVisibility) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldNEQ(FieldReadingVisibility, vc))
+}
+
+// ReadingVisibilityIn applies the In predicate on the "reading_visibility" field.
+func ReadingVisibilityIn(vs ...sharing.ReadingVisibility) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldIn(FieldReadingVisibility, v...))
+}
+
+// ReadingVisibilityNotIn applies the NotIn predicate on the "reading_visibility" field.
+func ReadingVisibilityNotIn(vs ...sharing.ReadingVisibility) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldNotIn(FieldReadingVisibility, v...))
+}
+
+// ReadingVisibilityIsNil applies the IsNil predicate on the "reading_visibility" field.
+func ReadingVisibilityIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldReadingVisibility))
+}
+
+// ReadingVisibilityNotNil applies the NotNil predicate on the "reading_visibility" field.
+func ReadingVisibilityNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldReadingVisibility))
+}
+
 // LibraryLayoutEQ applies the EQ predicate on the "library_layout" field.
 func LibraryLayoutEQ(v documents.LibraryLayout) predicate.SystemSettings {
 	vc := v

@@ -516,6 +516,29 @@ func HasOwnerWith(preds ...predicate.User) predicate.Document {
 	})
 }
 
+// HasReadings applies the HasEdge predicate on the "readings" edge.
+func HasReadings() predicate.Document {
+	return predicate.Document(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReadingsWith applies the HasEdge predicate on the "readings" edge with a given conditions (other predicates).
+func HasReadingsWith(preds ...predicate.Reading) predicate.Document {
+	return predicate.Document(func(s *sql.Selector) {
+		step := newReadingsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Document) predicate.Document {
 	return predicate.Document(sql.AndPredicates(predicates...))

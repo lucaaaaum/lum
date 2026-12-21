@@ -193,6 +193,8 @@ registration = "open"
 user_visibility = "public"
 [documents]
 download = "allowed"
+[reading]
+visibility = "private"
 [library]
 layout = "fixed"
 template = "{title}"

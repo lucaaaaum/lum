@@ -49,9 +49,11 @@ type UserEdges struct {
 	Settings *UserSettings `json:"settings,omitempty"`
 	// ReaderProfiles holds the value of the reader_profiles edge.
 	ReaderProfiles []*ReaderProfile `json:"reader_profiles,omitempty"`
+	// Readings holds the value of the readings edge.
+	Readings []*Reading `json:"readings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -92,6 +94,15 @@ func (e UserEdges) ReaderProfilesOrErr() ([]*ReaderProfile, error) {
 		return e.ReaderProfiles, nil
 	}
 	return nil, &NotLoadedError{edge: "reader_profiles"}
+}
+
+// ReadingsOrErr returns the Readings value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ReadingsOrErr() ([]*Reading, error) {
+	if e.loadedTypes[4] {
+		return e.Readings, nil
+	}
+	return nil, &NotLoadedError{edge: "readings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -193,6 +204,11 @@ func (_m *User) QuerySettings() *UserSettingsQuery {
 // QueryReaderProfiles queries the "reader_profiles" edge of the User entity.
 func (_m *User) QueryReaderProfiles() *ReaderProfileQuery {
 	return NewUserClient(_m.config).QueryReaderProfiles(_m)
+}
+
+// QueryReadings queries the "readings" edge of the User entity.
+func (_m *User) QueryReadings() *ReadingQuery {
+	return NewUserClient(_m.config).QueryReadings(_m)
 }
 
 // Update returns a builder for updating this User.

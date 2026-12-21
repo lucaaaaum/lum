@@ -36,6 +36,13 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("profile_visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// Visibility a new Reading gets; it applies only when the instance
+		// lets users choose (LUM_READING_VISIBILITY=user_choice).
+		field.Enum("default_reading_visibility").
+			GoType(sharing.Visibility("")).
+			Default(string(sharing.Private)),
+		// Whether opening an abandoned Document marks it as being read again.
+		field.Bool("resume_abandoned_readings").Default(true),
 		// How many pages the reader fetches beyond the one shown, as the user
 		// chose it; the reader fetches no more than the instance allows, and
 		// NULL takes the instance limit.

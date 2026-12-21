@@ -99,6 +99,34 @@ func (_c *UserSettingsCreate) SetNillableProfileVisibility(v *sharing.Visibility
 	return _c
 }
 
+// SetDefaultReadingVisibility sets the "default_reading_visibility" field.
+func (_c *UserSettingsCreate) SetDefaultReadingVisibility(v sharing.Visibility) *UserSettingsCreate {
+	_c.mutation.SetDefaultReadingVisibility(v)
+	return _c
+}
+
+// SetNillableDefaultReadingVisibility sets the "default_reading_visibility" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableDefaultReadingVisibility(v *sharing.Visibility) *UserSettingsCreate {
+	if v != nil {
+		_c.SetDefaultReadingVisibility(*v)
+	}
+	return _c
+}
+
+// SetResumeAbandonedReadings sets the "resume_abandoned_readings" field.
+func (_c *UserSettingsCreate) SetResumeAbandonedReadings(v bool) *UserSettingsCreate {
+	_c.mutation.SetResumeAbandonedReadings(v)
+	return _c
+}
+
+// SetNillableResumeAbandonedReadings sets the "resume_abandoned_readings" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableResumeAbandonedReadings(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetResumeAbandonedReadings(*v)
+	}
+	return _c
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_c *UserSettingsCreate) SetReaderFetchAhead(v int) *UserSettingsCreate {
 	_c.mutation.SetReaderFetchAhead(v)
@@ -201,6 +229,14 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultProfileVisibility
 		_c.mutation.SetProfileVisibility(v)
 	}
+	if _, ok := _c.mutation.DefaultReadingVisibility(); !ok {
+		v := usersettings.DefaultDefaultReadingVisibility
+		_c.mutation.SetDefaultReadingVisibility(v)
+	}
+	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
+		v := usersettings.DefaultResumeAbandonedReadings
+		_c.mutation.SetResumeAbandonedReadings(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -236,6 +272,17 @@ func (_c *UserSettingsCreate) check() error {
 		if err := usersettings.ProfileVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.DefaultReadingVisibility(); !ok {
+		return &ValidationError{Name: "default_reading_visibility", err: errors.New(`ent: missing required field "UserSettings.default_reading_visibility"`)}
+	}
+	if v, ok := _c.mutation.DefaultReadingVisibility(); ok {
+		if err := usersettings.DefaultReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
+		return &ValidationError{Name: "resume_abandoned_readings", err: errors.New(`ent: missing required field "UserSettings.resume_abandoned_readings"`)}
 	}
 	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
@@ -304,6 +351,14 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
 		_node.ProfileVisibility = value
+	}
+	if value, ok := _c.mutation.DefaultReadingVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
+		_node.DefaultReadingVisibility = value
+	}
+	if value, ok := _c.mutation.ResumeAbandonedReadings(); ok {
+		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
+		_node.ResumeAbandonedReadings = value
 	}
 	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)

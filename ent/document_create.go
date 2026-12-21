@@ -9,6 +9,7 @@ import (
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
 	"lum/internal/domain/sharing"
 	"time"
@@ -170,6 +171,21 @@ func (_c *DocumentCreate) SetManifestation(v *Manifestation) *DocumentCreate {
 // SetOwner sets the "owner" edge to the User entity.
 func (_c *DocumentCreate) SetOwner(v *User) *DocumentCreate {
 	return _c.SetOwnerID(v.ID)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_c *DocumentCreate) AddReadingIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddReadingIDs(ids...)
+	return _c
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_c *DocumentCreate) AddReadings(v ...*Reading) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReadingIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -372,6 +388,22 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.OwnerID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

@@ -30,6 +30,8 @@ const (
 	FieldUserVisibility = "user_visibility"
 	// FieldDocumentDownload holds the string denoting the document_download field in the database.
 	FieldDocumentDownload = "document_download"
+	// FieldReadingVisibility holds the string denoting the reading_visibility field in the database.
+	FieldReadingVisibility = "reading_visibility"
 	// FieldLibraryLayout holds the string denoting the library_layout field in the database.
 	FieldLibraryLayout = "library_layout"
 	// FieldLibraryTemplate holds the string denoting the library_template field in the database.
@@ -53,6 +55,7 @@ var Columns = []string{
 	FieldRegistration,
 	FieldUserVisibility,
 	FieldDocumentDownload,
+	FieldReadingVisibility,
 	FieldLibraryLayout,
 	FieldLibraryTemplate,
 	FieldMetadataSources,
@@ -119,6 +122,16 @@ func DocumentDownloadValidator(dd sharing.DownloadPolicy) error {
 	}
 }
 
+// ReadingVisibilityValidator is a validator for the "reading_visibility" field enum values. It is called by the builders before save.
+func ReadingVisibilityValidator(rv sharing.ReadingVisibility) error {
+	switch rv {
+	case "user_choice", "private":
+		return nil
+	default:
+		return fmt.Errorf("systemsettings: invalid enum value for reading_visibility field: %q", rv)
+	}
+}
+
 // LibraryLayoutValidator is a validator for the "library_layout" field enum values. It is called by the builders before save.
 func LibraryLayoutValidator(ll documents.LibraryLayout) error {
 	switch ll {
@@ -165,6 +178,11 @@ func ByUserVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDocumentDownload orders the results by the document_download field.
 func ByDocumentDownload(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDocumentDownload, opts...).ToFunc()
+}
+
+// ByReadingVisibility orders the results by the reading_visibility field.
+func ByReadingVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReadingVisibility, opts...).ToFunc()
 }
 
 // ByLibraryLayout orders the results by the library_layout field.

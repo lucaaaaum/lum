@@ -18,18 +18,20 @@ import (
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
 	"lum/ent/readerprofile"
-	"lum/ent/systemsettings"
-	"lum/ent/user"
-	"lum/ent/userpassword"
-	"lum/ent/usersettings"
-	"lum/ent/work"
-	"lum/ent/workcontribution"
 	"reflect"
 	"sync"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+
+	entreading "lum/ent/reading"
+	"lum/ent/systemsettings"
+	"lum/ent/user"
+	"lum/ent/userpassword"
+	"lum/ent/usersettings"
+	"lum/ent/work"
+	"lum/ent/workcontribution"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -102,6 +104,7 @@ func checkColumn(t, c string) error {
 			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
 			readerprofile.Table:             readerprofile.ValidColumn,
+			entreading.Table:                entreading.ValidColumn,
 			systemsettings.Table:            systemsettings.ValidColumn,
 			user.Table:                      user.ValidColumn,
 			userpassword.Table:              userpassword.ValidColumn,

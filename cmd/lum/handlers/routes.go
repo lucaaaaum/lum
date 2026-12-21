@@ -78,3 +78,7 @@ func patch[Input, Output any](router router, path string, operation operation[In
 func del[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
 	register(router, huma.Delete[Input, Output], path, operation, modifiers)
 }
+
+func put[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
+	register(router, huma.Put[Input, Output], path, operation, modifiers)
+}

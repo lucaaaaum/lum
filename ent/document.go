@@ -54,9 +54,11 @@ type DocumentEdges struct {
 	Manifestation *Manifestation `json:"manifestation,omitempty"`
 	// Owner holds the value of the owner edge.
 	Owner *User `json:"owner,omitempty"`
+	// Readings holds the value of the readings edge.
+	Readings []*Reading `json:"readings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // FileOrErr returns the File value or an error if the edge
@@ -90,6 +92,15 @@ func (e DocumentEdges) OwnerOrErr() (*User, error) {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "owner"}
+}
+
+// ReadingsOrErr returns the Readings value or an error if the edge
+// was not loaded in eager-loading.
+func (e DocumentEdges) ReadingsOrErr() ([]*Reading, error) {
+	if e.loadedTypes[3] {
+		return e.Readings, nil
+	}
+	return nil, &NotLoadedError{edge: "readings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -210,6 +221,11 @@ func (_m *Document) QueryManifestation() *ManifestationQuery {
 // QueryOwner queries the "owner" edge of the Document entity.
 func (_m *Document) QueryOwner() *UserQuery {
 	return NewDocumentClient(_m.config).QueryOwner(_m)
+}
+
+// QueryReadings queries the "readings" edge of the Document entity.
+func (_m *Document) QueryReadings() *ReadingQuery {
+	return NewDocumentClient(_m.config).QueryReadings(_m)
 }
 
 // Update returns a builder for updating this Document.

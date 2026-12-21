@@ -29,6 +29,10 @@ const (
 	FieldDefaultDocumentDownloadable = "default_document_downloadable"
 	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
 	FieldProfileVisibility = "profile_visibility"
+	// FieldDefaultReadingVisibility holds the string denoting the default_reading_visibility field in the database.
+	FieldDefaultReadingVisibility = "default_reading_visibility"
+	// FieldResumeAbandonedReadings holds the string denoting the resume_abandoned_readings field in the database.
+	FieldResumeAbandonedReadings = "resume_abandoned_readings"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
@@ -55,6 +59,8 @@ var Columns = []string{
 	FieldDefaultDocumentVisibility,
 	FieldDefaultDocumentDownloadable,
 	FieldProfileVisibility,
+	FieldDefaultReadingVisibility,
+	FieldResumeAbandonedReadings,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
 }
@@ -78,6 +84,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultDefaultDocumentDownloadable holds the default value on creation for the "default_document_downloadable" field.
 	DefaultDefaultDocumentDownloadable bool
+	// DefaultResumeAbandonedReadings holds the default value on creation for the "resume_abandoned_readings" field.
+	DefaultResumeAbandonedReadings bool
 	// ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	ReaderFetchAheadValidator func(int) error
 	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
@@ -107,6 +115,18 @@ func ProfileVisibilityValidator(pv sharing.Visibility) error {
 		return nil
 	default:
 		return fmt.Errorf("usersettings: invalid enum value for profile_visibility field: %q", pv)
+	}
+}
+
+const DefaultDefaultReadingVisibility sharing.Visibility = "private"
+
+// DefaultReadingVisibilityValidator is a validator for the "default_reading_visibility" field enum values. It is called by the builders before save.
+func DefaultReadingVisibilityValidator(drv sharing.Visibility) error {
+	switch drv {
+	case "private", "public":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for default_reading_visibility field: %q", drv)
 	}
 }
 
@@ -146,6 +166,16 @@ func ByDefaultDocumentDownloadable(opts ...sql.OrderTermOption) OrderOption {
 // ByProfileVisibility orders the results by the profile_visibility field.
 func ByProfileVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfileVisibility, opts...).ToFunc()
+}
+
+// ByDefaultReadingVisibility orders the results by the default_reading_visibility field.
+func ByDefaultReadingVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultReadingVisibility, opts...).ToFunc()
+}
+
+// ByResumeAbandonedReadings orders the results by the resume_abandoned_readings field.
+func ByResumeAbandonedReadings(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldResumeAbandonedReadings, opts...).ToFunc()
 }
 
 // ByReaderFetchAhead orders the results by the reader_fetch_ahead field.

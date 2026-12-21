@@ -37,6 +37,8 @@
 		default_document_visibility,
 		default_document_downloadable,
 		profile_visibility,
+		default_reading_visibility,
+		resume_abandoned_readings,
 		reader_fetch_ahead,
 		reader_fetch_behind
 	}: Settings): Settings {
@@ -44,6 +46,8 @@
 			default_document_visibility,
 			default_document_downloadable,
 			profile_visibility,
+			default_reading_visibility,
+			resume_abandoned_readings,
 			reader_fetch_ahead,
 			reader_fetch_behind
 		};

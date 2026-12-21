@@ -64,6 +64,8 @@ func (User) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("reader_profiles", ReaderProfile.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("readings", Reading.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
