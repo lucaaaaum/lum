@@ -36,6 +36,8 @@ const (
 	EdgePassword = "password"
 	// EdgeSettings holds the string denoting the settings edge name in mutations.
 	EdgeSettings = "settings"
+	// EdgeReaderProfiles holds the string denoting the reader_profiles edge name in mutations.
+	EdgeReaderProfiles = "reader_profiles"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// DocumentsTable is the table that holds the documents relation/edge.
@@ -59,6 +61,13 @@ const (
 	SettingsInverseTable = "user_settings"
 	// SettingsColumn is the table column denoting the settings relation/edge.
 	SettingsColumn = "user_id"
+	// ReaderProfilesTable is the table that holds the reader_profiles relation/edge.
+	ReaderProfilesTable = "reader_profiles"
+	// ReaderProfilesInverseTable is the table name for the ReaderProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "readerprofile" package.
+	ReaderProfilesInverseTable = "reader_profiles"
+	// ReaderProfilesColumn is the table column denoting the reader_profiles relation/edge.
+	ReaderProfilesColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -182,6 +191,20 @@ func BySettingsField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newSettingsStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByReaderProfilesCount orders the results by reader_profiles count.
+func ByReaderProfilesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReaderProfilesStep(), opts...)
+	}
+}
+
+// ByReaderProfiles orders the results by reader_profiles terms.
+func ByReaderProfiles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReaderProfilesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newDocumentsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -201,5 +224,12 @@ func newSettingsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SettingsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2O, false, SettingsTable, SettingsColumn),
+	)
+}
+func newReaderProfilesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReaderProfilesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReaderProfilesTable, ReaderProfilesColumn),
 	)
 }

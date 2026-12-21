@@ -139,6 +139,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
 

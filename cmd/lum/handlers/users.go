@@ -14,6 +14,7 @@ import (
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
 	"lum/internal/domain/hashing"
 	"lum/internal/domain/sharing"
 )
@@ -195,7 +196,7 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
 		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
 	}, instance.ReaderFetch)
-	if errors.Is(err, users.ErrAboveReaderFetchLimit) {
+	if errors.Is(err, documents.ErrAboveReaderFetchLimit) {
 		return nil, huma.Error422UnprocessableEntity(err.Error())
 	}
 	if err != nil {

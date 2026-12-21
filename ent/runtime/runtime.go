@@ -14,6 +14,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/readerprofile"
 	"lum/ent/schema"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
@@ -782,6 +783,51 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	readerprofileMixin := schema.ReaderProfile{}.Mixin()
+	readerprofileMixinFields0 := readerprofileMixin[0].Fields()
+	_ = readerprofileMixinFields0
+	readerprofileFields := schema.ReaderProfile{}.Fields()
+	_ = readerprofileFields
+	// readerprofileDescCreatedAt is the schema descriptor for created_at field.
+	readerprofileDescCreatedAt := readerprofileMixinFields0[1].Descriptor()
+	// readerprofile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	readerprofile.DefaultCreatedAt = readerprofileDescCreatedAt.Default.(func() time.Time)
+	// readerprofileDescUpdatedAt is the schema descriptor for updated_at field.
+	readerprofileDescUpdatedAt := readerprofileMixinFields0[2].Descriptor()
+	// readerprofile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	readerprofile.DefaultUpdatedAt = readerprofileDescUpdatedAt.Default.(func() time.Time)
+	// readerprofile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	readerprofile.UpdateDefaultUpdatedAt = readerprofileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// readerprofileDescName is the schema descriptor for name field.
+	readerprofileDescName := readerprofileFields[1].Descriptor()
+	// readerprofile.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	readerprofile.NameValidator = func() func(string) error {
+		validators := readerprofileDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// readerprofileDescFetchAhead is the schema descriptor for fetch_ahead field.
+	readerprofileDescFetchAhead := readerprofileFields[3].Descriptor()
+	// readerprofile.FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
+	readerprofile.FetchAheadValidator = readerprofileDescFetchAhead.Validators[0].(func(int) error)
+	// readerprofileDescFetchBehind is the schema descriptor for fetch_behind field.
+	readerprofileDescFetchBehind := readerprofileFields[4].Descriptor()
+	// readerprofile.FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
+	readerprofile.FetchBehindValidator = readerprofileDescFetchBehind.Validators[0].(func(int) error)
+	// readerprofileDescID is the schema descriptor for id field.
+	readerprofileDescID := readerprofileMixinFields0[0].Descriptor()
+	// readerprofile.DefaultID holds the default value on creation for the id field.
+	readerprofile.DefaultID = readerprofileDescID.Default.(func() uuid.UUID)
 	systemsettingsMixin := schema.SystemSettings{}.Mixin()
 	systemsettingsMixinFields0 := systemsettingsMixin[0].Fields()
 	_ = systemsettingsMixinFields0

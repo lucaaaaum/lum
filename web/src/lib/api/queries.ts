@@ -72,3 +72,9 @@ export const publicationQuery = (documentId: string) => ({
 			})
 		)
 });
+
+/** The signed-in user's reader profiles, by name. */
+export const readerProfilesQuery = () => ({
+	queryKey: ['users', 'me', 'reader-profiles'],
+	queryFn: () => bodyOf(api.GET('/users/me/reader-profiles', { params: { query: { limit: 100 } } }))
+});

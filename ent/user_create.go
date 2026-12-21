@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/readerprofile"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -166,6 +167,21 @@ func (_c *UserCreate) SetNillableSettingsID(id *uuid.UUID) *UserCreate {
 // SetSettings sets the "settings" edge to the UserSettings entity.
 func (_c *UserCreate) SetSettings(v *UserSettings) *UserCreate {
 	return _c.SetSettingsID(v.ID)
+}
+
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (_c *UserCreate) AddReaderProfileIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddReaderProfileIDs(ids...)
+	return _c
+}
+
+// AddReaderProfiles adds the "reader_profiles" edges to the ReaderProfile entity.
+func (_c *UserCreate) AddReaderProfiles(v ...*ReaderProfile) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReaderProfileIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -367,6 +383,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReaderProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

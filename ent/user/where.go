@@ -476,6 +476,29 @@ func HasSettingsWith(preds ...predicate.UserSettings) predicate.User {
 	})
 }
 
+// HasReaderProfiles applies the HasEdge predicate on the "reader_profiles" edge.
+func HasReaderProfiles() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReaderProfilesTable, ReaderProfilesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReaderProfilesWith applies the HasEdge predicate on the "reader_profiles" edge with a given conditions (other predicates).
+func HasReaderProfilesWith(preds ...predicate.ReaderProfile) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newReaderProfilesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

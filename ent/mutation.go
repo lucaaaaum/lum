@@ -18,6 +18,7 @@ import (
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
 	"lum/ent/predicate"
+	"lum/ent/readerprofile"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -28,6 +29,7 @@ import (
 	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
+	"lum/internal/domain/reader"
 	"lum/internal/domain/sharing"
 	"sync"
 	"time"
@@ -57,6 +59,7 @@ const (
 	TypeManifestation             = "Manifestation"
 	TypeManifestationContribution = "ManifestationContribution"
 	TypeManifestationIdentifier   = "ManifestationIdentifier"
+	TypeReaderProfile             = "ReaderProfile"
 	TypeSystemSettings            = "SystemSettings"
 	TypeUser                      = "User"
 	TypeUserPassword              = "UserPassword"
@@ -12117,6 +12120,847 @@ func (m *ManifestationIdentifierMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ManifestationIdentifier edge %s", name)
 }
 
+// ReaderProfileMutation represents an operation that mutates the ReaderProfile nodes in the graph.
+type ReaderProfileMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	name            *string
+	flow            *reader.Flow
+	fetch_ahead     *int
+	addfetch_ahead  *int
+	fetch_behind    *int
+	addfetch_behind *int
+	clearedFields   map[string]struct{}
+	user            *uuid.UUID
+	cleareduser     bool
+	done            bool
+	oldValue        func(context.Context) (*ReaderProfile, error)
+	predicates      []predicate.ReaderProfile
+}
+
+var _ ent.Mutation = (*ReaderProfileMutation)(nil)
+
+// readerprofileOption allows management of the mutation configuration using functional options.
+type readerprofileOption func(*ReaderProfileMutation)
+
+// newReaderProfileMutation creates new mutation for the ReaderProfile entity.
+func newReaderProfileMutation(c config, op Op, opts ...readerprofileOption) *ReaderProfileMutation {
+	m := &ReaderProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReaderProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReaderProfileID sets the ID field of the mutation.
+func withReaderProfileID(id uuid.UUID) readerprofileOption {
+	return func(m *ReaderProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ReaderProfile
+		)
+		m.oldValue = func(ctx context.Context) (*ReaderProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ReaderProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReaderProfile sets the old ReaderProfile of the mutation.
+func withReaderProfile(node *ReaderProfile) readerprofileOption {
+	return func(m *ReaderProfileMutation) {
+		m.oldValue = func(context.Context) (*ReaderProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReaderProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReaderProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ReaderProfile entities.
+func (m *ReaderProfileMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReaderProfileMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReaderProfileMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ReaderProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReaderProfileMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReaderProfileMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReaderProfileMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReaderProfileMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReaderProfileMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReaderProfileMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *ReaderProfileMutation) SetUserID(u uuid.UUID) {
+	m.user = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *ReaderProfileMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *ReaderProfileMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetName sets the "name" field.
+func (m *ReaderProfileMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ReaderProfileMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ReaderProfileMutation) ResetName() {
+	m.name = nil
+}
+
+// SetFlow sets the "flow" field.
+func (m *ReaderProfileMutation) SetFlow(r reader.Flow) {
+	m.flow = &r
+}
+
+// Flow returns the value of the "flow" field in the mutation.
+func (m *ReaderProfileMutation) Flow() (r reader.Flow, exists bool) {
+	v := m.flow
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFlow returns the old "flow" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldFlow(ctx context.Context) (v *reader.Flow, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFlow is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFlow requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFlow: %w", err)
+	}
+	return oldValue.Flow, nil
+}
+
+// ClearFlow clears the value of the "flow" field.
+func (m *ReaderProfileMutation) ClearFlow() {
+	m.flow = nil
+	m.clearedFields[readerprofile.FieldFlow] = struct{}{}
+}
+
+// FlowCleared returns if the "flow" field was cleared in this mutation.
+func (m *ReaderProfileMutation) FlowCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldFlow]
+	return ok
+}
+
+// ResetFlow resets all changes to the "flow" field.
+func (m *ReaderProfileMutation) ResetFlow() {
+	m.flow = nil
+	delete(m.clearedFields, readerprofile.FieldFlow)
+}
+
+// SetFetchAhead sets the "fetch_ahead" field.
+func (m *ReaderProfileMutation) SetFetchAhead(i int) {
+	m.fetch_ahead = &i
+	m.addfetch_ahead = nil
+}
+
+// FetchAhead returns the value of the "fetch_ahead" field in the mutation.
+func (m *ReaderProfileMutation) FetchAhead() (r int, exists bool) {
+	v := m.fetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFetchAhead returns the old "fetch_ahead" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldFetchAhead(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFetchAhead is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFetchAhead requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFetchAhead: %w", err)
+	}
+	return oldValue.FetchAhead, nil
+}
+
+// AddFetchAhead adds i to the "fetch_ahead" field.
+func (m *ReaderProfileMutation) AddFetchAhead(i int) {
+	if m.addfetch_ahead != nil {
+		*m.addfetch_ahead += i
+	} else {
+		m.addfetch_ahead = &i
+	}
+}
+
+// AddedFetchAhead returns the value that was added to the "fetch_ahead" field in this mutation.
+func (m *ReaderProfileMutation) AddedFetchAhead() (r int, exists bool) {
+	v := m.addfetch_ahead
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFetchAhead clears the value of the "fetch_ahead" field.
+func (m *ReaderProfileMutation) ClearFetchAhead() {
+	m.fetch_ahead = nil
+	m.addfetch_ahead = nil
+	m.clearedFields[readerprofile.FieldFetchAhead] = struct{}{}
+}
+
+// FetchAheadCleared returns if the "fetch_ahead" field was cleared in this mutation.
+func (m *ReaderProfileMutation) FetchAheadCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldFetchAhead]
+	return ok
+}
+
+// ResetFetchAhead resets all changes to the "fetch_ahead" field.
+func (m *ReaderProfileMutation) ResetFetchAhead() {
+	m.fetch_ahead = nil
+	m.addfetch_ahead = nil
+	delete(m.clearedFields, readerprofile.FieldFetchAhead)
+}
+
+// SetFetchBehind sets the "fetch_behind" field.
+func (m *ReaderProfileMutation) SetFetchBehind(i int) {
+	m.fetch_behind = &i
+	m.addfetch_behind = nil
+}
+
+// FetchBehind returns the value of the "fetch_behind" field in the mutation.
+func (m *ReaderProfileMutation) FetchBehind() (r int, exists bool) {
+	v := m.fetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFetchBehind returns the old "fetch_behind" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldFetchBehind(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFetchBehind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFetchBehind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFetchBehind: %w", err)
+	}
+	return oldValue.FetchBehind, nil
+}
+
+// AddFetchBehind adds i to the "fetch_behind" field.
+func (m *ReaderProfileMutation) AddFetchBehind(i int) {
+	if m.addfetch_behind != nil {
+		*m.addfetch_behind += i
+	} else {
+		m.addfetch_behind = &i
+	}
+}
+
+// AddedFetchBehind returns the value that was added to the "fetch_behind" field in this mutation.
+func (m *ReaderProfileMutation) AddedFetchBehind() (r int, exists bool) {
+	v := m.addfetch_behind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFetchBehind clears the value of the "fetch_behind" field.
+func (m *ReaderProfileMutation) ClearFetchBehind() {
+	m.fetch_behind = nil
+	m.addfetch_behind = nil
+	m.clearedFields[readerprofile.FieldFetchBehind] = struct{}{}
+}
+
+// FetchBehindCleared returns if the "fetch_behind" field was cleared in this mutation.
+func (m *ReaderProfileMutation) FetchBehindCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldFetchBehind]
+	return ok
+}
+
+// ResetFetchBehind resets all changes to the "fetch_behind" field.
+func (m *ReaderProfileMutation) ResetFetchBehind() {
+	m.fetch_behind = nil
+	m.addfetch_behind = nil
+	delete(m.clearedFields, readerprofile.FieldFetchBehind)
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *ReaderProfileMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[readerprofile.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *ReaderProfileMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *ReaderProfileMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *ReaderProfileMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the ReaderProfileMutation builder.
+func (m *ReaderProfileMutation) Where(ps ...predicate.ReaderProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReaderProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReaderProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ReaderProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReaderProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReaderProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ReaderProfile).
+func (m *ReaderProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReaderProfileMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, readerprofile.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, readerprofile.FieldUpdatedAt)
+	}
+	if m.user != nil {
+		fields = append(fields, readerprofile.FieldUserID)
+	}
+	if m.name != nil {
+		fields = append(fields, readerprofile.FieldName)
+	}
+	if m.flow != nil {
+		fields = append(fields, readerprofile.FieldFlow)
+	}
+	if m.fetch_ahead != nil {
+		fields = append(fields, readerprofile.FieldFetchAhead)
+	}
+	if m.fetch_behind != nil {
+		fields = append(fields, readerprofile.FieldFetchBehind)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case readerprofile.FieldCreatedAt:
+		return m.CreatedAt()
+	case readerprofile.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case readerprofile.FieldUserID:
+		return m.UserID()
+	case readerprofile.FieldName:
+		return m.Name()
+	case readerprofile.FieldFlow:
+		return m.Flow()
+	case readerprofile.FieldFetchAhead:
+		return m.FetchAhead()
+	case readerprofile.FieldFetchBehind:
+		return m.FetchBehind()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case readerprofile.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case readerprofile.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case readerprofile.FieldUserID:
+		return m.OldUserID(ctx)
+	case readerprofile.FieldName:
+		return m.OldName(ctx)
+	case readerprofile.FieldFlow:
+		return m.OldFlow(ctx)
+	case readerprofile.FieldFetchAhead:
+		return m.OldFetchAhead(ctx)
+	case readerprofile.FieldFetchBehind:
+		return m.OldFetchBehind(ctx)
+	}
+	return nil, fmt.Errorf("unknown ReaderProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case readerprofile.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case readerprofile.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case readerprofile.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case readerprofile.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case readerprofile.FieldFlow:
+		v, ok := value.(reader.Flow)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFlow(v)
+		return nil
+	case readerprofile.FieldFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFetchAhead(v)
+		return nil
+	case readerprofile.FieldFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFetchBehind(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReaderProfileMutation) AddedFields() []string {
+	var fields []string
+	if m.addfetch_ahead != nil {
+		fields = append(fields, readerprofile.FieldFetchAhead)
+	}
+	if m.addfetch_behind != nil {
+		fields = append(fields, readerprofile.FieldFetchBehind)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case readerprofile.FieldFetchAhead:
+		return m.AddedFetchAhead()
+	case readerprofile.FieldFetchBehind:
+		return m.AddedFetchBehind()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReaderProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case readerprofile.FieldFetchAhead:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFetchAhead(v)
+		return nil
+	case readerprofile.FieldFetchBehind:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFetchBehind(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReaderProfileMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(readerprofile.FieldFlow) {
+		fields = append(fields, readerprofile.FieldFlow)
+	}
+	if m.FieldCleared(readerprofile.FieldFetchAhead) {
+		fields = append(fields, readerprofile.FieldFetchAhead)
+	}
+	if m.FieldCleared(readerprofile.FieldFetchBehind) {
+		fields = append(fields, readerprofile.FieldFetchBehind)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReaderProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReaderProfileMutation) ClearField(name string) error {
+	switch name {
+	case readerprofile.FieldFlow:
+		m.ClearFlow()
+		return nil
+	case readerprofile.FieldFetchAhead:
+		m.ClearFetchAhead()
+		return nil
+	case readerprofile.FieldFetchBehind:
+		m.ClearFetchBehind()
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReaderProfileMutation) ResetField(name string) error {
+	switch name {
+	case readerprofile.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case readerprofile.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case readerprofile.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case readerprofile.FieldName:
+		m.ResetName()
+		return nil
+	case readerprofile.FieldFlow:
+		m.ResetFlow()
+		return nil
+	case readerprofile.FieldFetchAhead:
+		m.ResetFetchAhead()
+		return nil
+	case readerprofile.FieldFetchBehind:
+		m.ResetFetchBehind()
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReaderProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.user != nil {
+		edges = append(edges, readerprofile.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReaderProfileMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case readerprofile.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReaderProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReaderProfileMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReaderProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareduser {
+		edges = append(edges, readerprofile.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReaderProfileMutation) EdgeCleared(name string) bool {
+	switch name {
+	case readerprofile.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReaderProfileMutation) ClearEdge(name string) error {
+	switch name {
+	case readerprofile.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReaderProfileMutation) ResetEdge(name string) error {
+	switch name {
+	case readerprofile.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown ReaderProfile edge %s", name)
+}
+
 // SystemSettingsMutation represents an operation that mutates the SystemSettings nodes in the graph.
 type SystemSettingsMutation struct {
 	config
@@ -13254,26 +14098,29 @@ func (m *SystemSettingsMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	username         *string
-	name             *string
-	bio              *string
-	role             *auth.Role
-	clearedFields    map[string]struct{}
-	documents        map[uuid.UUID]struct{}
-	removeddocuments map[uuid.UUID]struct{}
-	cleareddocuments bool
-	password         *uuid.UUID
-	clearedpassword  bool
-	settings         *uuid.UUID
-	clearedsettings  bool
-	done             bool
-	oldValue         func(context.Context) (*User, error)
-	predicates       []predicate.User
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	username               *string
+	name                   *string
+	bio                    *string
+	role                   *auth.Role
+	clearedFields          map[string]struct{}
+	documents              map[uuid.UUID]struct{}
+	removeddocuments       map[uuid.UUID]struct{}
+	cleareddocuments       bool
+	password               *uuid.UUID
+	clearedpassword        bool
+	settings               *uuid.UUID
+	clearedsettings        bool
+	reader_profiles        map[uuid.UUID]struct{}
+	removedreader_profiles map[uuid.UUID]struct{}
+	clearedreader_profiles bool
+	done                   bool
+	oldValue               func(context.Context) (*User, error)
+	predicates             []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -13754,6 +14601,60 @@ func (m *UserMutation) ResetSettings() {
 	m.clearedsettings = false
 }
 
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by ids.
+func (m *UserMutation) AddReaderProfileIDs(ids ...uuid.UUID) {
+	if m.reader_profiles == nil {
+		m.reader_profiles = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.reader_profiles[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReaderProfiles clears the "reader_profiles" edge to the ReaderProfile entity.
+func (m *UserMutation) ClearReaderProfiles() {
+	m.clearedreader_profiles = true
+}
+
+// ReaderProfilesCleared reports if the "reader_profiles" edge to the ReaderProfile entity was cleared.
+func (m *UserMutation) ReaderProfilesCleared() bool {
+	return m.clearedreader_profiles
+}
+
+// RemoveReaderProfileIDs removes the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (m *UserMutation) RemoveReaderProfileIDs(ids ...uuid.UUID) {
+	if m.removedreader_profiles == nil {
+		m.removedreader_profiles = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.reader_profiles, ids[i])
+		m.removedreader_profiles[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReaderProfiles returns the removed IDs of the "reader_profiles" edge to the ReaderProfile entity.
+func (m *UserMutation) RemovedReaderProfilesIDs() (ids []uuid.UUID) {
+	for id := range m.removedreader_profiles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReaderProfilesIDs returns the "reader_profiles" edge IDs in the mutation.
+func (m *UserMutation) ReaderProfilesIDs() (ids []uuid.UUID) {
+	for id := range m.reader_profiles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReaderProfiles resets all changes to the "reader_profiles" edge.
+func (m *UserMutation) ResetReaderProfiles() {
+	m.reader_profiles = nil
+	m.clearedreader_profiles = false
+	m.removedreader_profiles = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -13987,7 +14888,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.documents != nil {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -13996,6 +14897,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.settings != nil {
 		edges = append(edges, user.EdgeSettings)
+	}
+	if m.reader_profiles != nil {
+		edges = append(edges, user.EdgeReaderProfiles)
 	}
 	return edges
 }
@@ -14018,15 +14922,24 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 		if id := m.settings; id != nil {
 			return []ent.Value{*id}
 		}
+	case user.EdgeReaderProfiles:
+		ids := make([]ent.Value, 0, len(m.reader_profiles))
+		for id := range m.reader_profiles {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removeddocuments != nil {
 		edges = append(edges, user.EdgeDocuments)
+	}
+	if m.removedreader_profiles != nil {
+		edges = append(edges, user.EdgeReaderProfiles)
 	}
 	return edges
 }
@@ -14041,13 +14954,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeReaderProfiles:
+		ids := make([]ent.Value, 0, len(m.removedreader_profiles))
+		for id := range m.removedreader_profiles {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.cleareddocuments {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -14056,6 +14975,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedsettings {
 		edges = append(edges, user.EdgeSettings)
+	}
+	if m.clearedreader_profiles {
+		edges = append(edges, user.EdgeReaderProfiles)
 	}
 	return edges
 }
@@ -14070,6 +14992,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedpassword
 	case user.EdgeSettings:
 		return m.clearedsettings
+	case user.EdgeReaderProfiles:
+		return m.clearedreader_profiles
 	}
 	return false
 }
@@ -14100,6 +15024,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeSettings:
 		m.ResetSettings()
+		return nil
+	case user.EdgeReaderProfiles:
+		m.ResetReaderProfiles()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

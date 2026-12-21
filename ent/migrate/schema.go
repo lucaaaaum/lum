@@ -427,6 +427,38 @@ var (
 			},
 		},
 	}
+	// ReaderProfilesColumns holds the columns for the "reader_profiles" table.
+	ReaderProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "flow", Type: field.TypeEnum, Nullable: true, Enums: []string{"paged", "scrolled"}},
+		{Name: "fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "fetch_behind", Type: field.TypeInt, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ReaderProfilesTable holds the schema information for the "reader_profiles" table.
+	ReaderProfilesTable = &schema.Table{
+		Name:       "reader_profiles",
+		Columns:    ReaderProfilesColumns,
+		PrimaryKey: []*schema.Column{ReaderProfilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "reader_profiles_users_reader_profiles",
+				Columns:    []*schema.Column{ReaderProfilesColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "readerprofile_user_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{ReaderProfilesColumns[7], ReaderProfilesColumns[3]},
+			},
+		},
+	}
 	// SystemSettingsColumns holds the columns for the "system_settings" table.
 	SystemSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -711,6 +743,7 @@ var (
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
+		ReaderProfilesTable,
 		SystemSettingsTable,
 		UsersTable,
 		UserPasswordsTable,
@@ -744,6 +777,7 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable

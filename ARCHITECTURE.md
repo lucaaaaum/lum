@@ -122,7 +122,8 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User`: The account, with a username, a real name and a bio;
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
-- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, and how many pages the reader fetches ahead and back.
+- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, and how many pages the reader fetches ahead and back;
+- `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them.
 
 #### Domain Rules
 
@@ -195,7 +196,7 @@ The Identifiers domain is responsible for the identifiers of a `Manifestation`. 
 
 ### Reader
 
-A first reader is implemented for EPUB: the API side (see *Documents*) and, in the interface, the plain presentation with pages and scrolling, the table of contents, the position and progress always shown, and how far it fetches ahead, as a user setting within an instance limit. Profiles, the other settings, and the skeuomorphic modes are not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
+A first reader is implemented for EPUB: the API side (see *Documents*) and, in the interface, the plain presentation with pages and scrolling, the table of contents, the position and progress always shown, and reader profiles saved on the server and chosen per device, holding for now the way to move through the book and how far the reader fetches ahead (`GET`, `POST`, `PATCH` and `DELETE` under `/users/me/reader-profiles`). The typographic settings and the skeuomorphic modes are not yet. This section records what has been decided and the research behind it, which guides every layout decision. Where the research and a design wish disagree, the research wins, unless the choice is left to the reader as an option.
 
 #### Decisions
 
@@ -213,8 +214,9 @@ A first reader is implemented for EPUB: the API side (see *Documents*) and, in t
 - Every typographic choice is a reader setting: typeface (dyslexia typefaces included), size, line height, letter and word spacing, paragraph spacing, line length, margins, alignment, hyphenation and colors. The more settings, the better;
 - Reader settings are saved on the server and grouped in profiles the user names and switches between (a large monitor, a phone, a laptop…);
 - A profile holds everything that depends on where and how one reads: the typographic settings, the colors and theme, the way to move through the book (pages, scrolling or the 3D scroll) and the presentation (plain or the 3D book). What belongs to the book rather than the device (the reading position, bookmarks and annotations) is outside profiles, tied to the Document and the same on every device;
-- A user's first profile starts from the research below: lines of at most 60 characters, centered with margins on wide screens; line height 1.5; text aligned to the left, not justified; dark text on a slightly warm, light background; a size relative to the browser's default, so a reader who enlarged the system's text starts larger; pages, in the plain presentation; and the system's serif typeface, until a reading test recommends another;
-- Each device remembers, locally, which profile the user chose on it; the server never guesses it, since screen sizes alone do not tell a tablet from a small laptop. A device with no profile chosen asks for one the first time a book opens there, and switching profiles is always one step away inside the reader.
+- Every profile starts from the System Default, fixed values taken from the research below: lines of at most 60 characters, centered with margins on wide screens; line height 1.5; text aligned to the left, not justified; dark text on a slightly warm, light background; a size relative to the browser's default, so a reader who enlarged the system's text starts larger; pages, in the plain presentation; and the system's serif typeface, until a reading test recommends another. The System Default is never offered as a profile to read with, since one device needs pages and another scrolling; users reach it by restoring a setting or a whole profile;
+- A profile keeps only the settings it changes, over the System Default, as Readium's reading preferences and Windows Terminal's profiles do: restoring a setting is forgetting it, the interface marks what a profile changed, and a better default reaches every profile that left it alone. How far the reader fetches works the same way, over the user's own setting, and never beyond the instance's limit;
+- Each device remembers, locally, which profile the user chose on it; the server never guesses it, since screen sizes alone do not tell a tablet from a small laptop. A device with no profile chosen asks for one the first time a book opens there, even when the user has none yet: it then goes straight to creating one, in a simple form (a name and pages or scrolling) or an advanced one (every setting), whose name starts as "Default settings" in the interface's language. A device whose profile was deleted asks again, and switching profiles is always one step away inside the reader.
 
 #### Research
 

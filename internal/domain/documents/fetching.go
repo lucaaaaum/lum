@@ -1,5 +1,7 @@
 package documents
 
+import "errors"
+
 // ReaderFetch is how many pages the reader fetches beyond the one shown,
 // forward and back, a page being a screen's height when scrolling.
 type ReaderFetch struct {
@@ -31,6 +33,10 @@ func smallerOf(limit int, chosen *int) int {
 	}
 	return min(limit, *chosen)
 }
+
+// ErrAboveReaderFetchLimit is returned for a choice of how far the reader
+// fetches that the instance does not allow.
+var ErrAboveReaderFetchLimit = errors.New("the reader may not fetch that many pages on this instance")
 
 // Allows tells whether a user may choose ahead and behind, nil being no
 // change: never more than the limit, since a reader asked for more would not

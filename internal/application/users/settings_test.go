@@ -70,7 +70,7 @@ func TestAReaderFetchAboveTheLimitIsRefusedWhole(t *testing.T) {
 		})
 	}
 
-	if _, err := update(SettingsChanges{ProfileVisibility: &public, ReaderFetchAhead: pages(11)}); !errors.Is(err, ErrAboveReaderFetchLimit) {
+	if _, err := update(SettingsChanges{ProfileVisibility: &public, ReaderFetchAhead: pages(11)}); !errors.Is(err, documents.ErrAboveReaderFetchLimit) {
 		t.Fatalf("UpdateSettings = %v, want ErrAboveReaderFetchLimit", err)
 	}
 	saved, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.UserSettings, error) {

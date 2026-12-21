@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
 
@@ -41,16 +40,12 @@ type SettingsChanges struct {
 	ReaderFetchBehind           *int
 }
 
-// ErrAboveReaderFetchLimit is returned for a choice of how far the reader
-// fetches that the instance does not allow.
-var ErrAboveReaderFetchLimit = errors.New("the reader may not fetch that many pages on this instance")
-
 // UpdateSettings applies changes to a user's settings, saving them for the
 // first time when none were. It refuses, as a whole, a reader fetch above the
 // instance's limit, which the reader would never get.
 func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, changes SettingsChanges, limit documents.ReaderFetch) (*ent.UserSettings, error) {
 	if !limit.Allows(changes.ReaderFetchAhead, changes.ReaderFetchBehind) {
-		return nil, ErrAboveReaderFetchLimit
+		return nil, documents.ErrAboveReaderFetchLimit
 	}
 	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
 	if ent.IsNotFound(err) {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/predicate"
+	"lum/ent/readerprofile"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -160,6 +161,21 @@ func (_u *UserUpdate) SetSettings(v *UserSettings) *UserUpdate {
 	return _u.SetSettingsID(v.ID)
 }
 
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (_u *UserUpdate) AddReaderProfileIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddReaderProfileIDs(ids...)
+	return _u
+}
+
+// AddReaderProfiles adds the "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdate) AddReaderProfiles(v ...*ReaderProfile) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReaderProfileIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -196,6 +212,27 @@ func (_u *UserUpdate) ClearPassword() *UserUpdate {
 func (_u *UserUpdate) ClearSettings() *UserUpdate {
 	_u.mutation.ClearSettings()
 	return _u
+}
+
+// ClearReaderProfiles clears all "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdate) ClearReaderProfiles() *UserUpdate {
+	_u.mutation.ClearReaderProfiles()
+	return _u
+}
+
+// RemoveReaderProfileIDs removes the "reader_profiles" edge to ReaderProfile entities by IDs.
+func (_u *UserUpdate) RemoveReaderProfileIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveReaderProfileIDs(ids...)
+	return _u
+}
+
+// RemoveReaderProfiles removes "reader_profiles" edges to ReaderProfile entities.
+func (_u *UserUpdate) RemoveReaderProfiles(v ...*ReaderProfile) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReaderProfileIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -401,6 +438,51 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReaderProfilesIDs(); len(nodes) > 0 && !_u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReaderProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -548,6 +630,21 @@ func (_u *UserUpdateOne) SetSettings(v *UserSettings) *UserUpdateOne {
 	return _u.SetSettingsID(v.ID)
 }
 
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (_u *UserUpdateOne) AddReaderProfileIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddReaderProfileIDs(ids...)
+	return _u
+}
+
+// AddReaderProfiles adds the "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdateOne) AddReaderProfiles(v ...*ReaderProfile) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReaderProfileIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -584,6 +681,27 @@ func (_u *UserUpdateOne) ClearPassword() *UserUpdateOne {
 func (_u *UserUpdateOne) ClearSettings() *UserUpdateOne {
 	_u.mutation.ClearSettings()
 	return _u
+}
+
+// ClearReaderProfiles clears all "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdateOne) ClearReaderProfiles() *UserUpdateOne {
+	_u.mutation.ClearReaderProfiles()
+	return _u
+}
+
+// RemoveReaderProfileIDs removes the "reader_profiles" edge to ReaderProfile entities by IDs.
+func (_u *UserUpdateOne) RemoveReaderProfileIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveReaderProfileIDs(ids...)
+	return _u
+}
+
+// RemoveReaderProfiles removes "reader_profiles" edges to ReaderProfile entities.
+func (_u *UserUpdateOne) RemoveReaderProfiles(v ...*ReaderProfile) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReaderProfileIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -812,6 +930,51 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReaderProfilesIDs(); len(nodes) > 0 && !_u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReaderProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
