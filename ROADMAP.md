@@ -233,7 +233,7 @@
 - [x] Reader settings saved on the server.
 - [x] Named reader settings profiles, switched per device.
 - [x] Profile choice and creation as a popup over the book, not a full-screen page.
-- [ ] Pages and scrolling shown visually in the profile form, instead of radio buttons.
+- [x] Pages and scrolling shown visually in the profile form, instead of radio buttons.
 - [ ] Footnotes shown on the page that cites them, cut from wherever the book keeps them.
 - [ ] Footnote position as a profile setting: where the book keeps them, at the foot of the page, or in the left or right margin.
 - [x] Footnote popup on hovering its reference, with the whole note up to a length capped with an ellipsis, as a profile setting.

@@ -20,6 +20,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import FlowField from './flow-field.svelte';
 
 	type Profile = components['schemas']['ProfileDto'];
 	type Changes = components['schemas']['UpdateReaderProfileRequestBody'];
@@ -40,11 +41,6 @@
 	const instance = $derived(server.data?.name ?? 'lum');
 	const publicSettings = createQuery(publicSettingsQuery);
 	const account = createQuery(mySettingsQuery);
-
-	const flowOptions = $derived([
-		{ value: 'paged' as const, label: m.reader_paged(), hint: m.reader_paged_hint() },
-		{ value: 'scrolled' as const, label: m.reader_scrolled(), hint: m.reader_scrolled_hint() }
-	]);
 
 	const wheelOptions = $derived([
 		{ value: 'forward' as const, label: m.reader_wheel_forward() },
@@ -197,12 +193,7 @@
 		</p>
 	</div>
 	<div class="grid gap-2">
-		<ChoiceField
-			bind:value={draft.flow}
-			name="profile-flow"
-			legend={m.reader_flow()}
-			options={flowOptions}
-		/>
+		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
 {/snippet}
