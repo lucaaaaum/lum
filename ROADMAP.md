@@ -240,7 +240,7 @@
 - [ ] The same popup on links to other parts of the book, as a profile setting.
 - [ ] The same popup on links to external sites, in lum's own style, as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
-- [ ] Browser back button returns to where a link inside the book was followed from.
+- [x] Browser back button returns to where a link inside the book was followed from.
 - [ ] Warm night theme.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.

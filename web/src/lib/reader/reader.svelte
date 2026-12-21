@@ -26,6 +26,7 @@
 		start,
 		title,
 		onplace,
+		onjump,
 		onerror
 	}: {
 		book: Book;
@@ -36,6 +37,8 @@
 		start: { unitId?: string; at?: number };
 		title: string;
 		onplace: (place: Place) => void;
+		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
+		onjump: () => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
@@ -119,15 +122,24 @@ ${layout}
 
 	/** Opens a unit, at an element of it when fragment is given. */
 	export function goTo(unitId: string, fragment = '') {
+		open(unitId, fragment ? { fragment } : 'start');
+	}
+
+	function open(unitId: string, target: Target) {
 		const index = book.indexOf(unitId);
 		if (index < 0) {
 			return;
 		}
 		if (index === current) {
-			post({ type: 'locate', fragment });
+			post({ type: 'locate', target });
 		} else {
-			show(index, fragment ? { fragment } : 'start');
+			show(index, target);
 		}
+	}
+
+	/** Returns to a place the reader was at, as the frame reported it. */
+	export function goToPlace(unitId: string, at: number) {
+		open(unitId, { at });
 	}
 
 	function prefetch(index: number | undefined) {
@@ -178,7 +190,8 @@ ${layout}
 				}
 				break;
 			case 'navigate':
-				goTo(message.unit, message.fragment);
+				onjump();
+				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
 				break;
 			case 'open':
 				if (/^(https?|mailto|tel):/i.test(message.href)) {
