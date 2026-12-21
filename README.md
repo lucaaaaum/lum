@@ -49,6 +49,44 @@ lum keeps its catalog in a SQLite database and its files in a local directory, a
 | `LUM_JWT_TTL`         | How long a login token lasts, as a Go duration such as `24h` or `30m`. Defaults to `24h`.                         |
 | `LUM_LOG_LEVEL`       | `debug`, `info`, `warn`, `error` or `fatal`. Defaults to `info`.                                                  |
 
+Every setting can also go in a TOML file: `lum.example.toml` lists them all.
+
+### On NixOS
+
+The flake exposes a NixOS module that runs lum as a systemd service, keeping its database and files in `/var/lib/lum`:
+
+```nix
+{
+  inputs.lum.url = "github:lucaaaaum/lum/v0.1.0";
+
+  outputs =
+    { nixpkgs, lum, ... }:
+    {
+      nixosConfigurations.host = nixpkgs.lib.nixosSystem {
+        modules = [
+          lum.nixosModules.lum
+          (
+            { config, ... }:
+            {
+              sops.secrets."lum/jwt-secret" = { };
+              services.lum = {
+                enable = true;
+                jwtSecretFile = config.sops.secrets."lum/jwt-secret".path;
+                settings = {
+                  instance.name = "Biblioteca de Alexandria";
+                  server.addr = "127.0.0.1:8080";
+                };
+              };
+            }
+          )
+        ];
+      };
+    };
+}
+```
+
+`settings` takes every key of `lum.example.toml`. Leave a setting out to let the administrator change it in lum: the ones set here are locked. Secrets stay out of the Nix store: `jwtSecretFile` is handed to lum as a systemd credential, so the secret file may stay readable by root alone, as sops-nix and agenix leave it, and `secretsFile` is an environment file, such as a sops-nix template, for `LUM_JWT_SECRET` or any other `LUM_` variable.
+
 ## Using it
 
 The API lives under `/api/v1`. While it runs, its reference is at `/api/v1/docs`, and the OpenAPI spec at `/api/v1/openapi.json` (or `/api/v1/openapi.yaml`). The paths below are relative to `/api/v1`.

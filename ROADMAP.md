@@ -32,6 +32,7 @@
 - [x] CI on every PR: `nix build` and `go test ./...`.
 - [x] Release rules check on PRs into `main` and `support/vN`.
 - [x] Release workflow: version tag and binaries on merge.
+- [x] NixOS module (`services.lum`), with every setting of the configuration file and secrets from outside the Nix store (sops-nix, agenix).
 
 ## Documents
 
