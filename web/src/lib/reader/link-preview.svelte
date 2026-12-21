@@ -40,18 +40,18 @@
 		onlinkclick: (node: RichNode & object) => void;
 	} = $props();
 
-	function iconOf(preview: Preview) {
-		if (preview.kind === 'note') return StickyNote;
-		if (preview.kind === 'link') return BookOpen;
-		if (/^mailto:/i.test(preview.href)) return Mail;
-		if (/^tel:/i.test(preview.href)) return Phone;
-		return Globe;
+	function kindOf(preview: Preview) {
+		if (preview.kind === 'note') return { icon: StickyNote, label: m.reader_preview_note() };
+		if (preview.kind === 'link') return { icon: BookOpen, label: m.reader_preview_passage() };
+		if (/^mailto:/i.test(preview.href)) return { icon: Mail, label: m.reader_preview_email() };
+		if (/^tel:/i.test(preview.href)) return { icon: Phone, label: m.reader_preview_phone() };
+		return { icon: Globe, label: m.reader_preview_external() };
 	}
 
 	function addressOf(href: string): { site: string; rest: string } {
 		const url = URL.parse(href);
 		if (!url || !url.host) {
-			return { site: href.replace(/^(mailto|tel):/i, ''), rest: '' };
+			return { site: decodeURIComponent(url?.pathname ?? href), rest: '' };
 		}
 		return { site: url.host.replace(/^www\./, ''), rest: href };
 	}
@@ -72,17 +72,11 @@
 {/snippet}
 
 <Popup {anchor} {locked} {lockDelay} {onpointerenter} {onpointerleave}>
-	{@const Icon = iconOf(preview)}
+	{@const kind = kindOf(preview)}
 	<div class="font-serif leading-relaxed">
 		<p class="mb-1 flex items-center gap-1.5 font-sans text-xs text-muted-foreground">
-			<Icon class="size-3.5 shrink-0" aria-hidden="true" />
-			{#if preview.kind === 'note'}
-				{m.reader_preview_note()}
-			{:else if preview.kind === 'link'}
-				{m.reader_preview_passage()}
-			{:else}
-				{m.reader_preview_external()}
-			{/if}
+			<kind.icon class="size-3.5 shrink-0" aria-hidden="true" />
+			{kind.label}
 		</p>
 		{#if preview.kind === 'external'}
 			{@const address = addressOf(preview.href)}

@@ -243,7 +243,7 @@
 - [ ] How long a popup takes to lock, as a profile setting.
 - [ ] Confirmation before following a link that leaves the lum instance, saying it leads to external content, as a profile setting.
 - [x] An icon for each kind of popup (note, passage, site, email), so it is clear where it comes from.
-- [ ] Email links say they open the user's email program, not a new tab.
+- [x] Email links say they open the user's email program, not a new tab.
 - [ ] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
