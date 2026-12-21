@@ -157,5 +157,14 @@
 	"reader_profiles_empty": "Nenhum perfil ainda. O leitor pede para você criar um na primeira vez que abrir um livro num aparelho.",
 	"edit": "Editar",
 	"delete": "Apagar",
-	"cancel": "Cancelar"
+	"cancel": "Cancelar",
+	"reader_popups": "Popups",
+	"reader_note_popups": "Notas de rodapé",
+	"reader_note_popups_hint": "Apontar para a chamada de uma nota mostra a nota, sem sair da página para lê-la.",
+	"reader_link_popups": "Links dentro do livro",
+	"reader_link_popups_hint": "Apontar para um link a outra parte do livro mostra aonde ele leva: o título e o começo do trecho.",
+	"reader_external_link_popups": "Links para sites",
+	"reader_external_link_popups_hint": "Apontar para um link fora do livro mostra o site que ele abre, antes de abri-lo.",
+	"reader_preview_note": "Nota",
+	"reader_preview_external": "Abre em uma nova aba"
 }

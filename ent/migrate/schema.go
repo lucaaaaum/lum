@@ -436,6 +436,9 @@ var (
 		{Name: "flow", Type: field.TypeEnum, Nullable: true, Enums: []string{"paged", "scrolled"}},
 		{Name: "fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "fetch_behind", Type: field.TypeInt, Nullable: true},
+		{Name: "note_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "link_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "external_link_popups", Type: field.TypeBool, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// ReaderProfilesTable holds the schema information for the "reader_profiles" table.
@@ -446,7 +449,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_profiles_users_reader_profiles",
-				Columns:    []*schema.Column{ReaderProfilesColumns[7]},
+				Columns:    []*schema.Column{ReaderProfilesColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -455,7 +458,7 @@ var (
 			{
 				Name:    "readerprofile_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderProfilesColumns[7], ReaderProfilesColumns[3]},
+				Columns: []*schema.Column{ReaderProfilesColumns[10], ReaderProfilesColumns[3]},
 			},
 		},
 	}

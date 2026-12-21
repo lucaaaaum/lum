@@ -236,9 +236,15 @@
 - [ ] Pages and scrolling shown visually in the profile form, instead of radio buttons.
 - [ ] Footnotes shown on the page that cites them, cut from wherever the book keeps them.
 - [ ] Footnote position as a profile setting: where the book keeps them, at the foot of the page, or in the left or right margin.
-- [ ] Footnote popup on hovering its reference, with the whole note up to a length capped with an ellipsis, as a profile setting.
-- [ ] The same popup on links to other parts of the book, as a profile setting.
-- [ ] The same popup on links to external sites, in lum's own style, as a profile setting.
+- [x] Footnote popup on hovering its reference, with the whole note up to a length capped with an ellipsis, as a profile setting.
+- [x] The same popup on links to other parts of the book, as a profile setting.
+- [x] The same popup on links to external sites, in lum's own style, as a profile setting.
+- [ ] Previews on touch screens, which cannot point at a link without following it.
+- [ ] How long a popup takes to lock, as a profile setting.
+- [ ] Confirmation before following a link that leaves the lum instance, saying it leads to external content, as a profile setting.
+- [ ] An icon for each kind of popup (note, passage, site, email), so it is clear where it comes from.
+- [ ] Email links say they open the user's email program, not a new tab.
+- [ ] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [ ] Warm night theme.

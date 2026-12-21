@@ -157,5 +157,14 @@
 	"reader_profiles_empty": "No profiles yet. The reader asks you to create one the first time you open a book on a device.",
 	"edit": "Edit",
 	"delete": "Delete",
-	"cancel": "Cancel"
+	"cancel": "Cancel",
+	"reader_popups": "Popups",
+	"reader_note_popups": "Footnotes",
+	"reader_note_popups_hint": "Pointing at a note reference shows the note, so you never leave the page to read it.",
+	"reader_link_popups": "Links within the book",
+	"reader_link_popups_hint": "Pointing at a link to another part of the book shows where it leads: its heading and how the passage begins.",
+	"reader_external_link_popups": "Links to websites",
+	"reader_external_link_popups_hint": "Pointing at a link outside the book shows the site it opens, before you open it.",
+	"reader_preview_note": "Note",
+	"reader_preview_external": "Opens in a new tab"
 }

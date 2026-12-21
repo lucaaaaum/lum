@@ -13,3 +13,9 @@ func TestTheSystemDefaultTurnsPages(t *testing.T) {
 		t.Errorf("the default flow is not one of %v", Flow("").Values())
 	}
 }
+
+func TestTheSystemDefaultShowsEveryPopup(t *testing.T) {
+	if got := SystemDefault(); !got.NotePopups || !got.LinkPopups || !got.ExternalLinkPopups {
+		t.Errorf("SystemDefault() = %+v, want every popup on", got)
+	}
+}

@@ -25,6 +25,7 @@ export class Book {
 	readonly documentId: string;
 	readonly publication: Publication;
 	private readonly units = new Map<string, Promise<PreparedUnit>>();
+	private readonly markups = new Map<string, Promise<string>>();
 	private readonly styleSheets = new Map<string, Promise<string>>();
 	private readonly files = new Map<string, Promise<Blob>>();
 	private readonly loadingOf = new Map<string, string>();
@@ -52,7 +53,7 @@ export class Book {
 	 */
 	prepare(unit: Unit): Promise<PreparedUnit> {
 		return cached(this.units, unit.id, async () => {
-			const markup = await this.fetchUnit(unit.id);
+			const markup = await this.markup(unit.id);
 			const styles: Record<string, string> = {};
 			const eager = (unit.resources ?? []).filter((id) => this.loadingOf.get(id) === 'eager');
 			await Promise.all(
@@ -83,6 +84,11 @@ export class Book {
 		return (
 			this.publication.resources?.find((resource) => resource.id === id)?.media_type === 'text/css'
 		);
+	}
+
+	/** A unit's rewritten markup alone, as previews of its passages need it. */
+	markup(unitId: string): Promise<string> {
+		return cached(this.markups, unitId, () => this.fetchUnit(unitId));
 	}
 
 	private async fetchUnit(unitId: string): Promise<string> {

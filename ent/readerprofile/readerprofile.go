@@ -31,6 +31,12 @@ const (
 	FieldFetchAhead = "fetch_ahead"
 	// FieldFetchBehind holds the string denoting the fetch_behind field in the database.
 	FieldFetchBehind = "fetch_behind"
+	// FieldNotePopups holds the string denoting the note_popups field in the database.
+	FieldNotePopups = "note_popups"
+	// FieldLinkPopups holds the string denoting the link_popups field in the database.
+	FieldLinkPopups = "link_popups"
+	// FieldExternalLinkPopups holds the string denoting the external_link_popups field in the database.
+	FieldExternalLinkPopups = "external_link_popups"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// Table holds the table name of the readerprofile in the database.
@@ -54,6 +60,9 @@ var Columns = []string{
 	FieldFlow,
 	FieldFetchAhead,
 	FieldFetchBehind,
+	FieldNotePopups,
+	FieldLinkPopups,
+	FieldExternalLinkPopups,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -134,6 +143,21 @@ func ByFetchAhead(opts ...sql.OrderTermOption) OrderOption {
 // ByFetchBehind orders the results by the fetch_behind field.
 func ByFetchBehind(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFetchBehind, opts...).ToFunc()
+}
+
+// ByNotePopups orders the results by the note_popups field.
+func ByNotePopups(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNotePopups, opts...).ToFunc()
+}
+
+// ByLinkPopups orders the results by the link_popups field.
+func ByLinkPopups(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLinkPopups, opts...).ToFunc()
+}
+
+// ByExternalLinkPopups orders the results by the external_link_popups field.
+func ByExternalLinkPopups(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExternalLinkPopups, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

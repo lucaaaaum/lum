@@ -13,6 +13,7 @@
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
+	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -45,12 +46,33 @@
 		{ value: 'scrolled' as const, label: m.reader_scrolled(), hint: m.reader_scrolled_hint() }
 	]);
 
+	const popupFields = $derived([
+		{
+			setting: 'note_popups' as const,
+			label: m.reader_note_popups(),
+			hint: m.reader_note_popups_hint()
+		},
+		{
+			setting: 'link_popups' as const,
+			label: m.reader_link_popups(),
+			hint: m.reader_link_popups_hint()
+		},
+		{
+			setting: 'external_link_popups' as const,
+			label: m.reader_external_link_popups(),
+			hint: m.reader_external_link_popups_hint()
+		}
+	]);
+
 	function draftOf(profile: Profile | undefined) {
 		return {
 			name: profile?.name ?? m.reader_profile_default_name(),
 			flow: profile?.flow.value ?? ('paged' as const),
 			fetch_ahead: profile?.fetch_ahead.value,
-			fetch_behind: profile?.fetch_behind.value
+			fetch_behind: profile?.fetch_behind.value,
+			note_popups: profile?.note_popups.value ?? true,
+			link_popups: profile?.link_popups.value ?? true,
+			external_link_popups: profile?.external_link_popups.value ?? true
 		};
 	}
 
@@ -66,6 +88,8 @@
 		draft.fetch_ahead ??= inherited.fetch_ahead;
 		draft.fetch_behind ??= inherited.fetch_behind;
 	});
+
+	const popups = ['note_popups', 'link_popups', 'external_link_popups'] as const;
 
 	// Only what the user changed is sent, so a profile keeps following the
 	// defaults for everything else. A new profile always takes the flow chosen
@@ -83,6 +107,11 @@
 		}
 		if (draft.fetch_behind !== undefined && draft.fetch_behind !== inherited.fetch_behind) {
 			changes.fetch_behind = draft.fetch_behind;
+		}
+		for (const popup of popups) {
+			if (draft[popup] !== (profile?.[popup].value ?? true)) {
+				changes[popup] = draft[popup];
+			}
 		}
 		return changes;
 	}
@@ -119,7 +148,7 @@
 
 	const customized = $derived(
 		profile
-			? (['flow', 'fetch_ahead', 'fetch_behind'] as const).filter(
+			? (['flow', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
 					(setting) => profile[setting].customized
 				)
 			: []
@@ -208,6 +237,20 @@
 					{@render restoreButton('fetch_behind')}
 				</div>
 			{/if}
+			<fieldset class="grid gap-4">
+				<legend class="mb-2 text-sm font-medium">{m.reader_popups()}</legend>
+				{#each popupFields as field (field.setting)}
+					<div class="grid gap-2">
+						<SwitchField
+							bind:checked={draft[field.setting]}
+							id="profile-{field.setting}"
+							label={field.label}
+							hint={field.hint}
+						/>
+						{@render restoreButton(field.setting)}
+					</div>
+				{/each}
+			</fieldset>
 		</Tabs.Content>
 	</Tabs.Root>
 

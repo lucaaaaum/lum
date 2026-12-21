@@ -17,12 +17,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Book } from './book.js';
+	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
+	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
+	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
 
 	let {
 		book,
 		flow,
 		ahead,
 		behind,
+		popups,
 		start,
 		title,
 		onplace,
@@ -34,6 +39,8 @@
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
+		/** Which links show a popup when pointed at. */
+		popups: { notes: boolean; links: boolean; externalLinks: boolean };
 		start: { unitId?: string; at?: number };
 		title: string;
 		onplace: (place: Place) => void;
@@ -154,12 +161,28 @@ ${layout}
 		}
 		const message = event.data;
 		switch (message.type) {
+			case 'point': {
+				const anchor = anchorOf(message.rect);
+				const to = destinationOf(message);
+				const unitId = book.readingOrder[current]?.id;
+				if (anchor && to && unitId) {
+					pointed(0, `frame:${message.id}`, anchor, to, unitId);
+				}
+				break;
+			}
+			case 'unpoint':
+				previews.point({ on: 'nothing' });
+				break;
+			case 'summary':
+				summarized(message);
+				break;
 			case 'ready':
 				ready = true;
 				queued?.();
 				queued = undefined;
 				break;
 			case 'position': {
+				previews.close();
 				const unit = book.readingOrder[current];
 				if (!unit) {
 					break;
@@ -174,6 +197,7 @@ ${layout}
 				break;
 			}
 			case 'edge': {
+				previews.close();
 				const step = message.direction === 'next' ? 1 : -1;
 				const index = book.neighbor(current, step);
 				if (index !== undefined) {
@@ -190,14 +214,169 @@ ${layout}
 				}
 				break;
 			case 'navigate':
+				previews.close();
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
 				break;
 			case 'open':
+				previews.close();
 				if (/^(https?|mailto|tel):/i.test(message.href)) {
 					window.open(message.href, '_blank', 'noopener,noreferrer');
 				}
 				break;
+		}
+	}
+
+	// Popups lock after this long, so the pointer can reach them; see
+	// PopupStack.
+	const lockDelay = 1500;
+	const pointDelay = 350;
+	const external = /^(https?|mailto|tel):/i;
+	const previews = new PopupStack<Preview>(lockDelay);
+	const pending = new Map<
+		number,
+		{ level: number; opener: unknown; anchor: Anchor; unitId: string }
+	>();
+	let requests = 0;
+
+	/**
+	 * Previews where a link leads, at a level of the popups: 0 for a link in
+	 * the book, one deeper than its popup for a link inside a popup.
+	 */
+	async function pointed(
+		level: number,
+		opener: unknown,
+		anchor: Anchor,
+		to: Destination,
+		sourceUnitId: string
+	) {
+		previews.point({ on: 'opener', level, opener });
+		if ('href' in to) {
+			if (popups.externalLinks) {
+				previews.show(level, opener, anchor, { kind: 'external', href: to.href });
+			}
+			return;
+		}
+		const unit = book.readingOrder[book.indexOf(to.unit ?? sourceUnitId)];
+		if (!unit || !(popups.notes || popups.links)) {
+			return;
+		}
+		const request = ++requests;
+		pending.set(request, { level, opener, anchor, unitId: unit.id });
+		try {
+			// The unit on screen is summarized from the frame's own document.
+			const markup =
+				unit.id === book.readingOrder[current]?.id ? undefined : await book.markup(unit.id);
+			post({
+				type: 'summarize',
+				request,
+				fragment: to.fragment,
+				link: to.link,
+				markup,
+				mediaType: unit.media_type
+			});
+		} catch {
+			pending.delete(request);
+		}
+	}
+
+	function destinationOf(value: unknown): Destination | undefined {
+		if (!value || typeof value !== 'object') {
+			return undefined;
+		}
+		const { unit, fragment, link, href } = value as Record<string, unknown>;
+		if (typeof href === 'string') {
+			return external.test(href) ? { href } : undefined;
+		}
+		if (typeof fragment !== 'string' || (unit !== null && typeof unit !== 'string')) {
+			return undefined;
+		}
+		return { unit, fragment, link };
+	}
+
+	// The frame reports where the link is inside it; the popup is drawn over
+	// the frame, in the window's coordinates.
+	function anchorOf(rect: unknown): Anchor | undefined {
+		const box = frame?.getBoundingClientRect();
+		if (!box || !rect || typeof rect !== 'object') {
+			return undefined;
+		}
+		const { left, top, right, bottom } = rect as Record<string, unknown>;
+		if (![left, top, right, bottom].every((value) => typeof value === 'number')) {
+			return undefined;
+		}
+		return {
+			left: box.left + (left as number),
+			top: box.top + (top as number),
+			right: box.left + (right as number),
+			bottom: box.top + (bottom as number)
+		};
+	}
+
+	function summarized(message: Record<string, unknown>) {
+		const request = pending.get(message.request as number);
+		pending.delete(message.request as number);
+		const preview = request && previewOf(message, request.unitId);
+		if (request && preview) {
+			previews.show(request.level, request.opener, request.anchor, preview);
+		}
+	}
+
+	function previewOf(message: Record<string, unknown>, unitId: string): Preview | undefined {
+		const body = richParagraphs(message.body);
+		switch (message.kind) {
+			case 'note':
+				return popups.notes && body.length ? { kind: 'note', unitId, body } : undefined;
+			case 'link': {
+				const title = richParagraphs([message.title])[0] ?? [];
+				return popups.links && (title.length || body.length)
+					? { kind: 'link', unitId, title, body }
+					: undefined;
+			}
+		}
+		return undefined;
+	}
+
+	let linkTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function enteredLink(
+		level: number,
+		node: RichNode & object,
+		element: HTMLElement,
+		unitId: string
+	) {
+		const to = destinationOf(node.link);
+		previews.point({ on: 'opener', level: level + 1, opener: node });
+		clearTimeout(linkTimer);
+		if (to) {
+			const { left, top, right, bottom } = element.getBoundingClientRect();
+			linkTimer = setTimeout(
+				() => pointed(level + 1, node, { left, top, right, bottom }, to, unitId),
+				pointDelay
+			);
+		}
+	}
+
+	function leftLink(level: number) {
+		clearTimeout(linkTimer);
+		previews.point({ on: 'popup', level });
+	}
+
+	function unitOf(preview: Preview): string {
+		return 'unitId' in preview ? preview.unitId : '';
+	}
+
+	function followed(node: RichNode & object, unitId: string) {
+		const to = destinationOf(node.link);
+		previews.close();
+		if (!to) {
+			return;
+		}
+		if ('href' in to) {
+			window.open(to.href, '_blank', 'noopener,noreferrer');
+		} else {
+			onjump();
+			goTo(to.unit ?? unitId, to.fragment);
 		}
 	}
 
@@ -238,3 +417,17 @@ ${layout}
 		style:background
 	></iframe>
 </div>
+
+{#each previews.entries as entry, level (entry.key)}
+	<LinkPreview
+		preview={entry.content}
+		anchor={entry.anchor}
+		locked={entry.locked}
+		{lockDelay}
+		onpointerenter={() => previews.point({ on: 'popup', level })}
+		onpointerleave={() => previews.point({ on: 'nothing' })}
+		onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
+		onlinkleave={() => leftLink(level)}
+		onlinkclick={(node) => followed(node, unitOf(entry.content))}
+	/>
+{/each}

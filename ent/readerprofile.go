@@ -34,6 +34,12 @@ type ReaderProfile struct {
 	FetchAhead *int `json:"fetch_ahead,omitempty"`
 	// FetchBehind holds the value of the "fetch_behind" field.
 	FetchBehind *int `json:"fetch_behind,omitempty"`
+	// NotePopups holds the value of the "note_popups" field.
+	NotePopups *bool `json:"note_popups,omitempty"`
+	// LinkPopups holds the value of the "link_popups" field.
+	LinkPopups *bool `json:"link_popups,omitempty"`
+	// ExternalLinkPopups holds the value of the "external_link_popups" field.
+	ExternalLinkPopups *bool `json:"external_link_popups,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReaderProfileQuery when eager-loading is set.
 	Edges        ReaderProfileEdges `json:"edges"`
@@ -65,6 +71,8 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups:
+			values[i] = new(sql.NullBool)
 		case readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
 			values[i] = new(sql.NullInt64)
 		case readerprofile.FieldName, readerprofile.FieldFlow:
@@ -139,6 +147,27 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 				_m.FetchBehind = new(int)
 				*_m.FetchBehind = int(value.Int64)
 			}
+		case readerprofile.FieldNotePopups:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field note_popups", values[i])
+			} else if value.Valid {
+				_m.NotePopups = new(bool)
+				*_m.NotePopups = value.Bool
+			}
+		case readerprofile.FieldLinkPopups:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field link_popups", values[i])
+			} else if value.Valid {
+				_m.LinkPopups = new(bool)
+				*_m.LinkPopups = value.Bool
+			}
+		case readerprofile.FieldExternalLinkPopups:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field external_link_popups", values[i])
+			} else if value.Valid {
+				_m.ExternalLinkPopups = new(bool)
+				*_m.ExternalLinkPopups = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -204,6 +233,21 @@ func (_m *ReaderProfile) String() string {
 	builder.WriteString(", ")
 	if v := _m.FetchBehind; v != nil {
 		builder.WriteString("fetch_behind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.NotePopups; v != nil {
+		builder.WriteString("note_popups=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.LinkPopups; v != nil {
+		builder.WriteString("link_popups=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ExternalLinkPopups; v != nil {
+		builder.WriteString("external_link_popups=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

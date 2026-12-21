@@ -299,6 +299,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "external_link_popups": {
+            "description": "Whether pointing at a link outside the book shows where it leads; left out, the profile takes the default, on",
+            "type": "boolean"
+          },
           "fetch_ahead": {
             "description": "How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422",
             "format": "int64",
@@ -319,11 +323,19 @@
             ],
             "type": "string"
           },
+          "link_popups": {
+            "description": "Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on",
+            "type": "boolean"
+          },
           "name": {
             "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "note_popups": {
+            "description": "Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1405,6 +1417,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "external_link_popups": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether pointing at a link outside the book shows where it leads in a popup"
+          },
           "fetch_ahead": {
             "$ref": "#/components/schemas/ProfilePagesDto",
             "description": "How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"
@@ -1421,9 +1437,17 @@
             "description": "Unique identifier of the profile (UUIDv7)",
             "type": "string"
           },
+          "link_popups": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether pointing at a link to another part of the book previews where it leads in a popup"
+          },
           "name": {
             "description": "Name the user gave the profile, such as the device it is for",
             "type": "string"
+          },
+          "note_popups": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether pointing at a footnote reference shows the note in a popup"
           }
         },
         "required": [
@@ -1431,7 +1455,10 @@
           "name",
           "flow",
           "fetch_ahead",
-          "fetch_behind"
+          "fetch_behind",
+          "note_popups",
+          "link_popups",
+          "external_link_popups"
         ],
         "type": "object"
       },
@@ -1467,6 +1494,23 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileSwitchDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2103,6 +2147,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "external_link_popups": {
+            "description": "Whether pointing at a link outside the book shows where it leads",
+            "type": "boolean"
+          },
           "fetch_ahead": {
             "description": "How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422",
             "format": "int64",
@@ -2123,11 +2171,19 @@
             ],
             "type": "string"
           },
+          "link_popups": {
+            "description": "Whether pointing at a link to another part of the book previews where it leads",
+            "type": "boolean"
+          },
           "name": {
             "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "note_popups": {
+            "description": "Whether pointing at a footnote reference shows the note in a popup",
+            "type": "boolean"
           },
           "restore": {
             "description": "Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored",
@@ -2135,7 +2191,10 @@
               "enum": [
                 "flow",
                 "fetch_ahead",
-                "fetch_behind"
+                "fetch_behind",
+                "note_popups",
+                "link_popups",
+                "external_link_popups"
               ],
               "type": "string"
             },

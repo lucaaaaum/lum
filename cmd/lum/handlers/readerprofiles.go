@@ -36,21 +36,27 @@ type GetReaderProfileRequest struct {
 
 type CreateReaderProfileRequest struct {
 	Body struct {
-		Name        string       `json:"name" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
-		Flow        *reader.Flow `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book; left out, the profile takes the default, pages"`
-		FetchAhead  *int         `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
-		FetchBehind *int         `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
+		Name               string       `json:"name" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
+		Flow               *reader.Flow `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book; left out, the profile takes the default, pages"`
+		FetchAhead         *int         `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
+		FetchBehind        *int         `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
+		NotePopups         *bool        `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on"`
+		LinkPopups         *bool        `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on"`
+		ExternalLinkPopups *bool        `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads; left out, the profile takes the default, on"`
 	}
 }
 
 type UpdateReaderProfileRequest struct {
 	ProfileId uuid.UUID `path:"profile_id" doc:"Unique identifier of the profile (UUIDv7)"`
 	Body      struct {
-		Name        *string             `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
-		Flow        *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book"`
-		FetchAhead  *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422"`
-		FetchBehind *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown. More than the instance allows answers 422"`
-		Restore     []appreader.Setting `json:"restore,omitempty" enum:"flow,fetch_ahead,fetch_behind" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
+		Name               *string             `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
+		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book"`
+		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422"`
+		FetchBehind        *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown. More than the instance allows answers 422"`
+		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup"`
+		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads"`
+		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads"`
+		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
 	}
 }
 
@@ -129,10 +135,13 @@ func (h *ReaderProfilesHandler) CreateProfile(ctx context.Context, request *Crea
 		return nil, err
 	}
 	profile, err := appreader.CreateProfile(ctx, client, viewer.ID, appreader.ProfileChanges{
-		Name:        &request.Body.Name,
-		Flow:        request.Body.Flow,
-		FetchAhead:  request.Body.FetchAhead,
-		FetchBehind: request.Body.FetchBehind,
+		Name:               &request.Body.Name,
+		Flow:               request.Body.Flow,
+		FetchAhead:         request.Body.FetchAhead,
+		FetchBehind:        request.Body.FetchBehind,
+		NotePopups:         request.Body.NotePopups,
+		LinkPopups:         request.Body.LinkPopups,
+		ExternalLinkPopups: request.Body.ExternalLinkPopups,
 	}, limit)
 	if err != nil {
 		return nil, refusal(err)
@@ -182,11 +191,14 @@ func (h *ReaderProfilesHandler) UpdateProfile(ctx context.Context, request *Upda
 		return nil, err
 	}
 	updated, err := appreader.UpdateProfile(ctx, profile, appreader.ProfileChanges{
-		Name:        request.Body.Name,
-		Flow:        request.Body.Flow,
-		FetchAhead:  request.Body.FetchAhead,
-		FetchBehind: request.Body.FetchBehind,
-		Restore:     request.Body.Restore,
+		Name:               request.Body.Name,
+		Flow:               request.Body.Flow,
+		FetchAhead:         request.Body.FetchAhead,
+		FetchBehind:        request.Body.FetchBehind,
+		NotePopups:         request.Body.NotePopups,
+		LinkPopups:         request.Body.LinkPopups,
+		ExternalLinkPopups: request.Body.ExternalLinkPopups,
+		Restore:            request.Body.Restore,
 	}, limit)
 	if err != nil {
 		return nil, refusal(err)

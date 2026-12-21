@@ -105,6 +105,48 @@ func (_c *ReaderProfileCreate) SetNillableFetchBehind(v *int) *ReaderProfileCrea
 	return _c
 }
 
+// SetNotePopups sets the "note_popups" field.
+func (_c *ReaderProfileCreate) SetNotePopups(v bool) *ReaderProfileCreate {
+	_c.mutation.SetNotePopups(v)
+	return _c
+}
+
+// SetNillableNotePopups sets the "note_popups" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableNotePopups(v *bool) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetNotePopups(*v)
+	}
+	return _c
+}
+
+// SetLinkPopups sets the "link_popups" field.
+func (_c *ReaderProfileCreate) SetLinkPopups(v bool) *ReaderProfileCreate {
+	_c.mutation.SetLinkPopups(v)
+	return _c
+}
+
+// SetNillableLinkPopups sets the "link_popups" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableLinkPopups(v *bool) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetLinkPopups(*v)
+	}
+	return _c
+}
+
+// SetExternalLinkPopups sets the "external_link_popups" field.
+func (_c *ReaderProfileCreate) SetExternalLinkPopups(v bool) *ReaderProfileCreate {
+	_c.mutation.SetExternalLinkPopups(v)
+	return _c
+}
+
+// SetNillableExternalLinkPopups sets the "external_link_popups" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableExternalLinkPopups(v *bool) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetExternalLinkPopups(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReaderProfileCreate) SetID(v uuid.UUID) *ReaderProfileCreate {
 	_c.mutation.SetID(v)
@@ -268,6 +310,18 @@ func (_c *ReaderProfileCreate) createSpec() (*ReaderProfile, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.FetchBehind(); ok {
 		_spec.SetField(readerprofile.FieldFetchBehind, field.TypeInt, value)
 		_node.FetchBehind = &value
+	}
+	if value, ok := _c.mutation.NotePopups(); ok {
+		_spec.SetField(readerprofile.FieldNotePopups, field.TypeBool, value)
+		_node.NotePopups = &value
+	}
+	if value, ok := _c.mutation.LinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldLinkPopups, field.TypeBool, value)
+		_node.LinkPopups = &value
+	}
+	if value, ok := _c.mutation.ExternalLinkPopups(); ok {
+		_spec.SetField(readerprofile.FieldExternalLinkPopups, field.TypeBool, value)
+		_node.ExternalLinkPopups = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
