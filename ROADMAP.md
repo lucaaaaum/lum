@@ -78,6 +78,7 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [ ] Cover image of a Document, read from the EPUB's package, else from the metadata sources, served by the API.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 
@@ -88,11 +89,23 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] Average rating of a book, from the readings other users of the instance made visible.
+- [ ] Ratings from other platforms beside the instance's average.
+- [ ] Decide: average rating per Document, Manifestation or Work.
 - [x] Opening an abandoned book takes it up again (`reading`), as a user setting on by default.
 - [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
+
+### Shelves
+
+- [ ] Shelves: a Document on any number of shelves, a shelf holding any number of Documents.
+- [ ] Shelf visibility: `private` (its owner) or `public` (every user of the instance), each user seeing on it only the Documents they see.
+- [ ] Default visibility of new shelves (`private`), as a user setting.
+- [ ] Instance shelves, defined by the administrator for every user.
+- [ ] Decide: who may put Documents on an instance shelf.
+- [ ] Decide: whether a shelf holds Documents or catalog records (Works, Manifestations).
 
 ### Annotations
 
@@ -167,6 +180,7 @@
 - [x] Catalog records visible only through a Document the user can see.
 - [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
 - [x] `?q=` substring search on the match key columns.
+- [ ] Document listing filtered by any number of combined filters (author, language, reading status, rating, shelf…).
 - [ ] `?sort=` to choose another order.
 - [ ] Locale-aware collation (UCA / CLDR).
 - [ ] Full-text search (SQLite FTS5).
@@ -202,6 +216,10 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
+- [ ] Documents screen as a grid of covers.
+- [ ] Grid or list, as a user setting.
+- [ ] Filters on the documents screen, any number of them combined.
+- [ ] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
