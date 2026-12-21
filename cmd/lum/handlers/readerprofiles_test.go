@@ -18,6 +18,10 @@ type readerProfileBody struct {
 		Value      string
 		Customized bool
 	}
+	WheelPaging struct {
+		Value      string
+		Customized bool
+	} `json:"wheel_paging"`
 	FetchAhead struct {
 		Value      int
 		Customized bool
@@ -138,6 +142,8 @@ func TestProfileEnumTagsMatchTheirValues(t *testing.T) {
 	}{
 		{"created flow", field(CreateReaderProfileRequest{}, "Flow"), reader.Flow("").Values()},
 		{"changed flow", field(UpdateReaderProfileRequest{}, "Flow"), reader.Flow("").Values()},
+		{"created wheel paging", field(CreateReaderProfileRequest{}, "WheelPaging"), reader.WheelPaging("").Values()},
+		{"changed wheel paging", field(UpdateReaderProfileRequest{}, "WheelPaging"), reader.WheelPaging("").Values()},
 		{"restored settings", field(UpdateReaderProfileRequest{}, "Restore"), appreader.Setting("").Values()},
 	}
 	for _, tt := range tests {
@@ -145,4 +151,25 @@ func TestProfileEnumTagsMatchTheirValues(t *testing.T) {
 			t.Errorf("%s enum = %q, want %q", tt.name, got, want)
 		}
 	}
+}
+
+func TestTheWheelTurnsForwardUntilAProfileChangesIt(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Laptop"}))
+	if created.WheelPaging.Value != "forward" || created.WheelPaging.Customized {
+		t.Errorf("wheel paging = %+v, want forward by default", created.WheelPaging)
+	}
+
+	changed := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"wheel_paging": "backward"}))
+	if changed.WheelPaging.Value != "backward" || !changed.WheelPaging.Customized {
+		t.Errorf("wheel paging after the change = %+v, want backward, set by the profile", changed.WheelPaging)
+	}
+
+	restored := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"restore": []string{"wheel_paging"}}))
+	if restored.WheelPaging.Value != "forward" || restored.WheelPaging.Customized {
+		t.Errorf("wheel paging after restoring it = %+v, want forward again", restored.WheelPaging)
+	}
+	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"wheel_paging": "sideways"}), http.StatusUnprocessableEntity)
 }

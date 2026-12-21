@@ -35,6 +35,10 @@ func (ReaderProfile) Fields() []ent.Field {
 			GoType(reader.Flow("")).
 			Optional().
 			Nillable(),
+		field.Enum("wheel_paging").
+			GoType(reader.WheelPaging("")).
+			Optional().
+			Nillable(),
 		field.Int("fetch_ahead").
 			NonNegative().
 			Optional().

@@ -296,6 +296,7 @@
 				bind:this={reader}
 				{book}
 				flow={profile.flow.value}
+				wheelPaging={profile.wheel_paging.value}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
 				popups={{

@@ -46,6 +46,12 @@
 		{ value: 'scrolled' as const, label: m.reader_scrolled(), hint: m.reader_scrolled_hint() }
 	]);
 
+	const wheelOptions = $derived([
+		{ value: 'forward' as const, label: m.reader_wheel_forward() },
+		{ value: 'backward' as const, label: m.reader_wheel_backward() },
+		{ value: 'off' as const, label: m.reader_wheel_off() }
+	]);
+
 	const popupFields = $derived([
 		{
 			setting: 'note_popups' as const,
@@ -68,6 +74,7 @@
 		return {
 			name: profile?.name ?? m.reader_profile_default_name(),
 			flow: profile?.flow.value ?? ('paged' as const),
+			wheel_paging: profile?.wheel_paging.value ?? ('forward' as const),
 			fetch_ahead: profile?.fetch_ahead.value,
 			fetch_behind: profile?.fetch_behind.value,
 			note_popups: profile?.note_popups.value ?? true,
@@ -101,6 +108,9 @@
 		}
 		if (!profile || draft.flow !== profile.flow.value) {
 			changes.flow = draft.flow;
+		}
+		if (draft.wheel_paging !== (profile?.wheel_paging.value ?? 'forward')) {
+			changes.wheel_paging = draft.wheel_paging;
 		}
 		if (draft.fetch_ahead !== undefined && draft.fetch_ahead !== inherited.fetch_ahead) {
 			changes.fetch_ahead = draft.fetch_ahead;
@@ -148,7 +158,7 @@
 
 	const customized = $derived(
 		profile
-			? (['flow', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
+			? (['flow', 'wheel_paging', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
 					(setting) => profile[setting].customized
 				)
 			: []
@@ -214,6 +224,18 @@
 		</Tabs.Content>
 		<Tabs.Content value="advanced" class="grid gap-6 pt-4">
 			{@render essentials()}
+			{#if draft.flow === 'paged'}
+				<div class="grid gap-2">
+					<ChoiceField
+						bind:value={draft.wheel_paging}
+						name="profile-wheel-paging"
+						legend={m.reader_wheel_paging()}
+						description={m.reader_wheel_paging_hint()}
+						options={wheelOptions}
+					/>
+					{@render restoreButton('wheel_paging')}
+				</div>
+			{/if}
 			{#if publicSettings.data && draft.fetch_ahead !== undefined && draft.fetch_behind !== undefined}
 				{@const limit = publicSettings.data.reader}
 				<div class="grid gap-2">

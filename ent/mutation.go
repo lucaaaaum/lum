@@ -12130,6 +12130,7 @@ type ReaderProfileMutation struct {
 	updated_at           *time.Time
 	name                 *string
 	flow                 *reader.Flow
+	wheel_paging         *reader.WheelPaging
 	fetch_ahead          *int
 	addfetch_ahead       *int
 	fetch_behind         *int
@@ -12440,6 +12441,55 @@ func (m *ReaderProfileMutation) FlowCleared() bool {
 func (m *ReaderProfileMutation) ResetFlow() {
 	m.flow = nil
 	delete(m.clearedFields, readerprofile.FieldFlow)
+}
+
+// SetWheelPaging sets the "wheel_paging" field.
+func (m *ReaderProfileMutation) SetWheelPaging(rp reader.WheelPaging) {
+	m.wheel_paging = &rp
+}
+
+// WheelPaging returns the value of the "wheel_paging" field in the mutation.
+func (m *ReaderProfileMutation) WheelPaging() (r reader.WheelPaging, exists bool) {
+	v := m.wheel_paging
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWheelPaging returns the old "wheel_paging" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldWheelPaging(ctx context.Context) (v *reader.WheelPaging, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWheelPaging is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWheelPaging requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWheelPaging: %w", err)
+	}
+	return oldValue.WheelPaging, nil
+}
+
+// ClearWheelPaging clears the value of the "wheel_paging" field.
+func (m *ReaderProfileMutation) ClearWheelPaging() {
+	m.wheel_paging = nil
+	m.clearedFields[readerprofile.FieldWheelPaging] = struct{}{}
+}
+
+// WheelPagingCleared returns if the "wheel_paging" field was cleared in this mutation.
+func (m *ReaderProfileMutation) WheelPagingCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldWheelPaging]
+	return ok
+}
+
+// ResetWheelPaging resets all changes to the "wheel_paging" field.
+func (m *ReaderProfileMutation) ResetWheelPaging() {
+	m.wheel_paging = nil
+	delete(m.clearedFields, readerprofile.FieldWheelPaging)
 }
 
 // SetFetchAhead sets the "fetch_ahead" field.
@@ -12790,7 +12840,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -12805,6 +12855,9 @@ func (m *ReaderProfileMutation) Fields() []string {
 	}
 	if m.flow != nil {
 		fields = append(fields, readerprofile.FieldFlow)
+	}
+	if m.wheel_paging != nil {
+		fields = append(fields, readerprofile.FieldWheelPaging)
 	}
 	if m.fetch_ahead != nil {
 		fields = append(fields, readerprofile.FieldFetchAhead)
@@ -12839,6 +12892,8 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case readerprofile.FieldFlow:
 		return m.Flow()
+	case readerprofile.FieldWheelPaging:
+		return m.WheelPaging()
 	case readerprofile.FieldFetchAhead:
 		return m.FetchAhead()
 	case readerprofile.FieldFetchBehind:
@@ -12868,6 +12923,8 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldName(ctx)
 	case readerprofile.FieldFlow:
 		return m.OldFlow(ctx)
+	case readerprofile.FieldWheelPaging:
+		return m.OldWheelPaging(ctx)
 	case readerprofile.FieldFetchAhead:
 		return m.OldFetchAhead(ctx)
 	case readerprofile.FieldFetchBehind:
@@ -12921,6 +12978,13 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetFlow(v)
+		return nil
+	case readerprofile.FieldWheelPaging:
+		v, ok := value.(reader.WheelPaging)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWheelPaging(v)
 		return nil
 	case readerprofile.FieldFetchAhead:
 		v, ok := value.(int)
@@ -13017,6 +13081,9 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldFlow) {
 		fields = append(fields, readerprofile.FieldFlow)
 	}
+	if m.FieldCleared(readerprofile.FieldWheelPaging) {
+		fields = append(fields, readerprofile.FieldWheelPaging)
+	}
 	if m.FieldCleared(readerprofile.FieldFetchAhead) {
 		fields = append(fields, readerprofile.FieldFetchAhead)
 	}
@@ -13048,6 +13115,9 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 	switch name {
 	case readerprofile.FieldFlow:
 		m.ClearFlow()
+		return nil
+	case readerprofile.FieldWheelPaging:
+		m.ClearWheelPaging()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ClearFetchAhead()
@@ -13086,6 +13156,9 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldFlow:
 		m.ResetFlow()
+		return nil
+	case readerprofile.FieldWheelPaging:
+		m.ResetWheelPaging()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ResetFetchAhead()

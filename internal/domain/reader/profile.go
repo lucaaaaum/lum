@@ -12,11 +12,27 @@ func (Flow) Values() []string {
 	return []string{string(FlowPaged), string(FlowScrolled)}
 }
 
+// WheelPaging is what turning the mouse wheel down does while the reader
+// turns pages; scrolling leaves the wheel to the browser.
+type WheelPaging string
+
+const (
+	WheelPagingForward  WheelPaging = "forward"
+	WheelPagingBackward WheelPaging = "backward"
+	WheelPagingOff      WheelPaging = "off"
+)
+
+func (WheelPaging) Values() []string {
+	return []string{string(WheelPagingForward), string(WheelPagingBackward), string(WheelPagingOff)}
+}
+
 // Settings are the reader settings a profile may set. A profile keeps only
 // those it changes, and takes the rest from SystemDefault, so restoring a
 // setting is forgetting it.
 type Settings struct {
 	Flow Flow
+	// WheelPaging is which page turning the mouse wheel down shows.
+	WheelPaging WheelPaging
 	// NotePopups shows a footnote in a popup when its reference is pointed
 	// at, so the reader never leaves the page to read it.
 	NotePopups bool
@@ -28,11 +44,13 @@ type Settings struct {
 }
 
 // SystemDefault is what every profile starts from, after the reading
-// research in ARCHITECTURE.md: pages, in the plain presentation, with every
-// popup on. It is fixed, so a reader can always return to it.
+// research in ARCHITECTURE.md: pages, in the plain presentation, turned
+// forward by the wheel, with every popup on. It is fixed, so a reader can
+// always return to it.
 func SystemDefault() Settings {
 	return Settings{
 		Flow:               FlowPaged,
+		WheelPaging:        WheelPagingForward,
 		NotePopups:         true,
 		LinkPopups:         true,
 		ExternalLinkPopups: true,

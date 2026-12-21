@@ -307,6 +307,46 @@ func FlowNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldFlow))
 }
 
+// WheelPagingEQ applies the EQ predicate on the "wheel_paging" field.
+func WheelPagingEQ(v reader.WheelPaging) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldEQ(FieldWheelPaging, vc))
+}
+
+// WheelPagingNEQ applies the NEQ predicate on the "wheel_paging" field.
+func WheelPagingNEQ(v reader.WheelPaging) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldWheelPaging, vc))
+}
+
+// WheelPagingIn applies the In predicate on the "wheel_paging" field.
+func WheelPagingIn(vs ...reader.WheelPaging) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldIn(FieldWheelPaging, v...))
+}
+
+// WheelPagingNotIn applies the NotIn predicate on the "wheel_paging" field.
+func WheelPagingNotIn(vs ...reader.WheelPaging) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldWheelPaging, v...))
+}
+
+// WheelPagingIsNil applies the IsNil predicate on the "wheel_paging" field.
+func WheelPagingIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldWheelPaging))
+}
+
+// WheelPagingNotNil applies the NotNil predicate on the "wheel_paging" field.
+func WheelPagingNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldWheelPaging))
+}
+
 // FetchAheadEQ applies the EQ predicate on the "fetch_ahead" field.
 func FetchAheadEQ(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFetchAhead, v))

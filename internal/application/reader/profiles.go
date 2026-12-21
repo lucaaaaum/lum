@@ -20,6 +20,7 @@ type Setting string
 
 const (
 	SettingFlow               Setting = "flow"
+	SettingWheelPaging        Setting = "wheel_paging"
 	SettingFetchAhead         Setting = "fetch_ahead"
 	SettingFetchBehind        Setting = "fetch_behind"
 	SettingNotePopups         Setting = "note_popups"
@@ -29,7 +30,7 @@ const (
 
 func (Setting) Values() []string {
 	return []string{
-		string(SettingFlow), string(SettingFetchAhead), string(SettingFetchBehind),
+		string(SettingFlow), string(SettingWheelPaging), string(SettingFetchAhead), string(SettingFetchBehind),
 		string(SettingNotePopups), string(SettingLinkPopups), string(SettingExternalLinkPopups),
 	}
 }
@@ -40,6 +41,7 @@ func (Setting) Values() []string {
 type ProfileChanges struct {
 	Name               *string
 	Flow               *reader.Flow
+	WheelPaging        *reader.WheelPaging
 	FetchAhead         *int
 	FetchBehind        *int
 	NotePopups         *bool
@@ -83,6 +85,7 @@ func CreateProfile(ctx context.Context, client *ent.Client, userId uuid.UUID, ch
 		SetUserID(userId).
 		SetName(nameOf(changes.Name)).
 		SetNillableFlow(changes.Flow).
+		SetNillableWheelPaging(changes.WheelPaging).
 		SetNillableFetchAhead(changes.FetchAhead).
 		SetNillableFetchBehind(changes.FetchBehind).
 		SetNillableNotePopups(changes.NotePopups).
@@ -99,6 +102,7 @@ func check(changes ProfileChanges, limit documents.ReaderFetch) error {
 	}
 	set := map[Setting]bool{
 		SettingFlow:               changes.Flow != nil,
+		SettingWheelPaging:        changes.WheelPaging != nil,
 		SettingFetchAhead:         changes.FetchAhead != nil,
 		SettingFetchBehind:        changes.FetchBehind != nil,
 		SettingNotePopups:         changes.NotePopups != nil,
@@ -125,6 +129,7 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 	}
 	update := profile.Update().
 		SetNillableFlow(changes.Flow).
+		SetNillableWheelPaging(changes.WheelPaging).
 		SetNillableFetchAhead(changes.FetchAhead).
 		SetNillableFetchBehind(changes.FetchBehind).
 		SetNillableNotePopups(changes.NotePopups).
@@ -137,6 +142,8 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 		switch setting {
 		case SettingFlow:
 			update.ClearFlow()
+		case SettingWheelPaging:
+			update.ClearWheelPaging()
 		case SettingFetchAhead:
 			update.ClearFetchAhead()
 		case SettingFetchBehind:

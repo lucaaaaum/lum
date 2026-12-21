@@ -817,11 +817,11 @@ func init() {
 		}
 	}()
 	// readerprofileDescFetchAhead is the schema descriptor for fetch_ahead field.
-	readerprofileDescFetchAhead := readerprofileFields[3].Descriptor()
+	readerprofileDescFetchAhead := readerprofileFields[4].Descriptor()
 	// readerprofile.FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	readerprofile.FetchAheadValidator = readerprofileDescFetchAhead.Validators[0].(func(int) error)
 	// readerprofileDescFetchBehind is the schema descriptor for fetch_behind field.
-	readerprofileDescFetchBehind := readerprofileFields[4].Descriptor()
+	readerprofileDescFetchBehind := readerprofileFields[5].Descriptor()
 	// readerprofile.FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
 	readerprofile.FetchBehindValidator = readerprofileDescFetchBehind.Validators[0].(func(int) error)
 	// readerprofileDescID is the schema descriptor for id field.

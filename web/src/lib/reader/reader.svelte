@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	export type Flow = 'paged' | 'scrolled';
+	export type WheelPaging = 'forward' | 'backward' | 'off';
 
 	/** Where a unit opens: its start, its end, a share of it, or an element. */
 	export type Target = 'start' | 'end' | { at: number } | { fragment: string };
@@ -25,6 +26,7 @@
 	let {
 		book,
 		flow,
+		wheelPaging,
 		ahead,
 		behind,
 		popups,
@@ -36,6 +38,8 @@
 	}: {
 		book: Book;
 		flow: Flow;
+		/** Which page turning the wheel down shows while turning pages. */
+		wheelPaging: WheelPaging;
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
@@ -89,7 +93,7 @@ ${layout}
 	}
 
 	function settings() {
-		return { flow, ahead, behind, css: readerStyles(flow) };
+		return { flow, wheelPaging, ahead, behind, css: readerStyles(flow) };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -390,7 +394,7 @@ ${layout}
 	// out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const chosen = JSON.stringify([flow, ahead, behind]);
+		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {

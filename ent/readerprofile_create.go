@@ -77,6 +77,20 @@ func (_c *ReaderProfileCreate) SetNillableFlow(v *reader.Flow) *ReaderProfileCre
 	return _c
 }
 
+// SetWheelPaging sets the "wheel_paging" field.
+func (_c *ReaderProfileCreate) SetWheelPaging(v reader.WheelPaging) *ReaderProfileCreate {
+	_c.mutation.SetWheelPaging(v)
+	return _c
+}
+
+// SetNillableWheelPaging sets the "wheel_paging" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableWheelPaging(v *reader.WheelPaging) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetWheelPaging(*v)
+	}
+	return _c
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (_c *ReaderProfileCreate) SetFetchAhead(v int) *ReaderProfileCreate {
 	_c.mutation.SetFetchAhead(v)
@@ -239,6 +253,11 @@ func (_c *ReaderProfileCreate) check() error {
 			return &ValidationError{Name: "flow", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.flow": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.WheelPaging(); ok {
+		if err := readerprofile.WheelPagingValidator(v); err != nil {
+			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -302,6 +321,10 @@ func (_c *ReaderProfileCreate) createSpec() (*ReaderProfile, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Flow(); ok {
 		_spec.SetField(readerprofile.FieldFlow, field.TypeEnum, value)
 		_node.Flow = &value
+	}
+	if value, ok := _c.mutation.WheelPaging(); ok {
+		_spec.SetField(readerprofile.FieldWheelPaging, field.TypeEnum, value)
+		_node.WheelPaging = &value
 	}
 	if value, ok := _c.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)

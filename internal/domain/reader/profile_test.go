@@ -19,3 +19,9 @@ func TestTheSystemDefaultShowsEveryPopup(t *testing.T) {
 		t.Errorf("SystemDefault() = %+v, want every popup on", got)
 	}
 }
+
+func TestTheSystemDefaultWheelTurnsForward(t *testing.T) {
+	if got := SystemDefault().WheelPaging; got != WheelPagingForward {
+		t.Errorf("SystemDefault().WheelPaging = %q, want forward", got)
+	}
+}

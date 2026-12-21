@@ -30,6 +30,8 @@ type ReaderProfile struct {
 	Name string `json:"name,omitempty"`
 	// Flow holds the value of the "flow" field.
 	Flow *reader.Flow `json:"flow,omitempty"`
+	// WheelPaging holds the value of the "wheel_paging" field.
+	WheelPaging *reader.WheelPaging `json:"wheel_paging,omitempty"`
 	// FetchAhead holds the value of the "fetch_ahead" field.
 	FetchAhead *int `json:"fetch_ahead,omitempty"`
 	// FetchBehind holds the value of the "fetch_behind" field.
@@ -75,7 +77,7 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case readerprofile.FieldName, readerprofile.FieldFlow:
+		case readerprofile.FieldName, readerprofile.FieldFlow, readerprofile.FieldWheelPaging:
 			values[i] = new(sql.NullString)
 		case readerprofile.FieldCreatedAt, readerprofile.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -132,6 +134,13 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Flow = new(reader.Flow)
 				*_m.Flow = reader.Flow(value.String)
+			}
+		case readerprofile.FieldWheelPaging:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field wheel_paging", values[i])
+			} else if value.Valid {
+				_m.WheelPaging = new(reader.WheelPaging)
+				*_m.WheelPaging = reader.WheelPaging(value.String)
 			}
 		case readerprofile.FieldFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -223,6 +232,11 @@ func (_m *ReaderProfile) String() string {
 	builder.WriteString(", ")
 	if v := _m.Flow; v != nil {
 		builder.WriteString("flow=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WheelPaging; v != nil {
+		builder.WriteString("wheel_paging=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

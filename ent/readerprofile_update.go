@@ -69,6 +69,26 @@ func (_u *ReaderProfileUpdate) ClearFlow() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetWheelPaging sets the "wheel_paging" field.
+func (_u *ReaderProfileUpdate) SetWheelPaging(v reader.WheelPaging) *ReaderProfileUpdate {
+	_u.mutation.SetWheelPaging(v)
+	return _u
+}
+
+// SetNillableWheelPaging sets the "wheel_paging" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableWheelPaging(v *reader.WheelPaging) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetWheelPaging(*v)
+	}
+	return _u
+}
+
+// ClearWheelPaging clears the value of the "wheel_paging" field.
+func (_u *ReaderProfileUpdate) ClearWheelPaging() *ReaderProfileUpdate {
+	_u.mutation.ClearWheelPaging()
+	return _u
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (_u *ReaderProfileUpdate) SetFetchAhead(v int) *ReaderProfileUpdate {
 	_u.mutation.ResetFetchAhead()
@@ -236,6 +256,11 @@ func (_u *ReaderProfileUpdate) check() error {
 			return &ValidationError{Name: "flow", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.flow": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WheelPaging(); ok {
+		if err := readerprofile.WheelPagingValidator(v); err != nil {
+			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -275,6 +300,12 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.FlowCleared() {
 		_spec.ClearField(readerprofile.FieldFlow, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.WheelPaging(); ok {
+		_spec.SetField(readerprofile.FieldWheelPaging, field.TypeEnum, value)
+	}
+	if _u.mutation.WheelPagingCleared() {
+		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)
@@ -369,6 +400,26 @@ func (_u *ReaderProfileUpdateOne) SetNillableFlow(v *reader.Flow) *ReaderProfile
 // ClearFlow clears the value of the "flow" field.
 func (_u *ReaderProfileUpdateOne) ClearFlow() *ReaderProfileUpdateOne {
 	_u.mutation.ClearFlow()
+	return _u
+}
+
+// SetWheelPaging sets the "wheel_paging" field.
+func (_u *ReaderProfileUpdateOne) SetWheelPaging(v reader.WheelPaging) *ReaderProfileUpdateOne {
+	_u.mutation.SetWheelPaging(v)
+	return _u
+}
+
+// SetNillableWheelPaging sets the "wheel_paging" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableWheelPaging(v *reader.WheelPaging) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetWheelPaging(*v)
+	}
+	return _u
+}
+
+// ClearWheelPaging clears the value of the "wheel_paging" field.
+func (_u *ReaderProfileUpdateOne) ClearWheelPaging() *ReaderProfileUpdateOne {
+	_u.mutation.ClearWheelPaging()
 	return _u
 }
 
@@ -552,6 +603,11 @@ func (_u *ReaderProfileUpdateOne) check() error {
 			return &ValidationError{Name: "flow", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.flow": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WheelPaging(); ok {
+		if err := readerprofile.WheelPagingValidator(v); err != nil {
+			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -608,6 +664,12 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.FlowCleared() {
 		_spec.ClearField(readerprofile.FieldFlow, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.WheelPaging(); ok {
+		_spec.SetField(readerprofile.FieldWheelPaging, field.TypeEnum, value)
+	}
+	if _u.mutation.WheelPagingCleared() {
+		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)
