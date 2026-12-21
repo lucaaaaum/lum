@@ -113,6 +113,7 @@
 - [ ] Instance shelves, defined by the administrator for every user.
 - [ ] Decide: who may put Documents on an instance shelf.
 - [ ] Decide: whether a shelf holds Documents or catalog records (Works, Manifestations).
+- [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator.
 
 ### Annotations
 
@@ -204,6 +205,9 @@
 - [ ] Subjects (Thema).
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
+- [ ] Agent biography, portrait, notable works and quotes filled from external sources (Wikidata, Wikipedia, Wikiquote), like the metadata of editions.
+- [ ] Notable works an Agent is known for, kept even when the library holds none of their Documents.
+- [ ] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
 ## Clients
@@ -229,6 +233,12 @@
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
 - [ ] Documents screen as a grid of covers.
+- [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
+- [ ] How many books "Continue reading" shows, or none, as a user setting.
+- [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
+- [ ] Instance setting to turn the quotes off, and quotes of the administrator's own choosing.
+- [ ] Decide: where the quotes come from (a collection bundled with lum, from public-domain works and translations, or the instance's own catalog).
+- [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
 - [ ] Grid or list, as a user setting.
 - [ ] Filters on the documents screen, any number of them combined.
 - [ ] Shelves in the interface: creating them, putting Documents on them and browsing them.
