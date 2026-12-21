@@ -36,6 +36,9 @@
           };
           default = lum;
         };
+        checks = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          nixos-module = import ./nix/tests/lum.nix self { inherit pkgs; };
+        };
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages;
@@ -50,5 +53,11 @@
           };
         };
       }
-    );
+    )
+    // {
+      nixosModules = rec {
+        lum = import ./nix/modules/lum.nix self;
+        default = lum;
+      };
+    };
 }
