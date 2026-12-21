@@ -76,6 +76,7 @@
 		urls = new Map();
 		requested.clear();
 		waiting.clear();
+		wordNodes = null;
 		for (const [id, blob] of Object.entries(message.files)) {
 			urls.set(id, URL.createObjectURL(blob));
 		}
@@ -178,10 +179,10 @@
 
 	/** @param {() => void} change */
 	function keepingPlace(change) {
-		const at = shown ? position().at : 0;
+		const place = shown ? { at: position().at, ...anchor() } : { at: 0 };
 		change();
 		if (shown) {
-			requestAnimationFrame(() => goToTarget({ at }));
+			requestAnimationFrame(() => goToTarget(place));
 		}
 	}
 
@@ -310,7 +311,247 @@
 	}
 
 	function report() {
-		post({ type: 'position', ...position() });
+		post({ type: 'position', ...position(), ...anchor() });
+	}
+
+	// The place on screen is also kept as an EPUB CFI from the document's root
+	// and the text that starts there, which find it again on a screen that
+	// breaks pages elsewhere, where the share of the unit cannot.
+	const QUOTE_LENGTH = 100;
+
+	/** @returns {{cfi?: string, text?: string}} */
+	function anchor() {
+		const point = firstVisible();
+		return point ? { cfi: cfiOf(point), text: quoteFrom(point) } : {};
+	}
+
+	/** @typedef {{node: Text, offset: number}} Point */
+
+	/** @type {Text[] | null} */
+	let wordNodes = null;
+
+	function wordsInOrder() {
+		if (!wordNodes) {
+			wordNodes = [];
+			const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				if (/\S/.test(/** @type {Text} */ (node).data)) {
+					wordNodes.push(/** @type {Text} */ (node));
+				}
+			}
+		}
+		return wordNodes;
+	}
+
+	/** @returns {Point | null} */
+	function firstVisible() {
+		const nodes = wordsInOrder();
+		const node = nodes[firstIndex(nodes.length, (i) => !beforeScreen(lastRectOf(nodes[i])))];
+		if (!node) {
+			return null;
+		}
+		const offset = firstIndex(node.data.length, (i) => !beforeScreen(charRect(node, i)));
+		const rect = charRect(node, Math.min(offset, node.data.length - 1));
+		return rect && onScreen(rect) ? { node, offset } : null;
+	}
+
+	/**
+	 * The first index below length for which test holds, or length, when it
+	 * holds for every index after the first that does, as for nodes and
+	 * characters in reading order.
+	 * @param {number} length
+	 * @param {(index: number) => boolean} test
+	 */
+	function firstIndex(length, test) {
+		let low = 0;
+		let high = length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (test(middle)) {
+				high = middle;
+			} else {
+				low = middle + 1;
+			}
+		}
+		return low;
+	}
+
+	/** @param {Text} node */
+	function lastRectOf(node) {
+		const range = document.createRange();
+		range.selectNodeContents(node);
+		const rects = range.getClientRects();
+		return rects[rects.length - 1] ?? null;
+	}
+
+	/**
+	 * @param {Text} node
+	 * @param {number} offset
+	 */
+	function charRect(node, offset) {
+		const range = document.createRange();
+		range.setStart(node, offset);
+		range.setEnd(node, Math.min(offset + 1, node.data.length));
+		return range.getClientRects()[0] ?? null;
+	}
+
+	/** @param {DOMRect | null} rect */
+	function beforeScreen(rect) {
+		if (!rect) {
+			return true;
+		}
+		return flow === 'paged' ? rect.right <= 0 : rect.bottom <= 0;
+	}
+
+	/** @param {DOMRect} rect */
+	function onScreen(rect) {
+		return flow === 'paged' ? rect.left < window.innerWidth : rect.top < window.innerHeight;
+	}
+
+	// EPUB CFI numbers an element's children: elements are even, from 2, and
+	// the runs of text around them odd, so a run keeps its number whatever
+	// text nodes the parser split it into.
+	/** @param {Point} point */
+	function cfiOf({ node, offset }) {
+		let elementsBefore = 0;
+		let characters = offset;
+		let sameRun = true;
+		for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+			if (sibling.nodeType === Node.ELEMENT_NODE) {
+				elementsBefore++;
+				sameRun = false;
+			} else if (sameRun && sibling.nodeType === Node.TEXT_NODE) {
+				characters += /** @type {Text} */ (sibling).data.length;
+			}
+		}
+		let path = `/${elementsBefore * 2 + 1}:${characters}`;
+		for (
+			let element = node.parentElement;
+			element && element !== document.documentElement;
+			element = element.parentElement
+		) {
+			const index = Array.prototype.indexOf.call(element.parentElement?.children ?? [], element);
+			const assertion = element.id ? `[${element.id.replace(/[\^[\](),;=]/g, '^$&')}]` : '';
+			path = `/${index * 2 + 2}${assertion}${path}`;
+		}
+		return path;
+	}
+
+	/** @param {Point} point */
+	function quoteFrom({ node, offset }) {
+		const nodes = wordsInOrder();
+		let text = node.data.slice(offset);
+		for (let i = nodes.indexOf(node) + 1; i < nodes.length && text.length < QUOTE_LENGTH * 2; i++) {
+			text += nodes[i].data;
+		}
+		return collapse(text).trimStart().slice(0, QUOTE_LENGTH) || undefined;
+	}
+
+	/** @param {string} text */
+	function collapse(text) {
+		return text.replace(/\s+/g, ' ');
+	}
+
+	const CFI_STEP = /\/(\d+)(?:\[((?:\^.|[^\]^])*)\])?/y;
+
+	/**
+	 * The point a CFI from the document's root names. An element's id, when
+	 * the CFI asserts one, wins over its number, which a changed book shifts.
+	 * @param {string} cfi
+	 * @returns {Point | null}
+	 */
+	function pointOfCfi(cfi) {
+		/** @type {{index: number, id?: string}[]} */
+		const steps = [];
+		CFI_STEP.lastIndex = 0;
+		let end = 0;
+		for (let match = CFI_STEP.exec(cfi); match; match = CFI_STEP.exec(cfi)) {
+			steps.push({ index: Number(match[1]), id: match[2]?.replace(/\^(.)/g, '$1') });
+			end = CFI_STEP.lastIndex;
+		}
+		const characters = /^:(\d+)$/.exec(cfi.slice(end));
+		const run = steps.pop();
+		if (!characters || !run || run.index % 2 === 0) {
+			return null;
+		}
+		/** @type {Element} */
+		let element = document.documentElement;
+		for (const step of steps) {
+			const byId = step.id ? document.getElementById(step.id) : null;
+			const child = step.index % 2 === 0 ? element.children[step.index / 2 - 1] : undefined;
+			if (!byId && !child) {
+				return null;
+			}
+			element = byId ?? /** @type {Element} */ (child);
+		}
+		return pointInRun(element, (run.index - 1) / 2, Number(characters[1]));
+	}
+
+	/**
+	 * @param {Element} element
+	 * @param {number} elementsBefore
+	 * @param {number} characters
+	 * @returns {Point | null}
+	 */
+	function pointInRun(element, elementsBefore, characters) {
+		let seen = 0;
+		let left = characters;
+		for (const child of Array.from(element.childNodes)) {
+			if (child.nodeType === Node.ELEMENT_NODE) {
+				seen++;
+				if (seen > elementsBefore) {
+					break;
+				}
+			} else if (seen === elementsBefore && child.nodeType === Node.TEXT_NODE) {
+				const text = /** @type {Text} */ (child);
+				if (left < text.data.length) {
+					return { node: text, offset: left };
+				}
+				left -= text.data.length;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Where a passage saved by quoteFrom starts, comparing text with its runs
+	 * of white space collapsed, as it was saved.
+	 * @param {string} quote
+	 * @returns {Point | null}
+	 */
+	function pointOfText(quote) {
+		let text = '';
+		/** @type {Point[]} */
+		const points = [];
+		let space = true;
+		for (const node of wordsInOrder()) {
+			for (let i = 0; i < node.data.length; i++) {
+				const blank = /\s/.test(node.data[i]);
+				if (blank && space) {
+					continue;
+				}
+				text += blank ? ' ' : node.data[i];
+				points.push({ node, offset: i });
+				space = blank;
+			}
+		}
+		const at = text.indexOf(quote);
+		return at < 0 ? null : points[at];
+	}
+
+	/** @param {Point} point */
+	function goToPoint({ node, offset }) {
+		const rect = charRect(node, Math.min(offset, Math.max(node.data.length - 1, 0)));
+		const box = rect ?? node.parentElement?.getBoundingClientRect();
+		if (!box) {
+			return false;
+		}
+		if (flow === 'paged') {
+			turnTo(Math.floor((box.left + scroller().scrollLeft) / window.innerWidth));
+		} else {
+			scrollToTop(box.top + scroller().scrollTop);
+		}
+		return true;
 	}
 
 	/** @param {number} target */
@@ -321,7 +562,7 @@
 	}
 
 	/**
-	 * @typedef {'start' | 'end' | {at: number} | {fragment: string}} Target
+	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string}} Target
 	 * @param {Target} target
 	 */
 	function goToTarget(target) {
@@ -338,11 +579,19 @@
 			flow === 'paged' ? turnTo(pageCount() - 1) : scrollToTop(s.scrollHeight);
 		} else if ('fragment' in target) {
 			locate(target.fragment);
+		} else if (goToAnchor(target)) {
+			return;
 		} else if (flow === 'paged') {
 			turnTo(Math.floor(target.at * pageCount() + 1e-6));
 		} else {
 			scrollToTop(target.at * s.scrollHeight);
 		}
+	}
+
+	/** @param {{cfi?: string, text?: string}} target */
+	function goToAnchor({ cfi, text }) {
+		const point = (cfi ? pointOfCfi(cfi) : null) ?? (text ? pointOfText(text) : null);
+		return point !== null && goToPoint(point);
 	}
 
 	/** @param {number} top */
@@ -424,8 +673,8 @@
 
 	window.addEventListener('resize', () => {
 		if (shown) {
-			const { at } = position();
-			whenSettled(() => goToTarget({ at }));
+			const place = { at: position().at, ...anchor() };
+			whenSettled(() => goToTarget(place));
 		}
 	});
 

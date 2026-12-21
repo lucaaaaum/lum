@@ -235,8 +235,8 @@
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
-- [ ] Position saved on the server and resumed on any device, offering a newer one another device saved.
-- [ ] Reading status, rating and visibility chosen from the reader and the document screen.
+- [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
+- [x] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.
 - [x] Profile choice and creation as a popup over the book, not a full-screen page.
 - [x] Pages and scrolling shown visually in the profile form, instead of radio buttons.

@@ -176,6 +176,24 @@
 					hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
 					max={limit.fetch_behind}
 				/>
+				{#if publicSettings.data.reading.visibility === 'user_choice'}
+					<ChoiceField
+						bind:value={draft.default_reading_visibility}
+						name="default-reading-visibility"
+						legend={m.new_readings_visibility()}
+						description={m.new_readings_visibility_hint()}
+						options={[
+							{ value: 'private', label: m.reading_visibility_private_option() },
+							{ value: 'public', label: m.reading_visibility_public_option() }
+						]}
+					/>
+				{/if}
+				<SwitchField
+					bind:checked={draft.resume_abandoned_readings}
+					id="resume-abandoned-readings"
+					label={m.resume_abandoned()}
+					hint={m.resume_abandoned_hint()}
+				/>
 			{/if}
 
 			{#if save.error}

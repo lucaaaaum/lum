@@ -44,6 +44,7 @@
 			registration: settings.auth.registration.value,
 			user_visibility: settings.auth.user_visibility.value,
 			download: settings.documents.download.value,
+			reading_visibility: settings.reading.visibility.value,
 			layout: settings.library.layout.value,
 			template: settings.library.template.value,
 			fetch_ahead: settings.reader.fetch_ahead.value,
@@ -73,6 +74,9 @@
 		}
 		if (draft.download !== settings.documents.download.value) {
 			changes.documents = { download: draft.download };
+		}
+		if (draft.reading_visibility !== settings.reading.visibility.value) {
+			changes.reading = { visibility: draft.reading_visibility };
 		}
 		if (draft.layout !== settings.library.layout.value) {
 			changes.library = { ...changes.library, layout: draft.layout };
@@ -224,6 +228,29 @@
 					]}
 				/>
 				{@render lockedNote(current.documents.download.locked)}
+			</section>
+
+			<section class="grid gap-3 border-t pt-6">
+				<h2 class="text-lg font-medium">{m.readings()}</h2>
+				<ChoiceField
+					bind:value={draft.reading_visibility}
+					name="reading-visibility"
+					legend={m.reading_visibility_policy()}
+					disabled={current.reading.visibility.locked}
+					options={[
+						{
+							value: 'user_choice',
+							label: m.reading_visibility_user_choice(),
+							hint: m.reading_visibility_user_choice_hint()
+						},
+						{
+							value: 'private',
+							label: m.reading_visibility_private(),
+							hint: m.reading_visibility_private_hint()
+						}
+					]}
+				/>
+				{@render lockedNote(current.reading.visibility.locked)}
 			</section>
 
 			<section class="grid gap-6 border-t pt-6">
