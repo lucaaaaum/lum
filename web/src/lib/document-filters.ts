@@ -141,5 +141,3 @@ export function languageName(tag: string): string {
 		return tag;
 	}
 }
-
-export type Facets = components['schemas']['FacetsDto'];

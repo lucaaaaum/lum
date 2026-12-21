@@ -23,7 +23,10 @@ type Shelf struct {
 
 // Mixin of the Shelf.
 func (Shelf) Mixin() []ent.Mixin {
-	return []ent.Mixin{BaseMixin{}}
+	return []ent.Mixin{
+		BaseMixin{},
+		MatchKeyMixin{Field: "name", MaxLen: 200},
+	}
 }
 
 // Fields of the Shelf.

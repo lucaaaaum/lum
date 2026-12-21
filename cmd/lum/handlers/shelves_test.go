@@ -123,6 +123,26 @@ func TestTheAdministratorKeepsTheInstancesShelves(t *testing.T) {
 	if got := shelfNames(t, api, admin, "?owner_id="+adminId); got != "Antigos" {
 		t.Errorf("the administrator's shelves = %q", got)
 	}
+	for query, want := range map[string]string{
+		"?q=CLUBE":        "Clube do livro",
+		"?q=ler":          "A ler",
+		"?q=tudo":         "",
+		"?editable=true":  "A ler",
+		"?editable=false": "Clube do livro",
+		"?owner=me":       "A ler",
+		"?owner=others":   "",
+		"?id=" + club.Id:  "Clube do livro",
+	} {
+		if got := shelfNames(t, api, capitu, query); got != want {
+			t.Errorf("capitu's shelves%s = %q, want %q", query, got, want)
+		}
+	}
+	if got := shelfNames(t, api, admin, "?editable=true"); got != "Clube do livro,Antigos" {
+		t.Errorf("shelves the administrator may change = %q", got)
+	}
+	if got := shelfNames(t, api, admin, "?editable=false"); got != "" {
+		t.Errorf("shelves the administrator may not change = %q, want none: capitu's is private", got)
+	}
 
 	if shown := decode[shelfBody](t, api.Get("/shelves/"+club.Id, capitu)); shown.CanEdit {
 		t.Error("a member may change the instance's shelf")

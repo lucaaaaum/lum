@@ -24,6 +24,8 @@ type Shelf struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Derived from name by a hook; see catalog.MatchKey.
+	NameKey string `json:"name_key,omitempty"`
 	// OwnerID holds the value of the "owner_id" field.
 	OwnerID *uuid.UUID `json:"owner_id,omitempty"`
 	// Name holds the value of the "name" field.
@@ -76,7 +78,7 @@ func (*Shelf) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case shelf.FieldOwnerID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case shelf.FieldName, shelf.FieldDescription, shelf.FieldVisibility:
+		case shelf.FieldNameKey, shelf.FieldName, shelf.FieldDescription, shelf.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case shelf.FieldCreatedAt, shelf.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -114,6 +116,12 @@ func (_m *Shelf) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case shelf.FieldNameKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field name_key", values[i])
+			} else if value.Valid {
+				_m.NameKey = value.String
 			}
 		case shelf.FieldOwnerID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -191,6 +199,9 @@ func (_m *Shelf) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("name_key=")
+	builder.WriteString(_m.NameKey)
 	builder.WriteString(", ")
 	if v := _m.OwnerID; v != nil {
 		builder.WriteString("owner_id=")

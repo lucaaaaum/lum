@@ -517,6 +517,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 200},
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
@@ -530,16 +531,21 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "shelves_users_shelves",
-				Columns:    []*schema.Column{ShelvesColumns[6]},
+				Columns:    []*schema.Column{ShelvesColumns[7]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "shelf_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{ShelvesColumns[3]},
+			},
+			{
 				Name:    "shelf_owner_id_name",
 				Unique:  false,
-				Columns: []*schema.Column{ShelvesColumns[6], ShelvesColumns[3]},
+				Columns: []*schema.Column{ShelvesColumns[7], ShelvesColumns[4]},
 			},
 		},
 	}

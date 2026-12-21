@@ -43,6 +43,9 @@ type DocumentFilter struct {
 	// users' when false.
 	Owned     *bool
 	Cataloged *bool
+	// Ids keeps only these Documents, so a screen can ask which of those it
+	// shows pass the other filters.
+	Ids []uuid.UUID
 }
 
 // ListDocuments lists the Documents viewer sees that pass filter, newest
@@ -71,6 +74,9 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 			))),
 			document.OriginalFilenameContainsFold(filter.Query),
 		))
+	}
+	if len(filter.Ids) > 0 {
+		predicates = append(predicates, document.IDIn(filter.Ids...))
 	}
 	if len(filter.AuthorIds) > 0 {
 		predicates = append(predicates, document.HasManifestationWith(manifestation.HasExpressionsWith(expression.HasWorkWith(
@@ -126,49 +132,39 @@ func statusIn(viewerId uuid.UUID, statuses []reading.Status, unread bool) predic
 	return document.Or(either...)
 }
 
-// Facets are the values the Documents a user sees offer to filter by.
-type Facets struct {
-	Languages []string
-	Authors   []*ent.Agent
-}
-
-// DocumentFacets gathers the languages and the authors of the Documents
-// viewer sees, the authors by sort key.
-func DocumentFacets(ctx context.Context, client *ent.Client, viewerId uuid.UUID) (Facets, error) {
-	visible := manifestation.HasDocumentsWith(VisibleTo(viewerId))
-	languages, err := client.Expression.Query().
-		Where(expression.HasManifestationsWith(visible)).
+// DocumentLanguages lists the languages of the text of the Documents viewer
+// sees. Languages are few in any library, so they come whole.
+func DocumentLanguages(ctx context.Context, client *ent.Client, viewerId uuid.UUID) ([]string, error) {
+	return client.Expression.Query().
+		Where(expression.HasManifestationsWith(manifestation.HasDocumentsWith(VisibleTo(viewerId)))).
 		Unique(true).
 		Order(expression.ByLanguage()).
 		Select(expression.FieldLanguage).
 		Strings(ctx)
-	if err != nil {
-		return Facets{}, err
-	}
-	authors, err := client.Agent.Query().
-		Where(agent.HasWorkContributionsWith(
-			workcontribution.RoleEQ(catalog.WorkRoleAuthor),
-			workcontribution.HasWorkWith(work.HasExpressionsWith(expression.HasManifestationsWith(visible))),
-		)).
-		Order(agent.BySortKey(), agent.ByID()).
-		All(ctx)
-	return Facets{Languages: languages, Authors: authors}, err
 }
 
-type FacetsDto struct {
-	Languages []string          `json:"languages" doc:"Languages of the text of the documents the user sees, as BCP 47 tags (und when undetermined)"`
-	Authors   []AgentSummaryDto `json:"authors" doc:"Authors of the works of the documents the user sees, by sort name"`
+// DocumentAuthors lists, a page at a time, the authors of the Works of the
+// Documents viewer sees whose name or sort name holds query, by sort key.
+func DocumentAuthors(ctx context.Context, client *ent.Client, viewerId uuid.UUID, query string, page Page) ([]*ent.Agent, int, error) {
+	authors := client.Agent.Query().Where(agent.HasWorkContributionsWith(
+		workcontribution.RoleEQ(catalog.WorkRoleAuthor),
+		workcontribution.HasWorkWith(work.HasExpressionsWith(expression.HasManifestationsWith(
+			manifestation.HasDocumentsWith(VisibleTo(viewerId)),
+		))),
+	))
+	if key := catalog.MatchKey(query); key != "" {
+		authors.Where(agent.Or(agent.NameKeyContains(key), agent.SortNameKeyContains(key)))
+	}
+	return listed(ctx, authors.Clone().Count, func() ([]*ent.Agent, error) {
+		return authors.Order(agent.BySortKey(), agent.ByID()).Offset(page.Offset).Limit(page.Limit).All(ctx)
+	})
 }
 
-// FacetsFromDomain needs the Authors as DocumentFacets loads them.
-func FacetsFromDomain(f Facets) *FacetsDto {
-	authors := make([]AgentSummaryDto, len(f.Authors))
-	for i, a := range f.Authors {
-		authors[i] = agentSummary(a)
+// AuthorSummaries turns DocumentAuthors into what the API answers.
+func AuthorSummaries(authors []*ent.Agent) []AgentSummaryDto {
+	summaries := make([]AgentSummaryDto, len(authors))
+	for i, a := range authors {
+		summaries[i] = agentSummary(a)
 	}
-	languages := f.Languages
-	if languages == nil {
-		languages = []string{}
-	}
-	return &FacetsDto{Languages: languages, Authors: authors}
+	return summaries
 }

@@ -17,6 +17,7 @@ import (
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/application/users"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/sharing"
 )
 
@@ -43,6 +44,23 @@ func Editable(viewer *ent.User, s *ent.Shelf) bool {
 	return *s.OwnerID == viewer.ID
 }
 
+// EditableBy is Editable as a predicate, for queries.
+func EditableBy(viewer *ent.User) predicate.Shelf {
+	if viewer.Role == auth.RoleAdmin {
+		return shelf.Or(shelf.OwnerID(viewer.ID), shelf.OwnerIDIsNil())
+	}
+	return shelf.OwnerID(viewer.ID)
+}
+
+// notEditableBy is the complement of EditableBy, which shelf.Not is not:
+// SQL would leave out the shelves without an owner.
+func notEditableBy(viewer *ent.User) predicate.Shelf {
+	if viewer.Role == auth.RoleAdmin {
+		return shelf.OwnerIDNEQ(viewer.ID)
+	}
+	return shelf.Or(shelf.OwnerIDIsNil(), shelf.OwnerIDNEQ(viewer.ID))
+}
+
 // Filter narrows a listing of shelves; zero fields leave it alone.
 type Filter struct {
 	OwnerId *uuid.UUID
@@ -51,6 +69,16 @@ type Filter struct {
 	Instance *bool
 	// DocumentId keeps only the shelves a Document is on.
 	DocumentId *uuid.UUID
+	// Query finds a part of the name, ignoring case, accents and punctuation.
+	Query string
+	// Editable keeps only the shelves viewer may change when true, and only
+	// those they may not when false.
+	Editable *bool
+	// Owned keeps only viewer's own shelves when true, and only other users'
+	// when false; the instance's are neither.
+	Owned *bool
+	// Ids keeps only these shelves, so a screen can ask about those it shows.
+	Ids []uuid.UUID
 }
 
 // List lists the shelves viewer sees: the instance's first, then their own,
@@ -69,6 +97,26 @@ func List(ctx context.Context, client *ent.Client, viewer *ent.User, policy auth
 	}
 	if filter.DocumentId != nil {
 		query.Where(shelf.HasEntriesWith(shelfentry.DocumentID(*filter.DocumentId)))
+	}
+	if key := catalog.MatchKey(filter.Query); key != "" {
+		query.Where(shelf.NameKeyContains(key))
+	}
+	if filter.Editable != nil {
+		if *filter.Editable {
+			query.Where(EditableBy(viewer))
+		} else {
+			query.Where(notEditableBy(viewer))
+		}
+	}
+	if filter.Owned != nil {
+		if *filter.Owned {
+			query.Where(shelf.OwnerID(viewer.ID))
+		} else {
+			query.Where(shelf.OwnerIDNEQ(viewer.ID), shelf.OwnerIDNotNil())
+		}
+	}
+	if len(filter.Ids) > 0 {
+		query.Where(shelf.IDIn(filter.Ids...))
 	}
 	total, err := query.Clone().Count(ctx)
 	if err != nil {

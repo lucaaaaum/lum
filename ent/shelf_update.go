@@ -37,6 +37,26 @@ func (_u *ShelfUpdate) SetUpdatedAt(v time.Time) *ShelfUpdate {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *ShelfUpdate) SetNameKey(v string) *ShelfUpdate {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *ShelfUpdate) SetNillableNameKey(v *string) *ShelfUpdate {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *ShelfUpdate) ClearNameKey() *ShelfUpdate {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *ShelfUpdate) SetName(v string) *ShelfUpdate {
 	_u.mutation.SetName(v)
@@ -128,7 +148,9 @@ func (_u *ShelfUpdate) RemoveEntries(v ...*ShelfEntry) *ShelfUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ShelfUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -155,15 +177,24 @@ func (_u *ShelfUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ShelfUpdate) defaults() {
+func (_u *ShelfUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if shelf.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized shelf.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := shelf.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ShelfUpdate) check() error {
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := shelf.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Shelf.name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := shelf.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Shelf.name": %w`, err)}
@@ -196,6 +227,12 @@ func (_u *ShelfUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(shelf.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(shelf.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(shelf.FieldNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(shelf.FieldName, field.TypeString, value)
@@ -277,6 +314,26 @@ type ShelfUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ShelfUpdateOne) SetUpdatedAt(v time.Time) *ShelfUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetNameKey sets the "name_key" field.
+func (_u *ShelfUpdateOne) SetNameKey(v string) *ShelfUpdateOne {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *ShelfUpdateOne) SetNillableNameKey(v *string) *ShelfUpdateOne {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *ShelfUpdateOne) ClearNameKey() *ShelfUpdateOne {
+	_u.mutation.ClearNameKey()
 	return _u
 }
 
@@ -384,7 +441,9 @@ func (_u *ShelfUpdateOne) Select(field string, fields ...string) *ShelfUpdateOne
 
 // Save executes the query and returns the updated Shelf entity.
 func (_u *ShelfUpdateOne) Save(ctx context.Context) (*Shelf, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -411,15 +470,24 @@ func (_u *ShelfUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ShelfUpdateOne) defaults() {
+func (_u *ShelfUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if shelf.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized shelf.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := shelf.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ShelfUpdateOne) check() error {
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := shelf.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Shelf.name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := shelf.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Shelf.name": %w`, err)}
@@ -469,6 +537,12 @@ func (_u *ShelfUpdateOne) sqlSave(ctx context.Context) (_node *Shelf, err error)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(shelf.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(shelf.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(shelf.FieldNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(shelf.FieldName, field.TypeString, value)

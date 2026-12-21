@@ -2908,7 +2908,8 @@ func (c *ShelfClient) QueryEntries(_m *Shelf) *ShelfEntryQuery {
 
 // Hooks returns the client hooks.
 func (c *ShelfClient) Hooks() []Hook {
-	return c.hooks.Shelf
+	hooks := c.hooks.Shelf
+	return append(hooks[:len(hooks):len(hooks)], shelf.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.

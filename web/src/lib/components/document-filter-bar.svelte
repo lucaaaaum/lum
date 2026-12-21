@@ -1,7 +1,14 @@
 <script lang="ts">
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createQueries, createQuery } from '@tanstack/svelte-query';
 	import { ListFilter, Search, X } from '@lucide/svelte';
-	import { facetsQuery, shelvesQuery } from '#lib/api/queries.js';
+	import {
+		agentQuery,
+		authorsQuery,
+		languagesQuery,
+		shelfQuery,
+		shelvesQuery
+	} from '#lib/api/queries.js';
+	import SearchChoice from '#lib/components/search-choice.svelte';
 	import RatingStars from '#lib/components/rating-stars.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -28,16 +35,22 @@
 	} = $props();
 
 	let open = $state(false);
-	const facets = createQuery(() => ({ ...facetsQuery(), enabled: open || chipsNeedNames() }));
-	const shelves = createQuery(() => ({ ...shelvesQuery(), enabled: open || chipsNeedNames() }));
+	const languages = createQuery(() => ({ ...languagesQuery(), enabled: open }));
+	// Only the chosen authors and shelves are named, one by one, never every one there is.
+	const chosenAuthors = createQueries(() => ({
+		queries: (filters.author_id ?? []).map(agentQuery)
+	}));
+	const chosenShelves = createQueries(() => ({
+		queries: (filters.shelf_id ?? []).map(shelfQuery)
+	}));
 
-	function chipsNeedNames() {
-		return (filters.author_id?.length ?? 0) > 0 || (filters.shelf_id?.length ?? 0) > 0;
+	function named(results: { data?: { id: string; name: string } }[]) {
+		return results.flatMap((result) => (result.data ? [result.data] : []));
 	}
 
 	const names = $derived({
-		authors: new Map(facets.data?.authors?.map((author) => [author.id, author.name]) ?? []),
-		shelves: new Map(shelves.data?.items?.map((shelf) => [shelf.id, shelf.name]) ?? [])
+		authors: new Map(named(chosenAuthors).map((author) => [author.id, author.name])),
+		shelves: new Map(named(chosenShelves).map((shelf) => [shelf.id, shelf.name]))
 	});
 	const chips = $derived(chipsOf(filters, names));
 
@@ -64,13 +77,6 @@
 
 	const statuses: StatusFilter[] = ['want_to_read', 'reading', 'read', 'abandoned', 'none'];
 	const formats: FormatFilter[] = ['epub', 'pdf'];
-
-	let authorSearch = $state('');
-	const authors = $derived(
-		(facets.data?.authors ?? []).filter((author) =>
-			author.name.toLocaleLowerCase().includes(authorSearch.trim().toLocaleLowerCase())
-		)
-	);
 </script>
 
 <div class="grid gap-3">
@@ -171,45 +177,27 @@
 				</div>
 			</fieldset>
 
-			{#if shelves.data?.items?.length}
-				<fieldset class="grid gap-2">
-					<legend class="mb-2 text-sm font-medium">{m.shelves()}</legend>
-					<div class="flex flex-wrap gap-1.5">
-						{#each shelves.data.items as shelf (shelf.id)}
-							{@render toggle(filters.shelf_id?.includes(shelf.id) ?? false, shelf.name, () =>
-								set({ shelf_id: toggled(filters.shelf_id, shelf.id) })
-							)}
-						{/each}
-					</div>
-				</fieldset>
-			{/if}
+			<SearchChoice
+				legend={m.shelves()}
+				searchLabel={m.filter_shelves_search()}
+				chosen={named(chosenShelves)}
+				options={(search) => shelvesQuery({ q: search || undefined })}
+				ontoggle={(id) => set({ shelf_id: toggled(filters.shelf_id, id) })}
+			/>
 
-			{#if facets.data?.authors?.length}
-				<fieldset class="grid gap-2">
-					<legend class="mb-2 text-sm font-medium">{m.filter_authors()}</legend>
-					{#if facets.data.authors.length > 8}
-						<Input
-							type="search"
-							placeholder={m.filter_authors_search()}
-							aria-label={m.filter_authors_search()}
-							bind:value={authorSearch}
-						/>
-					{/if}
-					<div class="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
-						{#each authors as author (author.id)}
-							{@render toggle(filters.author_id?.includes(author.id) ?? false, author.name, () =>
-								set({ author_id: toggled(filters.author_id, author.id) })
-							)}
-						{/each}
-					</div>
-				</fieldset>
-			{/if}
+			<SearchChoice
+				legend={m.filter_authors()}
+				searchLabel={m.filter_authors_search()}
+				chosen={named(chosenAuthors)}
+				options={(search) => authorsQuery(search)}
+				ontoggle={(id) => set({ author_id: toggled(filters.author_id, id) })}
+			/>
 
-			{#if facets.data?.languages?.length}
+			{#if languages.data?.length}
 				<fieldset class="grid gap-2">
 					<legend class="mb-2 text-sm font-medium">{m.filter_languages()}</legend>
 					<div class="flex flex-wrap gap-1.5">
-						{#each facets.data.languages as language (language)}
+						{#each languages.data as language (language)}
 							{@render toggle(
 								filters.language?.includes(language) ?? false,
 								languageName(language),

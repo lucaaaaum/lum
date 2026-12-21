@@ -237,7 +237,7 @@
 		}
 	],
 	"shelf_empty": "Nenhum documento que você possa ver está nesta estante.",
-	"shelf_empty_yours": "Esta estante está vazia. Ponha documentos nela pela página de cada documento.",
+	"shelf_empty_yours": "Esta estante está vazia.",
 	"shelf_delete_title": "Apagar “{name}”?",
 	"shelf_delete_hint": "A estante some, mas os documentos continuam na biblioteca.",
 	"new_shelves_visibility": "Quem vê as estantes que você cria",
@@ -265,5 +265,19 @@
 	"filter_uncataloged": "Não identificados",
 	"shelf_unknown": "Uma estante",
 	"author_unknown": "Um autor",
-	"language_undetermined": "Idioma indeterminado"
+	"language_undetermined": "Idioma indeterminado",
+	"done": "Pronto",
+	"shelf_add_documents": "Escolher documentos",
+	"shelf_choose_documents": "Documentos em “{name}”",
+	"shelf_choose_documents_hint": "Marque um documento para pô-lo na estante e desmarque para tirá-lo. Cada mudança é salva na hora.",
+	"shelf_choose_scope": "Quais documentos mostrar",
+	"shelf_choose_all": "Todos",
+	"shelf_choose_on_shelf": "Nesta estante",
+	"filter_more": "Mostrando {shown} de {total}. Busque para achar os outros.",
+	"filter_none_found": "Nada encontrado.",
+	"filter_shelves_search": "Procurar uma estante",
+	"shelves_search": "Buscar estantes",
+	"shelves_none_found": "Nenhuma estante com esse nome.",
+	"shelves_find_yours": "Procurar uma das suas estantes",
+	"shelves_also_on_more": "e mais {count}."
 }

@@ -92,18 +92,24 @@ type UpdateDocumentRequest struct {
 type ListDocumentsRequest struct {
 	PageRequest
 	Q         string   `query:"q" maxLength:"200" doc:"Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation"`
-	AuthorId  []string `query:"author_id,explode" format:"uuid" doc:"Only the documents of a work by one of these authors"`
-	Language  []string `query:"language,explode" maxLength:"35" doc:"Only the documents whose text is in one of these languages (BCP 47 tags)"`
+	Id        []string `query:"id,explode" format:"uuid" maxItems:"100" doc:"Only these documents, so a screen can ask which of those it shows pass the other filters"`
+	AuthorId  []string `query:"author_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents of a work by one of these authors"`
+	Language  []string `query:"language,explode" maxLength:"35" maxItems:"100" doc:"Only the documents whose text is in one of these languages (BCP 47 tags)"`
 	Status    []string `query:"status,explode" enum:"want_to_read,reading,read,abandoned,none" doc:"Only the documents the user gave one of these reading statuses; none keeps those they gave no status"`
 	MinRating int      `query:"min_rating" minimum:"0" maximum:"10" doc:"Only the documents the user rated at least this, in half stars (1 to 10); 0 leaves the rating alone"`
-	ShelfId   []string `query:"shelf_id,explode" format:"uuid" doc:"Only the documents on one of these shelves, among those the user sees"`
+	ShelfId   []string `query:"shelf_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents on one of these shelves, among those the user sees"`
 	Format    []string `query:"format,explode" enum:"epub,pdf" doc:"Only the documents in one of these formats"`
 	Owner     string   `query:"owner" enum:"me,others" doc:"Only the user's own documents (me), or only other users' (others)"`
 	Cataloged string   `query:"cataloged" enum:"true,false" doc:"Only the documents linked to an edition of the catalog (true), or only those that are not (false)"`
 }
 
-type FacetsResponse struct {
-	Body *appdocuments.FacetsDto
+type LanguagesResponse struct {
+	Body []string
+}
+
+type ListAuthorsRequest struct {
+	PageRequest
+	Q string `query:"q" maxLength:"200" doc:"Only the authors whose name or sort name holds this, ignoring case, accents and punctuation"`
 }
 
 type DocumentPath struct {
@@ -124,7 +130,8 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "", h.GetDocuments, func(o *huma.Operation) {
 		o.Description = "Lists the documents the user may see, their own and the public ones of other users, newest first. Every filter given must hold, and a filter repeated with several values holds when any of them does."
 	})
-	get(read, "/facets", h.GetFacets, describe("Lists the values the documents the user sees offer to filter by: the languages of their text and the authors of their works."))
+	get(read, "/languages", h.ListLanguages, describe("Lists the languages of the text of the documents the user sees, as BCP 47 tags (und when undetermined), to filter by."))
+	get(read, "/authors", h.ListAuthors, describe("Lists, a page at a time, the authors of the works of the documents the user sees, by sort name, to filter by."))
 	h.mapPublicationEndpoints(read)
 	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
 		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
@@ -494,6 +501,7 @@ func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter
 	filter := appdocuments.DocumentFilter{
 		Query:     request.Q,
 		Languages: request.Language,
+		Ids:       ids(request.Id),
 		AuthorIds: ids(request.AuthorId),
 		ShelfIds:  ids(request.ShelfId),
 		Owned:     optionalBool(request.Owner, "me"),
@@ -532,16 +540,28 @@ func optionalBool(value, truth string) *bool {
 	return &is
 }
 
-func (h *DocumentsHandler) GetFacets(ctx context.Context, _ *struct{}) (*FacetsResponse, error) {
+func (h *DocumentsHandler) ListLanguages(ctx context.Context, _ *struct{}) (*LanguagesResponse, error) {
 	viewer, client, err := viewerAndClient(ctx)
 	if err != nil {
 		return nil, err
 	}
-	facets, err := appdocuments.DocumentFacets(ctx, client, viewer.ID)
+	languages, err := appdocuments.DocumentLanguages(ctx, client, viewer.ID)
+	if languages == nil {
+		languages = []string{}
+	}
+	return &LanguagesResponse{Body: languages}, err
+}
+
+func (h *DocumentsHandler) ListAuthors(ctx context.Context, request *ListAuthorsRequest) (*PageResponse[appdocuments.AgentSummaryDto], error) {
+	viewer, client, err := viewerAndClient(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &FacetsResponse{Body: appdocuments.FacetsFromDomain(facets)}, nil
+	authors, total, err := appdocuments.DocumentAuthors(ctx, client, viewer.ID, request.Q, request.page())
+	if err != nil {
+		return nil, err
+	}
+	return &PageResponse[appdocuments.AgentSummaryDto]{Body: PageBody[appdocuments.AgentSummaryDto]{TotalCount: total, Items: appdocuments.AuthorSummaries(authors)}}, nil
 }
 
 func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDocumentRequest) (*DocumentResponse, error) {
