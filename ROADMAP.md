@@ -232,7 +232,7 @@
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Named reader settings profiles, switched per device.
-- [ ] Profile choice and creation as a popup over the book, not a full-screen page.
+- [x] Profile choice and creation as a popup over the book, not a full-screen page.
 - [ ] Pages and scrolling shown visually in the profile form, instead of radio buttons.
 - [ ] Footnotes shown on the page that cites them, cut from wherever the book keeps them.
 - [ ] Footnote position as a profile setting: where the book keeps them, at the foot of the page, or in the left or right margin.

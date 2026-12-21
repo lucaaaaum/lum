@@ -324,16 +324,13 @@
 				</span>
 			</div>
 		{/if}
-		{#if asking && profiles.data && !(publication.error || document.error || failure)}
-			<div class="absolute inset-0 overflow-y-auto bg-background text-foreground">
-				<ProfileChooser
-					profiles={profiles.data.items ?? []}
-					current={profile?.id}
-					onchosen={chosen}
-					oncancel={profile ? () => (choosing = false) : undefined}
-				/>
-			</div>
-		{/if}
+		<ProfileChooser
+			open={asking && !(publication.error || document.error || failure)}
+			profiles={profiles.data?.items ?? []}
+			current={profile?.id}
+			onchosen={chosen}
+			oncancel={profile ? () => (choosing = false) : undefined}
+		/>
 	</main>
 
 	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-black/10 px-2 sm:px-4">
