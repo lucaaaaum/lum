@@ -414,7 +414,9 @@ func (_q *FileQuery) loadDocuments(ctx context.Context, query *DocumentQuery, no
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(document.FieldFileID)
+	}
 	query.Where(predicate.Document(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(file.DocumentsColumn), fks...))
 	}))
@@ -423,13 +425,10 @@ func (_q *FileQuery) loadDocuments(ctx context.Context, query *DocumentQuery, no
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.file_documents
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "file_documents" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.FileID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "file_documents" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "file_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

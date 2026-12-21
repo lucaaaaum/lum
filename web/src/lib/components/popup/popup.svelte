@@ -1,0 +1,82 @@
+<script lang="ts" module>
+	/** Where the thing a popup describes is, in the window's coordinates. */
+	export type Anchor = { left: number; top: number; right: number; bottom: number };
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let {
+		anchor,
+		locked,
+		lockDelay,
+		onpointerenter,
+		onpointerleave,
+		children
+	}: {
+		anchor: Anchor;
+		/** Whether the popup stays while the pointer is on it; until then a bar fills over lockDelay. */
+		locked: boolean;
+		lockDelay: number;
+		onpointerenter?: () => void;
+		onpointerleave?: () => void;
+		children: Snippet;
+	} = $props();
+
+	const margin = 8;
+	let width = $state(0);
+	let height = $state(0);
+	let viewport = $state({ width: window.innerWidth, height: window.innerHeight });
+
+	// Below what it describes, as Wikipedia's previews are, unless only above
+	// has room; never past the window's edges.
+	const below = $derived(
+		anchor.bottom + margin + height <= viewport.height || anchor.top - margin - height < 0
+	);
+	const top = $derived(below ? anchor.bottom + margin : anchor.top - margin - height);
+	const left = $derived(Math.max(margin, Math.min(anchor.left, viewport.width - width - margin)));
+</script>
+
+<svelte:window
+	onresize={() => (viewport = { width: window.innerWidth, height: window.innerHeight })}
+/>
+
+<div
+	role="tooltip"
+	class={[
+		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors',
+		locked && 'border-primary/50'
+	]}
+	style:top="{top}px"
+	style:left="{left}px"
+	style:visibility={width ? 'visible' : 'hidden'}
+	bind:offsetWidth={width}
+	bind:offsetHeight={height}
+	{onpointerenter}
+	{onpointerleave}
+>
+	<div class="max-h-[min(24rem,60vh)] overflow-y-auto p-3">
+		{@render children()}
+	</div>
+	{#if !locked}
+		<div
+			class="lock absolute bottom-0 left-0 h-0.5 bg-primary/60"
+			style:animation-duration="{lockDelay}ms"
+		></div>
+	{/if}
+</div>
+
+<style>
+	.lock {
+		animation: fill linear forwards;
+	}
+
+	@keyframes fill {
+		from {
+			width: 0;
+		}
+		to {
+			width: 100%;
+		}
+	}
+</style>

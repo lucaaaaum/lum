@@ -135,6 +135,66 @@ func (_u *AgentUpdate) ClearEndDateSort() *AgentUpdate {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *AgentUpdate) SetNameKey(v string) *AgentUpdate {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableNameKey(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentUpdate) ClearNameKey() *AgentUpdate {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (_u *AgentUpdate) SetSortNameKey(v string) *AgentUpdate {
+	_u.mutation.SetSortNameKey(v)
+	return _u
+}
+
+// SetNillableSortNameKey sets the "sort_name_key" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableSortNameKey(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetSortNameKey(*v)
+	}
+	return _u
+}
+
+// ClearSortNameKey clears the value of the "sort_name_key" field.
+func (_u *AgentUpdate) ClearSortNameKey() *AgentUpdate {
+	_u.mutation.ClearSortNameKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *AgentUpdate) SetSortKey(v string) *AgentUpdate {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableSortKey(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *AgentUpdate) ClearSortKey() *AgentUpdate {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetKind sets the "kind" field.
 func (_u *AgentUpdate) SetKind(v agent.Kind) *AgentUpdate {
 	_u.mutation.SetKind(v)
@@ -240,6 +300,46 @@ func (_u *AgentUpdate) SetNillableDescription(v *string) *AgentUpdate {
 // ClearDescription clears the value of the "description" field.
 func (_u *AgentUpdate) ClearDescription() *AgentUpdate {
 	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetBeginCountryID sets the "begin_country_id" field.
+func (_u *AgentUpdate) SetBeginCountryID(v string) *AgentUpdate {
+	_u.mutation.SetBeginCountryID(v)
+	return _u
+}
+
+// SetNillableBeginCountryID sets the "begin_country_id" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableBeginCountryID(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetBeginCountryID(*v)
+	}
+	return _u
+}
+
+// ClearBeginCountryID clears the value of the "begin_country_id" field.
+func (_u *AgentUpdate) ClearBeginCountryID() *AgentUpdate {
+	_u.mutation.ClearBeginCountryID()
+	return _u
+}
+
+// SetEndCountryID sets the "end_country_id" field.
+func (_u *AgentUpdate) SetEndCountryID(v string) *AgentUpdate {
+	_u.mutation.SetEndCountryID(v)
+	return _u
+}
+
+// SetNillableEndCountryID sets the "end_country_id" field if the given value is not nil.
+func (_u *AgentUpdate) SetNillableEndCountryID(v *string) *AgentUpdate {
+	if v != nil {
+		_u.SetEndCountryID(*v)
+	}
+	return _u
+}
+
+// ClearEndCountryID clears the value of the "end_country_id" field.
+func (_u *AgentUpdate) ClearEndCountryID() *AgentUpdate {
+	_u.mutation.ClearEndCountryID()
 	return _u
 }
 
@@ -363,37 +463,9 @@ func (_u *AgentUpdate) AddResidenceCountries(v ...*Country) *AgentUpdate {
 	return _u.AddResidenceCountryIDs(ids...)
 }
 
-// SetBeginCountryID sets the "begin_country" edge to the Country entity by ID.
-func (_u *AgentUpdate) SetBeginCountryID(id string) *AgentUpdate {
-	_u.mutation.SetBeginCountryID(id)
-	return _u
-}
-
-// SetNillableBeginCountryID sets the "begin_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *AgentUpdate) SetNillableBeginCountryID(id *string) *AgentUpdate {
-	if id != nil {
-		_u = _u.SetBeginCountryID(*id)
-	}
-	return _u
-}
-
 // SetBeginCountry sets the "begin_country" edge to the Country entity.
 func (_u *AgentUpdate) SetBeginCountry(v *Country) *AgentUpdate {
 	return _u.SetBeginCountryID(v.ID)
-}
-
-// SetEndCountryID sets the "end_country" edge to the Country entity by ID.
-func (_u *AgentUpdate) SetEndCountryID(id string) *AgentUpdate {
-	_u.mutation.SetEndCountryID(id)
-	return _u
-}
-
-// SetNillableEndCountryID sets the "end_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *AgentUpdate) SetNillableEndCountryID(id *string) *AgentUpdate {
-	if id != nil {
-		_u = _u.SetEndCountryID(*id)
-	}
-	return _u
 }
 
 // SetEndCountry sets the "end_country" edge to the Country entity.
@@ -640,6 +712,21 @@ func (_u *AgentUpdate) check() error {
 			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "Agent.end_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agent.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortNameKey(); ok {
+		if err := agent.SortNameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := agent.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Kind(); ok {
 		if err := agent.KindValidator(v); err != nil {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Agent.kind": %w`, err)}
@@ -668,6 +755,16 @@ func (_u *AgentUpdate) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := agent.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Agent.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BeginCountryID(); ok {
+		if err := agent.BeginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "begin_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.begin_country_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndCountryID(); ok {
+		if err := agent.EndCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "end_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.end_country_id": %w`, err)}
 		}
 	}
 	return nil
@@ -717,6 +814,24 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.EndDateSortCleared() {
 		_spec.ClearField(agent.FieldEndDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agent.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agent.FieldNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortNameKey(); ok {
+		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
+	}
+	if _u.mutation.SortNameKeyCleared() {
+		_spec.ClearField(agent.FieldSortNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(agent.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(agent.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)
@@ -1286,6 +1401,66 @@ func (_u *AgentUpdateOne) ClearEndDateSort() *AgentUpdateOne {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *AgentUpdateOne) SetNameKey(v string) *AgentUpdateOne {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableNameKey(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentUpdateOne) ClearNameKey() *AgentUpdateOne {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
+// SetSortNameKey sets the "sort_name_key" field.
+func (_u *AgentUpdateOne) SetSortNameKey(v string) *AgentUpdateOne {
+	_u.mutation.SetSortNameKey(v)
+	return _u
+}
+
+// SetNillableSortNameKey sets the "sort_name_key" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableSortNameKey(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetSortNameKey(*v)
+	}
+	return _u
+}
+
+// ClearSortNameKey clears the value of the "sort_name_key" field.
+func (_u *AgentUpdateOne) ClearSortNameKey() *AgentUpdateOne {
+	_u.mutation.ClearSortNameKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *AgentUpdateOne) SetSortKey(v string) *AgentUpdateOne {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableSortKey(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *AgentUpdateOne) ClearSortKey() *AgentUpdateOne {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetKind sets the "kind" field.
 func (_u *AgentUpdateOne) SetKind(v agent.Kind) *AgentUpdateOne {
 	_u.mutation.SetKind(v)
@@ -1391,6 +1566,46 @@ func (_u *AgentUpdateOne) SetNillableDescription(v *string) *AgentUpdateOne {
 // ClearDescription clears the value of the "description" field.
 func (_u *AgentUpdateOne) ClearDescription() *AgentUpdateOne {
 	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetBeginCountryID sets the "begin_country_id" field.
+func (_u *AgentUpdateOne) SetBeginCountryID(v string) *AgentUpdateOne {
+	_u.mutation.SetBeginCountryID(v)
+	return _u
+}
+
+// SetNillableBeginCountryID sets the "begin_country_id" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableBeginCountryID(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetBeginCountryID(*v)
+	}
+	return _u
+}
+
+// ClearBeginCountryID clears the value of the "begin_country_id" field.
+func (_u *AgentUpdateOne) ClearBeginCountryID() *AgentUpdateOne {
+	_u.mutation.ClearBeginCountryID()
+	return _u
+}
+
+// SetEndCountryID sets the "end_country_id" field.
+func (_u *AgentUpdateOne) SetEndCountryID(v string) *AgentUpdateOne {
+	_u.mutation.SetEndCountryID(v)
+	return _u
+}
+
+// SetNillableEndCountryID sets the "end_country_id" field if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableEndCountryID(v *string) *AgentUpdateOne {
+	if v != nil {
+		_u.SetEndCountryID(*v)
+	}
+	return _u
+}
+
+// ClearEndCountryID clears the value of the "end_country_id" field.
+func (_u *AgentUpdateOne) ClearEndCountryID() *AgentUpdateOne {
+	_u.mutation.ClearEndCountryID()
 	return _u
 }
 
@@ -1514,37 +1729,9 @@ func (_u *AgentUpdateOne) AddResidenceCountries(v ...*Country) *AgentUpdateOne {
 	return _u.AddResidenceCountryIDs(ids...)
 }
 
-// SetBeginCountryID sets the "begin_country" edge to the Country entity by ID.
-func (_u *AgentUpdateOne) SetBeginCountryID(id string) *AgentUpdateOne {
-	_u.mutation.SetBeginCountryID(id)
-	return _u
-}
-
-// SetNillableBeginCountryID sets the "begin_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableBeginCountryID(id *string) *AgentUpdateOne {
-	if id != nil {
-		_u = _u.SetBeginCountryID(*id)
-	}
-	return _u
-}
-
 // SetBeginCountry sets the "begin_country" edge to the Country entity.
 func (_u *AgentUpdateOne) SetBeginCountry(v *Country) *AgentUpdateOne {
 	return _u.SetBeginCountryID(v.ID)
-}
-
-// SetEndCountryID sets the "end_country" edge to the Country entity by ID.
-func (_u *AgentUpdateOne) SetEndCountryID(id string) *AgentUpdateOne {
-	_u.mutation.SetEndCountryID(id)
-	return _u
-}
-
-// SetNillableEndCountryID sets the "end_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *AgentUpdateOne) SetNillableEndCountryID(id *string) *AgentUpdateOne {
-	if id != nil {
-		_u = _u.SetEndCountryID(*id)
-	}
-	return _u
 }
 
 // SetEndCountry sets the "end_country" edge to the Country entity.
@@ -1804,6 +1991,21 @@ func (_u *AgentUpdateOne) check() error {
 			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "Agent.end_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agent.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortNameKey(); ok {
+		if err := agent.SortNameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_name_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_name_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := agent.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Agent.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Kind(); ok {
 		if err := agent.KindValidator(v); err != nil {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Agent.kind": %w`, err)}
@@ -1832,6 +2034,16 @@ func (_u *AgentUpdateOne) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := agent.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Agent.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BeginCountryID(); ok {
+		if err := agent.BeginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "begin_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.begin_country_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndCountryID(); ok {
+		if err := agent.EndCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "end_country_id", err: fmt.Errorf(`ent: validator failed for field "Agent.end_country_id": %w`, err)}
 		}
 	}
 	return nil
@@ -1898,6 +2110,24 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 	}
 	if _u.mutation.EndDateSortCleared() {
 		_spec.ClearField(agent.FieldEndDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agent.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agent.FieldNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortNameKey(); ok {
+		_spec.SetField(agent.FieldSortNameKey, field.TypeString, value)
+	}
+	if _u.mutation.SortNameKeyCleared() {
+		_spec.ClearField(agent.FieldSortNameKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(agent.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(agent.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Kind(); ok {
 		_spec.SetField(agent.FieldKind, field.TypeEnum, value)

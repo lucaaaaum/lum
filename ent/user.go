@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/ent/usersettings"
+	"lum/internal/domain/auth"
 	"strings"
 	"time"
 
@@ -29,6 +31,8 @@ type User struct {
 	Name string `json:"name,omitempty"`
 	// Bio holds the value of the "bio" field.
 	Bio string `json:"bio,omitempty"`
+	// Role holds the value of the "role" field.
+	Role auth.Role `json:"role,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -41,9 +45,15 @@ type UserEdges struct {
 	Documents []*Document `json:"documents,omitempty"`
 	// Password holds the value of the password edge.
 	Password *UserPassword `json:"password,omitempty"`
+	// Settings holds the value of the settings edge.
+	Settings *UserSettings `json:"settings,omitempty"`
+	// ReaderProfiles holds the value of the reader_profiles edge.
+	ReaderProfiles []*ReaderProfile `json:"reader_profiles,omitempty"`
+	// Readings holds the value of the readings edge.
+	Readings []*Reading `json:"readings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [5]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -66,12 +76,41 @@ func (e UserEdges) PasswordOrErr() (*UserPassword, error) {
 	return nil, &NotLoadedError{edge: "password"}
 }
 
+// SettingsOrErr returns the Settings value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e UserEdges) SettingsOrErr() (*UserSettings, error) {
+	if e.Settings != nil {
+		return e.Settings, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: usersettings.Label}
+	}
+	return nil, &NotLoadedError{edge: "settings"}
+}
+
+// ReaderProfilesOrErr returns the ReaderProfiles value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ReaderProfilesOrErr() ([]*ReaderProfile, error) {
+	if e.loadedTypes[3] {
+		return e.ReaderProfiles, nil
+	}
+	return nil, &NotLoadedError{edge: "reader_profiles"}
+}
+
+// ReadingsOrErr returns the Readings value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ReadingsOrErr() ([]*Reading, error) {
+	if e.loadedTypes[4] {
+		return e.Readings, nil
+	}
+	return nil, &NotLoadedError{edge: "readings"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case user.FieldUsername, user.FieldName, user.FieldBio:
+		case user.FieldUsername, user.FieldName, user.FieldBio, user.FieldRole:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -128,6 +167,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Bio = value.String
 			}
+		case user.FieldRole:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field role", values[i])
+			} else if value.Valid {
+				_m.Role = auth.Role(value.String)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -149,6 +194,21 @@ func (_m *User) QueryDocuments() *DocumentQuery {
 // QueryPassword queries the "password" edge of the User entity.
 func (_m *User) QueryPassword() *UserPasswordQuery {
 	return NewUserClient(_m.config).QueryPassword(_m)
+}
+
+// QuerySettings queries the "settings" edge of the User entity.
+func (_m *User) QuerySettings() *UserSettingsQuery {
+	return NewUserClient(_m.config).QuerySettings(_m)
+}
+
+// QueryReaderProfiles queries the "reader_profiles" edge of the User entity.
+func (_m *User) QueryReaderProfiles() *ReaderProfileQuery {
+	return NewUserClient(_m.config).QueryReaderProfiles(_m)
+}
+
+// QueryReadings queries the "readings" edge of the User entity.
+func (_m *User) QueryReadings() *ReadingQuery {
+	return NewUserClient(_m.config).QueryReadings(_m)
 }
 
 // Update returns a builder for updating this User.
@@ -188,6 +248,9 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("bio=")
 	builder.WriteString(_m.Bio)
+	builder.WriteString(", ")
+	builder.WriteString("role=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Role))
 	builder.WriteByte(')')
 	return builder.String()
 }

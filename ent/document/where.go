@@ -4,6 +4,7 @@ package document
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -66,6 +67,21 @@ func UpdatedAt(v time.Time) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// FileID applies equality check predicate on the "file_id" field. It's identical to FileIDEQ.
+func FileID(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldFileID, v))
+}
+
+// ManifestationID applies equality check predicate on the "manifestation_id" field. It's identical to ManifestationIDEQ.
+func ManifestationID(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldManifestationID, v))
+}
+
+// OwnerID applies equality check predicate on the "owner_id" field. It's identical to OwnerIDEQ.
+func OwnerID(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOwnerID, v))
+}
+
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldDescription, v))
@@ -74,6 +90,11 @@ func Description(v string) predicate.Document {
 // OriginalFilename applies equality check predicate on the "original_filename" field. It's identical to OriginalFilenameEQ.
 func OriginalFilename(v string) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldOriginalFilename, v))
+}
+
+// Downloadable applies equality check predicate on the "downloadable" field. It's identical to DownloadableEQ.
+func Downloadable(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -154,6 +175,86 @@ func UpdatedAtLT(v time.Time) predicate.Document {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Document {
 	return predicate.Document(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// FileIDEQ applies the EQ predicate on the "file_id" field.
+func FileIDEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldFileID, v))
+}
+
+// FileIDNEQ applies the NEQ predicate on the "file_id" field.
+func FileIDNEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldFileID, v))
+}
+
+// FileIDIn applies the In predicate on the "file_id" field.
+func FileIDIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldIn(FieldFileID, vs...))
+}
+
+// FileIDNotIn applies the NotIn predicate on the "file_id" field.
+func FileIDNotIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNotIn(FieldFileID, vs...))
+}
+
+// ManifestationIDEQ applies the EQ predicate on the "manifestation_id" field.
+func ManifestationIDEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldManifestationID, v))
+}
+
+// ManifestationIDNEQ applies the NEQ predicate on the "manifestation_id" field.
+func ManifestationIDNEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldManifestationID, v))
+}
+
+// ManifestationIDIn applies the In predicate on the "manifestation_id" field.
+func ManifestationIDIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldIn(FieldManifestationID, vs...))
+}
+
+// ManifestationIDNotIn applies the NotIn predicate on the "manifestation_id" field.
+func ManifestationIDNotIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNotIn(FieldManifestationID, vs...))
+}
+
+// ManifestationIDIsNil applies the IsNil predicate on the "manifestation_id" field.
+func ManifestationIDIsNil() predicate.Document {
+	return predicate.Document(sql.FieldIsNull(FieldManifestationID))
+}
+
+// ManifestationIDNotNil applies the NotNil predicate on the "manifestation_id" field.
+func ManifestationIDNotNil() predicate.Document {
+	return predicate.Document(sql.FieldNotNull(FieldManifestationID))
+}
+
+// OwnerIDEQ applies the EQ predicate on the "owner_id" field.
+func OwnerIDEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOwnerID, v))
+}
+
+// OwnerIDNEQ applies the NEQ predicate on the "owner_id" field.
+func OwnerIDNEQ(v uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldOwnerID, v))
+}
+
+// OwnerIDIn applies the In predicate on the "owner_id" field.
+func OwnerIDIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldIn(FieldOwnerID, vs...))
+}
+
+// OwnerIDNotIn applies the NotIn predicate on the "owner_id" field.
+func OwnerIDNotIn(vs ...uuid.UUID) predicate.Document {
+	return predicate.Document(sql.FieldNotIn(FieldOwnerID, vs...))
+}
+
+// OwnerIDIsNil applies the IsNil predicate on the "owner_id" field.
+func OwnerIDIsNil() predicate.Document {
+	return predicate.Document(sql.FieldIsNull(FieldOwnerID))
+}
+
+// OwnerIDNotNil applies the NotNil predicate on the "owner_id" field.
+func OwnerIDNotNil() predicate.Document {
+	return predicate.Document(sql.FieldNotNull(FieldOwnerID))
 }
 
 // DescriptionEQ applies the EQ predicate on the "description" field.
@@ -306,6 +407,46 @@ func OriginalFilenameContainsFold(v string) predicate.Document {
 	return predicate.Document(sql.FieldContainsFold(FieldOriginalFilename, v))
 }
 
+// VisibilityEQ applies the EQ predicate on the "visibility" field.
+func VisibilityEQ(v sharing.Visibility) predicate.Document {
+	vc := v
+	return predicate.Document(sql.FieldEQ(FieldVisibility, vc))
+}
+
+// VisibilityNEQ applies the NEQ predicate on the "visibility" field.
+func VisibilityNEQ(v sharing.Visibility) predicate.Document {
+	vc := v
+	return predicate.Document(sql.FieldNEQ(FieldVisibility, vc))
+}
+
+// VisibilityIn applies the In predicate on the "visibility" field.
+func VisibilityIn(vs ...sharing.Visibility) predicate.Document {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Document(sql.FieldIn(FieldVisibility, v...))
+}
+
+// VisibilityNotIn applies the NotIn predicate on the "visibility" field.
+func VisibilityNotIn(vs ...sharing.Visibility) predicate.Document {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Document(sql.FieldNotIn(FieldVisibility, v...))
+}
+
+// DownloadableEQ applies the EQ predicate on the "downloadable" field.
+func DownloadableEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
+}
+
+// DownloadableNEQ applies the NEQ predicate on the "downloadable" field.
+func DownloadableNEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldDownloadable, v))
+}
+
 // HasFile applies the HasEdge predicate on the "file" edge.
 func HasFile() predicate.Document {
 	return predicate.Document(func(s *sql.Selector) {
@@ -367,6 +508,29 @@ func HasOwner() predicate.Document {
 func HasOwnerWith(preds ...predicate.User) predicate.Document {
 	return predicate.Document(func(s *sql.Selector) {
 		step := newOwnerStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReadings applies the HasEdge predicate on the "readings" edge.
+func HasReadings() predicate.Document {
+	return predicate.Document(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReadingsWith applies the HasEdge predicate on the "readings" edge with a given conditions (other predicates).
+func HasReadingsWith(preds ...predicate.Reading) predicate.Document {
+	return predicate.Document(func(s *sql.Selector) {
+		step := newReadingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

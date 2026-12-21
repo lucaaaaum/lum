@@ -8,8 +8,12 @@ import (
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/predicate"
+	"lum/ent/readerprofile"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/ent/usersettings"
+	"lum/internal/domain/auth"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -91,6 +95,20 @@ func (_u *UserUpdate) ClearBio() *UserUpdate {
 	return _u
 }
 
+// SetRole sets the "role" field.
+func (_u *UserUpdate) SetRole(v auth.Role) *UserUpdate {
+	_u.mutation.SetRole(v)
+	return _u
+}
+
+// SetNillableRole sets the "role" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableRole(v *auth.Role) *UserUpdate {
+	if v != nil {
+		_u.SetRole(*v)
+	}
+	return _u
+}
+
 // AddDocumentIDs adds the "documents" edge to the Document entity by IDs.
 func (_u *UserUpdate) AddDocumentIDs(ids ...uuid.UUID) *UserUpdate {
 	_u.mutation.AddDocumentIDs(ids...)
@@ -125,6 +143,55 @@ func (_u *UserUpdate) SetPassword(v *UserPassword) *UserUpdate {
 	return _u.SetPasswordID(v.ID)
 }
 
+// SetSettingsID sets the "settings" edge to the UserSettings entity by ID.
+func (_u *UserUpdate) SetSettingsID(id uuid.UUID) *UserUpdate {
+	_u.mutation.SetSettingsID(id)
+	return _u
+}
+
+// SetNillableSettingsID sets the "settings" edge to the UserSettings entity by ID if the given value is not nil.
+func (_u *UserUpdate) SetNillableSettingsID(id *uuid.UUID) *UserUpdate {
+	if id != nil {
+		_u = _u.SetSettingsID(*id)
+	}
+	return _u
+}
+
+// SetSettings sets the "settings" edge to the UserSettings entity.
+func (_u *UserUpdate) SetSettings(v *UserSettings) *UserUpdate {
+	return _u.SetSettingsID(v.ID)
+}
+
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (_u *UserUpdate) AddReaderProfileIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddReaderProfileIDs(ids...)
+	return _u
+}
+
+// AddReaderProfiles adds the "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdate) AddReaderProfiles(v ...*ReaderProfile) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReaderProfileIDs(ids...)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *UserUpdate) AddReadingIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *UserUpdate) AddReadings(v ...*Reading) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -155,6 +222,54 @@ func (_u *UserUpdate) RemoveDocuments(v ...*Document) *UserUpdate {
 func (_u *UserUpdate) ClearPassword() *UserUpdate {
 	_u.mutation.ClearPassword()
 	return _u
+}
+
+// ClearSettings clears the "settings" edge to the UserSettings entity.
+func (_u *UserUpdate) ClearSettings() *UserUpdate {
+	_u.mutation.ClearSettings()
+	return _u
+}
+
+// ClearReaderProfiles clears all "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdate) ClearReaderProfiles() *UserUpdate {
+	_u.mutation.ClearReaderProfiles()
+	return _u
+}
+
+// RemoveReaderProfileIDs removes the "reader_profiles" edge to ReaderProfile entities by IDs.
+func (_u *UserUpdate) RemoveReaderProfileIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveReaderProfileIDs(ids...)
+	return _u
+}
+
+// RemoveReaderProfiles removes "reader_profiles" edges to ReaderProfile entities.
+func (_u *UserUpdate) RemoveReaderProfiles(v ...*ReaderProfile) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReaderProfileIDs(ids...)
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *UserUpdate) ClearReadings() *UserUpdate {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *UserUpdate) RemoveReadingIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *UserUpdate) RemoveReadings(v ...*Reading) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -216,6 +331,11 @@ func (_u *UserUpdate) check() error {
 			return &ValidationError{Name: "bio", err: fmt.Errorf(`ent: validator failed for field "User.bio": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Role(); ok {
+		if err := user.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "User.role": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -248,6 +368,9 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.BioCleared() {
 		_spec.ClearField(user.FieldBio, field.TypeString)
+	}
+	if value, ok := _u.mutation.Role(); ok {
+		_spec.SetField(user.FieldRole, field.TypeEnum, value)
 	}
 	if _u.mutation.DocumentsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -316,6 +439,125 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userpassword.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SettingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   user.SettingsTable,
+			Columns: []string{user.SettingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SettingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   user.SettingsTable,
+			Columns: []string{user.SettingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReaderProfilesIDs(); len(nodes) > 0 && !_u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReaderProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -403,6 +645,20 @@ func (_u *UserUpdateOne) ClearBio() *UserUpdateOne {
 	return _u
 }
 
+// SetRole sets the "role" field.
+func (_u *UserUpdateOne) SetRole(v auth.Role) *UserUpdateOne {
+	_u.mutation.SetRole(v)
+	return _u
+}
+
+// SetNillableRole sets the "role" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableRole(v *auth.Role) *UserUpdateOne {
+	if v != nil {
+		_u.SetRole(*v)
+	}
+	return _u
+}
+
 // AddDocumentIDs adds the "documents" edge to the Document entity by IDs.
 func (_u *UserUpdateOne) AddDocumentIDs(ids ...uuid.UUID) *UserUpdateOne {
 	_u.mutation.AddDocumentIDs(ids...)
@@ -437,6 +693,55 @@ func (_u *UserUpdateOne) SetPassword(v *UserPassword) *UserUpdateOne {
 	return _u.SetPasswordID(v.ID)
 }
 
+// SetSettingsID sets the "settings" edge to the UserSettings entity by ID.
+func (_u *UserUpdateOne) SetSettingsID(id uuid.UUID) *UserUpdateOne {
+	_u.mutation.SetSettingsID(id)
+	return _u
+}
+
+// SetNillableSettingsID sets the "settings" edge to the UserSettings entity by ID if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableSettingsID(id *uuid.UUID) *UserUpdateOne {
+	if id != nil {
+		_u = _u.SetSettingsID(*id)
+	}
+	return _u
+}
+
+// SetSettings sets the "settings" edge to the UserSettings entity.
+func (_u *UserUpdateOne) SetSettings(v *UserSettings) *UserUpdateOne {
+	return _u.SetSettingsID(v.ID)
+}
+
+// AddReaderProfileIDs adds the "reader_profiles" edge to the ReaderProfile entity by IDs.
+func (_u *UserUpdateOne) AddReaderProfileIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddReaderProfileIDs(ids...)
+	return _u
+}
+
+// AddReaderProfiles adds the "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdateOne) AddReaderProfiles(v ...*ReaderProfile) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReaderProfileIDs(ids...)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *UserUpdateOne) AddReadingIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *UserUpdateOne) AddReadings(v ...*Reading) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -467,6 +772,54 @@ func (_u *UserUpdateOne) RemoveDocuments(v ...*Document) *UserUpdateOne {
 func (_u *UserUpdateOne) ClearPassword() *UserUpdateOne {
 	_u.mutation.ClearPassword()
 	return _u
+}
+
+// ClearSettings clears the "settings" edge to the UserSettings entity.
+func (_u *UserUpdateOne) ClearSettings() *UserUpdateOne {
+	_u.mutation.ClearSettings()
+	return _u
+}
+
+// ClearReaderProfiles clears all "reader_profiles" edges to the ReaderProfile entity.
+func (_u *UserUpdateOne) ClearReaderProfiles() *UserUpdateOne {
+	_u.mutation.ClearReaderProfiles()
+	return _u
+}
+
+// RemoveReaderProfileIDs removes the "reader_profiles" edge to ReaderProfile entities by IDs.
+func (_u *UserUpdateOne) RemoveReaderProfileIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveReaderProfileIDs(ids...)
+	return _u
+}
+
+// RemoveReaderProfiles removes "reader_profiles" edges to ReaderProfile entities.
+func (_u *UserUpdateOne) RemoveReaderProfiles(v ...*ReaderProfile) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReaderProfileIDs(ids...)
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *UserUpdateOne) ClearReadings() *UserUpdateOne {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *UserUpdateOne) RemoveReadingIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *UserUpdateOne) RemoveReadings(v ...*Reading) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -541,6 +894,11 @@ func (_u *UserUpdateOne) check() error {
 			return &ValidationError{Name: "bio", err: fmt.Errorf(`ent: validator failed for field "User.bio": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Role(); ok {
+		if err := user.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "User.role": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -590,6 +948,9 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if _u.mutation.BioCleared() {
 		_spec.ClearField(user.FieldBio, field.TypeString)
+	}
+	if value, ok := _u.mutation.Role(); ok {
+		_spec.SetField(user.FieldRole, field.TypeEnum, value)
 	}
 	if _u.mutation.DocumentsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -658,6 +1019,125 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userpassword.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SettingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   user.SettingsTable,
+			Columns: []string{user.SettingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SettingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   user.SettingsTable,
+			Columns: []string{user.SettingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(usersettings.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReaderProfilesIDs(); len(nodes) > 0 && !_u.mutation.ReaderProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReaderProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReaderProfilesTable,
+			Columns: []string{user.ReaderProfilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readerprofile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ReadingsTable,
+			Columns: []string{user.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

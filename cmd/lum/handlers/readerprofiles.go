@@ -1,0 +1,223 @@
+package handlers
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"lum/ent"
+	appreader "lum/internal/application/reader"
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/application/users"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/reader"
+)
+
+type ReaderProfilesHandler struct {
+	uow        *uow.Manager
+	configured system.Configured
+}
+
+func NewReaderProfilesHandler(uow *uow.Manager, configured system.Configured) *ReaderProfilesHandler {
+	return &ReaderProfilesHandler{uow: uow, configured: configured}
+}
+
+type ReaderProfileResponse struct {
+	Body *appreader.ProfileDto
+}
+
+type GetReaderProfileRequest struct {
+	ProfileId uuid.UUID `path:"profile_id" doc:"Unique identifier of the profile (UUIDv7)"`
+}
+
+type CreateReaderProfileRequest struct {
+	Body struct {
+		Name               string              `json:"name" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
+		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book; left out, the profile takes the default, pages"`
+		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages; left out, the profile takes the default, the next one"`
+		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
+		FetchBehind        *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
+		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on"`
+		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on"`
+		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads; left out, the profile takes the default, on"`
+	}
+}
+
+type UpdateReaderProfileRequest struct {
+	ProfileId uuid.UUID `path:"profile_id" doc:"Unique identifier of the profile (UUIDv7)"`
+	Body      struct {
+		Name               *string             `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
+		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book"`
+		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages"`
+		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422"`
+		FetchBehind        *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown. More than the instance allows answers 422"`
+		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup"`
+		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads"`
+		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads"`
+		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
+	}
+}
+
+func (h *ReaderProfilesHandler) MapEndpoints(api huma.API) {
+	profilesGroup := huma.NewGroup(api, "/users/me/reader-profiles")
+	profilesGroup.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Reader profiles")
+	})
+	read, write := newReadWriteRouters(profilesGroup, h.uow)
+	get(read, "", h.GetProfiles, func(o *huma.Operation) {
+		o.Description = "Lists the user's reader profiles by name, each setting with its value in force and whether the profile sets it."
+	})
+	post(write, "", h.CreateProfile, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusCreated
+		o.Description = "Creates a reader profile holding only the settings given; the others take their default. A name the user already gave another profile answers 409."
+		o.Errors = append(o.Errors, http.StatusConflict, http.StatusUnprocessableEntity)
+	})
+	get(read, "/{profile_id}", h.GetProfile)
+	patch(write, "/{profile_id}", h.UpdateProfile, func(o *huma.Operation) {
+		o.Description = "Changes a reader profile; settings left out stay as they are, and those listed in restore take their default again."
+		o.Errors = append(o.Errors, http.StatusConflict, http.StatusUnprocessableEntity)
+	})
+	del(write, "/{profile_id}", h.DeleteProfile, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusNoContent
+	})
+}
+
+func (h *ReaderProfilesHandler) GetProfiles(ctx context.Context, request *PageRequest) (*PageResponse[*appreader.ProfileDto], error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profiles, total, err := appreader.Profiles(ctx, client, viewer.ID, request.page())
+	if err != nil {
+		return nil, err
+	}
+	show, err := h.shower(ctx, client, viewer)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*appreader.ProfileDto, len(profiles))
+	for i, profile := range profiles {
+		items[i] = show(profile)
+	}
+	return &PageResponse[*appreader.ProfileDto]{Body: PageBody[*appreader.ProfileDto]{TotalCount: total, Items: items}}, nil
+}
+
+// shower turns profiles into what the user sees: each setting in force, after
+// the user's own settings and the instance's limit.
+func (h *ReaderProfilesHandler) shower(ctx context.Context, client *ent.Client, viewer *ent.User) (func(*ent.ReaderProfile) *appreader.ProfileDto, error) {
+	limit, err := h.limit(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	account, err := users.Settings(ctx, client, viewer.ID)
+	if err != nil {
+		return nil, err
+	}
+	return func(profile *ent.ReaderProfile) *appreader.ProfileDto {
+		return appreader.ProfileFromEntity(profile, account, limit)
+	}, nil
+}
+
+func (h *ReaderProfilesHandler) limit(ctx context.Context, client *ent.Client) (documents.ReaderFetch, error) {
+	instance, err := system.Current(ctx, client, h.configured)
+	return instance.ReaderFetch, err
+}
+
+func (h *ReaderProfilesHandler) CreateProfile(ctx context.Context, request *CreateReaderProfileRequest) (*ReaderProfileResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	limit, err := h.limit(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := appreader.CreateProfile(ctx, client, viewer.ID, appreader.ProfileChanges{
+		Name:               &request.Body.Name,
+		Flow:               request.Body.Flow,
+		WheelPaging:        request.Body.WheelPaging,
+		FetchAhead:         request.Body.FetchAhead,
+		FetchBehind:        request.Body.FetchBehind,
+		NotePopups:         request.Body.NotePopups,
+		LinkPopups:         request.Body.LinkPopups,
+		ExternalLinkPopups: request.Body.ExternalLinkPopups,
+	}, limit)
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return h.profileResponse(ctx, client, viewer, profile)
+}
+
+// refusal answers 422 for changes the reader could not honor.
+func refusal(err error) error {
+	if errors.Is(err, documents.ErrAboveReaderFetchLimit) || errors.Is(err, appreader.ErrSetAndRestored) {
+		return huma.Error422UnprocessableEntity(err.Error())
+	}
+	return err
+}
+
+func (h *ReaderProfilesHandler) profileResponse(ctx context.Context, client *ent.Client, viewer *ent.User, profile *ent.ReaderProfile) (*ReaderProfileResponse, error) {
+	show, err := h.shower(ctx, client, viewer)
+	if err != nil {
+		return nil, err
+	}
+	return &ReaderProfileResponse{Body: show(profile)}, nil
+}
+
+func (h *ReaderProfilesHandler) GetProfile(ctx context.Context, request *GetReaderProfileRequest) (*ReaderProfileResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := appreader.Profile(ctx, client, viewer.ID, request.ProfileId)
+	if err != nil {
+		return nil, err
+	}
+	return h.profileResponse(ctx, client, viewer, profile)
+}
+
+func (h *ReaderProfilesHandler) UpdateProfile(ctx context.Context, request *UpdateReaderProfileRequest) (*ReaderProfileResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := appreader.Profile(ctx, client, viewer.ID, request.ProfileId)
+	if err != nil {
+		return nil, err
+	}
+	limit, err := h.limit(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := appreader.UpdateProfile(ctx, profile, appreader.ProfileChanges{
+		Name:               request.Body.Name,
+		Flow:               request.Body.Flow,
+		WheelPaging:        request.Body.WheelPaging,
+		FetchAhead:         request.Body.FetchAhead,
+		FetchBehind:        request.Body.FetchBehind,
+		NotePopups:         request.Body.NotePopups,
+		LinkPopups:         request.Body.LinkPopups,
+		ExternalLinkPopups: request.Body.ExternalLinkPopups,
+		Restore:            request.Body.Restore,
+	}, limit)
+	if err != nil {
+		return nil, refusal(err)
+	}
+	return h.profileResponse(ctx, client, viewer, updated)
+}
+
+func (h *ReaderProfilesHandler) DeleteProfile(ctx context.Context, request *GetReaderProfileRequest) (*struct{}, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := appreader.Profile(ctx, client, viewer.ID, request.ProfileId)
+	if err != nil {
+		return nil, err
+	}
+	return nil, appreader.DeleteProfile(ctx, client, profile)
+}

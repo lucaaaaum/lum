@@ -85,6 +85,40 @@ func (_u *ExpressionUpdate) ClearDateSort() *ExpressionUpdate {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *ExpressionUpdate) SetTitleKey(v string) *ExpressionUpdate {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *ExpressionUpdate) SetNillableTitleKey(v *string) *ExpressionUpdate {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *ExpressionUpdate) ClearTitleKey() *ExpressionUpdate {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetWorkID sets the "work_id" field.
+func (_u *ExpressionUpdate) SetWorkID(v uuid.UUID) *ExpressionUpdate {
+	_u.mutation.SetWorkID(v)
+	return _u
+}
+
+// SetNillableWorkID sets the "work_id" field if the given value is not nil.
+func (_u *ExpressionUpdate) SetNillableWorkID(v *uuid.UUID) *ExpressionUpdate {
+	if v != nil {
+		_u.SetWorkID(*v)
+	}
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *ExpressionUpdate) SetTitle(v string) *ExpressionUpdate {
 	_u.mutation.SetTitle(v)
@@ -136,12 +170,6 @@ func (_u *ExpressionUpdate) SetNillableLanguage(v *string) *ExpressionUpdate {
 	if v != nil {
 		_u.SetLanguage(*v)
 	}
-	return _u
-}
-
-// SetWorkID sets the "work" edge to the Work entity by ID.
-func (_u *ExpressionUpdate) SetWorkID(id uuid.UUID) *ExpressionUpdate {
-	_u.mutation.SetWorkID(id)
 	return _u
 }
 
@@ -282,6 +310,11 @@ func (_u *ExpressionUpdate) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "Expression.date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := expression.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Expression.title_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := expression.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Expression.title": %w`, err)}
@@ -332,6 +365,12 @@ func (_u *ExpressionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.DateSortCleared() {
 		_spec.ClearField(expression.FieldDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(expression.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(expression.FieldTitleKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(expression.FieldTitle, field.TypeString, value)
@@ -540,6 +579,40 @@ func (_u *ExpressionUpdateOne) ClearDateSort() *ExpressionUpdateOne {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *ExpressionUpdateOne) SetTitleKey(v string) *ExpressionUpdateOne {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *ExpressionUpdateOne) SetNillableTitleKey(v *string) *ExpressionUpdateOne {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *ExpressionUpdateOne) ClearTitleKey() *ExpressionUpdateOne {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetWorkID sets the "work_id" field.
+func (_u *ExpressionUpdateOne) SetWorkID(v uuid.UUID) *ExpressionUpdateOne {
+	_u.mutation.SetWorkID(v)
+	return _u
+}
+
+// SetNillableWorkID sets the "work_id" field if the given value is not nil.
+func (_u *ExpressionUpdateOne) SetNillableWorkID(v *uuid.UUID) *ExpressionUpdateOne {
+	if v != nil {
+		_u.SetWorkID(*v)
+	}
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *ExpressionUpdateOne) SetTitle(v string) *ExpressionUpdateOne {
 	_u.mutation.SetTitle(v)
@@ -591,12 +664,6 @@ func (_u *ExpressionUpdateOne) SetNillableLanguage(v *string) *ExpressionUpdateO
 	if v != nil {
 		_u.SetLanguage(*v)
 	}
-	return _u
-}
-
-// SetWorkID sets the "work" edge to the Work entity by ID.
-func (_u *ExpressionUpdateOne) SetWorkID(id uuid.UUID) *ExpressionUpdateOne {
-	_u.mutation.SetWorkID(id)
 	return _u
 }
 
@@ -750,6 +817,11 @@ func (_u *ExpressionUpdateOne) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "Expression.date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := expression.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Expression.title_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := expression.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Expression.title": %w`, err)}
@@ -817,6 +889,12 @@ func (_u *ExpressionUpdateOne) sqlSave(ctx context.Context) (_node *Expression, 
 	}
 	if _u.mutation.DateSortCleared() {
 		_spec.ClearField(expression.FieldDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(expression.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(expression.FieldTitleKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(expression.FieldTitle, field.TypeString, value)

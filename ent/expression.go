@@ -27,6 +27,10 @@ type Expression struct {
 	Date string `json:"date,omitempty"`
 	// Derived from date by a hook; Unix time of its earliest bound.
 	DateSort *int64 `json:"date_sort,omitempty"`
+	// Derived from title by a hook; see catalog.MatchKey.
+	TitleKey string `json:"title_key,omitempty"`
+	// WorkID holds the value of the "work_id" field.
+	WorkID uuid.UUID `json:"work_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// SortTitle holds the value of the "sort_title" field.
@@ -35,9 +39,8 @@ type Expression struct {
 	Language string `json:"language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ExpressionQuery when eager-loading is set.
-	Edges            ExpressionEdges `json:"edges"`
-	work_expressions *uuid.UUID
-	selectValues     sql.SelectValues
+	Edges        ExpressionEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ExpressionEdges holds the relations/edges for other nodes in the graph.
@@ -89,14 +92,12 @@ func (*Expression) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case expression.FieldDateSort:
 			values[i] = new(sql.NullInt64)
-		case expression.FieldDate, expression.FieldTitle, expression.FieldSortTitle, expression.FieldLanguage:
+		case expression.FieldDate, expression.FieldTitleKey, expression.FieldTitle, expression.FieldSortTitle, expression.FieldLanguage:
 			values[i] = new(sql.NullString)
 		case expression.FieldCreatedAt, expression.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case expression.FieldID:
+		case expression.FieldID, expression.FieldWorkID:
 			values[i] = new(uuid.UUID)
-		case expression.ForeignKeys[0]: // work_expressions
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -143,6 +144,18 @@ func (_m *Expression) assignValues(columns []string, values []any) error {
 				_m.DateSort = new(int64)
 				*_m.DateSort = value.Int64
 			}
+		case expression.FieldTitleKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title_key", values[i])
+			} else if value.Valid {
+				_m.TitleKey = value.String
+			}
+		case expression.FieldWorkID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field work_id", values[i])
+			} else if value != nil {
+				_m.WorkID = *value
+			}
 		case expression.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field title", values[i])
@@ -160,13 +173,6 @@ func (_m *Expression) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field language", values[i])
 			} else if value.Valid {
 				_m.Language = value.String
-			}
-		case expression.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field work_expressions", values[i])
-			} else if value.Valid {
-				_m.work_expressions = new(uuid.UUID)
-				*_m.work_expressions = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -232,6 +238,12 @@ func (_m *Expression) String() string {
 		builder.WriteString("date_sort=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("title_key=")
+	builder.WriteString(_m.TitleKey)
+	builder.WriteString(", ")
+	builder.WriteString("work_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WorkID))
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

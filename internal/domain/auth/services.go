@@ -1,6 +1,6 @@
 package auth
 
 type TokenService interface {
-	GenerateToken(userID string) (string, error)
-	GetUserIDFromToken(token string) (string, error)
+	GenerateToken(userId string) (string, error)
+	GetUserIdFromToken(token string) (string, error)
 }

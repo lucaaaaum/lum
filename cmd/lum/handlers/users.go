@@ -2,76 +2,236 @@ package handlers
 
 import (
 	"context"
-	"lum/ent"
-	"lum/ent/user"
+	"errors"
+	"net/http"
 
-	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/ent/user"
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/application/users"
+	"lum/internal/domain/auth"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/hashing"
+	"lum/internal/domain/sharing"
 )
 
 type UsersHandler struct {
-	entClient *ent.Client
+	uow         *uow.Manager
+	hashService hashing.HashService
+	configured  system.Configured
 }
 
-func NewUsersHandler(entClient *ent.Client) *UsersHandler {
+func NewUsersHandler(uow *uow.Manager, hashService hashing.HashService, configured system.Configured) *UsersHandler {
 	return &UsersHandler{
-		entClient: entClient,
+		uow:         uow,
+		hashService: hashService,
+		configured:  configured,
+	}
+}
+
+type UserResponse struct {
+	Body *users.UserDto
+}
+
+type CreateUserRequest struct {
+	Body AccountBody
+}
+
+type GetUserRequest struct {
+	UserId uuid.UUID `path:"user_id" doc:"Unique identifier of the user (UUIDv7)"`
+}
+
+type SettingsResponse struct {
+	Body *users.SettingsDto
+}
+
+type UpdateSettingsRequest struct {
+	Body struct {
+		DefaultDocumentVisibility   *sharing.Visibility `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
+		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
+		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
+		DefaultReadingVisibility    *sharing.Visibility `json:"default_reading_visibility,omitempty" enum:"private,public" doc:"Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (the reading.visibility setting is user_choice)"`
+		ResumeAbandonedReadings     *bool               `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
+		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 	}
 }
 
 func (h *UsersHandler) MapEndpoints(api huma.API) {
-	users := huma.NewGroup(api, "/users")
-	users.UseSimpleModifier(func(o *huma.Operation) {
+	usersGroup := huma.NewGroup(api, "/users")
+	usersGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Users")
 	})
-	huma.Get(users, "", h.GetUsers)
+	read, write := newReadWriteRouters(usersGroup, h.uow)
+	get(read, "", h.GetUsers, func(o *huma.Operation) {
+		o.Description = "Lists the accounts the user may see: their own, every one for the administrator, and the others as the auth.user_visibility setting says."
+	})
+	post(write, "", h.CreateUser, adminOnly, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusCreated
+		o.Description = "Creates a member account. Only the administrator may, whether or not registration is open."
+		o.Errors = append(o.Errors, http.StatusConflict)
+	})
+	get(read, "/me", h.GetMe)
+	get(read, "/me/settings", h.GetMySettings)
+	patch(write, "/me/settings", h.UpdateMySettings)
+	get(read, "/{user_id}", h.GetUser)
 }
 
-type UserDTO struct {
-	ID       uuid.UUID `json:"id" doc:"Unique identifier of the user (UUIDv7)"`
-	Username string    `json:"username" doc:"Login name, normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
-	Name     string    `json:"name,omitempty" doc:"Real name of the person, in natural order"`
-	Bio      string    `json:"bio,omitempty" doc:"Short biography written by the user"`
-}
-
-func fromUser(u *ent.User) UserDTO {
-	return UserDTO{
-		ID:       u.ID,
-		Username: u.Username,
-		Name:     u.Name,
-		Bio:      u.Bio,
-	}
-}
-
-func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*PageResponse[UserDTO], error) {
-	query := h.entClient.User.Query()
-	totalCount, err := query.Clone().Count(ctx)
+func (h *UsersHandler) GetUsers(ctx context.Context, request *PageRequest) (*PageResponse[*users.UserDto], error) {
+	viewer, err := currentUser(ctx)
 	if err != nil {
-		log.Errorf("failed to count users: %v", err)
-		err = huma.Error500InternalServerError("Failed to count users")
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	users, err := query.
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	query := client.User.Query().Where(users.VisibleTo(viewer, settings.UserVisibility))
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	entities, err := query.
 		Order(user.ByID()).
 		Offset(request.Offset).
 		Limit(request.Limit).
 		All(ctx)
 	if err != nil {
-		log.Errorf("failed to query users: %v", err)
-		err = huma.Error500InternalServerError("Failed to query users")
 		return nil, err
 	}
 
-	usersDTO := make([]UserDTO, len(users))
-	for i, u := range users {
-		usersDTO[i] = fromUser(u)
+	items := make([]*users.UserDto, len(entities))
+	for i, entity := range entities {
+		items[i] = users.FromEntity(entity)
 	}
-	return &PageResponse[UserDTO]{
-		Body: PageBody[UserDTO]{
+	return &PageResponse[*users.UserDto]{
+		Body: PageBody[*users.UserDto]{
 			TotalCount: totalCount,
-			Items:      usersDTO,
+			Items:      items,
 		},
 	}, nil
+}
+
+func (h *UsersHandler) CreateUser(ctx context.Context, request *CreateUserRequest) (*UserResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAdmin(viewer); err != nil {
+		return nil, err
+	}
+
+	account, err := newAccount(h.hashService, request.Body)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	created, err := users.CreateAccount(ctx, client, account, auth.RoleMember)
+	if err != nil {
+		return nil, accountError(err)
+	}
+	return &UserResponse{Body: users.FromEntity(created)}, nil
+}
+
+func (h *UsersHandler) GetMe(ctx context.Context, _ *struct{}) (*UserResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &UserResponse{Body: users.FromEntity(viewer)}, nil
+}
+
+func (h *UsersHandler) GetMySettings(ctx context.Context, _ *struct{}) (*SettingsResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := users.Settings(ctx, client, viewer.ID)
+	if err != nil {
+		return nil, err
+	}
+	return h.settingsResponse(ctx, client, settings)
+}
+
+func (h *UsersHandler) settingsResponse(ctx context.Context, client *ent.Client, settings *ent.UserSettings) (*SettingsResponse, error) {
+	instance, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	return &SettingsResponse{Body: users.SettingsFromEntity(settings, instance.ReaderFetch)}, nil
+}
+
+func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSettingsRequest) (*SettingsResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	instance, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := users.UpdateSettings(ctx, client, viewer.ID, users.SettingsChanges{
+		DefaultDocumentVisibility:   request.Body.DefaultDocumentVisibility,
+		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
+		ProfileVisibility:           request.Body.ProfileVisibility,
+		DefaultReadingVisibility:    request.Body.DefaultReadingVisibility,
+		ResumeAbandonedReadings:     request.Body.ResumeAbandonedReadings,
+		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
+		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
+	}, instance.ReaderFetch)
+	if errors.Is(err, documents.ErrAboveReaderFetchLimit) {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &SettingsResponse{Body: users.SettingsFromEntity(settings, instance.ReaderFetch)}, nil
+}
+
+// An account the user may not see answers 404, as if it did not exist (RFC
+// 9110, section 15.5.5).
+func (h *UsersHandler) GetUser(ctx context.Context, request *GetUserRequest) (*UserResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	found, err := client.User.Query().
+		Where(user.ID(request.UserId), users.VisibleTo(viewer, settings.UserVisibility)).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("User not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &UserResponse{Body: users.FromEntity(found)}, nil
 }

@@ -2,8 +2,12 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
+
+	"lum/internal/domain/sharing"
 )
 
 // Document holds the schema definition for the Document entity.
@@ -19,16 +23,30 @@ func (Document) Mixin() []ent.Mixin {
 // Fields of the Document.
 func (Document) Fields() []ent.Field {
 	return []ent.Field{
+		field.UUID("file_id", uuid.UUID{}),
+		field.UUID("manifestation_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("owner_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("description").MaxLen(4000).Optional(),
 		field.String("original_filename").MaxLen(255).Optional().Immutable(),
+		// Who besides the owner sees the Document. A Document without an
+		// owner is seen by no one, whatever its visibility.
+		field.Enum("visibility").
+			GoType(sharing.Visibility("")).
+			Default(string(sharing.Private)),
+		// Whether those who see the Document may download its whole file;
+		// it applies only when the instance leaves the choice to owners
+		// (LUM_DOCUMENT_DOWNLOAD=owner_choice).
+		field.Bool("downloadable").Default(true),
 	}
 }
 
 // Edges of the Document.
 func (Document) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("file", File.Type).Ref("documents").Unique().Required(),
-		edge.From("manifestation", Manifestation.Type).Ref("documents").Unique(),
-		edge.From("owner", User.Type).Ref("documents").Unique(),
+		edge.From("file", File.Type).Ref("documents").Field("file_id").Unique().Required(),
+		edge.From("manifestation", Manifestation.Type).Ref("documents").Field("manifestation_id").Unique(),
+		edge.From("owner", User.Type).Ref("documents").Field("owner_id").Unique(),
+		edge.To("readings", Reading.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

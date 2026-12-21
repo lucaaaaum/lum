@@ -3,6 +3,8 @@
 package document
 
 import (
+	"fmt"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -19,16 +21,28 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldFileID holds the string denoting the file_id field in the database.
+	FieldFileID = "file_id"
+	// FieldManifestationID holds the string denoting the manifestation_id field in the database.
+	FieldManifestationID = "manifestation_id"
+	// FieldOwnerID holds the string denoting the owner_id field in the database.
+	FieldOwnerID = "owner_id"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldOriginalFilename holds the string denoting the original_filename field in the database.
 	FieldOriginalFilename = "original_filename"
+	// FieldVisibility holds the string denoting the visibility field in the database.
+	FieldVisibility = "visibility"
+	// FieldDownloadable holds the string denoting the downloadable field in the database.
+	FieldDownloadable = "downloadable"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
 	EdgeManifestation = "manifestation"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
 	EdgeOwner = "owner"
+	// EdgeReadings holds the string denoting the readings edge name in mutations.
+	EdgeReadings = "readings"
 	// Table holds the table name of the document in the database.
 	Table = "documents"
 	// FileTable is the table that holds the file relation/edge.
@@ -37,21 +51,28 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "file" package.
 	FileInverseTable = "files"
 	// FileColumn is the table column denoting the file relation/edge.
-	FileColumn = "file_documents"
+	FileColumn = "file_id"
 	// ManifestationTable is the table that holds the manifestation relation/edge.
 	ManifestationTable = "documents"
 	// ManifestationInverseTable is the table name for the Manifestation entity.
 	// It exists in this package in order to avoid circular dependency with the "manifestation" package.
 	ManifestationInverseTable = "manifestations"
 	// ManifestationColumn is the table column denoting the manifestation relation/edge.
-	ManifestationColumn = "manifestation_documents"
+	ManifestationColumn = "manifestation_id"
 	// OwnerTable is the table that holds the owner relation/edge.
 	OwnerTable = "documents"
 	// OwnerInverseTable is the table name for the User entity.
 	// It exists in this package in order to avoid circular dependency with the "user" package.
 	OwnerInverseTable = "users"
 	// OwnerColumn is the table column denoting the owner relation/edge.
-	OwnerColumn = "user_documents"
+	OwnerColumn = "owner_id"
+	// ReadingsTable is the table that holds the readings relation/edge.
+	ReadingsTable = "readings"
+	// ReadingsInverseTable is the table name for the Reading entity.
+	// It exists in this package in order to avoid circular dependency with the "entreading" package.
+	ReadingsInverseTable = "readings"
+	// ReadingsColumn is the table column denoting the readings relation/edge.
+	ReadingsColumn = "document_id"
 )
 
 // Columns holds all SQL columns for document fields.
@@ -59,27 +80,19 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldFileID,
+	FieldManifestationID,
+	FieldOwnerID,
 	FieldDescription,
 	FieldOriginalFilename,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "documents"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"file_documents",
-	"manifestation_documents",
-	"user_documents",
+	FieldVisibility,
+	FieldDownloadable,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -97,9 +110,23 @@ var (
 	DescriptionValidator func(string) error
 	// OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
 	OriginalFilenameValidator func(string) error
+	// DefaultDownloadable holds the default value on creation for the "downloadable" field.
+	DefaultDownloadable bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+const DefaultVisibility sharing.Visibility = "private"
+
+// VisibilityValidator is a validator for the "visibility" field enum values. It is called by the builders before save.
+func VisibilityValidator(v sharing.Visibility) error {
+	switch v {
+	case "private", "public":
+		return nil
+	default:
+		return fmt.Errorf("document: invalid enum value for visibility field: %q", v)
+	}
+}
 
 // OrderOption defines the ordering options for the Document queries.
 type OrderOption func(*sql.Selector)
@@ -119,6 +146,21 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByFileID orders the results by the file_id field.
+func ByFileID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFileID, opts...).ToFunc()
+}
+
+// ByManifestationID orders the results by the manifestation_id field.
+func ByManifestationID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldManifestationID, opts...).ToFunc()
+}
+
+// ByOwnerID orders the results by the owner_id field.
+func ByOwnerID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOwnerID, opts...).ToFunc()
+}
+
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
@@ -127,6 +169,16 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByOriginalFilename orders the results by the original_filename field.
 func ByOriginalFilename(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOriginalFilename, opts...).ToFunc()
+}
+
+// ByVisibility orders the results by the visibility field.
+func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVisibility, opts...).ToFunc()
+}
+
+// ByDownloadable orders the results by the downloadable field.
+func ByDownloadable(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDownloadable, opts...).ToFunc()
 }
 
 // ByFileField orders the results by file field.
@@ -149,6 +201,20 @@ func ByOwnerField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newOwnerStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByReadingsCount orders the results by readings count.
+func ByReadingsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReadingsStep(), opts...)
+	}
+}
+
+// ByReadings orders the results by readings terms.
+func ByReadings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReadingsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newFileStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -168,5 +234,12 @@ func newOwnerStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OwnerInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, OwnerTable, OwnerColumn),
+	)
+}
+func newReadingsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReadingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
 	)
 }

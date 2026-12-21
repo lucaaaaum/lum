@@ -9,6 +9,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -64,7 +65,7 @@ func (_c *ExpressionContributionCreate) SetExpressionID(v uuid.UUID) *Expression
 }
 
 // SetRole sets the "role" field.
-func (_c *ExpressionContributionCreate) SetRole(v expressioncontribution.Role) *ExpressionContributionCreate {
+func (_c *ExpressionContributionCreate) SetRole(v catalog.ExpressionRole) *ExpressionContributionCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }
@@ -79,6 +80,20 @@ func (_c *ExpressionContributionCreate) SetRoleDescription(v string) *Expression
 func (_c *ExpressionContributionCreate) SetNillableRoleDescription(v *string) *ExpressionContributionCreate {
 	if v != nil {
 		_c.SetRoleDescription(*v)
+	}
+	return _c
+}
+
+// SetRelatorCode sets the "relator_code" field.
+func (_c *ExpressionContributionCreate) SetRelatorCode(v string) *ExpressionContributionCreate {
+	_c.mutation.SetRelatorCode(v)
+	return _c
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_c *ExpressionContributionCreate) SetNillableRelatorCode(v *string) *ExpressionContributionCreate {
+	if v != nil {
+		_c.SetRelatorCode(*v)
 	}
 	return _c
 }
@@ -182,6 +197,10 @@ func (_c *ExpressionContributionCreate) defaults() {
 		v := expressioncontribution.DefaultRoleDescription
 		_c.mutation.SetRoleDescription(v)
 	}
+	if _, ok := _c.mutation.RelatorCode(); !ok {
+		v := expressioncontribution.DefaultRelatorCode
+		_c.mutation.SetRelatorCode(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := expressioncontribution.DefaultID()
 		_c.mutation.SetID(v)
@@ -216,6 +235,14 @@ func (_c *ExpressionContributionCreate) check() error {
 	if v, ok := _c.mutation.RoleDescription(); ok {
 		if err := expressioncontribution.RoleDescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.role_description": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.RelatorCode(); !ok {
+		return &ValidationError{Name: "relator_code", err: errors.New(`ent: missing required field "ExpressionContribution.relator_code"`)}
+	}
+	if v, ok := _c.mutation.RelatorCode(); ok {
+		if err := expressioncontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ExpressionContribution.relator_code": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.CreditedAs(); ok {
@@ -284,6 +311,10 @@ func (_c *ExpressionContributionCreate) createSpec() (*ExpressionContribution, *
 	if value, ok := _c.mutation.RoleDescription(); ok {
 		_spec.SetField(expressioncontribution.FieldRoleDescription, field.TypeString, value)
 		_node.RoleDescription = value
+	}
+	if value, ok := _c.mutation.RelatorCode(); ok {
+		_spec.SetField(expressioncontribution.FieldRelatorCode, field.TypeString, value)
+		_node.RelatorCode = value
 	}
 	if value, ok := _c.mutation.CreditedAs(); ok {
 		_spec.SetField(expressioncontribution.FieldCreditedAs, field.TypeString, value)

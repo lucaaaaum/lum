@@ -2,11 +2,10 @@ package documents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
-	"lum/ent"
-	"lum/ent/manifestation"
-	"lum/ent/manifestationidentifier"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/identifiers"
 	"slices"
 	"strings"
@@ -18,17 +17,54 @@ import (
 
 // StorageService keeps file contents under slash-separated paths relative to
 // the storage root. Store never overwrites: it fails with fs.ErrExist when the
-// path is taken, so callers pick another name instead of losing a file.
+// path is taken, so callers pick another name instead of losing a file. Open
+// returns a seekable reader so downloads can answer range requests (RFC 9110,
+// section 14), with random access so an archive such as an EPUB is read
+// without loading it whole, and fails with fs.ErrNotExist when nothing is
+// stored there. Link stores what is at path under newPath as well, sharing
+// the bytes when the backend can, and never overwrites either; a move is a
+// Link followed by a Delete, so readers holding the old path keep finding the
+// file until the move commits. Delete also removes the directories it leaves
+// empty.
 type StorageService interface {
 	Store(ctx context.Context, path string, content io.Reader) error
+	Open(ctx context.Context, path string) (StoredFile, error)
+	Link(ctx context.Context, path, newPath string) error
 	Delete(ctx context.Context, path string) error
 }
 
-type MetadataService interface {
-	FetchByISBN(ctx context.Context, isbn string) (*Metadata, error)
-	FetchByISSN(ctx context.Context, issn string) (*Metadata, error)
-	FetchByTitle(ctx context.Context, title string) (*Metadata, error)
+type StoredFile interface {
+	io.ReadSeekCloser
+	io.ReaderAt
 }
+
+// MetadataSourceName names an external catalog in the settings that list
+// which ones cataloging asks.
+type MetadataSourceName string
+
+const MetadataSourceOpenLibrary MetadataSourceName = "openlibrary"
+
+func (MetadataSourceName) Values() []string {
+	return []string{string(MetadataSourceOpenLibrary)}
+}
+
+// MetadataSource looks a publication up in an external catalog, such as Open
+// Library, to fill in what a file leaves out. It returns ErrNotFound when the
+// catalog has no such publication, which no retry will change.
+type MetadataSource interface {
+	Lookup(ctx context.Context, query MetadataQuery) (*Metadata, error)
+}
+
+// MetadataQuery is all a lookup sends: the ISBN, or the title and author when
+// there is no ISBN. Without an ISBN the source finds a Work, not an edition,
+// so it answers only with Work-level data.
+type MetadataQuery struct {
+	ISBN   string
+	Title  string
+	Author string
+}
+
+var ErrNotFound = errors.New("not found in the metadata source")
 
 type Metadata struct {
 	Titles       []string
@@ -39,12 +75,32 @@ type Metadata struct {
 	Date         string
 	Identifiers  []Identifier
 	Description  string
+	// OriginDate is when the Work was created or first published, and
+	// WorkDescription describes the Work rather than this edition. Files
+	// carry neither; external sources do.
+	OriginDate      string
+	WorkDescription string
 }
 
 type Contributor struct {
 	Name     string
 	SortName string
-	Role     string
+	Roles    []Role
+	// Creator tells a Dublin Core creator, primarily responsible for the
+	// resource, from a contributor, the only hint of authorship when the
+	// file declares no role.
+	Creator bool
+}
+
+// RelatorScheme is how EPUB 3 names the MARC Code List for Relators. Cleaned
+// metadata only holds roles in it.
+const RelatorScheme = "marc:relators"
+
+type Role struct {
+	Value string
+	// Scheme names the vocabulary of Value as the file declares it. EPUB 2
+	// roles have none, and are always MARC relators.
+	Scheme string
 }
 
 type Identifier struct {
@@ -54,83 +110,6 @@ type Identifier struct {
 
 type MetadataExtractor interface {
 	Extract(ctx context.Context, r io.ReaderAt, size int64) (*Metadata, error)
-}
-
-type MetadataToEntityMapper struct {
-	metadataServices []MetadataService
-}
-
-func NewMetadataToEntityMapper() MetadataToEntityMapper {
-	return MetadataToEntityMapper{
-		metadataServices: []MetadataService{},
-	}
-}
-
-func (mem MetadataToEntityMapper) GetManifestationFromMetadata(ctx context.Context, entClient *ent.Client, meta Metadata) (*ent.Manifestation, error) {
-	isbn := meta.GetISBN()
-	title := meta.GetTitle()
-	if isbn == "" || title == "" {
-		return nil, nil
-	}
-
-	existing, err := entClient.Manifestation.
-		Query().
-		Where(manifestation.HasIdentifiersWith(
-			manifestationidentifier.SchemeEQ(manifestationidentifier.SchemeIsbn),
-			manifestationidentifier.IdentifierEQ(isbn),
-		)).
-		Only(ctx)
-	if err == nil {
-		return existing, nil
-	}
-	if !ent.IsNotFound(err) {
-		return nil, fmt.Errorf("failed to query manifestation by ISBN: %w", err)
-	}
-
-	created, err := entClient.Manifestation.Create().
-		SetTitle(title).
-		SetNillableSubtitle(nonEmpty(meta.Subtitle)).
-		SetNillableDescription(nonEmpty(meta.Description)).
-		Save(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create manifestation: %w", err)
-	}
-
-	if _, err := entClient.ManifestationIdentifier.Create().
-		SetManifestation(created).
-		SetScheme(manifestationidentifier.SchemeIsbn).
-		SetIdentifier(isbn).
-		Save(ctx); err != nil {
-		return nil, fmt.Errorf("failed to create manifestation ISBN: %w", err)
-	}
-
-	return created, nil
-}
-
-// Unknown values stay NULL, never "".
-func nonEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
-func (m *Metadata) GetISBN() string {
-	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "isbn" {
-			return identifier.Value
-		}
-	}
-	return ""
-}
-
-func (m *Metadata) GetISSN() string {
-	for _, identifier := range m.Identifiers {
-		if identifier.Scheme == "issn" {
-			return identifier.Value
-		}
-	}
-	return ""
 }
 
 func (m *Metadata) GetTitle() string {
@@ -165,6 +144,12 @@ func (m *Metadata) FillMissingProperties(other Metadata) {
 	if m.Description == "" {
 		m.Description = other.Description
 	}
+	if m.OriginDate == "" {
+		m.OriginDate = other.OriginDate
+	}
+	if m.WorkDescription == "" {
+		m.WorkDescription = other.WorkDescription
+	}
 }
 
 func (m *Metadata) HasMissingProperties() bool {
@@ -175,53 +160,134 @@ func (m *Metadata) HasMissingProperties() bool {
 		m.Publisher == "" ||
 		m.Date == "" ||
 		len(m.Identifiers) == 0 ||
-		m.Description == ""
+		m.Description == "" ||
+		m.OriginDate == "" ||
+		m.WorkDescription == ""
 }
 
 func (m *Metadata) CleanAndFormat() {
 	m.Titles = cleanTitles(m.Titles)
-	m.Subtitle = collapseSpaces(m.Subtitle)
+	m.Subtitle = cleanText(m.Subtitle)
 	m.Contributors = cleanContributors(m.Contributors)
 	m.Languages = cleanLanguages(m.Languages)
-	m.Publisher = collapseSpaces(m.Publisher)
+	m.Publisher = cleanText(m.Publisher)
 	m.Date = cleanDate(m.Date)
 	m.Identifiers = cleanIdentifiers(m.Identifiers)
 	m.Description = strings.TrimSpace(m.Description)
+	m.OriginDate = cleanDate(m.OriginDate)
+	m.WorkDescription = strings.TrimSpace(m.WorkDescription)
 }
 
 func cleanTitles(titles []string) []string {
 	var cleaned []string
 	for _, title := range titles {
-		if title = collapseSpaces(title); title != "" {
+		if title = cleanText(title); title != "" {
 			cleaned = append(cleaned, title)
 		}
 	}
 	return cleaned
 }
 
+// cleanText drops the placeholders programs write when they lack a value, so
+// they never become a title or an agent and stay empty for external sources
+// to fill.
+func cleanText(s string) string {
+	s = collapseSpaces(s)
+	if placeholders[catalog.MatchKey(s)] {
+		return ""
+	}
+	return s
+}
+
 func collapseSpaces(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// The same name with the same role would break the contribution's unique
-// index, and agents are matched by name regardless of case.
+// RDA records no creator for an anonymous work, so "Anonymous" is no name.
+var placeholders = keySet(
+	"Unknown", "Untitled", "Unknown author", "Unknown publisher", "Anonymous", "Anon",
+	"Desconhecido", "Desconhecida", "Autor desconhecido", "Editora desconhecida", "Sem título", "Anônimo", "Anônima",
+)
+
+func keySet(values ...string) map[string]bool {
+	set := map[string]bool{}
+	for _, v := range values {
+		set[catalog.MatchKey(v)] = true
+	}
+	return set
+}
+
+// Contributors are kept once per name, regardless of case, and per Dublin
+// Core element, since a creator and a contributor of the same name land at
+// different levels; their roles are merged.
 func cleanContributors(contributors []Contributor) []Contributor {
 	var cleaned []Contributor
-	seen := map[Contributor]bool{}
+	positions := map[string]int{}
 	for _, c := range contributors {
-		c = Contributor{
-			Name:     collapseSpaces(c.Name),
-			SortName: collapseSpaces(c.SortName),
-			Role:     strings.ToLower(collapseSpaces(c.Role)),
-		}
-		key := Contributor{Name: strings.ToLower(c.Name), Role: c.Role}
-		if c.Name == "" || seen[key] {
+		name := cleanText(c.Name)
+		if name == "" || isSoftware(name) {
 			continue
 		}
-		seen[key] = true
-		cleaned = append(cleaned, c)
+		key := fmt.Sprint(catalog.MatchKey(name), c.Creator)
+		roles := cleanRoles(c.Roles, c.Creator)
+		if i, seen := positions[key]; seen {
+			for _, role := range roles {
+				if !slices.Contains(cleaned[i].Roles, role) {
+					cleaned[i].Roles = append(cleaned[i].Roles, role)
+				}
+			}
+			continue
+		}
+		positions[key] = len(cleaned)
+		cleaned = append(cleaned, Contributor{
+			Name:     name,
+			SortName: cleanText(c.SortName),
+			Roles:    roles,
+			Creator:  c.Creator,
+		})
 	}
 	return cleaned
+}
+
+var softwareNames = []string{"calibre", "Sigil", "Adobe InDesign", "Pandoc", "KindleGen"}
+
+// Programs register themselves in the files they write ("calibre (7.4.0)
+// [https://calibre-ebook.com]"), but a program is no LRM Agent, and it made
+// the file, not the edition.
+func isSoftware(name string) bool {
+	key := catalog.MatchKey(name)
+	for _, software := range softwareNames {
+		software = catalog.MatchKey(software)
+		if key == software || strings.HasPrefix(key, software+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// Only MARC relators are read, as codes or terms: a role in another scheme,
+// such as ONIX, or one that is no relator, counts as undeclared. Without a
+// declared role, Dublin Core's creator is the author (MARC aut) and anyone
+// else an unspecified contributor (MARC ctb).
+func cleanRoles(roles []Role, creator bool) []Role {
+	var cleaned []Role
+	for _, role := range roles {
+		if role.Scheme != "" && role.Scheme != RelatorScheme {
+			continue
+		}
+		code, ok := catalog.ParseRelator(role.Value)
+		role = Role{Value: code, Scheme: RelatorScheme}
+		if ok && !slices.Contains(cleaned, role) {
+			cleaned = append(cleaned, role)
+		}
+	}
+	if len(cleaned) > 0 {
+		return cleaned
+	}
+	if creator {
+		return []Role{{Value: "aut", Scheme: RelatorScheme}}
+	}
+	return []Role{{Value: "ctb", Scheme: RelatorScheme}}
 }
 
 func cleanLanguages(languages []string) []string {
@@ -262,15 +328,11 @@ func cleanIdentifiers(identifiers []Identifier) []Identifier {
 func cleanIdentifier(id Identifier) (Identifier, bool) {
 	id.Scheme = strings.ToLower(strings.TrimSpace(id.Scheme))
 	id.Value = strings.TrimSpace(id.Value)
-	if id.Value == "" || manifestationidentifier.SchemeValidator(manifestationidentifier.Scheme(id.Scheme)) != nil {
+	scheme := identifiers.Scheme(id.Scheme)
+	if id.Value == "" || !scheme.IsValid() {
 		return Identifier{}, false
 	}
 	var err error
-	switch manifestationidentifier.Scheme(id.Scheme) {
-	case manifestationidentifier.SchemeIsbn:
-		id.Value, err = identifiers.NormalizeISBN(id.Value)
-	case manifestationidentifier.SchemeIssn:
-		id.Value, err = identifiers.NormalizeISSN(id.Value)
-	}
+	id.Value, err = scheme.Normalize(id.Value)
 	return id, err == nil
 }

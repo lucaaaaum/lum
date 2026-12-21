@@ -1,0 +1,452 @@
+<script lang="ts" module>
+	export type Flow = 'paged' | 'scrolled';
+	export type WheelPaging = 'forward' | 'backward' | 'off';
+
+	/** Where a unit opens: its start, its end, a share of it, or an element. */
+	export type Target = 'start' | 'end' | ({ at: number } & TextAnchor) | { fragment: string };
+
+	/** The text at a place, as an EPUB CFI from its document's root and the passage that starts there. */
+	export type TextAnchor = { cfi?: string; text?: string };
+
+	/** Where the reader is, as the frame reports it. */
+	export type Place = {
+		unitId: string;
+		index: number;
+		/** How far into the unit the screen starts and ends, from 0 to 1. */
+		at: number;
+		end: number;
+	} & TextAnchor;
+</script>
+
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { Book } from './book.js';
+	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
+	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
+	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
+
+	let {
+		book,
+		flow,
+		wheelPaging,
+		ahead,
+		behind,
+		popups,
+		start,
+		title,
+		onplace,
+		onjump,
+		onerror
+	}: {
+		book: Book;
+		flow: Flow;
+		/** Which page turning the wheel down shows while turning pages. */
+		wheelPaging: WheelPaging;
+		/** How many pages the reader fetches beyond the one shown, forward and back. */
+		ahead: number;
+		behind: number;
+		/** Which links show a popup when pointed at. */
+		popups: { notes: boolean; links: boolean; externalLinks: boolean };
+		start: { unitId?: string; at?: number } & TextAnchor;
+		title: string;
+		onplace: (place: Place) => void;
+		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
+		onjump: () => void;
+		onerror: (error: unknown) => void;
+	} = $props();
+
+	// The size and colors of the first profile, after the research in
+	// ARCHITECTURE.md: the system's serif typeface, lines of at most 60
+	// characters, line height 1.5, dark text on a slightly warm background.
+	const fontFamily = 'ui-serif, serif';
+	const fontSize = '1.125rem';
+	const gap = '3rem';
+	const background = '#f8f2e6';
+	const foreground = '#221e19';
+
+	let frame: HTMLIFrameElement | undefined = $state();
+	let ready = false;
+	let current = -1;
+	let queued: (() => void) | undefined;
+
+	const frameScript = new URL('/reader-frame.js', window.location.origin).href;
+	const document = `<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
+<style>@layer publisher, reader;</style>
+<style id="lum-reader"></style>
+<script src="${frameScript}"><\/script>
+</head><body></body></html>`;
+
+	function readerStyles(flow: Flow): string {
+		const layout =
+			flow === 'paged'
+				? `:root { height: 100vh; box-sizing: border-box; padding: 2rem calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
+				: `:root { padding: 2rem calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
+		return `@layer reader {
+:root { font-size: ${fontSize}; background: ${background}; color: ${foreground}; }
+body { margin: 0; }
+:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: 1.5 !important; }
+body * { hyphens: auto; }
+img, svg, video { max-width: 100%; max-height: calc(100vh - 4rem); height: auto; object-fit: contain; break-inside: avoid; }
+a { color: inherit; }
+${layout}
+}`;
+	}
+
+	function settings() {
+		return { flow, wheelPaging, ahead, behind, css: readerStyles(flow) };
+	}
+
+	function post(message: Record<string, unknown>) {
+		frame?.contentWindow?.postMessage(message, '*');
+	}
+
+	function whenReady(work: () => void) {
+		if (ready) {
+			work();
+		} else {
+			queued = work;
+		}
+	}
+
+	async function show(index: number, target: Target) {
+		const unit = book.readingOrder[index];
+		if (!unit) {
+			return;
+		}
+		try {
+			const prepared = await book.prepare(unit);
+			current = index;
+			whenReady(() => post({ type: 'unit', ...prepared, settings: settings(), target }));
+		} catch (error) {
+			onerror(error);
+		}
+	}
+
+	/** Turns to the next page, or the next unit at the end of one. */
+	export function next() {
+		post({ type: 'go', direction: 'next' });
+	}
+
+	export function previous() {
+		post({ type: 'go', direction: 'previous' });
+	}
+
+	/** Opens a unit, at an element of it when fragment is given. */
+	export function goTo(unitId: string, fragment = '') {
+		open(unitId, fragment ? { fragment } : 'start');
+	}
+
+	function open(unitId: string, target: Target) {
+		const index = book.indexOf(unitId);
+		if (index < 0) {
+			return;
+		}
+		if (index === current) {
+			post({ type: 'locate', target });
+		} else {
+			show(index, target);
+		}
+	}
+
+	/** Returns to a place the reader was at, as the frame reported it. */
+	export function goToPlace(unitId: string, at: number, anchor: TextAnchor = {}) {
+		open(unitId, { at, ...anchor });
+	}
+
+	function prefetch(index: number | undefined) {
+		if (index !== undefined) {
+			book.prepare(book.readingOrder[index]).catch(() => {});
+		}
+	}
+
+	function received(event: MessageEvent) {
+		if (!frame || event.source !== frame.contentWindow) {
+			return;
+		}
+		const message = event.data;
+		switch (message.type) {
+			case 'point': {
+				const anchor = anchorOf(message.rect);
+				const to = destinationOf(message);
+				const unitId = book.readingOrder[current]?.id;
+				if (anchor && to && unitId) {
+					pointed(0, `frame:${message.id}`, anchor, to, unitId);
+				}
+				break;
+			}
+			case 'unpoint':
+				previews.point({ on: 'nothing' });
+				break;
+			case 'summary':
+				summarized(message);
+				break;
+			case 'ready':
+				ready = true;
+				queued?.();
+				queued = undefined;
+				break;
+			case 'position': {
+				previews.close();
+				const unit = book.readingOrder[current];
+				if (!unit) {
+					break;
+				}
+				onplace({
+					unitId: unit.id,
+					index: current,
+					at: message.at,
+					end: message.end,
+					cfi: message.cfi,
+					text: message.text
+				});
+				if (message.left < ahead) {
+					prefetch(book.neighbor(current, 1));
+				}
+				if (message.passed < behind) {
+					prefetch(book.neighbor(current, -1));
+				}
+				break;
+			}
+			case 'edge': {
+				previews.close();
+				const step = message.direction === 'next' ? 1 : -1;
+				const index = book.neighbor(current, step);
+				if (index !== undefined) {
+					show(index, step === 1 ? 'start' : 'end');
+				}
+				break;
+			}
+			case 'need':
+				for (const id of message.ids as string[]) {
+					book
+						.file(id)
+						.then((blob) => post({ type: 'resource', id, blob }))
+						.catch(() => post({ type: 'resource', id }));
+				}
+				break;
+			case 'navigate':
+				previews.close();
+				onjump();
+				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
+				break;
+			case 'open':
+				previews.close();
+				if (/^(https?|mailto|tel):/i.test(message.href)) {
+					window.open(message.href, '_blank', 'noopener,noreferrer');
+				}
+				break;
+		}
+	}
+
+	// Popups lock after this long, so the pointer can reach them; see
+	// PopupStack.
+	const lockDelay = 1500;
+	const pointDelay = 350;
+	const external = /^(https?|mailto|tel):/i;
+	const previews = new PopupStack<Preview>(lockDelay);
+	const pending = new Map<
+		number,
+		{ level: number; opener: unknown; anchor: Anchor; unitId: string }
+	>();
+	let requests = 0;
+
+	/**
+	 * Previews where a link leads, at a level of the popups: 0 for a link in
+	 * the book, one deeper than its popup for a link inside a popup.
+	 */
+	async function pointed(
+		level: number,
+		opener: unknown,
+		anchor: Anchor,
+		to: Destination,
+		sourceUnitId: string
+	) {
+		previews.point({ on: 'opener', level, opener });
+		if ('href' in to) {
+			if (popups.externalLinks) {
+				previews.show(level, opener, anchor, { kind: 'external', href: to.href });
+			}
+			return;
+		}
+		const unit = book.readingOrder[book.indexOf(to.unit ?? sourceUnitId)];
+		if (!unit || !(popups.notes || popups.links)) {
+			return;
+		}
+		const request = ++requests;
+		pending.set(request, { level, opener, anchor, unitId: unit.id });
+		try {
+			// The unit on screen is summarized from the frame's own document.
+			const markup =
+				unit.id === book.readingOrder[current]?.id ? undefined : await book.markup(unit.id);
+			post({
+				type: 'summarize',
+				request,
+				fragment: to.fragment,
+				link: to.link,
+				markup,
+				mediaType: unit.media_type
+			});
+		} catch {
+			pending.delete(request);
+		}
+	}
+
+	function destinationOf(value: unknown): Destination | undefined {
+		if (!value || typeof value !== 'object') {
+			return undefined;
+		}
+		const { unit, fragment, link, href } = value as Record<string, unknown>;
+		if (typeof href === 'string') {
+			return external.test(href) ? { href } : undefined;
+		}
+		if (typeof fragment !== 'string' || (unit !== null && typeof unit !== 'string')) {
+			return undefined;
+		}
+		return { unit, fragment, link };
+	}
+
+	// The frame reports where the link is inside it; the popup is drawn over
+	// the frame, in the window's coordinates.
+	function anchorOf(rect: unknown): Anchor | undefined {
+		const box = frame?.getBoundingClientRect();
+		if (!box || !rect || typeof rect !== 'object') {
+			return undefined;
+		}
+		const { left, top, right, bottom } = rect as Record<string, unknown>;
+		if (![left, top, right, bottom].every((value) => typeof value === 'number')) {
+			return undefined;
+		}
+		return {
+			left: box.left + (left as number),
+			top: box.top + (top as number),
+			right: box.left + (right as number),
+			bottom: box.top + (bottom as number)
+		};
+	}
+
+	function summarized(message: Record<string, unknown>) {
+		const request = pending.get(message.request as number);
+		pending.delete(message.request as number);
+		const preview = request && previewOf(message, request.unitId);
+		if (request && preview) {
+			previews.show(request.level, request.opener, request.anchor, preview);
+		}
+	}
+
+	function previewOf(message: Record<string, unknown>, unitId: string): Preview | undefined {
+		const body = richParagraphs(message.body);
+		switch (message.kind) {
+			case 'note':
+				return popups.notes && body.length ? { kind: 'note', unitId, body } : undefined;
+			case 'link': {
+				const title = richParagraphs([message.title])[0] ?? [];
+				return popups.links && (title.length || body.length)
+					? { kind: 'link', unitId, title, body }
+					: undefined;
+			}
+		}
+		return undefined;
+	}
+
+	let linkTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function enteredLink(
+		level: number,
+		node: RichNode & object,
+		element: HTMLElement,
+		unitId: string
+	) {
+		const to = destinationOf(node.link);
+		previews.point({ on: 'opener', level: level + 1, opener: node });
+		clearTimeout(linkTimer);
+		if (to) {
+			const { left, top, right, bottom } = element.getBoundingClientRect();
+			linkTimer = setTimeout(
+				() => pointed(level + 1, node, { left, top, right, bottom }, to, unitId),
+				pointDelay
+			);
+		}
+	}
+
+	function leftLink(level: number) {
+		clearTimeout(linkTimer);
+		previews.point({ on: 'popup', level });
+	}
+
+	function unitOf(preview: Preview): string {
+		return 'unitId' in preview ? preview.unitId : '';
+	}
+
+	function followed(node: RichNode & object, unitId: string) {
+		const to = destinationOf(node.link);
+		previews.close();
+		if (!to) {
+			return;
+		}
+		if ('href' in to) {
+			window.open(to.href, '_blank', 'noopener,noreferrer');
+		} else {
+			onjump();
+			goTo(to.unit ?? unitId, to.fragment);
+		}
+	}
+
+	onMount(() => {
+		const index = start.unitId ? book.indexOf(start.unitId) : -1;
+		const first = index >= 0 ? index : (book.neighbor(-1, 1) ?? 0);
+		show(
+			first,
+			index >= 0 && start.at !== undefined
+				? { at: start.at, cfi: start.cfi, text: start.text }
+				: 'start'
+		);
+	});
+
+	// The first unit opens with the settings in force; later changes re-lay it
+	// out where the reader is.
+	let applied: string | undefined;
+	$effect(() => {
+		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind]);
+		if (applied === undefined) {
+			applied = chosen;
+		} else if (chosen !== applied) {
+			applied = chosen;
+			whenReady(() => post({ type: 'settings', settings: settings() }));
+		}
+	});
+</script>
+
+<svelte:window onmessage={received} />
+
+<div
+	class="mx-auto h-full w-full"
+	style:max-width="calc(60ch + {gap})"
+	style:font-family={fontFamily}
+	style:font-size={fontSize}
+>
+	<iframe
+		bind:this={frame}
+		{title}
+		sandbox="allow-scripts"
+		srcdoc={document}
+		class="block h-full w-full border-0"
+		style:background
+	></iframe>
+</div>
+
+{#each previews.entries as entry, level (entry.key)}
+	<LinkPreview
+		preview={entry.content}
+		anchor={entry.anchor}
+		locked={entry.locked}
+		{lockDelay}
+		onpointerenter={() => previews.point({ on: 'popup', level })}
+		onpointerleave={() => previews.point({ on: 'nothing' })}
+		onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
+		onlinkleave={() => leftLink(level)}
+		onlinkclick={(node) => followed(node, unitOf(entry.content))}
+	/>
+{/each}

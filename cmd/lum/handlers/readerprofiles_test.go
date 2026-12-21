@@ -1,0 +1,175 @@
+package handlers
+
+import (
+	"net/http"
+	"reflect"
+	"strings"
+	"testing"
+
+	appreader "lum/internal/application/reader"
+	"lum/internal/domain/auth"
+	"lum/internal/domain/reader"
+)
+
+type readerProfileBody struct {
+	Id   string
+	Name string
+	Flow struct {
+		Value      string
+		Customized bool
+	}
+	WheelPaging struct {
+		Value      string
+		Customized bool
+	} `json:"wheel_paging"`
+	FetchAhead struct {
+		Value      int
+		Customized bool
+	} `json:"fetch_ahead"`
+	FetchBehind struct {
+		Value      int
+		Customized bool
+	} `json:"fetch_behind"`
+	NotePopups         switchSetting `json:"note_popups"`
+	LinkPopups         switchSetting `json:"link_popups"`
+	ExternalLinkPopups switchSetting `json:"external_link_popups"`
+}
+
+type switchSetting struct {
+	Value      bool
+	Customized bool
+}
+
+const profiles = "/users/me/reader-profiles"
+
+func TestPopupsAreOnUntilAProfileTurnsThemOff(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Phone", "link_popups": false}))
+	if !created.NotePopups.Value || created.NotePopups.Customized || created.LinkPopups.Value || !created.LinkPopups.Customized || !created.ExternalLinkPopups.Value {
+		t.Errorf("profile = %+v, want every popup on but those of links, turned off by the profile", created)
+	}
+
+	changed := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{
+		"note_popups": false, "external_link_popups": false, "restore": []string{"link_popups"},
+	}))
+	if changed.NotePopups.Value || !changed.NotePopups.Customized || !changed.LinkPopups.Value || changed.LinkPopups.Customized || changed.ExternalLinkPopups.Value {
+		t.Errorf("profile after the change = %+v, want notes and external links off, links restored", changed)
+	}
+	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"note_popups": true, "restore": []string{"note_popups"}}), http.StatusUnprocessableEntity)
+}
+
+func TestAProfileKeepsOnlyWhatItSetsAndTakesTheRestFromItsDefaults(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+
+	created := api.Post(profiles, capitu, map[string]any{"name": "  Phone ", "flow": "scrolled"})
+	expectStatus(t, created, http.StatusCreated)
+	phone := decode[readerProfileBody](t, created)
+	if phone.Name != "Phone" || phone.Flow.Value != "scrolled" || !phone.Flow.Customized {
+		t.Errorf("phone = %+v, want the trimmed name and scrolling, set by the profile", phone)
+	}
+	if phone.FetchAhead.Value != 10 || phone.FetchAhead.Customized || phone.FetchBehind.Value != 5 {
+		t.Errorf("phone fetches %+v and %+v, want the instance's 10 and 5, not set by the profile", phone.FetchAhead, phone.FetchBehind)
+	}
+
+	monitor := decode[readerProfileBody](t, api.Post(profiles, capitu, map[string]any{"name": "Monitor"}))
+	if monitor.Flow.Value != "paged" || monitor.Flow.Customized {
+		t.Errorf("monitor flow = %+v, want the System Default, pages", monitor.Flow)
+	}
+	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"reader_fetch_ahead": 3}), http.StatusOK)
+	if got := decode[readerProfileBody](t, api.Get(profiles+"/"+monitor.Id, capitu)); got.FetchAhead.Value != 3 || got.FetchAhead.Customized {
+		t.Errorf("monitor fetches %+v, want the user's own 3", got.FetchAhead)
+	}
+
+	changed := decode[readerProfileBody](t, api.Patch(profiles+"/"+phone.Id, capitu, map[string]any{"fetch_ahead": 2, "restore": []string{"flow"}}))
+	if changed.Flow.Value != "paged" || changed.Flow.Customized || changed.FetchAhead.Value != 2 || !changed.FetchAhead.Customized || changed.Name != "Phone" {
+		t.Errorf("phone after the change = %+v, want pages restored and 2 ahead set", changed)
+	}
+
+	listed := decode[page[readerProfileBody]](t, api.Get(profiles, capitu))
+	if listed.TotalCount != 2 || listed.Items[0].Name != "Monitor" || listed.Items[1].Name != "Phone" {
+		t.Errorf("profiles = %+v, want Monitor and Phone, by name", listed)
+	}
+}
+
+func TestProfilesRefuseWhatTheReaderCouldNotHonor(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	phone := decode[readerProfileBody](t, api.Post(profiles, capitu, map[string]any{"name": "Phone"}))
+
+	expectStatus(t, api.Post(profiles, capitu, map[string]any{"name": "Phone"}), http.StatusConflict)
+	expectStatus(t, api.Post(profiles, capitu, map[string]any{"name": "   "}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Post(profiles, capitu, map[string]any{"name": "Tablet", "fetch_ahead": 11}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(profiles+"/"+phone.Id, capitu, map[string]any{"fetch_behind": 6}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(profiles+"/"+phone.Id, capitu, map[string]any{"flow": "scrolled", "restore": []string{"flow"}}), http.StatusUnprocessableEntity)
+	if got := decode[readerProfileBody](t, api.Get(profiles+"/"+phone.Id, capitu)); got.Flow.Customized || got.FetchBehind.Customized {
+		t.Errorf("phone = %+v, want nothing saved from refused changes", got)
+	}
+}
+
+func TestProfilesBelongToTheirUserAlone(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	admin := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	phone := decode[readerProfileBody](t, api.Post(profiles, capitu, map[string]any{"name": "Phone"}))
+
+	expectStatus(t, api.Get(profiles+"/"+phone.Id, admin), http.StatusNotFound)
+	expectStatus(t, api.Patch(profiles+"/"+phone.Id, admin, map[string]any{"name": "Mine"}), http.StatusNotFound)
+	expectStatus(t, api.Delete(profiles+"/"+phone.Id, admin), http.StatusNotFound)
+	if listed := decode[page[readerProfileBody]](t, api.Get(profiles, admin)); listed.TotalCount != 0 {
+		t.Errorf("the administrator lists %d profiles, want none of capitu's", listed.TotalCount)
+	}
+	expectStatus(t, api.Post(profiles, admin, map[string]any{"name": "Phone"}), http.StatusCreated)
+
+	expectStatus(t, api.Delete(profiles+"/"+phone.Id, capitu), http.StatusNoContent)
+	expectStatus(t, api.Get(profiles+"/"+phone.Id, capitu), http.StatusNotFound)
+}
+
+func TestProfileEnumTagsMatchTheirValues(t *testing.T) {
+	field := func(request any, name string) reflect.StructField {
+		body, _ := reflect.TypeOf(request).FieldByName("Body")
+		f, _ := body.Type.FieldByName(name)
+		return f
+	}
+	tests := []struct {
+		name   string
+		field  reflect.StructField
+		values []string
+	}{
+		{"created flow", field(CreateReaderProfileRequest{}, "Flow"), reader.Flow("").Values()},
+		{"changed flow", field(UpdateReaderProfileRequest{}, "Flow"), reader.Flow("").Values()},
+		{"created wheel paging", field(CreateReaderProfileRequest{}, "WheelPaging"), reader.WheelPaging("").Values()},
+		{"changed wheel paging", field(UpdateReaderProfileRequest{}, "WheelPaging"), reader.WheelPaging("").Values()},
+		{"restored settings", field(UpdateReaderProfileRequest{}, "Restore"), appreader.Setting("").Values()},
+	}
+	for _, tt := range tests {
+		if got, want := tt.field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {
+			t.Errorf("%s enum = %q, want %q", tt.name, got, want)
+		}
+	}
+}
+
+func TestTheWheelTurnsForwardUntilAProfileChangesIt(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Laptop"}))
+	if created.WheelPaging.Value != "forward" || created.WheelPaging.Customized {
+		t.Errorf("wheel paging = %+v, want forward by default", created.WheelPaging)
+	}
+
+	changed := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"wheel_paging": "backward"}))
+	if changed.WheelPaging.Value != "backward" || !changed.WheelPaging.Customized {
+		t.Errorf("wheel paging after the change = %+v, want backward, set by the profile", changed.WheelPaging)
+	}
+
+	restored := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"restore": []string{"wheel_paging"}}))
+	if restored.WheelPaging.Value != "forward" || restored.WheelPaging.Customized {
+		t.Errorf("wheel paging after restoring it = %+v, want forward again", restored.WheelPaging)
+	}
+	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"wheel_paging": "sideways"}), http.StatusUnprocessableEntity)
+}

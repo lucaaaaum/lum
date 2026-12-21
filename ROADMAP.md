@@ -1,18 +1,66 @@
 # Roadmap
 
+## Foundations
+
+### Conventions
+
+- [x] Unit of work (`uow.Manager`) with `read` / `write` routers and `toStatusError`.
+- [x] DTOs and their entity constructors in `internal/application`.
+- [x] `Id` instead of `ID` in hand-written identifiers.
+- [x] Enums the domain needs (contribution roles, identifier schemes) in `internal/domain`, bound through `GoType`.
+- [x] FK columns named `<edge>_id` (`country_begun_agents`, `country_ended_agents`, `file_documents`, `manifestation_documents`, `user_documents`, `work_expressions`, `manifestation_identifiers`, `country_origin_works`).
+
+### Database
+
+- [x] Versioned migrations (golang-migrate and Atlas) instead of `Schema.Create`.
+
+### Configuration
+
+- [x] TOML configuration file, with precedence default < file < environment.
+
+### Secrets
+
+- [ ] Secrets stored in the database (AI provider keys, modlet credentials) encrypted with a master key from the configuration (`LUM_SECRET_KEY` / `LUM_SECRET_KEY_FILE`).
+- [ ] Stored secrets never returned by the API, only their last characters; they can be replaced or deleted.
+
+### Tests
+
+- [x] At least 90% code coverage of the hand-written code, required by CI on every pull request and before every release.
+
+### Releases
+
+- [x] CI on every PR: `nix build` and `go test ./...`.
+- [x] Release rules check on PRs into `main` and `support/vN`.
+- [x] Release workflow: version tag and binaries on merge.
+- [x] NixOS module (`services.lum`), with every setting of the configuration file and secrets from outside the Nix store (sops-nix, agenix).
+
 ## Documents
 
 ### Storage
 
-- [ ] Human-readable library layout (author / work / manifestation), built from the catalog.
-- [ ] Move the file and update `File.path` when catalog metadata changes, behind a setting.
-- [ ] Endpoint to download a Document's file.
-- [ ] Download name (`Content-Disposition`) from the Document's own catalog data.
-- [ ] Decide: author directory from `name` or `sort_name`.
-- [ ] Decide: second level from the Work or the Expression.
-- [ ] Decide: moving uncataloged files into the library once cataloged.
-- [ ] Decide: several authors, no author (anthologies) and omnibus editions.
-- [ ] Decide: shape of the storage interface (a path or a domain entity).
+- [x] Human-readable library layout (author / work / manifestation), built from the catalog.
+- [x] Move the file and update `File.path` when catalog metadata changes, behind a setting (`LUM_LIBRARY_LAYOUT`).
+- [x] Library path template, as a setting (`LUM_LIBRARY_TEMPLATE`).
+- [x] Library layout and template in the TOML configuration file.
+- [x] Library layout and template editable by the administrator through the API.
+- [x] Library layout and template editable by the administrator through the interface.
+- [ ] Name that stands for a missing author (`Various`), as a setting.
+- [x] Arrange the files stored before the layout existed, under another template, or while it was `flat`, on every start.
+- [ ] Arrange the files a catalog edit moves (agent renamed, title corrected), once catalog editing exists.
+- [x] Endpoint to download a Document's file.
+- [x] Download name (`Content-Disposition`) from the Document's own catalog data.
+- [ ] Download name template, as a setting.
+- [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
+- [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
+- [x] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
+- [ ] Cache of the publication of each File, so a large book is not read whole again each time it opens.
+- [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
+- [x] Decide: author directory from `name` or `sort_name`.
+- [x] Decide: second level from the Work or the Expression.
+- [x] Decide: moving uncataloged files into the library once cataloged.
+- [x] Decide: several authors, no author (anthologies) and omnibus editions.
+- [x] Decide: shape of the storage interface (a path or a domain entity).
 
 ### Two-way sync with the folder
 
@@ -28,38 +76,101 @@
 
 ### Metadata extraction
 
-- [ ] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
+- [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [x] Keep every role a contributor declares, with its scheme.
+- [x] Drop contributors named after software (calibre, Sigil…).
 
 ### Users and sharing
 
-- [ ] Document `visibility`, so users can share their books.
-- [ ] Per-user data (holding): reading status, rating, progress, annotations.
+- [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
+- [ ] Documents visible without login (public to anyone), as a third visibility level.
+- [x] Per-user data (holding): reading status, rating, progress.
+- [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
+- [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [x] Opening an abandoned book takes it up again (`reading`), as a user setting on by default.
+- [ ] A user's readings summed up per Work, across the copies of it they read.
+- [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
 
+### Annotations
+
+- [ ] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
+- [ ] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document.
+- [ ] Default visibility of new annotations (`private`), as a user setting.
+- [ ] Likes and dislikes on public annotations.
+- [ ] Replies on public annotations.
+- [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [ ] Popular highlights: the most highlighted passages of a book.
+- [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [ ] Instance setting to turn annotations and comments off altogether (on by default).
+- [ ] Limits on annotations and comments (how many per user over a period, and their length), as instance settings with defaults.
+- [ ] Moderation state on public annotations and replies (`published`, `pending`, `hidden`).
+- [ ] Native modlet support: public annotations and replies sent to a modlet instance as reports, its verdicts applied to their moderation state.
+- [ ] modlet address, credentials and profile, as instance settings (off by default).
+- [ ] Decide: moderation before or after publishing, and what a `negative` or `inconclusive` verdict does.
+- [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
+- [ ] Decide: whether private highlights count, anonymously, in popular highlights.
+- [ ] Decide: replies nested or one level deep.
+
 ### Fixes
 
-- [ ] Size limit on multipart uploads.
-- [ ] 422 instead of 500 for upload file names over 255 bytes.
-- [ ] `original_filename` in `DocumentDTO`.
-- [ ] `GetDocument` response with a `Body`.
+- [x] Size limit on multipart uploads.
+- [x] 422 instead of 500 for upload file names over 255 bytes.
+- [x] `original_filename` in `DocumentDto`.
+- [x] `GetDocument` response with a `Body`.
 
 ## Auth
 
-- [ ] User settings entity.
+- [x] Token required on every endpoint but register and login.
+- [x] Normalize the username with PRECIS before the login query.
+- [x] `admin` role: the first registered user becomes admin.
+- [x] `LUM_REGISTRATION` (`closed` by default: only the admin creates accounts).
+- [x] `LUM_USER_VISIBILITY` (`public`, `private`, `user_choice` by default, with users private unless they choose).
+- [x] User settings entity, with the default visibility of new Documents (`private`) and of the profile.
+- [x] `GET /users/me` and `GET` / `PATCH /users/me/settings`.
+- [x] Instance settings editable by the admin through the API (`/system/settings`), locked where the configuration file or the environment sets them.
+- [ ] Invitation links.
+- [ ] Admin endpoints to change roles and delete accounts.
+- [ ] Revoke tokens on logout and password change.
 
 ## Catalog
 
 ### Cataloging
 
-- [ ] Map extracted metadata to Work, Expression, Manifestation and Agents.
-- [ ] Similarity (fuzzy) matching of Agent names.
-- [ ] Fill missing data from external metadata APIs.
+- [x] Map extracted metadata to Work, Expression, Manifestation and Agents.
+- [x] Match existing Manifestations, Agents, Works and Expressions.
+- [x] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
+- [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
+- [x] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
-- [ ] Decide: where the mapper lives and whether it runs in the upload's transaction.
-- [ ] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
-- [ ] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
+- [ ] Decide: review queue item kinds, ownership, accept and reject, API.
+- [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
+- [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
+- [x] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
+- [x] Metadata source contract in the domain, and the Open Library adapter.
+- [x] Setting that lists the active metadata sources.
+- [ ] User-configurable precedence between file and source data.
+- [ ] Per-user choice of metadata sources, within those the instance enables.
+- [ ] Configurable lists of placeholder values and of software contributors to drop.
+- [x] Decide: MARC relator codes outside the role enums, and the level of `ill`.
+- [x] MARC relator list and code ↔ role mapping in `internal/domain/catalog`.
+- [x] `relator_code` on the contribution entities.
+
+### Reading
+
+- [x] `GET` by id and listing of Manifestations, Works, Expressions and Agents, with summaries of linked records embedded.
+- [x] `DocumentDto` with a summary of its Manifestation (title, authors, publication date) instead of `manifestation_id`.
+- [x] Nested routes for composition (`/works/{id}/expressions`, `/agents/{id}/names`, `/agents/{id}/relations`), filters for N:N links (`?work_id=`, `?agent_id=&role=`).
+- [x] Catalog records visible only through a Document the user can see.
+- [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
+- [x] `?q=` substring search on the match key columns.
+- [ ] `?sort=` to choose another order.
+- [ ] Locale-aware collation (UCA / CLDR).
+- [ ] Full-text search (SQLite FTS5).
+- [ ] Recompute the match and sort keys of rows written before those columns existed (migrations only approximate them with `lower()`).
 
 ### Modeling
 
@@ -68,3 +179,130 @@
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
 - [ ] Orphan cleanup of Agents no longer referenced.
+
+## Clients
+
+### Server
+
+- [x] Instance name, as a setting the administrator changes (`LUM_INSTANCE_NAME`).
+- [x] API under `/api/v1`, leaving the other paths to the interface.
+- [x] `GET /api/v1/server`, without a token: name, version, registration and whether the instance needs its administrator.
+- [x] Web interface built into the binary and served by lum.
+
+### Web interface
+
+- [x] SvelteKit (single-page application) and shadcn-svelte in `web/`.
+- [x] Typed API client generated from the OpenAPI document.
+- [x] Interface in English and Portuguese, following the browser's language.
+- [ ] Language choice, as a user setting.
+- [ ] Skeuomorphic theme, as the interface's default look.
+- [ ] Theme choice, as a user setting.
+- [ ] Default theme, as an instance setting.
+- [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
+- [x] Interface build and checks in the Nix build and CI.
+- [x] Sign-in, first setup and registration screens.
+- [x] Documents screen: list and upload.
+- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
+- [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
+- [x] Upload button at the top of the screen.
+- [x] Upload icon and message only while the user has no documents.
+- [ ] Upload controls hidden from users who may not upload.
+- [x] Document screen: detail, edit and download.
+- [x] Reader screen: pages or scrolling, table of contents, position and progress.
+- [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
+- [x] User settings screen.
+- [x] System settings screen, for the administrator.
+
+### MCP
+
+- [ ] MCP server with every capability of the API, acting with the permissions of the user it authenticates as.
+- [ ] Tokens with narrower permissions than their user's (read-only, no administration), for the MCP and other integrations.
+- [ ] Instance setting to turn the MCP server off (on by default).
+- [ ] Decide: MCP transport (streamable HTTP in the lum binary, stdio) and authentication (OAuth 2.1 as the MCP specification asks, or personal tokens).
+
+### Reader
+
+- [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
+- [x] Book loaded in parts through paginated API requests.
+- [x] Images fetched as they come close to the screen, with their size known beforehand.
+- [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
+- [ ] Publisher's styles on or off, as a reader setting.
+- [ ] Fixed-layout EPUBs in the reader.
+- [ ] Right-to-left and vertical writing in the reader.
+- [x] Paged mode.
+- [x] Scrolling mode.
+- [ ] Skeuomorphic 3D scroll (parchment) mode.
+- [ ] Skeuomorphic 3D book, sized after the physical edition.
+- [x] Position and progress always visible.
+- [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [x] Reader settings saved on the server.
+- [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
+- [x] Reading status, rating and visibility chosen from the reader and the document screen.
+- [x] Named reader settings profiles, switched per device.
+- [x] Profile choice and creation as a popup over the book, not a full-screen page.
+- [x] Pages and scrolling shown visually in the profile form, instead of radio buttons.
+- [ ] Footnotes shown on the page that cites them, cut from wherever the book keeps them.
+- [ ] Footnote position as a profile setting: where the book keeps them, at the foot of the page, or in the left or right margin.
+- [x] Footnote popup on hovering its reference, with the whole note up to a length capped with an ellipsis, as a profile setting.
+- [x] The same popup on links to other parts of the book, as a profile setting.
+- [x] The same popup on links to external sites, in lum's own style, as a profile setting.
+- [ ] Previews on touch screens, which cannot point at a link without following it.
+- [ ] How long a popup takes to lock, as a profile setting.
+- [ ] Confirmation before following a link that leaves the lum instance, saying it leads to external content, as a profile setting.
+- [x] An icon for each kind of popup (note, passage, site, email), so it is clear where it comes from.
+- [x] Email links say they open the user's email program, not a new tab.
+- [x] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
+- [ ] How far a touchpad moves to turn a page (60 pixels by default), as a profile setting.
+- [x] Rolling past the end of a chapter while scrolling opens the next one, after resting at its edge.
+- [ ] How long the reader rests at a chapter's edge before rolling opens the next one (half a second by default), as a profile setting.
+- [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
+- [x] Browser back button returns to where a link inside the book was followed from.
+- [ ] Warm night theme.
+- [ ] Typeface recommendation from the reader's measured speed.
+- [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
+- [ ] Colors and spacing test.
+- [ ] Reading speed from the tests, for the time left in the chapter and the book.
+- [ ] Optional recall prompt at the end of a chapter.
+- [ ] Spaced review of the reader's highlights.
+- [ ] "Previously" summary when a book is reopened after a pause.
+- [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
+- [ ] Line ruler, as an option.
+- [ ] Read-aloud with the text highlighted as it is read, following EPUB Media Overlays.
+
+### Desktop and mobile apps
+
+- [ ] Desktop apps (Windows, macOS, Linux) with Tauri 2, sharing the web interface.
+- [ ] lum as the desktop app's sidecar: a local library with no server to set up.
+- [ ] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [ ] Android and iOS apps with Tauri 2, as clients.
+- [ ] Choosing among several saved servers in the apps.
+- [ ] CORS for the apps' origins, and further allowed origins as a setting.
+- [ ] Choosing another server from the browser too.
+- [ ] Offline reading on mobile, once Readium LCP exists.
+- [ ] Builds and signing of the apps in CI.
+
+## AI
+
+- [ ] Ask an AI about a selected passage (what it means, where the author drew it from…), from the reader.
+- [ ] The selected passage sent with its surroundings (paragraph, chapter, summary so far) as the question's context.
+- [ ] Vector index for search questions ("where did this character appear before?", "which books deal with this?"), built per book on demand (when it is opened or first asked about), never for the whole library at once.
+- [x] Decide: vector index built ahead of time, or the passage and its surroundings sent as context.
+- [x] Decide: AI built into lum or a plugin (built in, with providers behind a contract).
+- [ ] AI providers through charm's fantasy library.
+- [ ] Instance providers, set by the administrator and offered to every user.
+- [ ] Personal providers, set by each user for themselves.
+- [ ] Instance setting to turn personal providers off.
+
+## Forum
+
+- [ ] Forum built into lum ("where do I find this book?", "can someone explain this passage?").
+- [ ] Instance setting to turn the forum off at any time.
+- [ ] Forum posts moderated through modlet, like public annotations.
+
+## Plugins
+
+- [ ] Plugin layer, so anyone can extend lum.
+- [x] Decide: plugin language and sandbox (WebAssembly, run by wazero or Extism, so plugins are written in any language and reach only what lum hands them).
+- [ ] Plugins as `.wasm` files dropped into a plugins directory, the same file on every platform.
+- [ ] Host functions lum offers plugins, each one an explicit capability.
+- [ ] Decide: what plugins may hook into (reader tools, access rules such as books open only to the students of a course, AI providers…).

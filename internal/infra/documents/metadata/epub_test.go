@@ -61,7 +61,9 @@ func TestExtractEPUB3(t *testing.T) {
     <meta refines="#t2" property="title-type">subtitle</meta>
     <dc:creator id="c1">Machado de Assis</dc:creator>
     <meta refines="#c1" property="role" scheme="marc:relators">aut</meta>
+    <meta refines="#c1" property="role" scheme="marc:relators">ill</meta>
     <meta refines="#c1" property="file-as">Assis, Machado de</meta>
+    <dc:creator>Joaquim Nabuco</dc:creator>
     <dc:contributor id="c2">Ada Lovelace</dc:contributor>
     <meta refines="#c2" property="role" scheme="marc:relators">trl</meta>
     <dc:contributor id="c3">Charles Babbage</dc:contributor>
@@ -78,9 +80,10 @@ func TestExtractEPUB3(t *testing.T) {
 		Titles:   []string{"Dom Casmurro"},
 		Subtitle: "Romance",
 		Contributors: []documents.Contributor{
-			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut"},
-			{Name: "Ada Lovelace", Role: "trl"},
-			{Name: "Charles Babbage"},
+			{Name: "Machado de Assis", SortName: "Assis, Machado de", Roles: []documents.Role{{Value: "aut", Scheme: "marc:relators"}, {Value: "ill", Scheme: "marc:relators"}}, Creator: true},
+			{Name: "Joaquim Nabuco", Creator: true},
+			{Name: "Ada Lovelace", Roles: []documents.Role{{Value: "trl", Scheme: "marc:relators"}}},
+			{Name: "Charles Babbage", Roles: []documents.Role{{Value: "B06", Scheme: "onix:codelist17"}}},
 		},
 		Languages: []string{"pt-BR"},
 		Publisher: "Garnier",
@@ -114,7 +117,7 @@ func TestExtractEPUB2(t *testing.T) {
 	want := &documents.Metadata{
 		Titles: []string{"Dom Casmurro"},
 		Contributors: []documents.Contributor{
-			{Name: "Machado de Assis", SortName: "Assis, Machado de", Role: "aut"},
+			{Name: "Machado de Assis", SortName: "Assis, Machado de", Roles: []documents.Role{{Value: "aut"}}, Creator: true},
 		},
 		Languages: []string{"pt"},
 		Date:      "1899",

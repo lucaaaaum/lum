@@ -3,73 +3,258 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"charm.land/log/v2"
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	_ "modernc.org/sqlite"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riversqlite"
 
 	"lum/cmd/lum/handlers"
-	"lum/ent"
+	"lum/cmd/lum/workers"
 	_ "lum/ent/runtime"
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/domain/documents"
 	"lum/internal/infra/auth/jwt"
 	"lum/internal/infra/config"
+	"lum/internal/infra/database"
+	"lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
+	"lum/internal/infra/documents/openlibrary"
 	"lum/internal/infra/hashing/argon"
+	"lum/web"
+)
+
+const (
+	// shutdownTimeout bounds how long open requests and running jobs get to
+	// finish once lum is asked to stop.
+	shutdownTimeout = 30 * time.Second
+	// jobSoftStopTimeout leaves running jobs part of it before their contexts
+	// are cancelled; River retries them on the next start.
+	jobSoftStopTimeout = 20 * time.Second
+	// sourceTimeout bounds each request to an external metadata source.
+	sourceTimeout = 15 * time.Second
 )
 
 func main() {
-	log.Info("Starting lum...")
+	if err := run(context.Background(), os.Getenv, os.ReadFile); err != nil {
+		log.Fatal(err)
+	}
+}
 
-	cfg, err := config.Load()
+// run serves the API and runs the job queue until ctx ends or the process
+// receives SIGINT or SIGTERM, then lets open requests and running jobs finish.
+func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	log.Info("Starting lum...", "version", buildVersion())
+
+	cfg, err := config.Load(getenv, readFile)
 	if err != nil {
-		log.Fatalf("Invalid configuration:\n%v", err)
+		return fmt.Errorf("invalid configuration:\n%w", err)
 	}
 	log.SetLevel(cfg.LogLevel)
+	if cfg.File != "" {
+		log.Info("Read the configuration file", "path", cfg.File)
+	}
+
+	log.Info("Migrating the database...", "path", cfg.DBPath)
+	if err := database.Migrate(cfg.DBPath); err != nil {
+		return fmt.Errorf("failed to migrate the database: %w", err)
+	}
+	if err := database.MigrateJobs(ctx, cfg.DBPath); err != nil {
+		return fmt.Errorf("failed to migrate the job queue: %w", err)
+	}
 
 	log.Info("Opening database connection...", "path", cfg.DBPath)
-	// Foreign keys are not configurable: the OnDelete rules depend on them.
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)", cfg.DBPath))
+	db, err := database.Open(cfg.DBPath)
 	if err != nil {
-		log.Fatalf("Failed to open database: %v", err)
+		return fmt.Errorf("failed to open the database: %w", err)
 	}
 	defer db.Close()
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
-	defer client.Close()
-
-	log.Info("Creating database schema...")
-	if err := client.Schema.Create(context.Background()); err != nil {
-		log.Fatalf("Failed to create schema: %v", err)
-	}
 
 	log.Info("Bootstrapping Huma API server...")
 	mux := http.NewServeMux()
-	api := humago.New(mux, huma.DefaultConfig("lum", "0.1.0"))
 
 	jwtService, err := jwt.NewJwtService(cfg.JWTSecret, cfg.JWTTTL)
 	if err != nil {
-		log.Fatalf("Failed to create JWT service: %v", err)
+		return fmt.Errorf("failed to create the JWT service: %w", err)
 	}
+	api := handlers.NewAPI(mux, buildVersion(), jwtService)
+	mux.Handle("/", handlers.Interface(web.Files()))
+
 	argonService := argon.NewArgonHashService()
 
 	filesystemStorageService, err := filesystem.NewFilesystemStorageService(cfg.DataDir)
 	if err != nil {
-		log.Fatalf("Failed to open data directory: %v", err)
+		return fmt.Errorf("failed to open the data directory: %w", err)
 	}
 	defer filesystemStorageService.Close()
 
-	log.Info("Setting up the handlers...")
-	handlers.NewUsersHandler(client).MapEndpoints(api)
-	handlers.NewAuthHandler(client, argonService, jwtService).MapEndpoints(api)
-	handlers.NewDocumentsHandler(client, filesystemStorageService).MapEndpoints(api)
-
-	log.Info("Starting the server...", "addr", cfg.Addr)
-	err = http.ListenAndServe(cfg.Addr, mux)
+	unitOfWorkManager := uow.NewManager(db)
+	configured := configuredSettings(cfg)
+	var settings system.Settings
+	err = unitOfWorkManager.Read(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		settings, err = system.Current(ctx, client, configured)
+		return err
+	})
 	if err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+		return fmt.Errorf("failed to read the system settings: %w", err)
 	}
+
+	log.Info("Starting the job queue...", "metadata_sources", settings.MetadataSources, "library_layout", settings.Library.Layout, "library_template", settings.Library.Template)
+	jobsPool, err := database.Open(cfg.DBPath)
+	if err != nil {
+		return fmt.Errorf("failed to open the job queue's database connection: %w", err)
+	}
+	defer jobsPool.Close()
+	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), filesystemStorageService, configured)
+	if err != nil {
+		return err
+	}
+	inserter, err := river.NewClient(riversqlite.New(db), &river.Config{})
+	if err != nil {
+		return errors.Join(fmt.Errorf("failed to create the job inserter: %w", err), stopJobs(jobs))
+	}
+	if settings.Library.Layout != documents.LibraryFlat {
+		if _, err := jobs.Insert(ctx, workers.ArrangementOf(settings.Library), nil); err != nil {
+			return errors.Join(fmt.Errorf("failed to schedule the library arrangement: %w", err), stopJobs(jobs))
+		}
+	}
+
+	log.Info("Setting up the handlers...")
+	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
+	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewReadingsHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
+	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
+
+	listener, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		return errors.Join(fmt.Errorf("failed to listen on %s: %w", cfg.Addr, err), stopJobs(jobs))
+	}
+	server := &http.Server{Handler: mux}
+	served := make(chan error, 1)
+	go func() {
+		served <- server.Serve(listener)
+	}()
+	log.Info("Started the server", "addr", listener.Addr())
+
+	select {
+	case <-ctx.Done():
+		log.Info("Stopping lum...")
+		return shutdown(server, jobs)
+	case err := <-served:
+		return errors.Join(fmt.Errorf("the server stopped: %w", err), stopJobs(jobs))
+	}
+}
+
+// configuredSettings is what the defaults, the configuration file and the
+// environment give the settings the administrator may change, locking those
+// the file or the environment set.
+func configuredSettings(cfg config.Config) system.Configured {
+	locked := map[system.Key]bool{}
+	for _, key := range system.Keys {
+		locked[key] = cfg.Given[string(key)]
+	}
+	return system.Configured{
+		Settings: system.Settings{
+			InstanceName:      cfg.InstanceName,
+			Registration:      cfg.Registration,
+			UserVisibility:    cfg.UserVisibility,
+			DocumentDownload:  cfg.DocumentDownload,
+			ReadingVisibility: cfg.ReadingVisibility,
+			Library:           documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:   cfg.MetadataSources,
+			ReaderFetch:       cfg.ReaderFetch,
+		},
+		Locked: locked,
+	}
+}
+
+// metadataSources builds every source lum knows; the settings in force pick
+// which ones a lookup asks.
+// publicationFormats lists, by media type, the formats lum's reader shows.
+func publicationFormats() map[string]documents.PublicationFormat {
+	return map[string]documents.PublicationFormat{
+		"application/epub+zip": epub.NewFormat(),
+	}
+}
+
+func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
+	return map[documents.MetadataSourceName]documents.MetadataSource{
+		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
+	}
+}
+
+// startJobs runs the library arrangement and the metadata lookups. River runs
+// on a pool of its own with a single connection, as its SQLite driver advises:
+// River's internal work runs in parallel, which SQLite only serializes, and
+// the API's pool keeps serving requests meanwhile. The jobs outlive ctx, so
+// that stopping lum lets the running ones finish instead of cancelling them.
+func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
+	pool.SetMaxOpenConns(1)
+
+	riverWorkers := river.NewWorkers()
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewLibraryArrangementWorker(unitOfWorkManager, storage, configured)); err != nil {
+		return nil, fmt.Errorf("failed to register the library arrangement worker: %w", err)
+	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, configured)); err != nil {
+		return nil, fmt.Errorf("failed to register the metadata lookup worker: %w", err)
+	}
+	queues := map[string]river.QueueConfig{
+		workers.QueueLibrary:  {MaxWorkers: 1},
+		workers.QueueMetadata: {MaxWorkers: 1},
+	}
+	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
+		Queues:          queues,
+		Workers:         riverWorkers,
+		SoftStopTimeout: jobSoftStopTimeout,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create the job queue: %w", err)
+	}
+	if err := client.Start(context.WithoutCancel(ctx)); err != nil {
+		return nil, fmt.Errorf("failed to start the job queue: %w", err)
+	}
+	return client, nil
+}
+
+func stopJobs(jobs *river.Client[*sql.Tx]) error {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := jobs.Stop(ctx); err != nil {
+		return fmt.Errorf("failed to stop the job queue: %w", err)
+	}
+	return nil
+}
+
+// shutdown stops taking requests and jobs and lets the running ones finish;
+// a second signal kills the process at once.
+func shutdown(server *http.Server, jobs *river.Client[*sql.Tx]) error {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	var errs []error
+	if err := server.Shutdown(ctx); err != nil {
+		errs = append(errs, fmt.Errorf("failed to stop the server: %w", err))
+	}
+	if err := jobs.Stop(ctx); err != nil {
+		errs = append(errs, fmt.Errorf("failed to stop the job queue: %w", err))
+	}
+	return errors.Join(errs...)
 }

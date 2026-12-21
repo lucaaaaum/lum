@@ -1,0 +1,87 @@
+package reader
+
+import (
+	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/reader"
+)
+
+type ProfileDto struct {
+	Id                 uuid.UUID             `json:"id" doc:"Unique identifier of the profile (UUIDv7)"`
+	Name               string                `json:"name" doc:"Name the user gave the profile, such as the device it is for"`
+	Flow               ProfileFlowDto        `json:"flow" doc:"How the reader moves through a book: pages turned one at a time, or continuous scrolling"`
+	WheelPaging        ProfileWheelPagingDto `json:"wheel_paging" doc:"Which page turning the mouse wheel down shows while the reader turns pages: the next one, the previous one, or none; scrolling leaves the wheel to the browser"`
+	FetchAhead         ProfilePagesDto       `json:"fetch_ahead" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"`
+	FetchBehind        ProfilePagesDto       `json:"fetch_behind" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"`
+	NotePopups         ProfileSwitchDto      `json:"note_popups" doc:"Whether pointing at a footnote reference shows the note in a popup"`
+	LinkPopups         ProfileSwitchDto      `json:"link_popups" doc:"Whether pointing at a link to another part of the book previews where it leads in a popup"`
+	ExternalLinkPopups ProfileSwitchDto      `json:"external_link_popups" doc:"Whether pointing at a link outside the book shows where it leads in a popup"`
+}
+
+type ProfileFlowDto struct {
+	Value      reader.Flow `json:"value" enum:"paged,scrolled"`
+	Customized bool        `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes its default"`
+}
+
+type ProfileWheelPagingDto struct {
+	Value      reader.WheelPaging `json:"value" enum:"forward,backward,off"`
+	Customized bool               `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes its default"`
+}
+
+type ProfileSwitchDto struct {
+	Value      bool `json:"value"`
+	Customized bool `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes its default"`
+}
+
+type ProfilePagesDto struct {
+	Value      int  `json:"value" minimum:"0"`
+	Customized bool `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes the user's own setting"`
+}
+
+// ProfileFromEntity shows each setting in force: the profile's own, else the
+// System Default, or, for how far the reader fetches, the user's setting,
+// never more than the instance's limit.
+func ProfileFromEntity(profile *ent.ReaderProfile, account *ent.UserSettings, limit documents.ReaderFetch) *ProfileDto {
+	defaults := reader.SystemDefault()
+	flow := defaults.Flow
+	if profile.Flow != nil {
+		flow = *profile.Flow
+	}
+	wheel := defaults.WheelPaging
+	if profile.WheelPaging != nil {
+		wheel = *profile.WheelPaging
+	}
+	fetch := limit.Within(
+		firstOf(profile.FetchAhead, account.ReaderFetchAhead),
+		firstOf(profile.FetchBehind, account.ReaderFetchBehind),
+	)
+	return &ProfileDto{
+		Id:                 profile.ID,
+		Name:               profile.Name,
+		Flow:               ProfileFlowDto{Value: flow, Customized: profile.Flow != nil},
+		WheelPaging:        ProfileWheelPagingDto{Value: wheel, Customized: profile.WheelPaging != nil},
+		FetchAhead:         ProfilePagesDto{Value: fetch.Ahead, Customized: profile.FetchAhead != nil},
+		FetchBehind:        ProfilePagesDto{Value: fetch.Behind, Customized: profile.FetchBehind != nil},
+		NotePopups:         switchOf(profile.NotePopups, defaults.NotePopups),
+		LinkPopups:         switchOf(profile.LinkPopups, defaults.LinkPopups),
+		ExternalLinkPopups: switchOf(profile.ExternalLinkPopups, defaults.ExternalLinkPopups),
+	}
+}
+
+func switchOf(value *bool, fallback bool) ProfileSwitchDto {
+	if value == nil {
+		return ProfileSwitchDto{Value: fallback}
+	}
+	return ProfileSwitchDto{Value: *value, Customized: true}
+}
+
+func firstOf(values ...*int) *int {
+	for _, value := range values {
+		if value != nil {
+			return value
+		}
+	}
+	return nil
+}

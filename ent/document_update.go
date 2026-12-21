@@ -10,7 +10,9 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -38,6 +40,60 @@ func (_u *DocumentUpdate) SetUpdatedAt(v time.Time) *DocumentUpdate {
 	return _u
 }
 
+// SetFileID sets the "file_id" field.
+func (_u *DocumentUpdate) SetFileID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetFileID(v)
+	return _u
+}
+
+// SetNillableFileID sets the "file_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableFileID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetFileID(*v)
+	}
+	return _u
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *DocumentUpdate) SetManifestationID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableManifestationID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
+	return _u
+}
+
+// ClearManifestationID clears the value of the "manifestation_id" field.
+func (_u *DocumentUpdate) ClearManifestationID() *DocumentUpdate {
+	_u.mutation.ClearManifestationID()
+	return _u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_u *DocumentUpdate) SetOwnerID(v uuid.UUID) *DocumentUpdate {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableOwnerID(v *uuid.UUID) *DocumentUpdate {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (_u *DocumentUpdate) ClearOwnerID() *DocumentUpdate {
+	_u.mutation.ClearOwnerID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *DocumentUpdate) SetDescription(v string) *DocumentUpdate {
 	_u.mutation.SetDescription(v)
@@ -58,9 +114,31 @@ func (_u *DocumentUpdate) ClearDescription() *DocumentUpdate {
 	return _u
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_u *DocumentUpdate) SetFileID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetFileID(id)
+// SetVisibility sets the "visibility" field.
+func (_u *DocumentUpdate) SetVisibility(v sharing.Visibility) *DocumentUpdate {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableVisibility(v *sharing.Visibility) *DocumentUpdate {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
+// SetDownloadable sets the "downloadable" field.
+func (_u *DocumentUpdate) SetDownloadable(v bool) *DocumentUpdate {
+	_u.mutation.SetDownloadable(v)
+	return _u
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableDownloadable(v *bool) *DocumentUpdate {
+	if v != nil {
+		_u.SetDownloadable(*v)
+	}
 	return _u
 }
 
@@ -69,42 +147,29 @@ func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
 	return _u.SetFileID(v.ID)
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *DocumentUpdate) SetManifestationID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetManifestationID(id)
-	return _u
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdate {
-	if id != nil {
-		_u = _u.SetManifestationID(*id)
-	}
-	return _u
-}
-
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdate) SetManifestation(v *Manifestation) *DocumentUpdate {
 	return _u.SetManifestationID(v.ID)
 }
 
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_u *DocumentUpdate) SetOwnerID(id uuid.UUID) *DocumentUpdate {
-	_u.mutation.SetOwnerID(id)
-	return _u
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdate {
-	if id != nil {
-		_u = _u.SetOwnerID(*id)
-	}
-	return _u
-}
-
 // SetOwner sets the "owner" edge to the User entity.
 func (_u *DocumentUpdate) SetOwner(v *User) *DocumentUpdate {
 	return _u.SetOwnerID(v.ID)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *DocumentUpdate) AddReadingIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *DocumentUpdate) AddReadings(v ...*Reading) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -128,6 +193,27 @@ func (_u *DocumentUpdate) ClearManifestation() *DocumentUpdate {
 func (_u *DocumentUpdate) ClearOwner() *DocumentUpdate {
 	_u.mutation.ClearOwner()
 	return _u
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *DocumentUpdate) ClearReadings() *DocumentUpdate {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *DocumentUpdate) RemoveReadingIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *DocumentUpdate) RemoveReadings(v ...*Reading) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -173,6 +259,11 @@ func (_u *DocumentUpdate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
+		}
+	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Document.file"`)
 	}
@@ -202,6 +293,12 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -290,6 +387,51 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{document.Label}
@@ -316,6 +458,60 @@ func (_u *DocumentUpdateOne) SetUpdatedAt(v time.Time) *DocumentUpdateOne {
 	return _u
 }
 
+// SetFileID sets the "file_id" field.
+func (_u *DocumentUpdateOne) SetFileID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetFileID(v)
+	return _u
+}
+
+// SetNillableFileID sets the "file_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableFileID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetFileID(*v)
+	}
+	return _u
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_u *DocumentUpdateOne) SetManifestationID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetManifestationID(v)
+	return _u
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableManifestationID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetManifestationID(*v)
+	}
+	return _u
+}
+
+// ClearManifestationID clears the value of the "manifestation_id" field.
+func (_u *DocumentUpdateOne) ClearManifestationID() *DocumentUpdateOne {
+	_u.mutation.ClearManifestationID()
+	return _u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_u *DocumentUpdateOne) SetOwnerID(v uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableOwnerID(v *uuid.UUID) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (_u *DocumentUpdateOne) ClearOwnerID() *DocumentUpdateOne {
+	_u.mutation.ClearOwnerID()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *DocumentUpdateOne) SetDescription(v string) *DocumentUpdateOne {
 	_u.mutation.SetDescription(v)
@@ -336,9 +532,31 @@ func (_u *DocumentUpdateOne) ClearDescription() *DocumentUpdateOne {
 	return _u
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_u *DocumentUpdateOne) SetFileID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetFileID(id)
+// SetVisibility sets the "visibility" field.
+func (_u *DocumentUpdateOne) SetVisibility(v sharing.Visibility) *DocumentUpdateOne {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableVisibility(v *sharing.Visibility) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
+// SetDownloadable sets the "downloadable" field.
+func (_u *DocumentUpdateOne) SetDownloadable(v bool) *DocumentUpdateOne {
+	_u.mutation.SetDownloadable(v)
+	return _u
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableDownloadable(v *bool) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetDownloadable(*v)
+	}
 	return _u
 }
 
@@ -347,42 +565,29 @@ func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
 	return _u.SetFileID(v.ID)
 }
 
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_u *DocumentUpdateOne) SetManifestationID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetManifestationID(id)
-	return _u
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableManifestationID(id *uuid.UUID) *DocumentUpdateOne {
-	if id != nil {
-		_u = _u.SetManifestationID(*id)
-	}
-	return _u
-}
-
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
 func (_u *DocumentUpdateOne) SetManifestation(v *Manifestation) *DocumentUpdateOne {
 	return _u.SetManifestationID(v.ID)
 }
 
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_u *DocumentUpdateOne) SetOwnerID(id uuid.UUID) *DocumentUpdateOne {
-	_u.mutation.SetOwnerID(id)
-	return _u
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableOwnerID(id *uuid.UUID) *DocumentUpdateOne {
-	if id != nil {
-		_u = _u.SetOwnerID(*id)
-	}
-	return _u
-}
-
 // SetOwner sets the "owner" edge to the User entity.
 func (_u *DocumentUpdateOne) SetOwner(v *User) *DocumentUpdateOne {
 	return _u.SetOwnerID(v.ID)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *DocumentUpdateOne) AddReadingIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *DocumentUpdateOne) AddReadings(v ...*Reading) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -406,6 +611,27 @@ func (_u *DocumentUpdateOne) ClearManifestation() *DocumentUpdateOne {
 func (_u *DocumentUpdateOne) ClearOwner() *DocumentUpdateOne {
 	_u.mutation.ClearOwner()
 	return _u
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *DocumentUpdateOne) ClearReadings() *DocumentUpdateOne {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *DocumentUpdateOne) RemoveReadingIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *DocumentUpdateOne) RemoveReadings(v ...*Reading) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Where appends a list predicates to the DocumentUpdate builder.
@@ -464,6 +690,11 @@ func (_u *DocumentUpdateOne) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
+		}
+	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Document.file"`)
 	}
@@ -510,6 +741,12 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -591,6 +828,51 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

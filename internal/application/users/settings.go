@@ -1,0 +1,79 @@
+package users
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"lum/ent"
+	"lum/ent/usersettings"
+	"lum/internal/domain/documents"
+	"lum/internal/domain/sharing"
+)
+
+// Settings returns the settings of a user, with every default when none were
+// ever saved, as for accounts created before settings existed.
+func Settings(ctx context.Context, client *ent.Client, userId uuid.UUID) (*ent.UserSettings, error) {
+	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return defaultSettings(userId), nil
+	}
+	return settings, err
+}
+
+func defaultSettings(userId uuid.UUID) *ent.UserSettings {
+	return &ent.UserSettings{
+		UserID:                      userId,
+		DefaultDocumentVisibility:   sharing.Private,
+		DefaultDocumentDownloadable: true,
+		ProfileVisibility:           sharing.Private,
+		DefaultReadingVisibility:    sharing.Private,
+		ResumeAbandonedReadings:     true,
+	}
+}
+
+// SettingsChanges holds the settings a user changes; nil fields stay as they
+// are.
+type SettingsChanges struct {
+	DefaultDocumentVisibility   *sharing.Visibility
+	DefaultDocumentDownloadable *bool
+	ProfileVisibility           *sharing.Visibility
+	DefaultReadingVisibility    *sharing.Visibility
+	ResumeAbandonedReadings     *bool
+	ReaderFetchAhead            *int
+	ReaderFetchBehind           *int
+}
+
+// UpdateSettings applies changes to a user's settings, saving them for the
+// first time when none were. It refuses, as a whole, a reader fetch above the
+// instance's limit, which the reader would never get.
+func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, changes SettingsChanges, limit documents.ReaderFetch) (*ent.UserSettings, error) {
+	if !limit.Allows(changes.ReaderFetchAhead, changes.ReaderFetchBehind) {
+		return nil, documents.ErrAboveReaderFetchLimit
+	}
+	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return client.UserSettings.Create().
+			SetUserID(userId).
+			SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+			SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
+			SetNillableProfileVisibility(changes.ProfileVisibility).
+			SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+			SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
+			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
+			Save(ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return settings.Update().
+		SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
+		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
+		SetNillableProfileVisibility(changes.ProfileVisibility).
+		SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
+		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
+		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
+		Save(ctx)
+}

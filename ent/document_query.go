@@ -4,11 +4,13 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
 	"math"
 
@@ -29,7 +31,7 @@ type DocumentQuery struct {
 	withFile          *FileQuery
 	withManifestation *ManifestationQuery
 	withOwner         *UserQuery
-	withFKs           bool
+	withReadings      *ReadingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -125,6 +127,28 @@ func (_q *DocumentQuery) QueryOwner() *UserQuery {
 			sqlgraph.From(document.Table, document.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, document.OwnerTable, document.OwnerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReadings chains the current query on the "readings" edge.
+func (_q *DocumentQuery) QueryReadings() *ReadingQuery {
+	query := (&ReadingClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, selector),
+			sqlgraph.To(entreading.Table, entreading.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, document.ReadingsTable, document.ReadingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -327,6 +351,7 @@ func (_q *DocumentQuery) Clone() *DocumentQuery {
 		withFile:          _q.withFile.Clone(),
 		withManifestation: _q.withManifestation.Clone(),
 		withOwner:         _q.withOwner.Clone(),
+		withReadings:      _q.withReadings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -363,6 +388,17 @@ func (_q *DocumentQuery) WithOwner(opts ...func(*UserQuery)) *DocumentQuery {
 		opt(query)
 	}
 	_q.withOwner = query
+	return _q
+}
+
+// WithReadings tells the query-builder to eager-load the nodes that are connected to
+// the "readings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DocumentQuery) WithReadings(opts ...func(*ReadingQuery)) *DocumentQuery {
+	query := (&ReadingClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReadings = query
 	return _q
 }
 
@@ -443,20 +479,14 @@ func (_q *DocumentQuery) prepareQuery(ctx context.Context) error {
 func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Document, error) {
 	var (
 		nodes       = []*Document{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withFile != nil,
 			_q.withManifestation != nil,
 			_q.withOwner != nil,
+			_q.withReadings != nil,
 		}
 	)
-	if _q.withFile != nil || _q.withManifestation != nil || _q.withOwner != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, document.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Document).scanValues(nil, columns)
 	}
@@ -493,6 +523,13 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 			return nil, err
 		}
 	}
+	if query := _q.withReadings; query != nil {
+		if err := _q.loadReadings(ctx, query, nodes,
+			func(n *Document) { n.Edges.Readings = []*Reading{} },
+			func(n *Document, e *Reading) { n.Edges.Readings = append(n.Edges.Readings, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -500,10 +537,7 @@ func (_q *DocumentQuery) loadFile(ctx context.Context, query *FileQuery, nodes [
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].file_documents == nil {
-			continue
-		}
-		fk := *nodes[i].file_documents
+		fk := nodes[i].FileID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -520,7 +554,7 @@ func (_q *DocumentQuery) loadFile(ctx context.Context, query *FileQuery, nodes [
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "file_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "file_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -532,10 +566,10 @@ func (_q *DocumentQuery) loadManifestation(ctx context.Context, query *Manifesta
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].manifestation_documents == nil {
+		if nodes[i].ManifestationID == nil {
 			continue
 		}
-		fk := *nodes[i].manifestation_documents
+		fk := *nodes[i].ManifestationID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -552,7 +586,7 @@ func (_q *DocumentQuery) loadManifestation(ctx context.Context, query *Manifesta
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "manifestation_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "manifestation_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -564,10 +598,10 @@ func (_q *DocumentQuery) loadOwner(ctx context.Context, query *UserQuery, nodes 
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Document)
 	for i := range nodes {
-		if nodes[i].user_documents == nil {
+		if nodes[i].OwnerID == nil {
 			continue
 		}
-		fk := *nodes[i].user_documents
+		fk := *nodes[i].OwnerID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -584,11 +618,41 @@ func (_q *DocumentQuery) loadOwner(ctx context.Context, query *UserQuery, nodes 
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "user_documents" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "owner_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *DocumentQuery) loadReadings(ctx context.Context, query *ReadingQuery, nodes []*Document, init func(*Document), assign func(*Document, *Reading)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Document)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(entreading.FieldDocumentID)
+	}
+	query.Where(predicate.Reading(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(document.ReadingsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.DocumentID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "document_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
@@ -617,6 +681,15 @@ func (_q *DocumentQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != document.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withFile != nil {
+			_spec.Node.AddColumnOnce(document.FieldFileID)
+		}
+		if _q.withManifestation != nil {
+			_spec.Node.AddColumnOnce(document.FieldManifestationID)
+		}
+		if _q.withOwner != nil {
+			_spec.Node.AddColumnOnce(document.FieldOwnerID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

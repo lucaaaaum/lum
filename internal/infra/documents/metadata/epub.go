@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"slices"
 	"strings"
 
 	"lum/internal/domain/documents"
@@ -93,7 +92,7 @@ type opfMetadata struct {
 // EPUB 2 qualifies Dublin Core elements with opf: attributes, EPUB 3 with
 // <meta refines="#id"> elements, so both are read.
 type dcElement struct {
-	ID     string `xml:"id,attr"`
+	Id     string `xml:"id,attr"`
 	Role   string `xml:"http://www.idpf.org/2007/opf role,attr"`
 	FileAs string `xml:"http://www.idpf.org/2007/opf file-as,attr"`
 	Scheme string `xml:"http://www.idpf.org/2007/opf scheme,attr"`
@@ -120,7 +119,7 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 		if value == "" {
 			continue
 		}
-		if titleType, _ := refinements.lookup(title.ID, "title-type"); titleType.Value == "subtitle" {
+		if titleType, _ := refinements.lookup(title.Id, "title-type"); titleType.Value == "subtitle" {
 			if md.Subtitle == "" {
 				md.Subtitle = value
 			}
@@ -128,8 +127,13 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 		}
 		md.Titles = append(md.Titles, value)
 	}
-	for _, creator := range slices.Concat(m.Creators, m.Contributors) {
-		if c, ok := toContributor(creator, refinements); ok {
+	for _, creator := range m.Creators {
+		if c, ok := toContributor(creator, true, refinements); ok {
+			md.Contributors = append(md.Contributors, c)
+		}
+	}
+	for _, contributor := range m.Contributors {
+		if c, ok := toContributor(contributor, false, refinements); ok {
 			md.Contributors = append(md.Contributors, c)
 		}
 	}
@@ -146,7 +150,7 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 	return md
 }
 
-type refinements map[string]map[string]opfMeta
+type refinements map[string]map[string][]opfMeta
 
 func indexRefinements(metas []opfMeta) refinements {
 	index := refinements{}
@@ -156,12 +160,10 @@ func indexRefinements(metas []opfMeta) refinements {
 			continue
 		}
 		if index[id] == nil {
-			index[id] = map[string]opfMeta{}
+			index[id] = map[string][]opfMeta{}
 		}
-		if _, seen := index[id][meta.Property]; !seen {
-			meta.Value = collapseSpaces(meta.Value)
-			index[id][meta.Property] = meta
-		}
+		meta.Value = collapseSpaces(meta.Value)
+		index[id][meta.Property] = append(index[id][meta.Property], meta)
 	}
 	return index
 }
@@ -193,14 +195,20 @@ func publicationDate(dates []dcElement) string {
 }
 
 func (r refinements) lookup(id, property string) (opfMeta, bool) {
-	if id == "" {
-		return opfMeta{}, false
+	if metas := r.lookupAll(id, property); len(metas) > 0 {
+		return metas[0], true
 	}
-	meta, ok := r[id][property]
-	return meta, ok
+	return opfMeta{}, false
 }
 
-func toContributor(e dcElement, refinements refinements) (documents.Contributor, bool) {
+func (r refinements) lookupAll(id, property string) []opfMeta {
+	if id == "" {
+		return nil
+	}
+	return r[id][property]
+}
+
+func toContributor(e dcElement, creator bool, refinements refinements) (documents.Contributor, bool) {
 	name := collapseSpaces(e.Value)
 	if name == "" {
 		return documents.Contributor{}, false
@@ -208,14 +216,18 @@ func toContributor(e dcElement, refinements refinements) (documents.Contributor,
 	c := documents.Contributor{
 		Name:     name,
 		SortName: collapseSpaces(e.FileAs),
-		Role:     collapseSpaces(e.Role),
+		Creator:  creator,
 	}
-	if fileAs, ok := refinements.lookup(e.ID, "file-as"); ok && fileAs.Value != "" {
+	if fileAs, ok := refinements.lookup(e.Id, "file-as"); ok && fileAs.Value != "" {
 		c.SortName = fileAs.Value
 	}
-	// Role codes from other schemes (ONIX) would read as MARC relators downstream.
-	if role, ok := refinements.lookup(e.ID, "role"); ok && role.Scheme == "marc:relators" && role.Value != "" {
-		c.Role = role.Value
+	if role := collapseSpaces(e.Role); role != "" {
+		c.Roles = append(c.Roles, documents.Role{Value: role})
+	}
+	for _, role := range refinements.lookupAll(e.Id, "role") {
+		if role.Value != "" {
+			c.Roles = append(c.Roles, documents.Role{Value: role.Value, Scheme: role.Scheme})
+		}
 	}
 	return c, true
 }
@@ -253,7 +265,7 @@ func toIdentifier(e dcElement, refinements refinements) (documents.Identifier, b
 	if e.Scheme != "" {
 		return documents.Identifier{Scheme: strings.ToLower(e.Scheme), Value: value}, true
 	}
-	if idType, ok := refinements.lookup(e.ID, "identifier-type"); ok && idType.Scheme == "onix:codelist5" {
+	if idType, ok := refinements.lookup(e.Id, "identifier-type"); ok && idType.Scheme == "onix:codelist5" {
 		return documents.Identifier{Scheme: onixIdentifierTypes[idType.Value], Value: value}, true
 	}
 	return documents.Identifier{Value: value}, true

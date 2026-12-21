@@ -80,6 +80,26 @@ func (_c *ExpressionCreate) SetNillableDateSort(v *int64) *ExpressionCreate {
 	return _c
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_c *ExpressionCreate) SetTitleKey(v string) *ExpressionCreate {
+	_c.mutation.SetTitleKey(v)
+	return _c
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_c *ExpressionCreate) SetNillableTitleKey(v *string) *ExpressionCreate {
+	if v != nil {
+		_c.SetTitleKey(*v)
+	}
+	return _c
+}
+
+// SetWorkID sets the "work_id" field.
+func (_c *ExpressionCreate) SetWorkID(v uuid.UUID) *ExpressionCreate {
+	_c.mutation.SetWorkID(v)
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *ExpressionCreate) SetTitle(v string) *ExpressionCreate {
 	_c.mutation.SetTitle(v)
@@ -133,12 +153,6 @@ func (_c *ExpressionCreate) SetNillableID(v *uuid.UUID) *ExpressionCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetWorkID sets the "work" edge to the Work entity by ID.
-func (_c *ExpressionCreate) SetWorkID(id uuid.UUID) *ExpressionCreate {
-	_c.mutation.SetWorkID(id)
 	return _c
 }
 
@@ -255,6 +269,14 @@ func (_c *ExpressionCreate) check() error {
 			return &ValidationError{Name: "date", err: fmt.Errorf(`ent: validator failed for field "Expression.date": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TitleKey(); ok {
+		if err := expression.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Expression.title_key": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.WorkID(); !ok {
+		return &ValidationError{Name: "work_id", err: errors.New(`ent: missing required field "Expression.work_id"`)}
+	}
 	if v, ok := _c.mutation.Title(); ok {
 		if err := expression.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Expression.title": %w`, err)}
@@ -327,6 +349,10 @@ func (_c *ExpressionCreate) createSpec() (*Expression, *sqlgraph.CreateSpec) {
 		_spec.SetField(expression.FieldDateSort, field.TypeInt64, value)
 		_node.DateSort = &value
 	}
+	if value, ok := _c.mutation.TitleKey(); ok {
+		_spec.SetField(expression.FieldTitleKey, field.TypeString, value)
+		_node.TitleKey = value
+	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(expression.FieldTitle, field.TypeString, value)
 		_node.Title = value
@@ -353,7 +379,7 @@ func (_c *ExpressionCreate) createSpec() (*Expression, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.work_expressions = &nodes[0]
+		_node.WorkID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ContributionsIDs(); len(nodes) > 0 {

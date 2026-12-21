@@ -1,0 +1,1162 @@
+// @ts-check
+// Runs inside the reader's frame, which is sandboxed without
+// allow-same-origin: nothing here can reach the user's session. The book's
+// units and resources arrive from the interface through postMessage, already
+// fetched with the user's token, so the frame never loads anything from the
+// book by URL.
+(() => {
+	'use strict';
+
+	const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace';
+	const RESOURCE_ATTRIBUTES = ['src', 'href', 'poster', 'data'];
+	const LAZY =
+		'[data-lum-src],[data-lum-srcset],[data-lum-poster],[data-lum-data],[data-lum-href]:not(link)';
+
+	/** @type {Map<string, string>} */
+	let urls = new Map();
+	/** @type {Set<string>} */
+	const requested = new Set();
+	/** @type {Map<string, Set<Element>>} */
+	const waiting = new Map();
+	/** @type {IntersectionObserver | null} */
+	let observer = null;
+	let flow = 'paged';
+	let wheelPaging = 'forward';
+	let ahead = 10;
+	let behind = 5;
+	let page = 0;
+	let shown = false;
+
+	/** @param {Record<string, unknown>} message */
+	function post(message) {
+		window.parent.postMessage(message, '*');
+	}
+
+	window.addEventListener('message', (event) => {
+		if (event.source !== window.parent) {
+			return;
+		}
+		const message = event.data;
+		switch (message.type) {
+			case 'unit':
+				show(message);
+				break;
+			case 'settings':
+				keepingPlace(() => applySettings(message.settings));
+				break;
+			case 'go':
+				go(message.direction);
+				break;
+			case 'locate':
+				goToTarget(message.target);
+				break;
+			case 'summarize': {
+				const source = message.markup
+					? new DOMParser().parseFromString(message.markup, message.mediaType)
+					: document;
+				const summary = summarize(source, message.fragment, message.link);
+				post({ type: 'summary', request: message.request, ...summary });
+				break;
+			}
+			case 'resource':
+				arrived(message.id, message.blob);
+				break;
+		}
+	});
+
+	/**
+	 * @param {{markup: string, mediaType: string, styles: Record<string, string>,
+	 *   files: Record<string, Blob>, settings: Settings, target: Target}} message
+	 */
+	async function show(message) {
+		leave();
+		for (const url of urls.values()) {
+			URL.revokeObjectURL(url);
+		}
+		urls = new Map();
+		requested.clear();
+		waiting.clear();
+		wordNodes = null;
+		for (const [id, blob] of Object.entries(message.files)) {
+			urls.set(id, URL.createObjectURL(blob));
+		}
+		applySettings(message.settings);
+
+		const parsed = new DOMParser().parseFromString(
+			message.markup,
+			/** @type {DOMParserSupportedType} */ (message.mediaType)
+		);
+		const root = parsed.documentElement;
+		for (const node of document.head.querySelectorAll('[data-lum-book]')) {
+			node.remove();
+		}
+		const sourceHead = parsed.querySelector('head');
+		const sourceBody = parsed.querySelector('body');
+		for (const node of sourceHead ? Array.from(sourceHead.children) : []) {
+			const style = bookStyle(node, message.styles);
+			if (style) {
+				document.head.append(style);
+			}
+		}
+
+		const html = document.documentElement;
+		html.lang = root.getAttribute('lang') || root.getAttributeNS(XML_NAMESPACE, 'lang') || '';
+		html.dir = root.getAttribute('dir') || '';
+		const body = document.body;
+		for (const attribute of Array.from(body.attributes)) {
+			body.removeAttribute(attribute.name);
+		}
+		body.replaceChildren();
+		if (sourceBody) {
+			for (const attribute of Array.from(sourceBody.attributes)) {
+				body.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+			}
+			for (const child of Array.from(sourceBody.childNodes)) {
+				body.append(document.importNode(child, true));
+			}
+		} else {
+			body.append(document.importNode(root, true));
+		}
+		for (const element of body.querySelectorAll('[style]')) {
+			element.setAttribute('style', withUrls(element.getAttribute('style') ?? ''));
+		}
+		for (const style of body.querySelectorAll('style')) {
+			style.textContent = withUrls(style.textContent ?? '');
+		}
+		observe();
+
+		await document.fonts.ready;
+		shown = true;
+		goToTarget(message.target);
+	}
+
+	/**
+	 * @param {Element} node
+	 * @param {Record<string, string>} styles
+	 */
+	function bookStyle(node, styles) {
+		const name = node.localName;
+		let text;
+		if (name === 'link') {
+			text = styles[node.getAttribute('data-lum-href') ?? ''];
+		} else if (name === 'style') {
+			text = node.textContent;
+		}
+		if (text === undefined || text === null) {
+			return null;
+		}
+		const style = document.createElement('style');
+		style.dataset.lumBook = '';
+		const media = node.getAttribute('media');
+		if (media) {
+			style.media = media;
+		}
+		style.textContent = withUrls(text);
+		return style;
+	}
+
+	/** @param {string} css */
+	function withUrls(css) {
+		return css.replace(/url\((["'])lum:([^"']+)\1\)/g, (_, quote, id) => {
+			const url = urls.get(id);
+			return url ? `url("${url}")` : 'url("about:invalid")';
+		});
+	}
+
+	/**
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
+	 * @param {Settings} settings
+	 */
+	function applySettings(settings) {
+		flow = settings.flow;
+		wheelPaging = settings.wheelPaging;
+		ahead = settings.ahead;
+		behind = settings.behind;
+		const style = /** @type {HTMLStyleElement} */ (document.getElementById('lum-reader'));
+		style.textContent = settings.css;
+		observe();
+	}
+
+	/** @param {() => void} change */
+	function keepingPlace(change) {
+		const place = shown ? { at: position().at, ...anchor() } : { at: 0 };
+		change();
+		if (shown) {
+			requestAnimationFrame(() => goToTarget(place));
+		}
+	}
+
+	// Images come as they get close to the screen: up to `ahead` pages
+	// forward and `behind` pages back, a page being a screen. The root must be
+	// this document: the implicit root is the top page's viewport, which
+	// ignores rootMargin for a frame of another origin, as this sandbox is.
+	function observe() {
+		observer?.disconnect();
+		const margin =
+			flow === 'paged'
+				? `0px ${ahead * 100}% 0px ${behind * 100}%`
+				: `${behind * 100}% 0px ${ahead * 100}% 0px`;
+		observer = new IntersectionObserver(nearby, { root: document, rootMargin: margin });
+		for (const element of document.body.querySelectorAll(LAZY)) {
+			observer.observe(element);
+		}
+	}
+
+	/** @param {IntersectionObserverEntry[]} entries */
+	function nearby(entries) {
+		/** @type {string[]} */
+		const needed = [];
+		for (const entry of entries) {
+			if (!entry.isIntersecting) {
+				continue;
+			}
+			observer?.unobserve(entry.target);
+			for (const id of resourcesOf(entry.target)) {
+				if (urls.has(id)) {
+					continue;
+				}
+				if (!waiting.has(id)) {
+					waiting.set(id, new Set());
+				}
+				waiting.get(id)?.add(entry.target);
+				if (!requested.has(id)) {
+					requested.add(id);
+					needed.push(id);
+				}
+			}
+			load(entry.target);
+		}
+		if (needed.length > 0) {
+			post({ type: 'need', ids: needed });
+		}
+	}
+
+	/** @param {Element} element */
+	function resourcesOf(element) {
+		const ids = RESOURCE_ATTRIBUTES.map((name) => element.getAttribute(`data-lum-${name}`));
+		const sources = (element.getAttribute('data-lum-srcset') ?? '')
+			.split(',')
+			.map((candidate) => candidate.trim().split(/\s+/)[0]);
+		return [...ids, ...sources].filter((id) => !!id);
+	}
+
+	/**
+	 * @param {string} id
+	 * @param {Blob | undefined} blob
+	 */
+	function arrived(id, blob) {
+		if (blob && !urls.has(id)) {
+			urls.set(id, URL.createObjectURL(blob));
+		}
+		for (const element of waiting.get(id) ?? []) {
+			load(element);
+		}
+		waiting.delete(id);
+	}
+
+	/** @param {Element} element */
+	function load(element) {
+		for (const name of RESOURCE_ATTRIBUTES) {
+			const url = urls.get(element.getAttribute(`data-lum-${name}`) ?? '');
+			if (url && element.getAttribute(name) !== url) {
+				element.setAttribute(name, url);
+				decodeAhead(element);
+			}
+		}
+		const sources = element.getAttribute('data-lum-srcset');
+		if (sources) {
+			const loaded = sources
+				.split(',')
+				.map((candidate) => candidate.trim().split(/\s+/))
+				.filter(([id]) => urls.has(id))
+				.map(([id, ...descriptor]) => [urls.get(id), ...descriptor].join(' '));
+			if (loaded.length > 0) {
+				element.setAttribute('srcset', loaded.join(', '));
+				decodeAhead(element);
+			}
+		}
+	}
+
+	// Browsers decode an image when it is first painted, which shows as a
+	// blink when the page turns to it; decoding as soon as it arrives avoids it.
+	/** @param {Element} element */
+	function decodeAhead(element) {
+		if (element instanceof HTMLImageElement) {
+			element.decode().catch(() => {});
+		}
+	}
+
+	const scroller = () => document.scrollingElement ?? document.documentElement;
+
+	// In pages, the root is laid out in columns one screen wide, so page n
+	// starts n screens to the right.
+	function pageCount() {
+		return Math.max(1, Math.round(scroller().scrollWidth / window.innerWidth));
+	}
+
+	function position() {
+		const s = scroller();
+		if (flow === 'paged') {
+			const pages = pageCount();
+			return { at: page / pages, end: (page + 1) / pages, left: pages - page - 1, passed: page };
+		}
+		const height = Math.max(s.scrollHeight, 1);
+		const screen = window.innerHeight;
+		return {
+			at: s.scrollTop / height,
+			end: Math.min(1, (s.scrollTop + screen) / height),
+			left: Math.max(0, (s.scrollHeight - s.scrollTop - screen) / screen),
+			passed: s.scrollTop / screen
+		};
+	}
+
+	function report() {
+		post({ type: 'position', ...position(), ...anchor() });
+	}
+
+	// The place on screen is also kept as an EPUB CFI from the document's root
+	// and the text that starts there, which find it again on a screen that
+	// breaks pages elsewhere, where the share of the unit cannot.
+	const QUOTE_LENGTH = 100;
+
+	/** @returns {{cfi?: string, text?: string}} */
+	function anchor() {
+		const point = firstVisible();
+		return point ? { cfi: cfiOf(point), text: quoteFrom(point) } : {};
+	}
+
+	/** @typedef {{node: Text, offset: number}} Point */
+
+	/** @type {Text[] | null} */
+	let wordNodes = null;
+
+	function wordsInOrder() {
+		if (!wordNodes) {
+			wordNodes = [];
+			const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				if (/\S/.test(/** @type {Text} */ (node).data)) {
+					wordNodes.push(/** @type {Text} */ (node));
+				}
+			}
+		}
+		return wordNodes;
+	}
+
+	/** @returns {Point | null} */
+	function firstVisible() {
+		const nodes = wordsInOrder();
+		const node = nodes[firstIndex(nodes.length, (i) => !beforeScreen(lastRectOf(nodes[i])))];
+		if (!node) {
+			return null;
+		}
+		const offset = firstIndex(node.data.length, (i) => !beforeScreen(charRect(node, i)));
+		const rect = charRect(node, Math.min(offset, node.data.length - 1));
+		return rect && onScreen(rect) ? { node, offset } : null;
+	}
+
+	/**
+	 * The first index below length for which test holds, or length, when it
+	 * holds for every index after the first that does, as for nodes and
+	 * characters in reading order.
+	 * @param {number} length
+	 * @param {(index: number) => boolean} test
+	 */
+	function firstIndex(length, test) {
+		let low = 0;
+		let high = length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (test(middle)) {
+				high = middle;
+			} else {
+				low = middle + 1;
+			}
+		}
+		return low;
+	}
+
+	/** @param {Text} node */
+	function lastRectOf(node) {
+		const range = document.createRange();
+		range.selectNodeContents(node);
+		const rects = range.getClientRects();
+		return rects[rects.length - 1] ?? null;
+	}
+
+	/**
+	 * @param {Text} node
+	 * @param {number} offset
+	 */
+	function charRect(node, offset) {
+		const range = document.createRange();
+		range.setStart(node, offset);
+		range.setEnd(node, Math.min(offset + 1, node.data.length));
+		return range.getClientRects()[0] ?? null;
+	}
+
+	/** @param {DOMRect | null} rect */
+	function beforeScreen(rect) {
+		if (!rect) {
+			return true;
+		}
+		return flow === 'paged' ? rect.right <= 0 : rect.bottom <= 0;
+	}
+
+	/** @param {DOMRect} rect */
+	function onScreen(rect) {
+		return flow === 'paged' ? rect.left < window.innerWidth : rect.top < window.innerHeight;
+	}
+
+	// EPUB CFI numbers an element's children: elements are even, from 2, and
+	// the runs of text around them odd, so a run keeps its number whatever
+	// text nodes the parser split it into.
+	/** @param {Point} point */
+	function cfiOf({ node, offset }) {
+		let elementsBefore = 0;
+		let characters = offset;
+		let sameRun = true;
+		for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+			if (sibling.nodeType === Node.ELEMENT_NODE) {
+				elementsBefore++;
+				sameRun = false;
+			} else if (sameRun && sibling.nodeType === Node.TEXT_NODE) {
+				characters += /** @type {Text} */ (sibling).data.length;
+			}
+		}
+		let path = `/${elementsBefore * 2 + 1}:${characters}`;
+		for (
+			let element = node.parentElement;
+			element && element !== document.documentElement;
+			element = element.parentElement
+		) {
+			const index = Array.prototype.indexOf.call(element.parentElement?.children ?? [], element);
+			const assertion = element.id ? `[${element.id.replace(/[\^[\](),;=]/g, '^$&')}]` : '';
+			path = `/${index * 2 + 2}${assertion}${path}`;
+		}
+		return path;
+	}
+
+	/** @param {Point} point */
+	function quoteFrom({ node, offset }) {
+		const nodes = wordsInOrder();
+		let text = node.data.slice(offset);
+		for (let i = nodes.indexOf(node) + 1; i < nodes.length && text.length < QUOTE_LENGTH * 2; i++) {
+			text += nodes[i].data;
+		}
+		return collapse(text).trimStart().slice(0, QUOTE_LENGTH) || undefined;
+	}
+
+	/** @param {string} text */
+	function collapse(text) {
+		return text.replace(/\s+/g, ' ');
+	}
+
+	const CFI_STEP = /\/(\d+)(?:\[((?:\^.|[^\]^])*)\])?/y;
+
+	/**
+	 * The point a CFI from the document's root names. An element's id, when
+	 * the CFI asserts one, wins over its number, which a changed book shifts.
+	 * @param {string} cfi
+	 * @returns {Point | null}
+	 */
+	function pointOfCfi(cfi) {
+		/** @type {{index: number, id?: string}[]} */
+		const steps = [];
+		CFI_STEP.lastIndex = 0;
+		let end = 0;
+		for (let match = CFI_STEP.exec(cfi); match; match = CFI_STEP.exec(cfi)) {
+			steps.push({ index: Number(match[1]), id: match[2]?.replace(/\^(.)/g, '$1') });
+			end = CFI_STEP.lastIndex;
+		}
+		const characters = /^:(\d+)$/.exec(cfi.slice(end));
+		const run = steps.pop();
+		if (!characters || !run || run.index % 2 === 0) {
+			return null;
+		}
+		/** @type {Element} */
+		let element = document.documentElement;
+		for (const step of steps) {
+			const byId = step.id ? document.getElementById(step.id) : null;
+			const child = step.index % 2 === 0 ? element.children[step.index / 2 - 1] : undefined;
+			if (!byId && !child) {
+				return null;
+			}
+			element = byId ?? /** @type {Element} */ (child);
+		}
+		return pointInRun(element, (run.index - 1) / 2, Number(characters[1]));
+	}
+
+	/**
+	 * @param {Element} element
+	 * @param {number} elementsBefore
+	 * @param {number} characters
+	 * @returns {Point | null}
+	 */
+	function pointInRun(element, elementsBefore, characters) {
+		let seen = 0;
+		let left = characters;
+		for (const child of Array.from(element.childNodes)) {
+			if (child.nodeType === Node.ELEMENT_NODE) {
+				seen++;
+				if (seen > elementsBefore) {
+					break;
+				}
+			} else if (seen === elementsBefore && child.nodeType === Node.TEXT_NODE) {
+				const text = /** @type {Text} */ (child);
+				if (left < text.data.length) {
+					return { node: text, offset: left };
+				}
+				left -= text.data.length;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Where a passage saved by quoteFrom starts, comparing text with its runs
+	 * of white space collapsed, as it was saved.
+	 * @param {string} quote
+	 * @returns {Point | null}
+	 */
+	function pointOfText(quote) {
+		let text = '';
+		/** @type {Point[]} */
+		const points = [];
+		let space = true;
+		for (const node of wordsInOrder()) {
+			for (let i = 0; i < node.data.length; i++) {
+				const blank = /\s/.test(node.data[i]);
+				if (blank && space) {
+					continue;
+				}
+				text += blank ? ' ' : node.data[i];
+				points.push({ node, offset: i });
+				space = blank;
+			}
+		}
+		const at = text.indexOf(quote);
+		return at < 0 ? null : points[at];
+	}
+
+	/** @param {Point} point */
+	function goToPoint({ node, offset }) {
+		const rect = charRect(node, Math.min(offset, Math.max(node.data.length - 1, 0)));
+		const box = rect ?? node.parentElement?.getBoundingClientRect();
+		if (!box) {
+			return false;
+		}
+		if (flow === 'paged') {
+			turnTo(Math.floor((box.left + scroller().scrollLeft) / window.innerWidth));
+		} else {
+			scrollToTop(box.top + scroller().scrollTop);
+		}
+		return true;
+	}
+
+	/** @param {number} target */
+	function turnTo(target) {
+		page = Math.min(Math.max(target, 0), pageCount() - 1);
+		scroller().scrollLeft = page * window.innerWidth;
+		report();
+	}
+
+	/**
+	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string}} Target
+	 * @param {Target} target
+	 */
+	function goToTarget(target) {
+		const s = scroller();
+		if (flow === 'paged') {
+			s.scrollTop = 0;
+		} else {
+			s.scrollLeft = 0;
+			page = 0;
+		}
+		if (target === 'start') {
+			flow === 'paged' ? turnTo(0) : scrollToTop(0);
+		} else if (target === 'end') {
+			flow === 'paged' ? turnTo(pageCount() - 1) : scrollToTop(s.scrollHeight);
+		} else if ('fragment' in target) {
+			locate(target.fragment);
+		} else if (goToAnchor(target)) {
+			return;
+		} else if (flow === 'paged') {
+			turnTo(Math.floor(target.at * pageCount() + 1e-6));
+		} else {
+			scrollToTop(target.at * s.scrollHeight);
+		}
+	}
+
+	/** @param {{cfi?: string, text?: string}} target */
+	function goToAnchor({ cfi, text }) {
+		const point = (cfi ? pointOfCfi(cfi) : null) ?? (text ? pointOfText(text) : null);
+		return point !== null && goToPoint(point);
+	}
+
+	/** @param {number} top */
+	function scrollToTop(top) {
+		scroller().scrollTop = top;
+		report();
+	}
+
+	/** @param {string} fragment */
+	function locate(fragment) {
+		const element = fragment ? document.getElementById(fragment) : null;
+		if (!element) {
+			goToTarget('start');
+			return;
+		}
+		if (flow === 'paged') {
+			const left = element.getBoundingClientRect().left + scroller().scrollLeft;
+			turnTo(Math.floor(left / window.innerWidth));
+		} else {
+			element.scrollIntoView({ block: 'start' });
+			report();
+		}
+	}
+
+	/** @param {'next' | 'previous'} direction */
+	function go(direction) {
+		const s = scroller();
+		if (flow === 'paged') {
+			const target = page + (direction === 'next' ? 1 : -1);
+			if (target < 0 || target >= pageCount()) {
+				post({ type: 'edge', direction });
+			} else {
+				turnTo(target);
+			}
+			return;
+		}
+		if (atScrollEdge(direction)) {
+			post({ type: 'edge', direction });
+		} else {
+			s.scrollBy({ top: (direction === 'next' ? 1 : -1) * window.innerHeight * 0.9 });
+		}
+	}
+
+	/** @param {'next' | 'previous'} direction */
+	function atScrollEdge(direction) {
+		const s = scroller();
+		return direction === 'next'
+			? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
+			: s.scrollTop <= 0;
+	}
+
+	let pending = false;
+	function whenSettled(/** @type {() => void} */ work) {
+		if (!pending) {
+			pending = true;
+			requestAnimationFrame(() => {
+				pending = false;
+				work();
+			});
+		}
+	}
+
+	// Selecting text can drag the hidden overflow of the columns sideways;
+	// the page stays where it was turned to.
+	window.addEventListener('scroll', () => {
+		if (!shown) {
+			return;
+		}
+		if (flow === 'paged') {
+			const left = page * window.innerWidth;
+			if (scroller().scrollLeft !== left) {
+				scroller().scrollLeft = left;
+			}
+			return;
+		}
+		noteEdge();
+		whenSettled(report);
+	});
+
+	window.addEventListener('resize', () => {
+		if (shown) {
+			const place = { at: position().at, ...anchor() };
+			whenSettled(() => goToTarget(place));
+		}
+	});
+
+	const NEXT_KEYS = ['ArrowRight', 'PageDown', ' '];
+	const PREVIOUS_KEYS = ['ArrowLeft', 'PageUp'];
+
+	window.addEventListener('keydown', (event) => {
+		const next = NEXT_KEYS.includes(event.key) && !event.shiftKey;
+		const previous = PREVIOUS_KEYS.includes(event.key) || (event.key === ' ' && event.shiftKey);
+		if (!next && !previous) {
+			return;
+		}
+		const direction = next ? 'next' : 'previous';
+		if (flow === 'paged' || event.key.startsWith('Arrow')) {
+			event.preventDefault();
+			go(direction);
+			return;
+		}
+		if (atScrollEdge(direction)) {
+			event.preventDefault();
+			post({ type: 'edge', direction });
+		}
+	});
+
+	// After calibre's paged mode: a wheel with clicks reports lines or pages,
+	// and each click turns a page at once; a touchpad, or a wheel the browser
+	// smooths, reports pixels, which add up until they pass WHEEL_THRESHOLD
+	// and turn one page. The sum starts over after a pause or a change of
+	// direction, so what is left of one gesture never turns a page in the
+	// next. Wheel deltas are CSS pixels, so no screen needs another threshold.
+	const WHEEL_THRESHOLD = 60;
+	const WHEEL_IDLE = 1000;
+	let wheelSum = { forward: true, pixels: 0, at: -Infinity };
+
+	window.addEventListener(
+		'wheel',
+		(event) => {
+			if (event.ctrlKey) {
+				return;
+			}
+			if (flow === 'scrolled') {
+				crossEdge(event);
+				return;
+			}
+			if (wheelPaging === 'off') {
+				return;
+			}
+			event.preventDefault();
+			const delta = wheelDelta(event);
+			if (!delta) {
+				return;
+			}
+			const forward = delta > 0;
+			if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
+				wheelSum = { forward, pixels: 0, at: -Infinity };
+				go(forward ? 'next' : 'previous');
+				return;
+			}
+			if (event.timeStamp - wheelSum.at > WHEEL_IDLE || wheelSum.forward !== forward) {
+				wheelSum = { forward, pixels: 0, at: event.timeStamp };
+			}
+			wheelSum.pixels += Math.abs(delta);
+			wheelSum.at = event.timeStamp;
+			if (wheelSum.pixels > WHEEL_THRESHOLD) {
+				wheelSum.pixels = 0;
+				go(forward ? 'next' : 'previous');
+			}
+		},
+		{ passive: false }
+	);
+
+	/**
+	 * A wheel event's movement along its main axis, positive forward.
+	 * Sideways, as a touchpad swipes, right is always forward; down is,
+	 * unless the reader turned the wheel around.
+	 * @param {WheelEvent} event
+	 */
+	function wheelDelta(event) {
+		if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+			return event.deltaX;
+		}
+		return wheelPaging === 'backward' ? -event.deltaY : event.deltaY;
+	}
+
+	// After calibre's flow mode: rolling past the end of a unit opens the
+	// next one, and past its start the previous one, once the reader has
+	// rested at that edge for EDGE_DELAY, so the rest of a strong roll never
+	// skips the end of a unit the reader has not seen.
+	const EDGE_DELAY = 500;
+	/** @type {{direction: 'next' | 'previous', since: number} | null} */
+	let restingAt = null;
+
+	function noteEdge() {
+		const direction = atScrollEdge('next')
+			? 'next'
+			: atScrollEdge('previous')
+				? 'previous'
+				: null;
+		if (direction !== restingAt?.direction) {
+			restingAt = direction && { direction, since: performance.now() };
+		}
+	}
+
+	/** @param {WheelEvent} event */
+	function crossEdge(event) {
+		if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+			return;
+		}
+		const direction = event.deltaY > 0 ? 'next' : 'previous';
+		if (!atScrollEdge(direction)) {
+			return;
+		}
+		if (restingAt?.direction !== direction) {
+			restingAt = { direction, since: event.timeStamp };
+		} else if (event.timeStamp - restingAt.since >= EDGE_DELAY) {
+			restingAt = null;
+			post({ type: 'edge', direction });
+		}
+	}
+
+	document.addEventListener('click', (event) => {
+		const target = /** @type {Element | null} */ (event.target);
+		const link = target?.closest?.('a');
+		if (link) {
+			event.preventDefault();
+			leave();
+			follow(link);
+			return;
+		}
+		const selection = window.getSelection();
+		if (flow !== 'paged' || (selection && !selection.isCollapsed)) {
+			return;
+		}
+		const x = event.clientX / window.innerWidth;
+		if (x < 0.3) {
+			go('previous');
+		} else if (x > 0.7) {
+			go('next');
+		}
+	});
+
+	/** @param {HTMLAnchorElement} link */
+	function follow(link) {
+		const unit = link.getAttribute('data-lum-unit');
+		const fragment = link.getAttribute('data-lum-fragment') ?? '';
+		const href = link.getAttribute('href') ?? '';
+		if (unit) {
+			post({ type: 'navigate', unit, fragment });
+		} else if (href.startsWith('#')) {
+			post({ type: 'navigate', fragment: decodeURIComponent(href.slice(1)) });
+		} else if (EXTERNAL.test(href)) {
+			post({ type: 'open', href });
+		}
+	}
+
+	let touch = { x: 0, y: 0 };
+	document.addEventListener(
+		'touchstart',
+		(event) => {
+			touch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+		},
+		{ passive: true }
+	);
+	document.addEventListener('touchend', (event) => {
+		if (flow !== 'paged') {
+			return;
+		}
+		const dx = event.changedTouches[0].clientX - touch.x;
+		const dy = event.changedTouches[0].clientY - touch.y;
+		if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+			go(dx < 0 ? 'next' : 'previous');
+		}
+	});
+
+	// Pointing at a link previews where it leads, in a popup the interface
+	// draws over the frame. The frame tells it which link is pointed at and,
+	// when asked, summarizes where a link leads; it never hands it markup,
+	// only a small tree of text, emphasis and links, which the interface
+	// renders as text, so nothing in a book reaches its page.
+	const EPUB_NAMESPACE = 'http://www.idpf.org/2007/ops';
+	const NOTE_TYPE = /\b(footnote|endnote|rearnote|note)\b/;
+	const NOTE_ROLE = /\bdoc-(footnote|endnote)\b/;
+	const NOTE_MARKER = /^[[(]?(\d{1,4}|[*†‡§¶#]{1,3}|[ivxlcdm]{1,6}|[a-z])[\])]?$/i;
+	const NOTE_LENGTH = 600;
+	const PASSAGE_LENGTH = 300;
+	const PREVIEW_DELAY = 350;
+	const EXTERNAL = /^(https?|mailto|tel):/i;
+	const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+	const BLOCKS = new Set([
+		'p', 'div', 'li', 'dd', 'dt', 'blockquote', 'aside', 'section',
+		'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'figcaption'
+	]);
+	const EMPHASIS = /** @type {Record<string, string>} */ ({
+		em: 'em', i: 'em', cite: 'em', dfn: 'em', var: 'em',
+		strong: 'strong', b: 'strong', sup: 'sup', sub: 'sub'
+	});
+
+	/** @type {HTMLAnchorElement | null} */
+	let hovered = null;
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let previewTimer;
+	let previewId = 0;
+
+	document.addEventListener('pointerover', (event) => {
+		if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
+			return;
+		}
+		const target = /** @type {Element | null} */ (event.target);
+		const link = /** @type {HTMLAnchorElement | null} */ (target?.closest?.('a[href]') ?? null);
+		if (link === hovered) {
+			return;
+		}
+		leave();
+		if (link) {
+			hovered = link;
+			previewTimer = setTimeout(() => preview(link), PREVIEW_DELAY);
+		}
+	});
+
+	document.addEventListener('pointerout', (event) => {
+		const next = /** @type {Node | null} */ (event.relatedTarget);
+		if (hovered && !(next && hovered.contains(next))) {
+			leave();
+		}
+	});
+
+	function leave() {
+		clearTimeout(previewTimer);
+		if (hovered) {
+			hovered = null;
+			post({ type: 'unpoint', id: previewId });
+		}
+	}
+
+	/** @param {HTMLAnchorElement} link */
+	function preview(link) {
+		const to = destination(link);
+		if (to) {
+			const { left, top, right, bottom } = link.getBoundingClientRect();
+			post({ type: 'point', id: ++previewId, rect: { left, top, right, bottom }, ...to });
+		}
+	}
+
+	/**
+	 * Where a link leads: a unit of the book (none for the one it is in) and
+	 * an element of it, or a site.
+	 * @param {Element} link
+	 */
+	function destination(link) {
+		const href = link.getAttribute('href') ?? '';
+		const unit = link.getAttribute('data-lum-unit');
+		if (unit) {
+			return { unit, fragment: link.getAttribute('data-lum-fragment') ?? '', link: describe(link) };
+		}
+		if (href.startsWith('#')) {
+			return { unit: null, fragment: decodeURIComponent(href.slice(1)), link: describe(link) };
+		}
+		return EXTERNAL.test(href) ? { href } : null;
+	}
+
+	/**
+	 * What the link itself says about being a note reference.
+	 * @typedef {{ids: string[], noteref: boolean, marker: boolean, raised: boolean}} LinkInfo
+	 * @param {Element} link
+	 * @returns {LinkInfo}
+	 */
+	function describe(link) {
+		const raisedBy = link.closest('sup');
+		return {
+			ids: [link.id, raisedBy?.id ?? ''].filter(Boolean),
+			noteref:
+				/\bnoteref\b/.test(epubType(link)) ||
+				/\bdoc-noteref\b/.test(link.getAttribute('role') ?? ''),
+			marker: NOTE_MARKER.test((link.textContent ?? '').trim()),
+			raised:
+				!!raisedBy ||
+				!!link.querySelector('sup') ||
+				(link.ownerDocument === document && getComputedStyle(link).verticalAlign === 'super')
+		};
+	}
+
+	/** @param {Element} element */
+	function epubType(element) {
+		return element.getAttributeNS(EPUB_NAMESPACE, 'type') || element.getAttribute('epub:type') || '';
+	}
+
+	/**
+	 * Takes what a preview shows from the document the link leads into: a
+	 * whole note, or the heading and the start of a passage.
+	 * @param {Document} source
+	 * @param {string} fragment
+	 * @param {LinkInfo} link
+	 */
+	function summarize(source, fragment, link) {
+		const body = source.body ?? source.documentElement;
+		const target = (fragment && source.getElementById(fragment)) || body;
+		const note = target === body ? null : noteOf(target, link);
+		if (note) {
+			const backlink = (/** @type {Element} */ element) => pointsTo(element, link.ids);
+			return { kind: 'note', body: paragraphs(note, backlink, NOTE_LENGTH) };
+		}
+		return { kind: 'link', ...passage(target) };
+	}
+
+	/**
+	 * The note a link leads to, when the book marks it as one (EPUB 3 or
+	 * DPUB-ARIA) or, failing that, when the link looks like a note reference:
+	 * a short marker raised above the line, or one the note links back to.
+	 * @param {Element} target
+	 * @param {LinkInfo} link
+	 */
+	function noteOf(target, link) {
+		const marked = markedNote(target);
+		if (marked) {
+			return marked;
+		}
+		const block = target.closest('p, li, aside, dd, div') ?? target;
+		const whole = BLOCKS.has(target.localName) ? target : block;
+		if (link.noteref) {
+			return whole;
+		}
+		if (!link.marker) {
+			return null;
+		}
+		if (link.raised || [...block.querySelectorAll('a')].some((a) => pointsTo(a, link.ids))) {
+			return whole;
+		}
+		return null;
+	}
+
+	/** @param {Element} target */
+	function markedNote(target) {
+		for (let element = /** @type {Element | null} */ (target); element; element = element.parentElement) {
+			if (element.localName === 'body') {
+				return null;
+			}
+			if (NOTE_TYPE.test(epubType(element)) || NOTE_ROLE.test(element.getAttribute('role') ?? '')) {
+				return element;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @param {Element} element
+	 * @param {string[]} ids
+	 */
+	function pointsTo(element, ids) {
+		if (element.localName !== 'a' || ids.length === 0) {
+			return false;
+		}
+		const href = element.getAttribute('href') ?? '';
+		const fragment = element.getAttribute('data-lum-fragment') ?? decodeURIComponent(href.slice(1));
+		return href.startsWith('#') && ids.includes(fragment);
+	}
+
+	/** @param {Element} target */
+	function passage(target) {
+		const heading = target.matches(HEADINGS) ? target : target.querySelector(HEADINGS);
+		const paragraph = firstParagraph(target);
+		const noteref = (/** @type {Element} */ element) =>
+			element.localName === 'sup' && !!element.querySelector('a');
+		return {
+			title: heading ? paragraphs(heading, noteref, 120)[0] ?? [] : [],
+			body: paragraph ? paragraphs(paragraph, noteref, PASSAGE_LENGTH) : []
+		};
+	}
+
+	/** @param {Element} target */
+	function firstParagraph(target) {
+		if (target.localName === 'p' && textOf(target)) {
+			return target;
+		}
+		const root = target.ownerDocument.body ?? target.ownerDocument.documentElement;
+		const walker = target.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+		walker.currentNode = target;
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const element = /** @type {Element} */ (node);
+			if (element.localName === 'p' && textOf(element)) {
+				return element;
+			}
+		}
+		return null;
+	}
+
+	/** @param {Element} element */
+	function textOf(element) {
+		return (element.textContent ?? '').trim();
+	}
+
+	/**
+	 * The text of an element as paragraphs of text and emphasis, cut with an
+	 * ellipsis past length characters.
+	 * @typedef {string | {tag: string, children: RichNode[], link?: object}} RichNode
+	 * @param {Element} root
+	 * @param {(element: Element) => boolean} skip
+	 * @param {number} length
+	 * @returns {RichNode[][]}
+	 */
+	function paragraphs(root, skip, length) {
+		/** @type {RichNode[][]} */
+		const result = [[]];
+		let left = length;
+		let cut = false;
+
+		/**
+		 * @param {Node} node
+		 * @param {RichNode[]} into
+		 */
+		function add(node, into) {
+			if (left <= 0) {
+				cut = true;
+				return;
+			}
+			if (node.nodeType === Node.TEXT_NODE) {
+				let text = /** @type {Text} */ (node).data.replace(/\s+/g, ' ');
+				if (text.length > left) {
+					text = text.slice(0, left).replace(/\s+\S*$/, '');
+					cut = true;
+					left = 0;
+				} else {
+					left -= text.length;
+				}
+				if (text) {
+					into.push(text);
+				}
+				return;
+			}
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
+			}
+			const element = /** @type {Element} */ (node);
+			if (skip(element)) {
+				return;
+			}
+			const name = element.localName;
+			if (name === 'br') {
+				into.push(' ');
+			} else if (BLOCKS.has(name) && element !== root) {
+				newParagraph();
+				element.childNodes.forEach((child) => add(child, result[result.length - 1]));
+				newParagraph();
+			} else if (name === 'a') {
+				/** @type {RichNode[]} */
+				const children = [];
+				element.childNodes.forEach((child) => add(child, children));
+				const to = destination(element);
+				if (to && children.length) {
+					into.push({ tag: 'a', link: to, children });
+				} else {
+					into.push(...children);
+				}
+			} else if (EMPHASIS[name]) {
+				/** @type {RichNode[]} */
+				const children = [];
+				element.childNodes.forEach((child) => add(child, children));
+				if (children.length) {
+					into.push({ tag: EMPHASIS[name], children });
+				}
+			} else {
+				element.childNodes.forEach((child) => add(child, into));
+			}
+		}
+
+		function newParagraph() {
+			if (result[result.length - 1].length) {
+				result.push([]);
+			}
+		}
+
+		add(root, result[0]);
+		const filled = result.filter((paragraph) => paragraph.some(hasText));
+		if (cut && filled.length) {
+			filled[filled.length - 1].push('…');
+		}
+		return filled;
+	}
+
+	/** @param {RichNode} node @returns {boolean} */
+	function hasText(node) {
+		return typeof node === 'string' ? node.trim() !== '' : node.children.some(hasText);
+	}
+
+	post({ type: 'ready' });
+})();

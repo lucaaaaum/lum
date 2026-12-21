@@ -76,6 +76,16 @@ func DateSort(v int64) predicate.Expression {
 	return predicate.Expression(sql.FieldEQ(FieldDateSort, v))
 }
 
+// TitleKey applies equality check predicate on the "title_key" field. It's identical to TitleKeyEQ.
+func TitleKey(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldTitleKey, v))
+}
+
+// WorkID applies equality check predicate on the "work_id" field. It's identical to WorkIDEQ.
+func WorkID(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldWorkID, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.Expression {
 	return predicate.Expression(sql.FieldEQ(FieldTitle, v))
@@ -294,6 +304,101 @@ func DateSortIsNil() predicate.Expression {
 // DateSortNotNil applies the NotNil predicate on the "date_sort" field.
 func DateSortNotNil() predicate.Expression {
 	return predicate.Expression(sql.FieldNotNull(FieldDateSort))
+}
+
+// TitleKeyEQ applies the EQ predicate on the "title_key" field.
+func TitleKeyEQ(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldTitleKey, v))
+}
+
+// TitleKeyNEQ applies the NEQ predicate on the "title_key" field.
+func TitleKeyNEQ(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldNEQ(FieldTitleKey, v))
+}
+
+// TitleKeyIn applies the In predicate on the "title_key" field.
+func TitleKeyIn(vs ...string) predicate.Expression {
+	return predicate.Expression(sql.FieldIn(FieldTitleKey, vs...))
+}
+
+// TitleKeyNotIn applies the NotIn predicate on the "title_key" field.
+func TitleKeyNotIn(vs ...string) predicate.Expression {
+	return predicate.Expression(sql.FieldNotIn(FieldTitleKey, vs...))
+}
+
+// TitleKeyGT applies the GT predicate on the "title_key" field.
+func TitleKeyGT(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldGT(FieldTitleKey, v))
+}
+
+// TitleKeyGTE applies the GTE predicate on the "title_key" field.
+func TitleKeyGTE(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldGTE(FieldTitleKey, v))
+}
+
+// TitleKeyLT applies the LT predicate on the "title_key" field.
+func TitleKeyLT(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldLT(FieldTitleKey, v))
+}
+
+// TitleKeyLTE applies the LTE predicate on the "title_key" field.
+func TitleKeyLTE(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldLTE(FieldTitleKey, v))
+}
+
+// TitleKeyContains applies the Contains predicate on the "title_key" field.
+func TitleKeyContains(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldContains(FieldTitleKey, v))
+}
+
+// TitleKeyHasPrefix applies the HasPrefix predicate on the "title_key" field.
+func TitleKeyHasPrefix(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldHasPrefix(FieldTitleKey, v))
+}
+
+// TitleKeyHasSuffix applies the HasSuffix predicate on the "title_key" field.
+func TitleKeyHasSuffix(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldHasSuffix(FieldTitleKey, v))
+}
+
+// TitleKeyIsNil applies the IsNil predicate on the "title_key" field.
+func TitleKeyIsNil() predicate.Expression {
+	return predicate.Expression(sql.FieldIsNull(FieldTitleKey))
+}
+
+// TitleKeyNotNil applies the NotNil predicate on the "title_key" field.
+func TitleKeyNotNil() predicate.Expression {
+	return predicate.Expression(sql.FieldNotNull(FieldTitleKey))
+}
+
+// TitleKeyEqualFold applies the EqualFold predicate on the "title_key" field.
+func TitleKeyEqualFold(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldEqualFold(FieldTitleKey, v))
+}
+
+// TitleKeyContainsFold applies the ContainsFold predicate on the "title_key" field.
+func TitleKeyContainsFold(v string) predicate.Expression {
+	return predicate.Expression(sql.FieldContainsFold(FieldTitleKey, v))
+}
+
+// WorkIDEQ applies the EQ predicate on the "work_id" field.
+func WorkIDEQ(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldEQ(FieldWorkID, v))
+}
+
+// WorkIDNEQ applies the NEQ predicate on the "work_id" field.
+func WorkIDNEQ(v uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldNEQ(FieldWorkID, v))
+}
+
+// WorkIDIn applies the In predicate on the "work_id" field.
+func WorkIDIn(vs ...uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldIn(FieldWorkID, vs...))
+}
+
+// WorkIDNotIn applies the NotIn predicate on the "work_id" field.
+func WorkIDNotIn(vs ...uuid.UUID) predicate.Expression {
+	return predicate.Expression(sql.FieldNotIn(FieldWorkID, vs...))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

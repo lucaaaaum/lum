@@ -140,6 +140,42 @@ func (f ManifestationIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationIdentifierMutation", m)
 }
 
+// The ReaderProfileFunc type is an adapter to allow the use of ordinary
+// function as ReaderProfile mutator.
+type ReaderProfileFunc func(context.Context, *ent.ReaderProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReaderProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReaderProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReaderProfileMutation", m)
+}
+
+// The ReadingFunc type is an adapter to allow the use of ordinary
+// function as Reading mutator.
+type ReadingFunc func(context.Context, *ent.ReadingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReadingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReadingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReadingMutation", m)
+}
+
+// The SystemSettingsFunc type is an adapter to allow the use of ordinary
+// function as SystemSettings mutator.
+type SystemSettingsFunc func(context.Context, *ent.SystemSettingsMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SystemSettingsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SystemSettingsMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SystemSettingsMutation", m)
+}
+
 // The UserFunc type is an adapter to allow the use of ordinary
 // function as User mutator.
 type UserFunc func(context.Context, *ent.UserMutation) (ent.Value, error)
@@ -162,6 +198,18 @@ func (f UserPasswordFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserPasswordMutation", m)
+}
+
+// The UserSettingsFunc type is an adapter to allow the use of ordinary
+// function as UserSettings mutator.
+type UserSettingsFunc func(context.Context, *ent.UserSettingsMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UserSettingsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.UserSettingsMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.UserSettingsMutation", m)
 }
 
 // The WorkFunc type is an adapter to allow the use of ordinary

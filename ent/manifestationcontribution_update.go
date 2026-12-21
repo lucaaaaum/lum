@@ -11,6 +11,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/predicate"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -67,13 +68,13 @@ func (_u *ManifestationContributionUpdate) SetNillableManifestationID(v *uuid.UU
 }
 
 // SetRole sets the "role" field.
-func (_u *ManifestationContributionUpdate) SetRole(v manifestationcontribution.Role) *ManifestationContributionUpdate {
+func (_u *ManifestationContributionUpdate) SetRole(v catalog.ManifestationRole) *ManifestationContributionUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ManifestationContributionUpdate) SetNillableRole(v *manifestationcontribution.Role) *ManifestationContributionUpdate {
+func (_u *ManifestationContributionUpdate) SetNillableRole(v *catalog.ManifestationRole) *ManifestationContributionUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -90,6 +91,20 @@ func (_u *ManifestationContributionUpdate) SetRoleDescription(v string) *Manifes
 func (_u *ManifestationContributionUpdate) SetNillableRoleDescription(v *string) *ManifestationContributionUpdate {
 	if v != nil {
 		_u.SetRoleDescription(*v)
+	}
+	return _u
+}
+
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ManifestationContributionUpdate) SetRelatorCode(v string) *ManifestationContributionUpdate {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ManifestationContributionUpdate) SetNillableRelatorCode(v *string) *ManifestationContributionUpdate {
+	if v != nil {
+		_u.SetRelatorCode(*v)
 	}
 	return _u
 }
@@ -252,6 +267,11 @@ func (_u *ManifestationContributionUpdate) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := manifestationcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := manifestationcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.credited_as": %w`, err)}
@@ -291,6 +311,9 @@ func (_u *ManifestationContributionUpdate) sqlSave(ctx context.Context) (_node i
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(manifestationcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(manifestationcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(manifestationcontribution.FieldCreditedAs, field.TypeString, value)
@@ -465,13 +488,13 @@ func (_u *ManifestationContributionUpdateOne) SetNillableManifestationID(v *uuid
 }
 
 // SetRole sets the "role" field.
-func (_u *ManifestationContributionUpdateOne) SetRole(v manifestationcontribution.Role) *ManifestationContributionUpdateOne {
+func (_u *ManifestationContributionUpdateOne) SetRole(v catalog.ManifestationRole) *ManifestationContributionUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *ManifestationContributionUpdateOne) SetNillableRole(v *manifestationcontribution.Role) *ManifestationContributionUpdateOne {
+func (_u *ManifestationContributionUpdateOne) SetNillableRole(v *catalog.ManifestationRole) *ManifestationContributionUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -488,6 +511,20 @@ func (_u *ManifestationContributionUpdateOne) SetRoleDescription(v string) *Mani
 func (_u *ManifestationContributionUpdateOne) SetNillableRoleDescription(v *string) *ManifestationContributionUpdateOne {
 	if v != nil {
 		_u.SetRoleDescription(*v)
+	}
+	return _u
+}
+
+// SetRelatorCode sets the "relator_code" field.
+func (_u *ManifestationContributionUpdateOne) SetRelatorCode(v string) *ManifestationContributionUpdateOne {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *ManifestationContributionUpdateOne) SetNillableRelatorCode(v *string) *ManifestationContributionUpdateOne {
+	if v != nil {
+		_u.SetRelatorCode(*v)
 	}
 	return _u
 }
@@ -663,6 +700,11 @@ func (_u *ManifestationContributionUpdateOne) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := manifestationcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := manifestationcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "ManifestationContribution.credited_as": %w`, err)}
@@ -719,6 +761,9 @@ func (_u *ManifestationContributionUpdateOne) sqlSave(ctx context.Context) (_nod
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(manifestationcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(manifestationcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(manifestationcontribution.FieldCreditedAs, field.TypeString, value)

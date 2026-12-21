@@ -1,0 +1,225 @@
+<script lang="ts">
+	import { createMutation, createQuery } from '@tanstack/svelte-query';
+	import { api, bodyOf } from '#lib/api/client.js';
+	import { describe } from '#lib/api/errors.js';
+	import {
+		meQuery,
+		mySettingsQuery,
+		publicSettingsQuery,
+		queryClient,
+		serverQuery
+	} from '#lib/api/queries.js';
+	import type { components } from '#lib/api/schema.js';
+	import ChoiceField from '#lib/components/choice-field.svelte';
+	import PagesField from '#lib/components/pages-field.svelte';
+	import SwitchField from '#lib/components/switch-field.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import ProfileList from '#lib/reader/profile-list.svelte';
+
+	type Settings = Omit<components['schemas']['SettingsDto'], '$schema'>;
+
+	const server = createQuery(serverQuery);
+	const instance = $derived(server.data?.name ?? 'lum');
+	const me = createQuery(meQuery);
+	const settings = createQuery(mySettingsQuery);
+	const publicSettings = createQuery(publicSettingsQuery);
+
+	let draft = $state<Settings | null>(null);
+	$effect(() => {
+		if (settings.data && draft === null) {
+			draft = draftFrom(settings.data);
+		}
+	});
+
+	function draftFrom({
+		default_document_visibility,
+		default_document_downloadable,
+		profile_visibility,
+		default_reading_visibility,
+		resume_abandoned_readings,
+		reader_fetch_ahead,
+		reader_fetch_behind
+	}: Settings): Settings {
+		return {
+			default_document_visibility,
+			default_document_downloadable,
+			profile_visibility,
+			default_reading_visibility,
+			resume_abandoned_readings,
+			reader_fetch_ahead,
+			reader_fetch_behind
+		};
+	}
+
+	// Only what the user changed is sent: the reader fetches shown are bounded
+	// by the instance, and sending them back unchanged would replace a choice
+	// the server keeps for when the limit is raised again.
+	function changesFrom(draft: Settings, saved: Settings): Partial<Settings> {
+		const current = draftFrom(saved);
+		return Object.fromEntries(
+			Object.entries(draft).filter(([key, value]) => current[key as keyof Settings] !== value)
+		);
+	}
+
+	const changes = $derived(draft && settings.data ? changesFrom(draft, settings.data) : {});
+	const changed = $derived(Object.keys(changes).length > 0);
+
+	const save = createMutation(() => ({
+		mutationFn: (changes: Partial<Settings>) =>
+			bodyOf(api.PATCH('/users/me/settings', { body: changes })),
+		onSuccess: (saved: Settings) => {
+			queryClient.setQueryData(mySettingsQuery().queryKey, saved);
+			draft = draftFrom(saved);
+		}
+	}));
+</script>
+
+<svelte:head>
+	<title>{m.settings()} · {instance}</title>
+</svelte:head>
+
+<div class="grid gap-6">
+	<h1 class="text-2xl font-semibold">{m.settings()}</h1>
+
+	{#if me.data}
+		<section class="grid gap-3">
+			<h2 class="text-lg font-medium">{m.account()}</h2>
+			<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+				<dt class="text-muted-foreground">{m.username()}</dt>
+				<dd class="break-all">{me.data.username}</dd>
+				{#if me.data.name}
+					<dt class="text-muted-foreground">{m.name()}</dt>
+					<dd class="break-words">{me.data.name}</dd>
+				{/if}
+				<dt class="text-muted-foreground">{m.role()}</dt>
+				<dd>{me.data.role === 'admin' ? m.role_admin() : m.role_member()}</dd>
+			</dl>
+		</section>
+	{/if}
+
+	{#if settings.error}
+		<Alert.Root variant="destructive">
+			<Alert.Description>{describe(settings.error, instance)}</Alert.Description>
+		</Alert.Root>
+	{:else if draft}
+		<form
+			class="grid gap-6 border-t pt-6"
+			onsubmit={(event) => {
+				event.preventDefault();
+				save.mutate(changes);
+			}}
+		>
+			<h2 class="text-lg font-medium">{m.new_documents()}</h2>
+			<ChoiceField
+				bind:value={draft.default_document_visibility}
+				name="default-document-visibility"
+				legend={m.new_documents_visibility()}
+				options={[
+					{
+						value: 'private',
+						label: m.visibility_private(),
+						hint: m.visibility_private_hint()
+					},
+					{
+						value: 'public',
+						label: m.visibility_public(),
+						hint: m.visibility_public_hint({ instance })
+					}
+				]}
+			/>
+			{#if publicSettings.data?.documents.download === 'owner_choice'}
+				<SwitchField
+					bind:checked={draft.default_document_downloadable}
+					id="default-document-downloadable"
+					label={m.downloadable()}
+					hint={m.new_documents_downloadable_hint()}
+				/>
+			{/if}
+
+			{#if publicSettings.data?.auth.user_visibility === 'user_choice'}
+				<h2 class="border-t pt-6 text-lg font-medium">{m.profile()}</h2>
+				<ChoiceField
+					bind:value={draft.profile_visibility}
+					name="profile-visibility"
+					legend={m.profile_visibility()}
+					options={[
+						{
+							value: 'private',
+							label: m.visibility_private(),
+							hint: m.profile_private_hint({ instance })
+						},
+						{
+							value: 'public',
+							label: m.visibility_public(),
+							hint: m.visibility_public_hint({ instance })
+						}
+					]}
+				/>
+			{/if}
+
+			{#if publicSettings.data}
+				{@const limit = publicSettings.data.reader}
+				<h2 class="border-t pt-6 text-lg font-medium">{m.reading()}</h2>
+				<PagesField
+					bind:value={draft.reader_fetch_ahead}
+					id="reader-fetch-ahead"
+					label={m.reader_fetch_ahead()}
+					hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
+					max={limit.fetch_ahead}
+				/>
+				<PagesField
+					bind:value={draft.reader_fetch_behind}
+					id="reader-fetch-behind"
+					label={m.reader_fetch_behind()}
+					hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
+					max={limit.fetch_behind}
+				/>
+				{#if publicSettings.data.reading.visibility === 'user_choice'}
+					<ChoiceField
+						bind:value={draft.default_reading_visibility}
+						name="default-reading-visibility"
+						legend={m.new_readings_visibility()}
+						description={m.new_readings_visibility_hint()}
+						options={[
+							{ value: 'private', label: m.reading_visibility_private_option() },
+							{ value: 'public', label: m.reading_visibility_public_option() }
+						]}
+					/>
+				{/if}
+				<SwitchField
+					bind:checked={draft.resume_abandoned_readings}
+					id="resume-abandoned-readings"
+					label={m.resume_abandoned()}
+					hint={m.resume_abandoned_hint()}
+				/>
+			{/if}
+
+			{#if save.error}
+				<Alert.Root variant="destructive">
+					<Alert.Description class="whitespace-pre-line">
+						{describe(save.error, instance)}
+					</Alert.Description>
+				</Alert.Root>
+			{/if}
+
+			<div class="flex items-center gap-3">
+				<Button type="submit" disabled={!changed || save.isPending}>{m.save()}</Button>
+				{#if changed}
+					<Button
+						variant="ghost"
+						onclick={() => settings.data && (draft = draftFrom(settings.data))}
+						disabled={save.isPending}
+					>
+						{m.discard_changes()}
+					</Button>
+				{:else if save.isSuccess}
+					<span class="text-sm text-muted-foreground" role="status">{m.saved()}</span>
+				{/if}
+			</div>
+		</form>
+	{/if}
+
+	<ProfileList />
+</div>

@@ -145,3 +145,4 @@ result-*
 
 ### Local environment ###
 .env
+/lum.toml

@@ -30,7 +30,6 @@ type WorkQuery struct {
 	withContributions *WorkContributionQuery
 	withExpressions   *ExpressionQuery
 	withOriginCountry *CountryQuery
-	withFKs           bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -444,7 +443,6 @@ func (_q *WorkQuery) prepareQuery(ctx context.Context) error {
 func (_q *WorkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Work, error) {
 	var (
 		nodes       = []*Work{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
 			_q.withContributions != nil,
@@ -452,12 +450,6 @@ func (_q *WorkQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Work, e
 			_q.withOriginCountry != nil,
 		}
 	)
-	if _q.withOriginCountry != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, work.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Work).scanValues(nil, columns)
 	}
@@ -539,7 +531,9 @@ func (_q *WorkQuery) loadExpressions(ctx context.Context, query *ExpressionQuery
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(expression.FieldWorkID)
+	}
 	query.Where(predicate.Expression(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(work.ExpressionsColumn), fks...))
 	}))
@@ -548,13 +542,10 @@ func (_q *WorkQuery) loadExpressions(ctx context.Context, query *ExpressionQuery
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.work_expressions
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "work_expressions" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.WorkID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "work_expressions" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "work_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -564,10 +555,10 @@ func (_q *WorkQuery) loadOriginCountry(ctx context.Context, query *CountryQuery,
 	ids := make([]string, 0, len(nodes))
 	nodeids := make(map[string][]*Work)
 	for i := range nodes {
-		if nodes[i].country_origin_works == nil {
+		if nodes[i].OriginCountryID == nil {
 			continue
 		}
-		fk := *nodes[i].country_origin_works
+		fk := *nodes[i].OriginCountryID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -584,7 +575,7 @@ func (_q *WorkQuery) loadOriginCountry(ctx context.Context, query *CountryQuery,
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "country_origin_works" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "origin_country_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -617,6 +608,9 @@ func (_q *WorkQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != work.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withOriginCountry != nil {
+			_spec.Node.AddColumnOnce(work.FieldOriginCountryID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

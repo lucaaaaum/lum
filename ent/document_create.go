@@ -9,7 +9,9 @@ import (
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -52,6 +54,40 @@ func (_c *DocumentCreate) SetNillableUpdatedAt(v *time.Time) *DocumentCreate {
 	return _c
 }
 
+// SetFileID sets the "file_id" field.
+func (_c *DocumentCreate) SetFileID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetFileID(v)
+	return _c
+}
+
+// SetManifestationID sets the "manifestation_id" field.
+func (_c *DocumentCreate) SetManifestationID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetManifestationID(v)
+	return _c
+}
+
+// SetNillableManifestationID sets the "manifestation_id" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableManifestationID(v *uuid.UUID) *DocumentCreate {
+	if v != nil {
+		_c.SetManifestationID(*v)
+	}
+	return _c
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_c *DocumentCreate) SetOwnerID(v uuid.UUID) *DocumentCreate {
+	_c.mutation.SetOwnerID(v)
+	return _c
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOwnerID(v *uuid.UUID) *DocumentCreate {
+	if v != nil {
+		_c.SetOwnerID(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
 	_c.mutation.SetDescription(v)
@@ -80,6 +116,34 @@ func (_c *DocumentCreate) SetNillableOriginalFilename(v *string) *DocumentCreate
 	return _c
 }
 
+// SetVisibility sets the "visibility" field.
+func (_c *DocumentCreate) SetVisibility(v sharing.Visibility) *DocumentCreate {
+	_c.mutation.SetVisibility(v)
+	return _c
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableVisibility(v *sharing.Visibility) *DocumentCreate {
+	if v != nil {
+		_c.SetVisibility(*v)
+	}
+	return _c
+}
+
+// SetDownloadable sets the "downloadable" field.
+func (_c *DocumentCreate) SetDownloadable(v bool) *DocumentCreate {
+	_c.mutation.SetDownloadable(v)
+	return _c
+}
+
+// SetNillableDownloadable sets the "downloadable" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableDownloadable(v *bool) *DocumentCreate {
+	if v != nil {
+		_c.SetDownloadable(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -94,29 +158,9 @@ func (_c *DocumentCreate) SetNillableID(v *uuid.UUID) *DocumentCreate {
 	return _c
 }
 
-// SetFileID sets the "file" edge to the File entity by ID.
-func (_c *DocumentCreate) SetFileID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetFileID(id)
-	return _c
-}
-
 // SetFile sets the "file" edge to the File entity.
 func (_c *DocumentCreate) SetFile(v *File) *DocumentCreate {
 	return _c.SetFileID(v.ID)
-}
-
-// SetManifestationID sets the "manifestation" edge to the Manifestation entity by ID.
-func (_c *DocumentCreate) SetManifestationID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetManifestationID(id)
-	return _c
-}
-
-// SetNillableManifestationID sets the "manifestation" edge to the Manifestation entity by ID if the given value is not nil.
-func (_c *DocumentCreate) SetNillableManifestationID(id *uuid.UUID) *DocumentCreate {
-	if id != nil {
-		_c = _c.SetManifestationID(*id)
-	}
-	return _c
 }
 
 // SetManifestation sets the "manifestation" edge to the Manifestation entity.
@@ -124,23 +168,24 @@ func (_c *DocumentCreate) SetManifestation(v *Manifestation) *DocumentCreate {
 	return _c.SetManifestationID(v.ID)
 }
 
-// SetOwnerID sets the "owner" edge to the User entity by ID.
-func (_c *DocumentCreate) SetOwnerID(id uuid.UUID) *DocumentCreate {
-	_c.mutation.SetOwnerID(id)
-	return _c
-}
-
-// SetNillableOwnerID sets the "owner" edge to the User entity by ID if the given value is not nil.
-func (_c *DocumentCreate) SetNillableOwnerID(id *uuid.UUID) *DocumentCreate {
-	if id != nil {
-		_c = _c.SetOwnerID(*id)
-	}
-	return _c
-}
-
 // SetOwner sets the "owner" edge to the User entity.
 func (_c *DocumentCreate) SetOwner(v *User) *DocumentCreate {
 	return _c.SetOwnerID(v.ID)
+}
+
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_c *DocumentCreate) AddReadingIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddReadingIDs(ids...)
+	return _c
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_c *DocumentCreate) AddReadings(v ...*Reading) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReadingIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -186,6 +231,14 @@ func (_c *DocumentCreate) defaults() {
 		v := document.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		v := document.DefaultVisibility
+		_c.mutation.SetVisibility(v)
+	}
+	if _, ok := _c.mutation.Downloadable(); !ok {
+		v := document.DefaultDownloadable
+		_c.mutation.SetDownloadable(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -200,6 +253,9 @@ func (_c *DocumentCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Document.updated_at"`)}
 	}
+	if _, ok := _c.mutation.FileID(); !ok {
+		return &ValidationError{Name: "file_id", err: errors.New(`ent: missing required field "Document.file_id"`)}
+	}
 	if v, ok := _c.mutation.Description(); ok {
 		if err := document.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
@@ -209,6 +265,17 @@ func (_c *DocumentCreate) check() error {
 		if err := document.OriginalFilenameValidator(v); err != nil {
 			return &ValidationError{Name: "original_filename", err: fmt.Errorf(`ent: validator failed for field "Document.original_filename": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Visibility(); !ok {
+		return &ValidationError{Name: "visibility", err: errors.New(`ent: missing required field "Document.visibility"`)}
+	}
+	if v, ok := _c.mutation.Visibility(); ok {
+		if err := document.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Document.visibility": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Downloadable(); !ok {
+		return &ValidationError{Name: "downloadable", err: errors.New(`ent: missing required field "Document.downloadable"`)}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
@@ -264,6 +331,14 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		_spec.SetField(document.FieldOriginalFilename, field.TypeString, value)
 		_node.OriginalFilename = value
 	}
+	if value, ok := _c.mutation.Visibility(); ok {
+		_spec.SetField(document.FieldVisibility, field.TypeEnum, value)
+		_node.Visibility = value
+	}
+	if value, ok := _c.mutation.Downloadable(); ok {
+		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
+		_node.Downloadable = value
+	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -278,7 +353,7 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.file_documents = &nodes[0]
+		_node.FileID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ManifestationIDs(); len(nodes) > 0 {
@@ -295,7 +370,7 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.manifestation_documents = &nodes[0]
+		_node.ManifestationID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.OwnerIDs(); len(nodes) > 0 {
@@ -312,7 +387,23 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.user_documents = &nodes[0]
+		_node.OwnerID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

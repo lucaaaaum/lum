@@ -24,6 +24,10 @@ const (
 	FieldDate = "date"
 	// FieldDateSort holds the string denoting the date_sort field in the database.
 	FieldDateSort = "date_sort"
+	// FieldTitleKey holds the string denoting the title_key field in the database.
+	FieldTitleKey = "title_key"
+	// FieldWorkID holds the string denoting the work_id field in the database.
+	FieldWorkID = "work_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldSortTitle holds the string denoting the sort_title field in the database.
@@ -44,7 +48,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "work" package.
 	WorkInverseTable = "works"
 	// WorkColumn is the table column denoting the work relation/edge.
-	WorkColumn = "work_expressions"
+	WorkColumn = "work_id"
 	// ContributionsTable is the table that holds the contributions relation/edge.
 	ContributionsTable = "expression_contributions"
 	// ContributionsInverseTable is the table name for the ExpressionContribution entity.
@@ -66,15 +70,11 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDate,
 	FieldDateSort,
+	FieldTitleKey,
+	FieldWorkID,
 	FieldTitle,
 	FieldSortTitle,
 	FieldLanguage,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "expressions"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"work_expressions",
 }
 
 var (
@@ -90,11 +90,6 @@ func ValidColumn(column string) bool {
 			return true
 		}
 	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
-			return true
-		}
-	}
 	return false
 }
 
@@ -104,7 +99,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [1]ent.Hook
+	Hooks [2]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -113,6 +108,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DateValidator is a validator for the "date" field. It is called by the builders before save.
 	DateValidator func(string) error
+	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	TitleKeyValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// SortTitleValidator is a validator for the "sort_title" field. It is called by the builders before save.
@@ -151,6 +148,16 @@ func ByDate(opts ...sql.OrderTermOption) OrderOption {
 // ByDateSort orders the results by the date_sort field.
 func ByDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateSort, opts...).ToFunc()
+}
+
+// ByTitleKey orders the results by the title_key field.
+func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
+}
+
+// ByWorkID orders the results by the work_id field.
+func ByWorkID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWorkID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

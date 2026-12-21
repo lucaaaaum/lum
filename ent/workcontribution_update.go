@@ -10,6 +10,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -66,13 +67,13 @@ func (_u *WorkContributionUpdate) SetNillableWorkID(v *uuid.UUID) *WorkContribut
 }
 
 // SetRole sets the "role" field.
-func (_u *WorkContributionUpdate) SetRole(v workcontribution.Role) *WorkContributionUpdate {
+func (_u *WorkContributionUpdate) SetRole(v catalog.WorkRole) *WorkContributionUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *WorkContributionUpdate) SetNillableRole(v *workcontribution.Role) *WorkContributionUpdate {
+func (_u *WorkContributionUpdate) SetNillableRole(v *catalog.WorkRole) *WorkContributionUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -89,6 +90,20 @@ func (_u *WorkContributionUpdate) SetRoleDescription(v string) *WorkContribution
 func (_u *WorkContributionUpdate) SetNillableRoleDescription(v *string) *WorkContributionUpdate {
 	if v != nil {
 		_u.SetRoleDescription(*v)
+	}
+	return _u
+}
+
+// SetRelatorCode sets the "relator_code" field.
+func (_u *WorkContributionUpdate) SetRelatorCode(v string) *WorkContributionUpdate {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *WorkContributionUpdate) SetNillableRelatorCode(v *string) *WorkContributionUpdate {
+	if v != nil {
+		_u.SetRelatorCode(*v)
 	}
 	return _u
 }
@@ -215,6 +230,11 @@ func (_u *WorkContributionUpdate) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := workcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := workcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.credited_as": %w`, err)}
@@ -254,6 +274,9 @@ func (_u *WorkContributionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(workcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(workcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(workcontribution.FieldCreditedAs, field.TypeString, value)
@@ -383,13 +406,13 @@ func (_u *WorkContributionUpdateOne) SetNillableWorkID(v *uuid.UUID) *WorkContri
 }
 
 // SetRole sets the "role" field.
-func (_u *WorkContributionUpdateOne) SetRole(v workcontribution.Role) *WorkContributionUpdateOne {
+func (_u *WorkContributionUpdateOne) SetRole(v catalog.WorkRole) *WorkContributionUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *WorkContributionUpdateOne) SetNillableRole(v *workcontribution.Role) *WorkContributionUpdateOne {
+func (_u *WorkContributionUpdateOne) SetNillableRole(v *catalog.WorkRole) *WorkContributionUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -406,6 +429,20 @@ func (_u *WorkContributionUpdateOne) SetRoleDescription(v string) *WorkContribut
 func (_u *WorkContributionUpdateOne) SetNillableRoleDescription(v *string) *WorkContributionUpdateOne {
 	if v != nil {
 		_u.SetRoleDescription(*v)
+	}
+	return _u
+}
+
+// SetRelatorCode sets the "relator_code" field.
+func (_u *WorkContributionUpdateOne) SetRelatorCode(v string) *WorkContributionUpdateOne {
+	_u.mutation.SetRelatorCode(v)
+	return _u
+}
+
+// SetNillableRelatorCode sets the "relator_code" field if the given value is not nil.
+func (_u *WorkContributionUpdateOne) SetNillableRelatorCode(v *string) *WorkContributionUpdateOne {
+	if v != nil {
+		_u.SetRelatorCode(*v)
 	}
 	return _u
 }
@@ -545,6 +582,11 @@ func (_u *WorkContributionUpdateOne) check() error {
 			return &ValidationError{Name: "role_description", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.role_description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RelatorCode(); ok {
+		if err := workcontribution.RelatorCodeValidator(v); err != nil {
+			return &ValidationError{Name: "relator_code", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.relator_code": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.CreditedAs(); ok {
 		if err := workcontribution.CreditedAsValidator(v); err != nil {
 			return &ValidationError{Name: "credited_as", err: fmt.Errorf(`ent: validator failed for field "WorkContribution.credited_as": %w`, err)}
@@ -601,6 +643,9 @@ func (_u *WorkContributionUpdateOne) sqlSave(ctx context.Context) (_node *WorkCo
 	}
 	if value, ok := _u.mutation.RoleDescription(); ok {
 		_spec.SetField(workcontribution.FieldRoleDescription, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RelatorCode(); ok {
+		_spec.SetField(workcontribution.FieldRelatorCode, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreditedAs(); ok {
 		_spec.SetField(workcontribution.FieldCreditedAs, field.TypeString, value)

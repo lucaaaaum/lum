@@ -18,14 +18,17 @@ var (
 		{Name: "begin_date_sort", Type: field.TypeInt64, Nullable: true},
 		{Name: "end_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "end_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_name_key", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"person", "family", "organization", "meeting", "jurisdiction"}, Default: "person"},
 		{Name: "name", Type: field.TypeString, Size: 500},
 		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "fuller_name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "gender", Type: field.TypeEnum, Nullable: true, Enums: []string{"male", "female"}},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
-		{Name: "country_begun_agents", Type: field.TypeString, Nullable: true, Size: 2},
-		{Name: "country_ended_agents", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "begin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "end_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
 	// AgentsTable holds the schema information for the "agents" table.
 	AgentsTable = &schema.Table{
@@ -35,13 +38,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agents_countries_begun_agents",
-				Columns:    []*schema.Column{AgentsColumns[13]},
+				Columns:    []*schema.Column{AgentsColumns[16]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "agents_countries_ended_agents",
-				Columns:    []*schema.Column{AgentsColumns[14]},
+				Columns:    []*schema.Column{AgentsColumns[17]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -57,6 +60,21 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{AgentsColumns[6]},
 			},
+			{
+				Name:    "agent_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[7]},
+			},
+			{
+				Name:    "agent_sort_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[8]},
+			},
+			{
+				Name:    "agent_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentsColumns[9]},
+			},
 		},
 	}
 	// AgentNamesColumns holds the columns for the "agent_names" table.
@@ -64,6 +82,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "name", Type: field.TypeString, Size: 500},
 		{Name: "sort_name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "language", Type: field.TypeString, Nullable: true, Size: 35},
@@ -77,21 +96,26 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agent_names_agents_variant_names",
-				Columns:    []*schema.Column{AgentNamesColumns[6]},
+				Columns:    []*schema.Column{AgentNamesColumns[7]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "agentname_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AgentNamesColumns[3]},
+			},
+			{
 				Name:    "agentname_agent_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{AgentNamesColumns[6], AgentNamesColumns[3]},
+				Columns: []*schema.Column{AgentNamesColumns[7], AgentNamesColumns[4]},
 			},
 			{
 				Name:    "agentname_name",
 				Unique:  false,
-				Columns: []*schema.Column{AgentNamesColumns[3]},
+				Columns: []*schema.Column{AgentNamesColumns[4]},
 			},
 		},
 	}
@@ -165,9 +189,11 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
-		{Name: "file_documents", Type: field.TypeUUID},
-		{Name: "manifestation_documents", Type: field.TypeUUID, Nullable: true},
-		{Name: "user_documents", Type: field.TypeUUID, Nullable: true},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "downloadable", Type: field.TypeBool, Default: true},
+		{Name: "file_id", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// DocumentsTable holds the schema information for the "documents" table.
 	DocumentsTable = &schema.Table{
@@ -177,19 +203,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[5]},
+				Columns:    []*schema.Column{DocumentsColumns[7]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[6]},
+				Columns:    []*schema.Column{DocumentsColumns[8]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[7]},
+				Columns:    []*schema.Column{DocumentsColumns[9]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -202,10 +228,11 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "language", Type: field.TypeString, Size: 35, Default: "und"},
-		{Name: "work_expressions", Type: field.TypeUUID},
+		{Name: "work_id", Type: field.TypeUUID},
 	}
 	// ExpressionsTable holds the schema information for the "expressions" table.
 	ExpressionsTable = &schema.Table{
@@ -215,7 +242,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "expressions_works_expressions",
-				Columns:    []*schema.Column{ExpressionsColumns[8]},
+				Columns:    []*schema.Column{ExpressionsColumns[9]},
 				RefColumns: []*schema.Column{WorksColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -226,6 +253,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{ExpressionsColumns[4]},
 			},
+			{
+				Name:    "expression_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{ExpressionsColumns[5]},
+			},
 		},
 	}
 	// ExpressionContributionsColumns holds the columns for the "expression_contributions" table.
@@ -235,6 +267,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"translator", "editor", "abridger", "annotator", "commentator_for_written_text", "narrator", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -248,22 +281,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "expression_contributions_agents_expression_contributions",
-				Columns:    []*schema.Column{ExpressionContributionsColumns[7]},
+				Columns:    []*schema.Column{ExpressionContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "expression_contributions_expressions_contributions",
-				Columns:    []*schema.Column{ExpressionContributionsColumns[8]},
+				Columns:    []*schema.Column{ExpressionContributionsColumns[9]},
 				RefColumns: []*schema.Column{ExpressionsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "expressioncontribution_agent_id_expression_id_role_role_description",
+				Name:    "expressioncontribution_agent_id_expression_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{ExpressionContributionsColumns[7], ExpressionContributionsColumns[8], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4]},
+				Columns: []*schema.Column{ExpressionContributionsColumns[8], ExpressionContributionsColumns[9], ExpressionContributionsColumns[3], ExpressionContributionsColumns[4], ExpressionContributionsColumns[5]},
 			},
 		},
 	}
@@ -290,6 +323,8 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "publication_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "publication_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "subtitle", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "part_number", Type: field.TypeString, Nullable: true, Size: 100},
@@ -310,6 +345,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{ManifestationsColumns[4]},
 			},
+			{
+				Name:    "manifestation_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{ManifestationsColumns[5]},
+			},
+			{
+				Name:    "manifestation_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{ManifestationsColumns[6]},
+			},
 		},
 	}
 	// ManifestationContributionsColumns holds the columns for the "manifestation_contributions" table.
@@ -319,6 +364,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"publisher", "editor_of_compilation", "compiler", "writer_of_introduction", "writer_of_preface", "author_of_afterword", "writer_of_supplementary_textual_content", "illustrator", "cover_designer", "book_designer", "proofreader", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -332,22 +378,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "manifestation_contributions_agents_manifestation_contributions",
-				Columns:    []*schema.Column{ManifestationContributionsColumns[7]},
+				Columns:    []*schema.Column{ManifestationContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "manifestation_contributions_manifestations_contributions",
-				Columns:    []*schema.Column{ManifestationContributionsColumns[8]},
+				Columns:    []*schema.Column{ManifestationContributionsColumns[9]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "manifestationcontribution_agent_id_manifestation_id_role_role_description",
+				Name:    "manifestationcontribution_agent_id_manifestation_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{ManifestationContributionsColumns[7], ManifestationContributionsColumns[8], ManifestationContributionsColumns[3], ManifestationContributionsColumns[4]},
+				Columns: []*schema.Column{ManifestationContributionsColumns[8], ManifestationContributionsColumns[9], ManifestationContributionsColumns[3], ManifestationContributionsColumns[4], ManifestationContributionsColumns[5]},
 			},
 		},
 	}
@@ -358,7 +404,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "scheme", Type: field.TypeEnum, Enums: []string{"isbn", "issn", "doi", "lccn", "oclc", "asin", "google_books", "open_library", "goodreads"}},
 		{Name: "identifier", Type: field.TypeString, Size: 500},
-		{Name: "manifestation_identifiers", Type: field.TypeUUID},
+		{Name: "manifestation_id", Type: field.TypeUUID},
 	}
 	// ManifestationIdentifiersTable holds the schema information for the "manifestation_identifiers" table.
 	ManifestationIdentifiersTable = &schema.Table{
@@ -381,6 +427,113 @@ var (
 			},
 		},
 	}
+	// ReaderProfilesColumns holds the columns for the "reader_profiles" table.
+	ReaderProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "flow", Type: field.TypeEnum, Nullable: true, Enums: []string{"paged", "scrolled"}},
+		{Name: "wheel_paging", Type: field.TypeEnum, Nullable: true, Enums: []string{"forward", "backward", "off"}},
+		{Name: "fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "fetch_behind", Type: field.TypeInt, Nullable: true},
+		{Name: "note_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "link_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "external_link_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ReaderProfilesTable holds the schema information for the "reader_profiles" table.
+	ReaderProfilesTable = &schema.Table{
+		Name:       "reader_profiles",
+		Columns:    ReaderProfilesColumns,
+		PrimaryKey: []*schema.Column{ReaderProfilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "reader_profiles_users_reader_profiles",
+				Columns:    []*schema.Column{ReaderProfilesColumns[11]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "readerprofile_user_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{ReaderProfilesColumns[11], ReaderProfilesColumns[3]},
+			},
+		},
+	}
+	// ReadingsColumns holds the columns for the "readings" table.
+	ReadingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Nullable: true, Enums: []string{"want_to_read", "reading", "read", "abandoned"}},
+		{Name: "rating", Type: field.TypeInt, Nullable: true},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "unit_id", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "cfi", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "text", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "progression", Type: field.TypeFloat64, Nullable: true},
+		{Name: "total_progression", Type: field.TypeFloat64, Nullable: true},
+		{Name: "last_read_at", Type: field.TypeTime, Nullable: true},
+		{Name: "document_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ReadingsTable holds the schema information for the "readings" table.
+	ReadingsTable = &schema.Table{
+		Name:       "readings",
+		Columns:    ReadingsColumns,
+		PrimaryKey: []*schema.Column{ReadingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "readings_documents_readings",
+				Columns:    []*schema.Column{ReadingsColumns[12]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "readings_users_readings",
+				Columns:    []*schema.Column{ReadingsColumns[13]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "reading_user_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReadingsColumns[13], ReadingsColumns[12]},
+			},
+			{
+				Name:    "reading_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReadingsColumns[12]},
+			},
+		},
+	}
+	// SystemSettingsColumns holds the columns for the "system_settings" table.
+	SystemSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "instance_name", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "open"}},
+		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
+		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
+		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
+		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
+		{Name: "library_template", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "metadata_sources", Type: field.TypeJSON, Nullable: true},
+		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
+	}
+	// SystemSettingsTable holds the schema information for the "system_settings" table.
+	SystemSettingsTable = &schema.Table{
+		Name:       "system_settings",
+		Columns:    SystemSettingsColumns,
+		PrimaryKey: []*schema.Column{SystemSettingsColumns[0]},
+	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -389,6 +542,7 @@ var (
 		{Name: "username", Type: field.TypeString, Unique: true, Size: 100},
 		{Name: "name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "bio", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -418,6 +572,34 @@ var (
 			},
 		},
 	}
+	// UserSettingsColumns holds the columns for the "user_settings" table.
+	UserSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
+		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "resume_abandoned_readings", Type: field.TypeBool, Default: true},
+		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
+		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID, Unique: true},
+	}
+	// UserSettingsTable holds the schema information for the "user_settings" table.
+	UserSettingsTable = &schema.Table{
+		Name:       "user_settings",
+		Columns:    UserSettingsColumns,
+		PrimaryKey: []*schema.Column{UserSettingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_settings_users_settings",
+				Columns:    []*schema.Column{UserSettingsColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// WorksColumns holds the columns for the "works" table.
 	WorksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -425,11 +607,13 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "origin_date", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "origin_date_sort", Type: field.TypeInt64, Nullable: true},
+		{Name: "title_key", Type: field.TypeString, Nullable: true, Size: 2000},
+		{Name: "sort_key", Type: field.TypeString, Nullable: true, Size: 2000},
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_language", Type: field.TypeString, Nullable: true, Size: 35},
-		{Name: "country_origin_works", Type: field.TypeString, Nullable: true, Size: 2},
+		{Name: "origin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
 	// WorksTable holds the schema information for the "works" table.
 	WorksTable = &schema.Table{
@@ -439,7 +623,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "works_countries_origin_works",
-				Columns:    []*schema.Column{WorksColumns[9]},
+				Columns:    []*schema.Column{WorksColumns[11]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -450,6 +634,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{WorksColumns[4]},
 			},
+			{
+				Name:    "work_title_key",
+				Unique:  false,
+				Columns: []*schema.Column{WorksColumns[5]},
+			},
+			{
+				Name:    "work_sort_key",
+				Unique:  false,
+				Columns: []*schema.Column{WorksColumns[6]},
+			},
 		},
 	}
 	// WorkContributionsColumns holds the columns for the "work_contributions" table.
@@ -459,6 +653,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"author", "adapter", "illustrator", "artist", "colorist", "photographer", "cartographer", "interviewer", "interviewee", "contributor", "other"}},
 		{Name: "role_description", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "relator_code", Type: field.TypeString, Size: 3, Default: ""},
 		{Name: "credited_as", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "position", Type: field.TypeInt, Nullable: true},
 		{Name: "agent_id", Type: field.TypeUUID},
@@ -472,22 +667,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "work_contributions_agents_work_contributions",
-				Columns:    []*schema.Column{WorkContributionsColumns[7]},
+				Columns:    []*schema.Column{WorkContributionsColumns[8]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "work_contributions_works_contributions",
-				Columns:    []*schema.Column{WorkContributionsColumns[8]},
+				Columns:    []*schema.Column{WorkContributionsColumns[9]},
 				RefColumns: []*schema.Column{WorksColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "workcontribution_agent_id_work_id_role_role_description",
+				Name:    "workcontribution_agent_id_work_id_role_role_description_relator_code",
 				Unique:  true,
-				Columns: []*schema.Column{WorkContributionsColumns[7], WorkContributionsColumns[8], WorkContributionsColumns[3], WorkContributionsColumns[4]},
+				Columns: []*schema.Column{WorkContributionsColumns[8], WorkContributionsColumns[9], WorkContributionsColumns[3], WorkContributionsColumns[4], WorkContributionsColumns[5]},
 			},
 		},
 	}
@@ -604,8 +799,12 @@ var (
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
+		ReaderProfilesTable,
+		ReadingsTable,
+		SystemSettingsTable,
 		UsersTable,
 		UserPasswordsTable,
+		UserSettingsTable,
 		WorksTable,
 		WorkContributionsTable,
 		AgentNationalitiesTable,
@@ -635,7 +834,11 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
+	ReadingsTable.ForeignKeys[0].RefTable = DocumentsTable
+	ReadingsTable.ForeignKeys[1].RefTable = UsersTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
+	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable
 	WorkContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	WorkContributionsTable.ForeignKeys[1].RefTable = WorksTable

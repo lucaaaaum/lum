@@ -7,6 +7,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
+	"lum/internal/domain/catalog"
 	"strings"
 	"time"
 
@@ -29,9 +30,11 @@ type ManifestationContribution struct {
 	// ManifestationID holds the value of the "manifestation_id" field.
 	ManifestationID uuid.UUID `json:"manifestation_id,omitempty"`
 	// Role holds the value of the "role" field.
-	Role manifestationcontribution.Role `json:"role,omitempty"`
+	Role catalog.ManifestationRole `json:"role,omitempty"`
 	// RoleDescription holds the value of the "role_description" field.
 	RoleDescription string `json:"role_description,omitempty"`
+	// RelatorCode holds the value of the "relator_code" field.
+	RelatorCode string `json:"relator_code,omitempty"`
 	// CreditedAs holds the value of the "credited_as" field.
 	CreditedAs string `json:"credited_as,omitempty"`
 	// Position holds the value of the "position" field.
@@ -93,7 +96,7 @@ func (*ManifestationContribution) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case manifestationcontribution.FieldPosition:
 			values[i] = new(sql.NullInt64)
-		case manifestationcontribution.FieldRole, manifestationcontribution.FieldRoleDescription, manifestationcontribution.FieldCreditedAs:
+		case manifestationcontribution.FieldRole, manifestationcontribution.FieldRoleDescription, manifestationcontribution.FieldRelatorCode, manifestationcontribution.FieldCreditedAs:
 			values[i] = new(sql.NullString)
 		case manifestationcontribution.FieldCreatedAt, manifestationcontribution.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -148,13 +151,19 @@ func (_m *ManifestationContribution) assignValues(columns []string, values []any
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.Role = manifestationcontribution.Role(value.String)
+				_m.Role = catalog.ManifestationRole(value.String)
 			}
 		case manifestationcontribution.FieldRoleDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role_description", values[i])
 			} else if value.Valid {
 				_m.RoleDescription = value.String
+			}
+		case manifestationcontribution.FieldRelatorCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field relator_code", values[i])
+			} else if value.Valid {
+				_m.RelatorCode = value.String
 			}
 		case manifestationcontribution.FieldCreditedAs:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -236,6 +245,9 @@ func (_m *ManifestationContribution) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("role_description=")
 	builder.WriteString(_m.RoleDescription)
+	builder.WriteString(", ")
+	builder.WriteString("relator_code=")
+	builder.WriteString(_m.RelatorCode)
 	builder.WriteString(", ")
 	builder.WriteString("credited_as=")
 	builder.WriteString(_m.CreditedAs)

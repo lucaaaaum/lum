@@ -85,6 +85,46 @@ func (_u *WorkUpdate) ClearOriginDateSort() *WorkUpdate {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *WorkUpdate) SetTitleKey(v string) *WorkUpdate {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableTitleKey(v *string) *WorkUpdate {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *WorkUpdate) ClearTitleKey() *WorkUpdate {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *WorkUpdate) SetSortKey(v string) *WorkUpdate {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableSortKey(v *string) *WorkUpdate {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *WorkUpdate) ClearSortKey() *WorkUpdate {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *WorkUpdate) SetTitle(v string) *WorkUpdate {
 	_u.mutation.SetTitle(v)
@@ -139,6 +179,26 @@ func (_u *WorkUpdate) ClearDescription() *WorkUpdate {
 	return _u
 }
 
+// SetOriginCountryID sets the "origin_country_id" field.
+func (_u *WorkUpdate) SetOriginCountryID(v string) *WorkUpdate {
+	_u.mutation.SetOriginCountryID(v)
+	return _u
+}
+
+// SetNillableOriginCountryID sets the "origin_country_id" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableOriginCountryID(v *string) *WorkUpdate {
+	if v != nil {
+		_u.SetOriginCountryID(*v)
+	}
+	return _u
+}
+
+// ClearOriginCountryID clears the value of the "origin_country_id" field.
+func (_u *WorkUpdate) ClearOriginCountryID() *WorkUpdate {
+	_u.mutation.ClearOriginCountryID()
+	return _u
+}
+
 // SetOriginalLanguage sets the "original_language" field.
 func (_u *WorkUpdate) SetOriginalLanguage(v string) *WorkUpdate {
 	_u.mutation.SetOriginalLanguage(v)
@@ -187,20 +247,6 @@ func (_u *WorkUpdate) AddExpressions(v ...*Expression) *WorkUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddExpressionIDs(ids...)
-}
-
-// SetOriginCountryID sets the "origin_country" edge to the Country entity by ID.
-func (_u *WorkUpdate) SetOriginCountryID(id string) *WorkUpdate {
-	_u.mutation.SetOriginCountryID(id)
-	return _u
-}
-
-// SetNillableOriginCountryID sets the "origin_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *WorkUpdate) SetNillableOriginCountryID(id *string) *WorkUpdate {
-	if id != nil {
-		_u = _u.SetOriginCountryID(*id)
-	}
-	return _u
 }
 
 // SetOriginCountry sets the "origin_country" edge to the Country entity.
@@ -310,6 +356,16 @@ func (_u *WorkUpdate) check() error {
 			return &ValidationError{Name: "origin_date", err: fmt.Errorf(`ent: validator failed for field "Work.origin_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := work.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := work.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Work.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -323,6 +379,11 @@ func (_u *WorkUpdate) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := work.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Work.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OriginCountryID(); ok {
+		if err := work.OriginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "origin_country_id", err: fmt.Errorf(`ent: validator failed for field "Work.origin_country_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.OriginalLanguage(); ok {
@@ -362,6 +423,18 @@ func (_u *WorkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.OriginDateSortCleared() {
 		_spec.ClearField(work.FieldOriginDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(work.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(work.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(work.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(work.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)
@@ -576,6 +649,46 @@ func (_u *WorkUpdateOne) ClearOriginDateSort() *WorkUpdateOne {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *WorkUpdateOne) SetTitleKey(v string) *WorkUpdateOne {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableTitleKey(v *string) *WorkUpdateOne {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *WorkUpdateOne) ClearTitleKey() *WorkUpdateOne {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *WorkUpdateOne) SetSortKey(v string) *WorkUpdateOne {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableSortKey(v *string) *WorkUpdateOne {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *WorkUpdateOne) ClearSortKey() *WorkUpdateOne {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *WorkUpdateOne) SetTitle(v string) *WorkUpdateOne {
 	_u.mutation.SetTitle(v)
@@ -630,6 +743,26 @@ func (_u *WorkUpdateOne) ClearDescription() *WorkUpdateOne {
 	return _u
 }
 
+// SetOriginCountryID sets the "origin_country_id" field.
+func (_u *WorkUpdateOne) SetOriginCountryID(v string) *WorkUpdateOne {
+	_u.mutation.SetOriginCountryID(v)
+	return _u
+}
+
+// SetNillableOriginCountryID sets the "origin_country_id" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableOriginCountryID(v *string) *WorkUpdateOne {
+	if v != nil {
+		_u.SetOriginCountryID(*v)
+	}
+	return _u
+}
+
+// ClearOriginCountryID clears the value of the "origin_country_id" field.
+func (_u *WorkUpdateOne) ClearOriginCountryID() *WorkUpdateOne {
+	_u.mutation.ClearOriginCountryID()
+	return _u
+}
+
 // SetOriginalLanguage sets the "original_language" field.
 func (_u *WorkUpdateOne) SetOriginalLanguage(v string) *WorkUpdateOne {
 	_u.mutation.SetOriginalLanguage(v)
@@ -678,20 +811,6 @@ func (_u *WorkUpdateOne) AddExpressions(v ...*Expression) *WorkUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddExpressionIDs(ids...)
-}
-
-// SetOriginCountryID sets the "origin_country" edge to the Country entity by ID.
-func (_u *WorkUpdateOne) SetOriginCountryID(id string) *WorkUpdateOne {
-	_u.mutation.SetOriginCountryID(id)
-	return _u
-}
-
-// SetNillableOriginCountryID sets the "origin_country" edge to the Country entity by ID if the given value is not nil.
-func (_u *WorkUpdateOne) SetNillableOriginCountryID(id *string) *WorkUpdateOne {
-	if id != nil {
-		_u = _u.SetOriginCountryID(*id)
-	}
-	return _u
 }
 
 // SetOriginCountry sets the "origin_country" edge to the Country entity.
@@ -814,6 +933,16 @@ func (_u *WorkUpdateOne) check() error {
 			return &ValidationError{Name: "origin_date", err: fmt.Errorf(`ent: validator failed for field "Work.origin_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := work.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Work.title_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := work.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Work.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := work.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Work.title": %w`, err)}
@@ -827,6 +956,11 @@ func (_u *WorkUpdateOne) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := work.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Work.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OriginCountryID(); ok {
+		if err := work.OriginCountryIDValidator(v); err != nil {
+			return &ValidationError{Name: "origin_country_id", err: fmt.Errorf(`ent: validator failed for field "Work.origin_country_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.OriginalLanguage(); ok {
@@ -883,6 +1017,18 @@ func (_u *WorkUpdateOne) sqlSave(ctx context.Context) (_node *Work, err error) {
 	}
 	if _u.mutation.OriginDateSortCleared() {
 		_spec.ClearField(work.FieldOriginDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(work.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(work.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(work.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(work.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(work.FieldTitle, field.TypeString, value)

@@ -1,0 +1,65 @@
+# Copy to lum.toml (git-ignored), or to ~/.config/lum/lum.toml or /etc/lum/lum.toml,
+# or point LUM_CONFIG_FILE at it. Every key is optional; the commented ones show
+# their defaults. A LUM_ environment variable overrides the key it matches.
+# Relative paths are read against this file's directory.
+#
+# A key set here, or by its environment variable, can't be changed by the
+# administrator through PATCH /system/settings, so leave a key commented to let
+# the administrator decide.
+
+# debug, info, warn, error or fatal
+# log_level = "info"
+
+[instance]
+# What clients show for this lum, such as the name of the library that runs it.
+# name = "lum"
+
+[server]
+# addr = ":8080"
+# Largest upload POST /documents accepts, in bytes.
+# max_upload_size = 536870912
+
+[database]
+# path = "lum.db"
+
+[storage]
+# Root directory of the stored files.
+# data_dir = "data"
+
+[auth]
+# HS256 signing secret, at least 32 bytes and required: set one of the two.
+# Generate it with: openssl rand -base64 32
+# jwt_secret = ""
+# jwt_secret_file = "/run/secrets/lum-jwt"
+# jwt_ttl = "24h"
+# "open" lets anyone register; "closed" leaves accounts to the administrator.
+# registration = "closed"
+# Whether users see one another: public, private or user_choice.
+# user_visibility = "user_choice"
+
+[documents]
+# Whether users may download whole files they see: allowed, forbidden or owner_choice.
+# download = "owner_choice"
+
+[reading]
+# Whether users may see one another's status, rating and progress on the
+# documents they see: user_choice (each reading decides) or private.
+# visibility = "user_choice"
+
+[library]
+# Where files go: organized (Author/Work/…, moved when the catalog changes),
+# fixed (placed once) or flat (all under uncataloged/).
+# layout = "organized"
+# Fields: author, authors, work, title, subtitle, part, language, publisher, year, isbn, translator.
+# template = "{author}/{work}/{title}. {part} ({language}, {publisher}, {year})"
+
+[metadata]
+# External catalogs that fill in metadata, in order of preference; [] turns lookups off.
+# sources = ["openlibrary"]
+
+[reader]
+# How many pages the reader fetches beyond the one shown (a page is a screen
+# when scrolling), 0 or more. Large numbers make books slower to open. Each user
+# may fetch less, never more.
+# fetch_ahead = 10
+# fetch_behind = 5

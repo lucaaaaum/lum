@@ -1,0 +1,14 @@
+h1:dgq3hP5oADcgu5OOQMwBAYJhbwnSQtHhA7pQt2SuUbU=
+20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
+20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
+20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=
+20261217112923_add_accounts_and_visibility.up.sql h1:sn4aT5yrg0xY3gmVZx0sKBtGDkfaBRY8CsVkOZS3b0g=
+20261217113808_add_sort_and_search_keys.up.sql h1:GxNF8v3Pid7odH3utg1kR4hx+drO1oM7O2fFyLWa6dA=
+20261217121600_add_document_downloadable.up.sql h1:BaqIZfvArXGJBgoCFOGu/47X1WfO/jVO7eTNch/qWNQ=
+20261219124933_add_system_settings.up.sql h1:FAwwHP6PhcGbC38I3MsE6hij08m3tVE+sIBxuhZp0yk=
+20261219134016_add_instance_name.up.sql h1:35tPCws/ATu90bjQSxlo42tgTrtzcC/+WBckQxRsjZs=
+20261220152214_reader_fetch.up.sql h1:UoFlueua+vZ5c8q/APF2cErcWvuHp9EGSNH2h4IfTYI=
+20261220184016_reader_profiles.up.sql h1:QRz0iNu7dzz9EgukRZ1EkVX/iUJTkYUgjQEqd746y7w=
+20261220193407_reader_popups.up.sql h1:Ecy9UFL3CZE/98trkXwa9GdHarXskb+JHz2C/+Yod/A=
+20261221001601_reader_wheel_paging.up.sql h1:GUk4FwaNP0mI1e2JQ2BEyZheOxuyQG9QZGh0DSSJqI8=
+20261221113632_readings.up.sql h1:oI+8cUe51PY6KFxqVBIc2lCDyH1IYmpVQeCUWzuXOn4=

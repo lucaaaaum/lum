@@ -4,91 +4,91 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
+	"mime/multipart"
+	"net/http"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"charm.land/log/v2"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/gabriel-vasile/mimetype"
+	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 
 	"lum/ent"
 	"lum/ent/document"
 	"lum/ent/file"
+	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/application/users"
 	"lum/internal/domain/documents"
+	"lum/internal/domain/sharing"
 	"lum/internal/infra/documents/metadata"
-
-	"charm.land/log/v2"
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/gabriel-vasile/mimetype"
-	"github.com/google/uuid"
 )
 
 type DocumentsHandler struct {
-	entClient              *ent.Client
-	storageService         documents.StorageService
-	metadataToEntityMapper documents.MetadataToEntityMapper
+	uow            *uow.Manager
+	storageService documents.StorageService
+	// formats reads each media type lum's reader supports as a publication.
+	formats       map[string]documents.PublicationFormat
+	maxUploadSize int64
+	configured    system.Configured
+	// enqueueLookup schedules the lookup of a Manifestation in the external
+	// sources.
+	enqueueLookup func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(entClient *ent.Client, storageService documents.StorageService) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
-		entClient:              entClient,
-		storageService:         storageService,
-		metadataToEntityMapper: documents.NewMetadataToEntityMapper(),
+		uow:            uow,
+		storageService: storageService,
+		formats:        formats,
+		maxUploadSize:  maxUploadSize,
+		configured:     configured,
+		enqueueLookup:  enqueueLookup,
 	}
 }
 
 type CreateDocumentForm struct {
-	File        huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
-	Description string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
+	File         huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
+	Description  string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
+	Visibility   string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
+	Downloadable bool          `form:"downloadable" required:"false" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting"`
 }
 
 type CreateDocumentRequest struct {
 	RawBody huma.MultipartFormFiles[CreateDocumentForm]
 }
 
-type CreateDocumentResponse struct {
-	Body DocumentDTO
+type DocumentResponse struct {
+	Body *appdocuments.DocumentDto
 }
 
-type DocumentDTO struct {
-	ID              uuid.UUID  `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
-	Description     string     `json:"description,omitempty" doc:"Free-text description of the document"`
-	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty" doc:"Manifestation (edition) this document embodies; absent when uncataloged"`
-	OwnerID         *uuid.UUID `json:"owner_id,omitempty" doc:"User who owns the document; absent when it has no owner"`
-	File            FileDTO    `json:"file" doc:"File containing the document's contents"`
-	CreatedAt       time.Time  `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
-	UpdatedAt       time.Time  `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
-}
-
-type FileDTO struct {
-	MediaType string `json:"media_type" doc:"IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip"`
-	Size      int64  `json:"size" doc:"Size of the file in bytes"`
+type DownloadResponse struct {
+	Body func(huma.Context)
 }
 
 type GetDocumentRequest struct {
-	DocumentPath DocumentPath
+	DocumentPath
+}
+
+type UpdateDocumentRequest struct {
+	DocumentPath
+	Body struct {
+		Description  *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
+		Visibility   *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
+	}
 }
 
 type DocumentPath struct {
-	DocumentID uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
-}
-
-// File.path is never exposed: on a shared File it follows the oldest Document,
-// so it would reveal another user's catalog choices.
-func fromDocument(d *ent.Document) DocumentDTO {
-	dto := DocumentDTO{
-		ID:          d.ID,
-		Description: d.Description,
-		File: FileDTO{
-			MediaType: d.Edges.File.MediaType,
-			Size:      d.Edges.File.Size,
-		},
-		CreatedAt: d.CreatedAt,
-		UpdatedAt: d.UpdatedAt,
-	}
-	if m := d.Edges.Manifestation; m != nil {
-		dto.ManifestationID = &m.ID
-	}
-	if o := d.Edges.Owner; o != nil {
-		dto.OwnerID = &o.ID
-	}
-	return dto
+	DocumentId uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
 }
 
 func (h *DocumentsHandler) MapEndpoints(api huma.API) {
@@ -96,33 +96,89 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	documentsGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Documents")
 	})
-	huma.Post(documentsGroup, "", h.CreateDocument, func(o *huma.Operation) {
-		o.DefaultStatus = 201
+	read, write := newReadWriteRouters(documentsGroup, h.uow)
+	post(write, "", h.CreateDocument, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusCreated
+	}, limitBody(documentsGroup, h.maxUploadSize))
+	get(read, "/{document_id}", h.GetDocument)
+	get(read, "/{document_id}/file/download", h.DownloadDocument, downloadResponses)
+	get(read, "", h.GetDocuments, func(o *huma.Operation) {
+		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
 	})
-	huma.Get(documentsGroup, "/{document_id}", h.GetDocument)
-	huma.Get(documentsGroup, "", h.GetDocuments)
+	h.mapPublicationEndpoints(read)
+	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
+		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
+		o.Errors = append(o.Errors, http.StatusForbidden)
+	})
 }
 
-func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*CreateDocumentResponse, error) {
-	tx, err := h.entClient.Tx(ctx)
-	if err != nil {
-		log.Errorf("failed to start transaction: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+// Huma enforces MaxBodyBytes only on bodies it reads itself, never on a
+// multipart form, which it hands to net/http whole.
+func limitBody(api huma.API, maxBytes int64) func(*huma.Operation) {
+	return func(o *huma.Operation) {
+		o.Errors = append(o.Errors, http.StatusRequestEntityTooLarge)
+		o.Middlewares = append(o.Middlewares, func(ctx huma.Context, next func(huma.Context)) {
+			r, w := humago.Unwrap(ctx)
+			if r.ContentLength > maxBytes {
+				huma.WriteErr(api, ctx, http.StatusRequestEntityTooLarge, fmt.Sprintf("Request body exceeds %d bytes", maxBytes))
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+			next(ctx)
+		})
 	}
-	defer tx.Rollback()
+}
+
+// downloadResponses documents what http.ServeContent may answer, which Huma
+// cannot infer from a streamed body.
+func downloadResponses(o *huma.Operation) {
+	binary := &huma.Schema{Type: "string", Format: "binary"}
+	content := map[string]*huma.MediaType{
+		"application/epub+zip": {Schema: binary},
+		"application/pdf":      {Schema: binary},
+	}
+	o.Description = "Downloads the whole file of a document, named after its catalog data. Supports range and conditional requests (RFC 9110). Users other than the owner get 403 when the documents.download setting, or the owner under owner_choice, forbids it."
+	o.Responses = map[string]*huma.Response{
+		"200": {Description: "The whole file", Content: content},
+		"206": {Description: "The requested range of the file", Content: content},
+		"304": {Description: "The cached copy, whose ETag the request sent, is current"},
+		"416": {Description: "The requested range lies outside the file"},
+	}
+	o.Errors = append(o.Errors, http.StatusForbidden)
+}
+
+func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDocumentRequest) (*DocumentResponse, error) {
+	owner, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	form := request.RawBody.Data()
+	settings, err := users.Settings(ctx, client, owner.ID)
+	if err != nil {
+		return nil, err
+	}
+	visibility := settings.DefaultDocumentVisibility
+	if form.Visibility != "" {
+		visibility = sharing.Visibility(form.Visibility)
+	}
+	downloadable := settings.DefaultDocumentDownloadable
+	if sent(request.RawBody.Form, "downloadable") {
+		downloadable = form.Downloadable
+	}
 	formFile := form.File
 	defer formFile.Close()
 
 	if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-		log.Errorf("failed to reset the reader to the start: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("rewinding the upload: %w", err)
 	}
 	mt, err := mimetype.DetectReader(formFile)
 	if err != nil {
-		log.Errorf("failed to detect mimetype: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("detecting the media type: %w", err)
 	}
 	switch mt.String() {
 	case "application/epub+zip", "application/pdf":
@@ -131,57 +187,48 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 
 	if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-		log.Errorf("failed to reset the reader to the start: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("rewinding the upload: %w", err)
 	}
 	hash := sha256.New()
 	if _, err := io.Copy(hash, formFile); err != nil {
-		log.Errorf("failed to copy the form file content to the shas256 buffer: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, fmt.Errorf("hashing the upload: %w", err)
 	}
 	digest := hex.EncodeToString(hash.Sum(nil))
 
-	file, err := tx.File.Query().Where(file.Sha256EQ(digest)).Only(ctx)
+	file, err := client.File.Query().Where(file.Sha256EQ(digest)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
-		log.Errorf("failed to query file by sha256: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
 	}
 
-	committed := false
 	if file == nil {
 		if _, err := formFile.Seek(0, io.SeekStart); err != nil {
-			log.Errorf("failed to reset the reader to the start: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, fmt.Errorf("rewinding the upload: %w", err)
 		}
-		path := "uncataloged/" + uuid.Must(uuid.NewV7()).String() + mt.Extension()
+		path := appdocuments.UncatalogedPath(mt.Extension())
 		if err := h.storageService.Store(ctx, path, formFile); err != nil {
-			log.Errorf("failed to store file: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, fmt.Errorf("storing the upload: %w", err)
 		}
-		// The disk is not part of the transaction, so a failed commit must
-		// remove the bytes it would otherwise leave without a File row.
-		defer func() {
-			if !committed {
-				if err := h.storageService.Delete(context.WithoutCancel(ctx), path); err != nil {
-					log.Errorf("failed to remove stored file %q: %v", path, err)
-				}
-			}
-		}()
+		if err := uow.OnRollback(ctx, func() { h.removeStoredFile(ctx, path) }); err != nil {
+			h.removeStoredFile(ctx, path)
+			return nil, err
+		}
 
-		file, err = tx.File.Create().
+		file, err = client.File.Create().
 			SetMediaType(mt.String()).
 			SetSize(formFile.Size).
 			SetSha256(digest).
 			SetPath(path).
 			Save(ctx)
 		if err != nil {
-			log.Errorf("failed to create file: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+			return nil, err
 		}
 	}
 
-	documentCreate := tx.Document.Create().
-		SetFile(file)
+	documentCreate := client.Document.Create().
+		SetFile(file).
+		SetOwner(owner).
+		SetVisibility(visibility).
+		SetDownloadable(downloadable)
 	if form.Description != "" {
 		documentCreate.SetDescription(form.Description)
 	}
@@ -190,35 +237,51 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	}
 	doc, err := documentCreate.Save(ctx)
 	if err != nil {
-		log.Errorf("failed to create document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
 	}
-	doc.Edges.File = file
 
-	manifestation, err := h.catalog(ctx, tx.Client(), mt.String(), formFile, formFile.Size)
+	instance, err := system.Current(ctx, client, h.configured)
 	if err != nil {
-		log.Errorf("failed to get manifestation from metadata: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+		return nil, err
+	}
+	manifestation, err := h.catalog(ctx, client, mt.String(), formFile, formFile.Size)
+	if err != nil {
+		return nil, fmt.Errorf("cataloging the document: %w", err)
 	}
 	if manifestation != nil {
-		if _, err := tx.Document.UpdateOne(doc).SetManifestation(manifestation).Save(ctx); err != nil {
-			log.Errorf("failed to update document with manifestation: %v", err)
-			return nil, huma.Error500InternalServerError("Failed to create document")
+		if err := client.Document.UpdateOne(doc).SetManifestation(manifestation).Exec(ctx); err != nil {
+			return nil, err
 		}
-		doc.Edges.Manifestation = manifestation
+		if err := appdocuments.Arrange(ctx, client, h.storageService, instance.Library, file.ID); err != nil {
+			return nil, fmt.Errorf("arranging the file in the library: %w", err)
+		}
+		if len(instance.MetadataSources) > 0 {
+			if err := h.enqueueLookup(ctx, manifestation.ID); err != nil {
+				return nil, fmt.Errorf("scheduling the metadata lookup: %w", err)
+			}
+		}
 	}
 
-	if err := tx.Commit(); err != nil {
-		log.Errorf("failed to commit document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to create document")
+	created, err := visibleDocument(ctx, owner, doc.ID)
+	if err != nil {
+		return nil, err
 	}
-	committed = true
+	return &DocumentResponse{Body: h.dto(instance.DocumentDownload, owner, created)}, nil
+}
 
-	response := &CreateDocumentResponse{
-		Body: fromDocument(doc),
+// sent tells whether a form carries a value for a field, since Huma leaves an
+// absent boolean false, which would hide the user's default.
+func sent(form *multipart.Form, field string) bool {
+	values := form.Value[field]
+	return len(values) > 0 && values[0] != ""
+}
+
+// The disk is not part of the transaction, so a unit of work that does not
+// commit must remove the bytes it would otherwise leave without a File row.
+func (h *DocumentsHandler) removeStoredFile(ctx context.Context, path string) {
+	if err := h.storageService.Delete(context.WithoutCancel(ctx), path); err != nil {
+		log.Errorf("failed to remove stored file %q: %v", path, err)
 	}
-
-	return response, nil
 }
 
 // A file whose metadata cannot be read is still a valid upload; it just stays
@@ -237,49 +300,217 @@ func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, medi
 		return nil, nil
 	}
 	meta.CleanAndFormat()
-	return h.metadataToEntityMapper.GetManifestationFromMetadata(ctx, client, *meta)
+	return appdocuments.Catalog(ctx, client, *meta)
 }
 
-func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentDTO, error) {
-	document, err := h.entClient.Document.Query().
-		Where(document.IDEQ(request.DocumentPath.DocumentID)).
-		WithFile().
-		WithManifestation().
-		WithOwner().
-		Only(ctx)
+// A Document the user may not see answers 404, as if it did not exist, so a
+// private one never reveals that it is there (RFC 9110, section 15.5.5).
+func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocumentRequest) (*DocumentResponse, error) {
+	viewer, err := currentUser(ctx)
 	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, huma.Error404NotFound("Document not found")
-		}
-		log.Errorf("failed to query document: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query document")
+		return nil, err
 	}
-	dto := fromDocument(document)
-	return &dto, nil
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, doc)}, nil
 }
 
-func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[DocumentDTO], error) {
-	documents, err := h.entClient.Document.Query().
+func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := appdocuments.WithReadingOf(appdocuments.WithManifestationSummary(client.Document.Query()), viewer.ID).
+		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
 		WithFile().
-		WithManifestation().
-		WithOwner().
-		Limit(request.Limit).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Document not found")
+	}
+	return doc, err
+}
+
+func (h *DocumentsHandler) settings(ctx context.Context) (system.Settings, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return system.Settings{}, err
+	}
+	return system.Current(ctx, client, h.configured)
+}
+
+func (h *DocumentsHandler) dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc), h.formats[doc.Edges.File.MediaType] != nil)
+}
+
+func canDownload(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) bool {
+	return policy.Permits(ownedBy(doc, viewer), doc.Downloadable)
+}
+
+func ownedBy(doc *ent.Document, user *ent.User) bool {
+	return doc.OwnerID != nil && *doc.OwnerID == user.ID
+}
+
+// The file is opened in the unit of work but sent after it commits, so a long
+// download never holds a transaction open. http.ServeContent answers range and
+// conditional requests; the digest is a strong ETag because a File's bytes
+// never change under it.
+func (h *DocumentsHandler) DownloadDocument(ctx context.Context, request *GetDocumentRequest) (*DownloadResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !canDownload(settings.DocumentDownload, viewer, doc) {
+		return nil, huma.Error403Forbidden("The document's file may not be downloaded")
+	}
+
+	file := doc.Edges.File
+	content, err := h.storageService.Open(ctx, file.Path)
+	if err != nil {
+		return nil, fmt.Errorf("opening the stored file: %w", err)
+	}
+	if err := uow.OnRollback(ctx, func() { content.Close() }); err != nil {
+		content.Close()
+		return nil, err
+	}
+	disposition := attachment(appdocuments.DownloadName(doc))
+	return &DownloadResponse{Body: func(ctx huma.Context) {
+		defer content.Close()
+		r, w := humago.Unwrap(ctx)
+		w.Header().Set("Content-Type", file.MediaType)
+		w.Header().Set("Content-Disposition", disposition)
+		w.Header().Set("ETag", `"`+file.Sha256+`"`)
+		// Every request must reach the server, which checks that the user
+		// may still download the file, even when the cached copy is fresh.
+		w.Header().Set("Cache-Control", "private, no-cache")
+		http.ServeContent(w, r, "", time.Time{}, content)
+	}}, nil
+}
+
+// attachment builds a Content-Disposition (RFC 6266) carrying the name in
+// UTF-8 (RFC 8187) and, for clients that ignore it, an ASCII approximation.
+func attachment(name string) string {
+	fallback := asciiFileName(name)
+	if fallback == name {
+		return `attachment; filename="` + fallback + `"`
+	}
+	return `attachment; filename="` + fallback + `"; filename*=UTF-8''` + encodeExtValue(name)
+}
+
+func asciiFileName(name string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(name) {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case r < utf8.RuneSelf && r >= ' ' && r != '"' && r != '\\' && r != 0x7f:
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+	return b.String()
+}
+
+// encodeExtValue percent-encodes every byte outside RFC 8187's attr-char.
+func encodeExtValue(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || strings.IndexByte("!#$&+-.^_`|~", c) >= 0 {
+			b.WriteByte(c)
+		} else {
+			fmt.Fprintf(&b, "%%%02X", c)
+		}
+	}
+	return b.String()
+}
+
+func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	query := client.Document.Query().Where(appdocuments.VisibleTo(viewer.ID))
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+	documents, err := appdocuments.WithReadingOf(appdocuments.WithManifestationSummary(query), viewer.ID).
+		WithFile().
+		Order(ent.Desc(document.FieldCreatedAt), ent.Desc(document.FieldID)).
 		Offset(request.Offset).
-		Order(ent.Desc(document.FieldCreatedAt)).
+		Limit(request.Limit).
 		All(ctx)
 	if err != nil {
-		log.Errorf("failed to query documents: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query documents")
+		return nil, err
 	}
-	dtoList := make([]DocumentDTO, len(documents))
+	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		dtoList[i] = fromDocument(doc)
+		items[i] = h.dto(settings.DocumentDownload, viewer, doc)
 	}
-	response := &PageResponse[DocumentDTO]{
-		Body: PageBody[DocumentDTO]{
-			TotalCount: len(dtoList),
-			Items:      dtoList,
+	return &PageResponse[*appdocuments.DocumentDto]{
+		Body: PageBody[*appdocuments.DocumentDto]{
+			TotalCount: totalCount,
+			Items:      items,
 		},
+	}, nil
+}
+
+func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDocumentRequest) (*DocumentResponse, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return response, nil
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	if !ownedBy(doc, viewer) {
+		return nil, huma.Error403Forbidden("Only the document's owner may change it")
+	}
+
+	update := doc.Update().
+		SetNillableVisibility(request.Body.Visibility).
+		SetNillableDownloadable(request.Body.Downloadable)
+	if description := request.Body.Description; description != nil {
+		if *description == "" {
+			update.ClearDescription()
+		} else {
+			update.SetDescription(*description)
+		}
+	}
+	if err := update.Exec(ctx); err != nil {
+		return nil, err
+	}
+	updated, err := visibleDocument(ctx, viewer, doc.ID)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := h.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
 }

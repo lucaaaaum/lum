@@ -4,6 +4,7 @@ package expressioncontribution
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -79,6 +80,11 @@ func ExpressionID(v uuid.UUID) predicate.ExpressionContribution {
 // RoleDescription applies equality check predicate on the "role_description" field. It's identical to RoleDescriptionEQ.
 func RoleDescription(v string) predicate.ExpressionContribution {
 	return predicate.ExpressionContribution(sql.FieldEQ(FieldRoleDescription, v))
+}
+
+// RelatorCode applies equality check predicate on the "relator_code" field. It's identical to RelatorCodeEQ.
+func RelatorCode(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldEQ(FieldRelatorCode, v))
 }
 
 // CreditedAs applies equality check predicate on the "credited_as" field. It's identical to CreditedAsEQ.
@@ -212,23 +218,33 @@ func ExpressionIDNotIn(vs ...uuid.UUID) predicate.ExpressionContribution {
 }
 
 // RoleEQ applies the EQ predicate on the "role" field.
-func RoleEQ(v Role) predicate.ExpressionContribution {
-	return predicate.ExpressionContribution(sql.FieldEQ(FieldRole, v))
+func RoleEQ(v catalog.ExpressionRole) predicate.ExpressionContribution {
+	vc := v
+	return predicate.ExpressionContribution(sql.FieldEQ(FieldRole, vc))
 }
 
 // RoleNEQ applies the NEQ predicate on the "role" field.
-func RoleNEQ(v Role) predicate.ExpressionContribution {
-	return predicate.ExpressionContribution(sql.FieldNEQ(FieldRole, v))
+func RoleNEQ(v catalog.ExpressionRole) predicate.ExpressionContribution {
+	vc := v
+	return predicate.ExpressionContribution(sql.FieldNEQ(FieldRole, vc))
 }
 
 // RoleIn applies the In predicate on the "role" field.
-func RoleIn(vs ...Role) predicate.ExpressionContribution {
-	return predicate.ExpressionContribution(sql.FieldIn(FieldRole, vs...))
+func RoleIn(vs ...catalog.ExpressionRole) predicate.ExpressionContribution {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ExpressionContribution(sql.FieldIn(FieldRole, v...))
 }
 
 // RoleNotIn applies the NotIn predicate on the "role" field.
-func RoleNotIn(vs ...Role) predicate.ExpressionContribution {
-	return predicate.ExpressionContribution(sql.FieldNotIn(FieldRole, vs...))
+func RoleNotIn(vs ...catalog.ExpressionRole) predicate.ExpressionContribution {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ExpressionContribution(sql.FieldNotIn(FieldRole, v...))
 }
 
 // RoleDescriptionEQ applies the EQ predicate on the "role_description" field.
@@ -294,6 +310,71 @@ func RoleDescriptionEqualFold(v string) predicate.ExpressionContribution {
 // RoleDescriptionContainsFold applies the ContainsFold predicate on the "role_description" field.
 func RoleDescriptionContainsFold(v string) predicate.ExpressionContribution {
 	return predicate.ExpressionContribution(sql.FieldContainsFold(FieldRoleDescription, v))
+}
+
+// RelatorCodeEQ applies the EQ predicate on the "relator_code" field.
+func RelatorCodeEQ(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldEQ(FieldRelatorCode, v))
+}
+
+// RelatorCodeNEQ applies the NEQ predicate on the "relator_code" field.
+func RelatorCodeNEQ(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldNEQ(FieldRelatorCode, v))
+}
+
+// RelatorCodeIn applies the In predicate on the "relator_code" field.
+func RelatorCodeIn(vs ...string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldIn(FieldRelatorCode, vs...))
+}
+
+// RelatorCodeNotIn applies the NotIn predicate on the "relator_code" field.
+func RelatorCodeNotIn(vs ...string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldNotIn(FieldRelatorCode, vs...))
+}
+
+// RelatorCodeGT applies the GT predicate on the "relator_code" field.
+func RelatorCodeGT(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldGT(FieldRelatorCode, v))
+}
+
+// RelatorCodeGTE applies the GTE predicate on the "relator_code" field.
+func RelatorCodeGTE(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldGTE(FieldRelatorCode, v))
+}
+
+// RelatorCodeLT applies the LT predicate on the "relator_code" field.
+func RelatorCodeLT(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldLT(FieldRelatorCode, v))
+}
+
+// RelatorCodeLTE applies the LTE predicate on the "relator_code" field.
+func RelatorCodeLTE(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldLTE(FieldRelatorCode, v))
+}
+
+// RelatorCodeContains applies the Contains predicate on the "relator_code" field.
+func RelatorCodeContains(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldContains(FieldRelatorCode, v))
+}
+
+// RelatorCodeHasPrefix applies the HasPrefix predicate on the "relator_code" field.
+func RelatorCodeHasPrefix(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldHasPrefix(FieldRelatorCode, v))
+}
+
+// RelatorCodeHasSuffix applies the HasSuffix predicate on the "relator_code" field.
+func RelatorCodeHasSuffix(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldHasSuffix(FieldRelatorCode, v))
+}
+
+// RelatorCodeEqualFold applies the EqualFold predicate on the "relator_code" field.
+func RelatorCodeEqualFold(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldEqualFold(FieldRelatorCode, v))
+}
+
+// RelatorCodeContainsFold applies the ContainsFold predicate on the "relator_code" field.
+func RelatorCodeContainsFold(v string) predicate.ExpressionContribution {
+	return predicate.ExpressionContribution(sql.FieldContainsFold(FieldRelatorCode, v))
 }
 
 // CreditedAsEQ applies the EQ predicate on the "credited_as" field.

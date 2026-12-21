@@ -2,45 +2,57 @@ package handlers
 
 import (
 	"context"
-	"lum/ent"
-	"lum/ent/user"
-	"lum/ent/userpassword"
-	"lum/internal/domain/auth"
-	"lum/internal/domain/hashing"
+	"errors"
+	"fmt"
 	"net/http"
 
-	"charm.land/log/v2"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"golang.org/x/text/secure/precis"
+
+	"lum/ent"
+	"lum/ent/user"
+	"lum/ent/userpassword"
+	"lum/internal/application/system"
+	"lum/internal/application/uow"
+	"lum/internal/application/users"
+	"lum/internal/domain/auth"
+	"lum/internal/domain/hashing"
+	"lum/internal/domain/sharing"
 )
 
 type AuthHandler struct {
-	entClient    *ent.Client
+	uow          *uow.Manager
 	hashService  hashing.HashService
 	tokenService auth.TokenService
+	configured   system.Configured
 }
 
-func NewAuthHandler(entClient *ent.Client, hashService hashing.HashService, tokenService auth.TokenService) *AuthHandler {
+func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService, configured system.Configured) *AuthHandler {
 	return &AuthHandler{
-		entClient:    entClient,
+		uow:          uow,
 		hashService:  hashService,
 		tokenService: tokenService,
+		configured:   configured,
 	}
+}
+
+type AccountBody struct {
+	Username          string              `json:"username" minLength:"1" maxLength:"100" doc:"Login name; normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
+	Password          string              `json:"password" minLength:"15" maxLength:"256" doc:"Password (NIST SP 800-63B: 15 to 256 characters, no composition rules)"`
+	Name              *string             `json:"name,omitempty" minLength:"1" maxLength:"500" doc:"Real name of the person, in natural order"`
+	Bio               *string             `json:"bio,omitempty" minLength:"1" maxLength:"500" doc:"Short biography written by the user"`
+	ProfileVisibility *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice). Private when omitted"`
 }
 
 type RegisterRequest struct {
-	Body struct {
-		Username string  `json:"username" minLength:"1" maxLength:"100" doc:"Login name; normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)"`
-		Password string  `json:"password" minLength:"15" maxLength:"256" doc:"Password (NIST SP 800-63B: 15 to 256 characters, no composition rules)"`
-		Name     *string `json:"name,omitempty" minLength:"1" maxLength:"500" doc:"Real name of the person, in natural order"`
-		Bio      *string `json:"bio,omitempty" minLength:"1" maxLength:"500" doc:"Short biography written by the user"`
-	}
+	Body AccountBody
 }
 
 type RegisterResponse struct {
 	Body struct {
-		ID uuid.UUID `json:"id" doc:"Unique identifier of the newly registered user"`
+		Id uuid.UUID `json:"id" doc:"Unique identifier of the newly registered user"`
 	}
 }
 
@@ -53,7 +65,7 @@ type LoginRequest struct {
 
 type LoginResponse struct {
 	Body struct {
-		Token string `json:"token" doc:"The authentication token for the user"`
+		Token string `json:"token" doc:"Bearer token (RFC 6750) to send in the Authorization header of every other request"`
 	}
 }
 
@@ -62,105 +74,117 @@ func (h *AuthHandler) MapEndpoints(api huma.API) {
 	authGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Auth")
 	})
-	huma.Post(authGroup, "/register", h.Register, func(o *huma.Operation) {
+	read, write := newReadWriteRouters(authGroup, h.uow)
+	post(write, "/register", h.Register, public, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
+		o.Description = "Creates an account. The first account of an instance becomes its administrator; after it, registration is open only when the auth.registration setting is open, and answers 403 otherwise."
+		o.Errors = append(o.Errors, http.StatusForbidden, http.StatusConflict)
 	})
-	huma.Post(authGroup, "/login", h.Login)
+	post(read, "/login", h.Login, public, func(o *huma.Operation) {
+		o.Errors = append(o.Errors, http.StatusUnauthorized)
+	})
 }
 
 func (h *AuthHandler) Register(ctx context.Context, request *RegisterRequest) (*RegisterResponse, error) {
-	if _, err := precis.UsernameCaseMapped.String(request.Body.Username); err != nil {
-		return nil, huma.Error422UnprocessableEntity("Invalid username", err)
-	}
-
-	hashedPassword, err := h.hashService.Hash(request.Body.Password)
+	account, err := newAccount(h.hashService, request.Body)
 	if err != nil {
-		log.Errorf("failed to hash password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, err
 	}
 
-	tx, err := h.entClient.Tx(ctx)
+	client, err := uow.Client(ctx)
 	if err != nil {
-		log.Errorf("failed to start transaction: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
-	}
-	defer tx.Rollback()
-
-	user, err := tx.User.Create().
-		SetUsername(request.Body.Username).
-		SetNillableName(request.Body.Name).
-		SetNillableBio(request.Body.Bio).
-		Save(ctx)
-	switch {
-	case ent.IsConstraintError(err):
-		return nil, huma.Error409Conflict("Username already taken")
-	case ent.IsValidationError(err):
-		return nil, huma.Error422UnprocessableEntity("Invalid user data", err)
-	case err != nil:
-		log.Errorf("failed to create user: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, err
 	}
 
-	_, err = tx.UserPassword.Create().
-		SetUser(user).
-		SetHash(hashedPassword).
-		Save(ctx)
+	settings, err := system.Current(ctx, client, h.configured)
 	if err != nil {
-		log.Errorf("failed to create user password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+		return nil, err
 	}
-
-	if err := tx.Commit(); err != nil {
-		log.Errorf("failed to commit registration: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to register user")
+	created, err := users.Register(ctx, client, settings.Registration, account)
+	if errors.Is(err, users.ErrRegistrationClosed) {
+		return nil, huma.Error403Forbidden("Registration is closed; ask the administrator for an account")
+	}
+	if err != nil {
+		return nil, accountError(err)
 	}
 
 	response := &RegisterResponse{}
-	response.Body.ID = user.ID
+	response.Body.Id = created.ID
 	return response, nil
 }
 
+// Hashing happens here rather than in an Ent hook, so Ent never sees the
+// plain password.
+func newAccount(hashService hashing.HashService, body AccountBody) (users.NewAccount, error) {
+	if _, err := precis.UsernameCaseMapped.String(body.Username); err != nil {
+		return users.NewAccount{}, huma.Error422UnprocessableEntity("Invalid username", err)
+	}
+	hashedPassword, err := hashService.Hash(body.Password)
+	if err != nil {
+		return users.NewAccount{}, fmt.Errorf("hashing the password: %w", err)
+	}
+	return users.NewAccount{
+		Username:          body.Username,
+		PasswordHash:      hashedPassword,
+		Name:              body.Name,
+		Bio:               body.Bio,
+		ProfileVisibility: body.ProfileVisibility,
+	}, nil
+}
+
+func accountError(err error) error {
+	if sqlgraph.IsUniqueConstraintError(err) {
+		return huma.Error409Conflict("Username already taken")
+	}
+	return err
+}
+
 func (h *AuthHandler) Login(ctx context.Context, request *LoginRequest) (*LoginResponse, error) {
-	user, err := h.entClient.User.
+	// Accounts are stored under the normalized username, and hooks only run
+	// on writes.
+	username, err := precis.UsernameCaseMapped.String(request.Body.Username)
+	if err != nil {
+		return nil, getUnauthorizedErrorForLogin()
+	}
+
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := client.User.
 		Query().
-		Where(user.Username(request.Body.Username)).
+		Where(user.Username(username)).
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, getUnauthorizedErrorForLogin()
 	}
-
 	if err != nil {
-		log.Errorf("failed to query user: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query user")
+		return nil, err
 	}
 
-	password, err := h.entClient.UserPassword.
+	password, err := client.UserPassword.
 		Query().
 		Where(userpassword.UserID(user.ID)).
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, getUnauthorizedErrorForLogin()
 	}
-
 	if err != nil {
-		log.Errorf("failed to query user password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to query user password")
+		return nil, err
 	}
 
 	valid, err := h.hashService.Verify(password.Hash, request.Body.Password)
 	if err != nil {
-		log.Errorf("failed to verify password: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to verify password")
+		return nil, fmt.Errorf("verifying the password: %w", err)
 	}
-
 	if !valid {
 		return nil, getUnauthorizedErrorForLogin()
 	}
 
 	token, err := h.tokenService.GenerateToken(user.ID.String())
 	if err != nil {
-		log.Errorf("failed to generate token: %v", err)
-		return nil, huma.Error500InternalServerError("Failed to generate token")
+		return nil, fmt.Errorf("generating the token: %w", err)
 	}
 
 	response := &LoginResponse{}

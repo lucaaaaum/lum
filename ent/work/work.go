@@ -24,12 +24,18 @@ const (
 	FieldOriginDate = "origin_date"
 	// FieldOriginDateSort holds the string denoting the origin_date_sort field in the database.
 	FieldOriginDateSort = "origin_date_sort"
+	// FieldTitleKey holds the string denoting the title_key field in the database.
+	FieldTitleKey = "title_key"
+	// FieldSortKey holds the string denoting the sort_key field in the database.
+	FieldSortKey = "sort_key"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldSortTitle holds the string denoting the sort_title field in the database.
 	FieldSortTitle = "sort_title"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldOriginCountryID holds the string denoting the origin_country_id field in the database.
+	FieldOriginCountryID = "origin_country_id"
 	// FieldOriginalLanguage holds the string denoting the original_language field in the database.
 	FieldOriginalLanguage = "original_language"
 	// EdgeContributions holds the string denoting the contributions edge name in mutations.
@@ -53,14 +59,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "expression" package.
 	ExpressionsInverseTable = "expressions"
 	// ExpressionsColumn is the table column denoting the expressions relation/edge.
-	ExpressionsColumn = "work_expressions"
+	ExpressionsColumn = "work_id"
 	// OriginCountryTable is the table that holds the origin_country relation/edge.
 	OriginCountryTable = "works"
 	// OriginCountryInverseTable is the table name for the Country entity.
 	// It exists in this package in order to avoid circular dependency with the "country" package.
 	OriginCountryInverseTable = "countries"
 	// OriginCountryColumn is the table column denoting the origin_country relation/edge.
-	OriginCountryColumn = "country_origin_works"
+	OriginCountryColumn = "origin_country_id"
 )
 
 // Columns holds all SQL columns for work fields.
@@ -70,27 +76,19 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldOriginDate,
 	FieldOriginDateSort,
+	FieldTitleKey,
+	FieldSortKey,
 	FieldTitle,
 	FieldSortTitle,
 	FieldDescription,
+	FieldOriginCountryID,
 	FieldOriginalLanguage,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "works"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"country_origin_works",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -103,7 +101,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "lum/ent/runtime"
 var (
-	Hooks [1]ent.Hook
+	Hooks [3]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -112,12 +110,18 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// OriginDateValidator is a validator for the "origin_date" field. It is called by the builders before save.
 	OriginDateValidator func(string) error
+	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
+	TitleKeyValidator func(string) error
+	// SortKeyValidator is a validator for the "sort_key" field. It is called by the builders before save.
+	SortKeyValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// SortTitleValidator is a validator for the "sort_title" field. It is called by the builders before save.
 	SortTitleValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// OriginCountryIDValidator is a validator for the "origin_country_id" field. It is called by the builders before save.
+	OriginCountryIDValidator func(string) error
 	// OriginalLanguageValidator is a validator for the "original_language" field. It is called by the builders before save.
 	OriginalLanguageValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -152,6 +156,16 @@ func ByOriginDateSort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOriginDateSort, opts...).ToFunc()
 }
 
+// ByTitleKey orders the results by the title_key field.
+func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
+}
+
+// BySortKey orders the results by the sort_key field.
+func BySortKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSortKey, opts...).ToFunc()
+}
+
 // ByTitle orders the results by the title field.
 func ByTitle(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTitle, opts...).ToFunc()
@@ -165,6 +179,11 @@ func BySortTitle(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByOriginCountryID orders the results by the origin_country_id field.
+func ByOriginCountryID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginCountryID, opts...).ToFunc()
 }
 
 // ByOriginalLanguage orders the results by the original_language field.

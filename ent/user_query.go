@@ -8,8 +8,11 @@ import (
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/predicate"
+	"lum/ent/readerprofile"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
 	"lum/ent/userpassword"
+	"lum/ent/usersettings"
 	"math"
 
 	"entgo.io/ent"
@@ -22,12 +25,15 @@ import (
 // UserQuery is the builder for querying User entities.
 type UserQuery struct {
 	config
-	ctx           *QueryContext
-	order         []user.OrderOption
-	inters        []Interceptor
-	predicates    []predicate.User
-	withDocuments *DocumentQuery
-	withPassword  *UserPasswordQuery
+	ctx                *QueryContext
+	order              []user.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.User
+	withDocuments      *DocumentQuery
+	withPassword       *UserPasswordQuery
+	withSettings       *UserSettingsQuery
+	withReaderProfiles *ReaderProfileQuery
+	withReadings       *ReadingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -101,6 +107,72 @@ func (_q *UserQuery) QueryPassword() *UserPasswordQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(userpassword.Table, userpassword.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, user.PasswordTable, user.PasswordColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySettings chains the current query on the "settings" edge.
+func (_q *UserQuery) QuerySettings() *UserSettingsQuery {
+	query := (&UserSettingsClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(usersettings.Table, usersettings.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, user.SettingsTable, user.SettingsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReaderProfiles chains the current query on the "reader_profiles" edge.
+func (_q *UserQuery) QueryReaderProfiles() *ReaderProfileQuery {
+	query := (&ReaderProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(readerprofile.Table, readerprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ReaderProfilesTable, user.ReaderProfilesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReadings chains the current query on the "readings" edge.
+func (_q *UserQuery) QueryReadings() *ReadingQuery {
+	query := (&ReadingClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(entreading.Table, entreading.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ReadingsTable, user.ReadingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -295,13 +367,16 @@ func (_q *UserQuery) Clone() *UserQuery {
 		return nil
 	}
 	return &UserQuery{
-		config:        _q.config,
-		ctx:           _q.ctx.Clone(),
-		order:         append([]user.OrderOption{}, _q.order...),
-		inters:        append([]Interceptor{}, _q.inters...),
-		predicates:    append([]predicate.User{}, _q.predicates...),
-		withDocuments: _q.withDocuments.Clone(),
-		withPassword:  _q.withPassword.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]user.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.User{}, _q.predicates...),
+		withDocuments:      _q.withDocuments.Clone(),
+		withPassword:       _q.withPassword.Clone(),
+		withSettings:       _q.withSettings.Clone(),
+		withReaderProfiles: _q.withReaderProfiles.Clone(),
+		withReadings:       _q.withReadings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -327,6 +402,39 @@ func (_q *UserQuery) WithPassword(opts ...func(*UserPasswordQuery)) *UserQuery {
 		opt(query)
 	}
 	_q.withPassword = query
+	return _q
+}
+
+// WithSettings tells the query-builder to eager-load the nodes that are connected to
+// the "settings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithSettings(opts ...func(*UserSettingsQuery)) *UserQuery {
+	query := (&UserSettingsClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSettings = query
+	return _q
+}
+
+// WithReaderProfiles tells the query-builder to eager-load the nodes that are connected to
+// the "reader_profiles" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithReaderProfiles(opts ...func(*ReaderProfileQuery)) *UserQuery {
+	query := (&ReaderProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReaderProfiles = query
+	return _q
+}
+
+// WithReadings tells the query-builder to eager-load the nodes that are connected to
+// the "readings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithReadings(opts ...func(*ReadingQuery)) *UserQuery {
+	query := (&ReadingClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReadings = query
 	return _q
 }
 
@@ -408,9 +516,12 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [5]bool{
 			_q.withDocuments != nil,
 			_q.withPassword != nil,
+			_q.withSettings != nil,
+			_q.withReaderProfiles != nil,
+			_q.withReadings != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -444,6 +555,26 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
+	if query := _q.withSettings; query != nil {
+		if err := _q.loadSettings(ctx, query, nodes, nil,
+			func(n *User, e *UserSettings) { n.Edges.Settings = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReaderProfiles; query != nil {
+		if err := _q.loadReaderProfiles(ctx, query, nodes,
+			func(n *User) { n.Edges.ReaderProfiles = []*ReaderProfile{} },
+			func(n *User, e *ReaderProfile) { n.Edges.ReaderProfiles = append(n.Edges.ReaderProfiles, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReadings; query != nil {
+		if err := _q.loadReadings(ctx, query, nodes,
+			func(n *User) { n.Edges.Readings = []*Reading{} },
+			func(n *User, e *Reading) { n.Edges.Readings = append(n.Edges.Readings, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -457,7 +588,9 @@ func (_q *UserQuery) loadDocuments(ctx context.Context, query *DocumentQuery, no
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(document.FieldOwnerID)
+	}
 	query.Where(predicate.Document(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.DocumentsColumn), fks...))
 	}))
@@ -466,13 +599,13 @@ func (_q *UserQuery) loadDocuments(ctx context.Context, query *DocumentQuery, no
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.user_documents
+		fk := n.OwnerID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "user_documents" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "owner_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "user_documents" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "owner_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -490,6 +623,93 @@ func (_q *UserQuery) loadPassword(ctx context.Context, query *UserPasswordQuery,
 	}
 	query.Where(predicate.UserPassword(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.PasswordColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadSettings(ctx context.Context, query *UserSettingsQuery, nodes []*User, init func(*User), assign func(*User, *UserSettings)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(usersettings.FieldUserID)
+	}
+	query.Where(predicate.UserSettings(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.SettingsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadReaderProfiles(ctx context.Context, query *ReaderProfileQuery, nodes []*User, init func(*User), assign func(*User, *ReaderProfile)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(readerprofile.FieldUserID)
+	}
+	query.Where(predicate.ReaderProfile(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ReaderProfilesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadReadings(ctx context.Context, query *ReadingQuery, nodes []*User, init func(*User), assign func(*User, *Reading)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(entreading.FieldUserID)
+	}
+	query.Where(predicate.Reading(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ReadingsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

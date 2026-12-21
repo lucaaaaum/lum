@@ -50,6 +50,20 @@ func (_c *AgentNameCreate) SetNillableUpdatedAt(v *time.Time) *AgentNameCreate {
 	return _c
 }
 
+// SetNameKey sets the "name_key" field.
+func (_c *AgentNameCreate) SetNameKey(v string) *AgentNameCreate {
+	_c.mutation.SetNameKey(v)
+	return _c
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_c *AgentNameCreate) SetNillableNameKey(v *string) *AgentNameCreate {
+	if v != nil {
+		_c.SetNameKey(*v)
+	}
+	return _c
+}
+
 // SetAgentID sets the "agent_id" field.
 func (_c *AgentNameCreate) SetAgentID(v uuid.UUID) *AgentNameCreate {
 	_c.mutation.SetAgentID(v)
@@ -116,7 +130,9 @@ func (_c *AgentNameCreate) Mutation() *AgentNameMutation {
 
 // Save creates the AgentName in the database.
 func (_c *AgentNameCreate) Save(ctx context.Context) (*AgentName, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -143,19 +159,29 @@ func (_c *AgentNameCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *AgentNameCreate) defaults() {
+func (_c *AgentNameCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if agentname.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentname.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentname.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if agentname.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentname.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentname.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if agentname.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized agentname.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := agentname.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -165,6 +191,11 @@ func (_c *AgentNameCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "AgentName.updated_at"`)}
+	}
+	if v, ok := _c.mutation.NameKey(); ok {
+		if err := agentname.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "AgentName.name_key": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.AgentID(); !ok {
 		return &ValidationError{Name: "agent_id", err: errors.New(`ent: missing required field "AgentName.agent_id"`)}
@@ -232,6 +263,10 @@ func (_c *AgentNameCreate) createSpec() (*AgentName, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentname.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.NameKey(); ok {
+		_spec.SetField(agentname.FieldNameKey, field.TypeString, value)
+		_node.NameKey = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(agentname.FieldName, field.TypeString, value)

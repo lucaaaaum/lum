@@ -4,6 +4,7 @@ package manifestationcontribution
 
 import (
 	"fmt"
+	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -28,6 +29,8 @@ const (
 	FieldRole = "role"
 	// FieldRoleDescription holds the string denoting the role_description field in the database.
 	FieldRoleDescription = "role_description"
+	// FieldRelatorCode holds the string denoting the relator_code field in the database.
+	FieldRelatorCode = "relator_code"
 	// FieldCreditedAs holds the string denoting the credited_as field in the database.
 	FieldCreditedAs = "credited_as"
 	// FieldPosition holds the string denoting the position field in the database.
@@ -70,6 +73,7 @@ var Columns = []string{
 	FieldManifestationID,
 	FieldRole,
 	FieldRoleDescription,
+	FieldRelatorCode,
 	FieldCreditedAs,
 	FieldPosition,
 }
@@ -101,6 +105,10 @@ var (
 	DefaultRoleDescription string
 	// RoleDescriptionValidator is a validator for the "role_description" field. It is called by the builders before save.
 	RoleDescriptionValidator func(string) error
+	// DefaultRelatorCode holds the default value on creation for the "relator_code" field.
+	DefaultRelatorCode string
+	// RelatorCodeValidator is a validator for the "relator_code" field. It is called by the builders before save.
+	RelatorCodeValidator func(string) error
 	// CreditedAsValidator is a validator for the "credited_as" field. It is called by the builders before save.
 	CreditedAsValidator func(string) error
 	// PositionValidator is a validator for the "position" field. It is called by the builders before save.
@@ -109,34 +117,10 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Role defines the type for the "role" enum field.
-type Role string
-
-// Role values.
-const (
-	RolePublisher                           Role = "publisher"
-	RoleEditorOfCompilation                 Role = "editor_of_compilation"
-	RoleCompiler                            Role = "compiler"
-	RoleWriterOfIntroduction                Role = "writer_of_introduction"
-	RoleWriterOfPreface                     Role = "writer_of_preface"
-	RoleAuthorOfAfterword                   Role = "author_of_afterword"
-	RoleWriterOfSupplementaryTextualContent Role = "writer_of_supplementary_textual_content"
-	RoleIllustrator                         Role = "illustrator"
-	RoleCoverDesigner                       Role = "cover_designer"
-	RoleBookDesigner                        Role = "book_designer"
-	RoleProofreader                         Role = "proofreader"
-	RoleContributor                         Role = "contributor"
-	RoleOther                               Role = "other"
-)
-
-func (r Role) String() string {
-	return string(r)
-}
-
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
-func RoleValidator(r Role) error {
+func RoleValidator(r catalog.ManifestationRole) error {
 	switch r {
-	case RolePublisher, RoleEditorOfCompilation, RoleCompiler, RoleWriterOfIntroduction, RoleWriterOfPreface, RoleAuthorOfAfterword, RoleWriterOfSupplementaryTextualContent, RoleIllustrator, RoleCoverDesigner, RoleBookDesigner, RoleProofreader, RoleContributor, RoleOther:
+	case "publisher", "editor_of_compilation", "compiler", "writer_of_introduction", "writer_of_preface", "author_of_afterword", "writer_of_supplementary_textual_content", "illustrator", "cover_designer", "book_designer", "proofreader", "contributor", "other":
 		return nil
 	default:
 		return fmt.Errorf("manifestationcontribution: invalid enum value for role field: %q", r)
@@ -179,6 +163,11 @@ func ByRole(opts ...sql.OrderTermOption) OrderOption {
 // ByRoleDescription orders the results by the role_description field.
 func ByRoleDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRoleDescription, opts...).ToFunc()
+}
+
+// ByRelatorCode orders the results by the relator_code field.
+func ByRelatorCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRelatorCode, opts...).ToFunc()
 }
 
 // ByCreditedAs orders the results by the credited_as field.

@@ -7,7 +7,7 @@ lum is a multi-user library manager: a server that keeps your e-books and catalo
 
 ## How it works
 
-Users upload their files (EPUB or PDF) to `POST /documents`. lum detects the format from the bytes, stores them once even when several users upload the same file, and reads the metadata embedded in EPUBs to tie the document to the edition it embodies, found or created by its ISBN.
+Users upload their files (EPUB or PDF) to `POST /api/v1/documents`. lum detects the format from the bytes, stores them once even when several users upload the same file, and reads the metadata embedded in EPUBs to tie the document to the edition it embodies, found or created by its ISBN.
 
 The catalog follows the models libraries use (FRBR and its successor, IFLA LRM):
 
@@ -26,7 +26,14 @@ Authors, translators, publishers and every other contributor are **agents**, cre
 nix build
 ```
 
-If you badly want to use another build system, the regular `go build ./cmd/lum` works too, as long as you have Go 1.26.
+It builds the web interface and embeds it in the binary. Without nix, build the interface first (Node.js 24), then lum (Go 1.26):
+
+```sh
+(cd web && npm ci && npm run build)
+go build ./cmd/lum
+```
+
+A lum built without the interface still serves the API, and its pages say how to build the interface.
 
 ## Running it
 
@@ -42,15 +49,55 @@ lum keeps its catalog in a SQLite database and its files in a local directory, a
 | `LUM_JWT_TTL`         | How long a login token lasts, as a Go duration such as `24h` or `30m`. Defaults to `24h`.                         |
 | `LUM_LOG_LEVEL`       | `debug`, `info`, `warn`, `error` or `fatal`. Defaults to `info`.                                                  |
 
+Every setting can also go in a TOML file: `lum.example.toml` lists them all.
+
+### On NixOS
+
+The flake exposes a NixOS module that runs lum as a systemd service, keeping its database and files in `/var/lib/lum`:
+
+```nix
+{
+  inputs.lum.url = "github:lucaaaaum/lum/v0.1.0";
+
+  outputs =
+    { nixpkgs, lum, ... }:
+    {
+      nixosConfigurations.host = nixpkgs.lib.nixosSystem {
+        modules = [
+          lum.nixosModules.lum
+          (
+            { config, ... }:
+            {
+              sops.secrets."lum/jwt-secret" = { };
+              services.lum = {
+                enable = true;
+                jwtSecretFile = config.sops.secrets."lum/jwt-secret".path;
+                settings = {
+                  instance.name = "Biblioteca de Alexandria";
+                  server.addr = "127.0.0.1:8080";
+                };
+              };
+            }
+          )
+        ];
+      };
+    };
+}
+```
+
+`settings` takes every key of `lum.example.toml`. Leave a setting out to let the administrator change it in lum: the ones set here are locked. Secrets stay out of the Nix store: `jwtSecretFile` is handed to lum as a systemd credential, so the secret file may stay readable by root alone, as sops-nix and agenix leave it, and `secretsFile` is an environment file, such as a sops-nix template, for `LUM_JWT_SECRET` or any other `LUM_` variable.
+
 ## Using it
 
-While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
+The API lives under `/api/v1`. While it runs, its reference is at `/api/v1/docs`, and the OpenAPI spec at `/api/v1/openapi.json` (or `/api/v1/openapi.yaml`). The paths below are relative to `/api/v1`.
 
 | Resource     | What it holds                    |
 | ------------ | -------------------------------- |
+| `/server`    | The instance's name and version  |
 | `/auth`      | Registration and login           |
 | `/users`     | The accounts                     |
 | `/documents` | Uploaded files and their details |
+| `/system`    | The instance settings            |
 
 Logging in returns a JWT. Passwords are hashed with Argon2id, and usernames are compared case-insensitively, so `Machado` and `machado` are the same account.
 
@@ -58,7 +105,7 @@ See [ROADMAP.md](ROADMAP.md) for what comes next.
 
 ## Contributing
 
-We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools and ent.
+We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools, ent and Node.js.
 
 Settings for local runs go in a `.env` file at the repository root: copy `.env.example` and fill in `LUM_JWT_SECRET` (`openssl rand -base64 32` makes a good one). It is gitignored, and direnv loads it (see below).
 

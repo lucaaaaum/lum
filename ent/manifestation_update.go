@@ -86,6 +86,46 @@ func (_u *ManifestationUpdate) ClearPublicationDateSort() *ManifestationUpdate {
 	return _u
 }
 
+// SetTitleKey sets the "title_key" field.
+func (_u *ManifestationUpdate) SetTitleKey(v string) *ManifestationUpdate {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableTitleKey(v *string) *ManifestationUpdate {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *ManifestationUpdate) ClearTitleKey() *ManifestationUpdate {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *ManifestationUpdate) SetSortKey(v string) *ManifestationUpdate {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableSortKey(v *string) *ManifestationUpdate {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *ManifestationUpdate) ClearSortKey() *ManifestationUpdate {
+	_u.mutation.ClearSortKey()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *ManifestationUpdate) SetTitle(v string) *ManifestationUpdate {
 	_u.mutation.SetTitle(v)
@@ -438,6 +478,16 @@ func (_u *ManifestationUpdate) check() error {
 			return &ValidationError{Name: "publication_date", err: fmt.Errorf(`ent: validator failed for field "Manifestation.publication_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := manifestation.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.title_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := manifestation.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := manifestation.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Manifestation.title": %w`, err)}
@@ -510,6 +560,18 @@ func (_u *ManifestationUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.PublicationDateSortCleared() {
 		_spec.ClearField(manifestation.FieldPublicationDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(manifestation.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(manifestation.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(manifestation.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(manifestation.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(manifestation.FieldTitle, field.TypeString, value)
@@ -806,6 +868,46 @@ func (_u *ManifestationUpdateOne) AddPublicationDateSort(v int64) *Manifestation
 // ClearPublicationDateSort clears the value of the "publication_date_sort" field.
 func (_u *ManifestationUpdateOne) ClearPublicationDateSort() *ManifestationUpdateOne {
 	_u.mutation.ClearPublicationDateSort()
+	return _u
+}
+
+// SetTitleKey sets the "title_key" field.
+func (_u *ManifestationUpdateOne) SetTitleKey(v string) *ManifestationUpdateOne {
+	_u.mutation.SetTitleKey(v)
+	return _u
+}
+
+// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableTitleKey(v *string) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetTitleKey(*v)
+	}
+	return _u
+}
+
+// ClearTitleKey clears the value of the "title_key" field.
+func (_u *ManifestationUpdateOne) ClearTitleKey() *ManifestationUpdateOne {
+	_u.mutation.ClearTitleKey()
+	return _u
+}
+
+// SetSortKey sets the "sort_key" field.
+func (_u *ManifestationUpdateOne) SetSortKey(v string) *ManifestationUpdateOne {
+	_u.mutation.SetSortKey(v)
+	return _u
+}
+
+// SetNillableSortKey sets the "sort_key" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableSortKey(v *string) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetSortKey(*v)
+	}
+	return _u
+}
+
+// ClearSortKey clears the value of the "sort_key" field.
+func (_u *ManifestationUpdateOne) ClearSortKey() *ManifestationUpdateOne {
+	_u.mutation.ClearSortKey()
 	return _u
 }
 
@@ -1174,6 +1276,16 @@ func (_u *ManifestationUpdateOne) check() error {
 			return &ValidationError{Name: "publication_date", err: fmt.Errorf(`ent: validator failed for field "Manifestation.publication_date": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TitleKey(); ok {
+		if err := manifestation.TitleKeyValidator(v); err != nil {
+			return &ValidationError{Name: "title_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.title_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.SortKey(); ok {
+		if err := manifestation.SortKeyValidator(v); err != nil {
+			return &ValidationError{Name: "sort_key", err: fmt.Errorf(`ent: validator failed for field "Manifestation.sort_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := manifestation.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Manifestation.title": %w`, err)}
@@ -1263,6 +1375,18 @@ func (_u *ManifestationUpdateOne) sqlSave(ctx context.Context) (_node *Manifesta
 	}
 	if _u.mutation.PublicationDateSortCleared() {
 		_spec.ClearField(manifestation.FieldPublicationDateSort, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.TitleKey(); ok {
+		_spec.SetField(manifestation.FieldTitleKey, field.TypeString, value)
+	}
+	if _u.mutation.TitleKeyCleared() {
+		_spec.ClearField(manifestation.FieldTitleKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.SortKey(); ok {
+		_spec.SetField(manifestation.FieldSortKey, field.TypeString, value)
+	}
+	if _u.mutation.SortKeyCleared() {
+		_spec.ClearField(manifestation.FieldSortKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(manifestation.FieldTitle, field.TypeString, value)

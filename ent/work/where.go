@@ -76,6 +76,16 @@ func OriginDateSort(v int64) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldOriginDateSort, v))
 }
 
+// TitleKey applies equality check predicate on the "title_key" field. It's identical to TitleKeyEQ.
+func TitleKey(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldTitleKey, v))
+}
+
+// SortKey applies equality check predicate on the "sort_key" field. It's identical to SortKeyEQ.
+func SortKey(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldSortKey, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldTitle, v))
@@ -89,6 +99,11 @@ func SortTitle(v string) predicate.Work {
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldDescription, v))
+}
+
+// OriginCountryID applies equality check predicate on the "origin_country_id" field. It's identical to OriginCountryIDEQ.
+func OriginCountryID(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldOriginCountryID, v))
 }
 
 // OriginalLanguage applies equality check predicate on the "original_language" field. It's identical to OriginalLanguageEQ.
@@ -299,6 +314,156 @@ func OriginDateSortIsNil() predicate.Work {
 // OriginDateSortNotNil applies the NotNil predicate on the "origin_date_sort" field.
 func OriginDateSortNotNil() predicate.Work {
 	return predicate.Work(sql.FieldNotNull(FieldOriginDateSort))
+}
+
+// TitleKeyEQ applies the EQ predicate on the "title_key" field.
+func TitleKeyEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldTitleKey, v))
+}
+
+// TitleKeyNEQ applies the NEQ predicate on the "title_key" field.
+func TitleKeyNEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldNEQ(FieldTitleKey, v))
+}
+
+// TitleKeyIn applies the In predicate on the "title_key" field.
+func TitleKeyIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldIn(FieldTitleKey, vs...))
+}
+
+// TitleKeyNotIn applies the NotIn predicate on the "title_key" field.
+func TitleKeyNotIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldNotIn(FieldTitleKey, vs...))
+}
+
+// TitleKeyGT applies the GT predicate on the "title_key" field.
+func TitleKeyGT(v string) predicate.Work {
+	return predicate.Work(sql.FieldGT(FieldTitleKey, v))
+}
+
+// TitleKeyGTE applies the GTE predicate on the "title_key" field.
+func TitleKeyGTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldGTE(FieldTitleKey, v))
+}
+
+// TitleKeyLT applies the LT predicate on the "title_key" field.
+func TitleKeyLT(v string) predicate.Work {
+	return predicate.Work(sql.FieldLT(FieldTitleKey, v))
+}
+
+// TitleKeyLTE applies the LTE predicate on the "title_key" field.
+func TitleKeyLTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldLTE(FieldTitleKey, v))
+}
+
+// TitleKeyContains applies the Contains predicate on the "title_key" field.
+func TitleKeyContains(v string) predicate.Work {
+	return predicate.Work(sql.FieldContains(FieldTitleKey, v))
+}
+
+// TitleKeyHasPrefix applies the HasPrefix predicate on the "title_key" field.
+func TitleKeyHasPrefix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasPrefix(FieldTitleKey, v))
+}
+
+// TitleKeyHasSuffix applies the HasSuffix predicate on the "title_key" field.
+func TitleKeyHasSuffix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasSuffix(FieldTitleKey, v))
+}
+
+// TitleKeyIsNil applies the IsNil predicate on the "title_key" field.
+func TitleKeyIsNil() predicate.Work {
+	return predicate.Work(sql.FieldIsNull(FieldTitleKey))
+}
+
+// TitleKeyNotNil applies the NotNil predicate on the "title_key" field.
+func TitleKeyNotNil() predicate.Work {
+	return predicate.Work(sql.FieldNotNull(FieldTitleKey))
+}
+
+// TitleKeyEqualFold applies the EqualFold predicate on the "title_key" field.
+func TitleKeyEqualFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldEqualFold(FieldTitleKey, v))
+}
+
+// TitleKeyContainsFold applies the ContainsFold predicate on the "title_key" field.
+func TitleKeyContainsFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldContainsFold(FieldTitleKey, v))
+}
+
+// SortKeyEQ applies the EQ predicate on the "sort_key" field.
+func SortKeyEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldSortKey, v))
+}
+
+// SortKeyNEQ applies the NEQ predicate on the "sort_key" field.
+func SortKeyNEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldNEQ(FieldSortKey, v))
+}
+
+// SortKeyIn applies the In predicate on the "sort_key" field.
+func SortKeyIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldIn(FieldSortKey, vs...))
+}
+
+// SortKeyNotIn applies the NotIn predicate on the "sort_key" field.
+func SortKeyNotIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldNotIn(FieldSortKey, vs...))
+}
+
+// SortKeyGT applies the GT predicate on the "sort_key" field.
+func SortKeyGT(v string) predicate.Work {
+	return predicate.Work(sql.FieldGT(FieldSortKey, v))
+}
+
+// SortKeyGTE applies the GTE predicate on the "sort_key" field.
+func SortKeyGTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldGTE(FieldSortKey, v))
+}
+
+// SortKeyLT applies the LT predicate on the "sort_key" field.
+func SortKeyLT(v string) predicate.Work {
+	return predicate.Work(sql.FieldLT(FieldSortKey, v))
+}
+
+// SortKeyLTE applies the LTE predicate on the "sort_key" field.
+func SortKeyLTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldLTE(FieldSortKey, v))
+}
+
+// SortKeyContains applies the Contains predicate on the "sort_key" field.
+func SortKeyContains(v string) predicate.Work {
+	return predicate.Work(sql.FieldContains(FieldSortKey, v))
+}
+
+// SortKeyHasPrefix applies the HasPrefix predicate on the "sort_key" field.
+func SortKeyHasPrefix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasPrefix(FieldSortKey, v))
+}
+
+// SortKeyHasSuffix applies the HasSuffix predicate on the "sort_key" field.
+func SortKeyHasSuffix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasSuffix(FieldSortKey, v))
+}
+
+// SortKeyIsNil applies the IsNil predicate on the "sort_key" field.
+func SortKeyIsNil() predicate.Work {
+	return predicate.Work(sql.FieldIsNull(FieldSortKey))
+}
+
+// SortKeyNotNil applies the NotNil predicate on the "sort_key" field.
+func SortKeyNotNil() predicate.Work {
+	return predicate.Work(sql.FieldNotNull(FieldSortKey))
+}
+
+// SortKeyEqualFold applies the EqualFold predicate on the "sort_key" field.
+func SortKeyEqualFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldEqualFold(FieldSortKey, v))
+}
+
+// SortKeyContainsFold applies the ContainsFold predicate on the "sort_key" field.
+func SortKeyContainsFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldContainsFold(FieldSortKey, v))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.
@@ -514,6 +679,81 @@ func DescriptionEqualFold(v string) predicate.Work {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Work {
 	return predicate.Work(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// OriginCountryIDEQ applies the EQ predicate on the "origin_country_id" field.
+func OriginCountryIDEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldEQ(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDNEQ applies the NEQ predicate on the "origin_country_id" field.
+func OriginCountryIDNEQ(v string) predicate.Work {
+	return predicate.Work(sql.FieldNEQ(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDIn applies the In predicate on the "origin_country_id" field.
+func OriginCountryIDIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldIn(FieldOriginCountryID, vs...))
+}
+
+// OriginCountryIDNotIn applies the NotIn predicate on the "origin_country_id" field.
+func OriginCountryIDNotIn(vs ...string) predicate.Work {
+	return predicate.Work(sql.FieldNotIn(FieldOriginCountryID, vs...))
+}
+
+// OriginCountryIDGT applies the GT predicate on the "origin_country_id" field.
+func OriginCountryIDGT(v string) predicate.Work {
+	return predicate.Work(sql.FieldGT(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDGTE applies the GTE predicate on the "origin_country_id" field.
+func OriginCountryIDGTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldGTE(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDLT applies the LT predicate on the "origin_country_id" field.
+func OriginCountryIDLT(v string) predicate.Work {
+	return predicate.Work(sql.FieldLT(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDLTE applies the LTE predicate on the "origin_country_id" field.
+func OriginCountryIDLTE(v string) predicate.Work {
+	return predicate.Work(sql.FieldLTE(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDContains applies the Contains predicate on the "origin_country_id" field.
+func OriginCountryIDContains(v string) predicate.Work {
+	return predicate.Work(sql.FieldContains(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDHasPrefix applies the HasPrefix predicate on the "origin_country_id" field.
+func OriginCountryIDHasPrefix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasPrefix(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDHasSuffix applies the HasSuffix predicate on the "origin_country_id" field.
+func OriginCountryIDHasSuffix(v string) predicate.Work {
+	return predicate.Work(sql.FieldHasSuffix(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDIsNil applies the IsNil predicate on the "origin_country_id" field.
+func OriginCountryIDIsNil() predicate.Work {
+	return predicate.Work(sql.FieldIsNull(FieldOriginCountryID))
+}
+
+// OriginCountryIDNotNil applies the NotNil predicate on the "origin_country_id" field.
+func OriginCountryIDNotNil() predicate.Work {
+	return predicate.Work(sql.FieldNotNull(FieldOriginCountryID))
+}
+
+// OriginCountryIDEqualFold applies the EqualFold predicate on the "origin_country_id" field.
+func OriginCountryIDEqualFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldEqualFold(FieldOriginCountryID, v))
+}
+
+// OriginCountryIDContainsFold applies the ContainsFold predicate on the "origin_country_id" field.
+func OriginCountryIDContainsFold(v string) predicate.Work {
+	return predicate.Work(sql.FieldContainsFold(FieldOriginCountryID, v))
 }
 
 // OriginalLanguageEQ applies the EQ predicate on the "original_language" field.

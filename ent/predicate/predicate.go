@@ -39,11 +39,23 @@ type ManifestationContribution func(*sql.Selector)
 // ManifestationIdentifier is the predicate function for manifestationidentifier builders.
 type ManifestationIdentifier func(*sql.Selector)
 
+// ReaderProfile is the predicate function for readerprofile builders.
+type ReaderProfile func(*sql.Selector)
+
+// Reading is the predicate function for entreading builders.
+type Reading func(*sql.Selector)
+
+// SystemSettings is the predicate function for systemsettings builders.
+type SystemSettings func(*sql.Selector)
+
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
 
 // UserPassword is the predicate function for userpassword builders.
 type UserPassword func(*sql.Selector)
+
+// UserSettings is the predicate function for usersettings builders.
+type UserSettings func(*sql.Selector)
 
 // Work is the predicate function for work builders.
 type Work func(*sql.Selector)

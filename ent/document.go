@@ -8,6 +8,7 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/user"
+	"lum/internal/domain/sharing"
 	"strings"
 	"time"
 
@@ -25,17 +26,24 @@ type Document struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// FileID holds the value of the "file_id" field.
+	FileID uuid.UUID `json:"file_id,omitempty"`
+	// ManifestationID holds the value of the "manifestation_id" field.
+	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty"`
+	// OwnerID holds the value of the "owner_id" field.
+	OwnerID *uuid.UUID `json:"owner_id,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// OriginalFilename holds the value of the "original_filename" field.
 	OriginalFilename string `json:"original_filename,omitempty"`
+	// Visibility holds the value of the "visibility" field.
+	Visibility sharing.Visibility `json:"visibility,omitempty"`
+	// Downloadable holds the value of the "downloadable" field.
+	Downloadable bool `json:"downloadable,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DocumentQuery when eager-loading is set.
-	Edges                   DocumentEdges `json:"edges"`
-	file_documents          *uuid.UUID
-	manifestation_documents *uuid.UUID
-	user_documents          *uuid.UUID
-	selectValues            sql.SelectValues
+	Edges        DocumentEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // DocumentEdges holds the relations/edges for other nodes in the graph.
@@ -46,9 +54,11 @@ type DocumentEdges struct {
 	Manifestation *Manifestation `json:"manifestation,omitempty"`
 	// Owner holds the value of the owner edge.
 	Owner *User `json:"owner,omitempty"`
+	// Readings holds the value of the readings edge.
+	Readings []*Reading `json:"readings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // FileOrErr returns the File value or an error if the edge
@@ -84,23 +94,30 @@ func (e DocumentEdges) OwnerOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "owner"}
 }
 
+// ReadingsOrErr returns the Readings value or an error if the edge
+// was not loaded in eager-loading.
+func (e DocumentEdges) ReadingsOrErr() ([]*Reading, error) {
+	if e.loadedTypes[3] {
+		return e.Readings, nil
+	}
+	return nil, &NotLoadedError{edge: "readings"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Document) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case document.FieldDescription, document.FieldOriginalFilename:
+		case document.FieldManifestationID, document.FieldOwnerID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case document.FieldDownloadable:
+			values[i] = new(sql.NullBool)
+		case document.FieldDescription, document.FieldOriginalFilename, document.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case document.FieldCreatedAt, document.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case document.FieldID:
+		case document.FieldID, document.FieldFileID:
 			values[i] = new(uuid.UUID)
-		case document.ForeignKeys[0]: // file_documents
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case document.ForeignKeys[1]: // manifestation_documents
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case document.ForeignKeys[2]: // user_documents
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -134,6 +151,26 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case document.FieldFileID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field file_id", values[i])
+			} else if value != nil {
+				_m.FileID = *value
+			}
+		case document.FieldManifestationID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field manifestation_id", values[i])
+			} else if value.Valid {
+				_m.ManifestationID = new(uuid.UUID)
+				*_m.ManifestationID = *value.S.(*uuid.UUID)
+			}
+		case document.FieldOwnerID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field owner_id", values[i])
+			} else if value.Valid {
+				_m.OwnerID = new(uuid.UUID)
+				*_m.OwnerID = *value.S.(*uuid.UUID)
+			}
 		case document.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field description", values[i])
@@ -146,26 +183,17 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.OriginalFilename = value.String
 			}
-		case document.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field file_documents", values[i])
+		case document.FieldVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field visibility", values[i])
 			} else if value.Valid {
-				_m.file_documents = new(uuid.UUID)
-				*_m.file_documents = *value.S.(*uuid.UUID)
+				_m.Visibility = sharing.Visibility(value.String)
 			}
-		case document.ForeignKeys[1]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field manifestation_documents", values[i])
+		case document.FieldDownloadable:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field downloadable", values[i])
 			} else if value.Valid {
-				_m.manifestation_documents = new(uuid.UUID)
-				*_m.manifestation_documents = *value.S.(*uuid.UUID)
-			}
-		case document.ForeignKeys[2]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field user_documents", values[i])
-			} else if value.Valid {
-				_m.user_documents = new(uuid.UUID)
-				*_m.user_documents = *value.S.(*uuid.UUID)
+				_m.Downloadable = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -193,6 +221,11 @@ func (_m *Document) QueryManifestation() *ManifestationQuery {
 // QueryOwner queries the "owner" edge of the Document entity.
 func (_m *Document) QueryOwner() *UserQuery {
 	return NewDocumentClient(_m.config).QueryOwner(_m)
+}
+
+// QueryReadings queries the "readings" edge of the Document entity.
+func (_m *Document) QueryReadings() *ReadingQuery {
+	return NewDocumentClient(_m.config).QueryReadings(_m)
 }
 
 // Update returns a builder for updating this Document.
@@ -224,11 +257,30 @@ func (_m *Document) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("file_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FileID))
+	builder.WriteString(", ")
+	if v := _m.ManifestationID; v != nil {
+		builder.WriteString("manifestation_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.OwnerID; v != nil {
+		builder.WriteString("owner_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
 	builder.WriteString("original_filename=")
 	builder.WriteString(_m.OriginalFilename)
+	builder.WriteString(", ")
+	builder.WriteString("visibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
+	builder.WriteString(", ")
+	builder.WriteString("downloadable=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Downloadable))
 	builder.WriteByte(')')
 	return builder.String()
 }

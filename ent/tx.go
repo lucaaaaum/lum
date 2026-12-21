@@ -34,10 +34,18 @@ type Tx struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// ReaderProfile is the client for interacting with the ReaderProfile builders.
+	ReaderProfile *ReaderProfileClient
+	// Reading is the client for interacting with the Reading builders.
+	Reading *ReadingClient
+	// SystemSettings is the client for interacting with the SystemSettings builders.
+	SystemSettings *SystemSettingsClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserPassword is the client for interacting with the UserPassword builders.
 	UserPassword *UserPasswordClient
+	// UserSettings is the client for interacting with the UserSettings builders.
+	UserSettings *UserSettingsClient
 	// Work is the client for interacting with the Work builders.
 	Work *WorkClient
 	// WorkContribution is the client for interacting with the WorkContribution builders.
@@ -184,8 +192,12 @@ func (tx *Tx) init() {
 	tx.Manifestation = NewManifestationClient(tx.config)
 	tx.ManifestationContribution = NewManifestationContributionClient(tx.config)
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
+	tx.ReaderProfile = NewReaderProfileClient(tx.config)
+	tx.Reading = NewReadingClient(tx.config)
+	tx.SystemSettings = NewSystemSettingsClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserPassword = NewUserPasswordClient(tx.config)
+	tx.UserSettings = NewUserSettingsClient(tx.config)
 	tx.Work = NewWorkClient(tx.config)
 	tx.WorkContribution = NewWorkContributionClient(tx.config)
 }

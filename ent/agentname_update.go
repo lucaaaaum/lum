@@ -36,6 +36,26 @@ func (_u *AgentNameUpdate) SetUpdatedAt(v time.Time) *AgentNameUpdate {
 	return _u
 }
 
+// SetNameKey sets the "name_key" field.
+func (_u *AgentNameUpdate) SetNameKey(v string) *AgentNameUpdate {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentNameUpdate) SetNillableNameKey(v *string) *AgentNameUpdate {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentNameUpdate) ClearNameKey() *AgentNameUpdate {
+	_u.mutation.ClearNameKey()
+	return _u
+}
+
 // SetAgentID sets the "agent_id" field.
 func (_u *AgentNameUpdate) SetAgentID(v uuid.UUID) *AgentNameUpdate {
 	_u.mutation.SetAgentID(v)
@@ -122,7 +142,9 @@ func (_u *AgentNameUpdate) ClearAgent() *AgentNameUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *AgentNameUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -149,15 +171,24 @@ func (_u *AgentNameUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *AgentNameUpdate) defaults() {
+func (_u *AgentNameUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if agentname.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentname.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentname.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AgentNameUpdate) check() error {
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agentname.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "AgentName.name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := agentname.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AgentName.name": %w`, err)}
@@ -193,6 +224,12 @@ func (_u *AgentNameUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentname.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agentname.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agentname.FieldNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(agentname.FieldName, field.TypeString, value)
@@ -261,6 +298,26 @@ type AgentNameUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AgentNameUpdateOne) SetUpdatedAt(v time.Time) *AgentNameUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetNameKey sets the "name_key" field.
+func (_u *AgentNameUpdateOne) SetNameKey(v string) *AgentNameUpdateOne {
+	_u.mutation.SetNameKey(v)
+	return _u
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_u *AgentNameUpdateOne) SetNillableNameKey(v *string) *AgentNameUpdateOne {
+	if v != nil {
+		_u.SetNameKey(*v)
+	}
+	return _u
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (_u *AgentNameUpdateOne) ClearNameKey() *AgentNameUpdateOne {
+	_u.mutation.ClearNameKey()
 	return _u
 }
 
@@ -363,7 +420,9 @@ func (_u *AgentNameUpdateOne) Select(field string, fields ...string) *AgentNameU
 
 // Save executes the query and returns the updated AgentName entity.
 func (_u *AgentNameUpdateOne) Save(ctx context.Context) (*AgentName, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -390,15 +449,24 @@ func (_u *AgentNameUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *AgentNameUpdateOne) defaults() {
+func (_u *AgentNameUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if agentname.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentname.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentname.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AgentNameUpdateOne) check() error {
+	if v, ok := _u.mutation.NameKey(); ok {
+		if err := agentname.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "AgentName.name_key": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := agentname.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AgentName.name": %w`, err)}
@@ -451,6 +519,12 @@ func (_u *AgentNameUpdateOne) sqlSave(ctx context.Context) (_node *AgentName, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentname.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.NameKey(); ok {
+		_spec.SetField(agentname.FieldNameKey, field.TypeString, value)
+	}
+	if _u.mutation.NameKeyCleared() {
+		_spec.ClearField(agentname.FieldNameKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(agentname.FieldName, field.TypeString, value)

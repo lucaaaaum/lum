@@ -31,6 +31,12 @@ type Agent struct {
 	EndDate string `json:"end_date,omitempty"`
 	// Derived from end_date by a hook; Unix time of its earliest bound.
 	EndDateSort *int64 `json:"end_date_sort,omitempty"`
+	// Derived from name by a hook; see catalog.MatchKey.
+	NameKey string `json:"name_key,omitempty"`
+	// Derived from sort_name by a hook; see catalog.MatchKey.
+	SortNameKey string `json:"sort_name_key,omitempty"`
+	// Derived from sort_name, or name, by a hook; see catalog.MatchKey.
+	SortKey string `json:"sort_key,omitempty"`
 	// Kind holds the value of the "kind" field.
 	Kind agent.Kind `json:"kind,omitempty"`
 	// Name holds the value of the "name" field.
@@ -43,12 +49,14 @@ type Agent struct {
 	Gender agent.Gender `json:"gender,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
+	// BeginCountryID holds the value of the "begin_country_id" field.
+	BeginCountryID *string `json:"begin_country_id,omitempty"`
+	// EndCountryID holds the value of the "end_country_id" field.
+	EndCountryID *string `json:"end_country_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AgentQuery when eager-loading is set.
-	Edges                AgentEdges `json:"edges"`
-	country_begun_agents *string
-	country_ended_agents *string
-	selectValues         sql.SelectValues
+	Edges        AgentEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // AgentEdges holds the relations/edges for other nodes in the graph.
@@ -179,16 +187,12 @@ func (*Agent) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case agent.FieldBeginDateSort, agent.FieldEndDateSort:
 			values[i] = new(sql.NullInt64)
-		case agent.FieldBeginDate, agent.FieldEndDate, agent.FieldKind, agent.FieldName, agent.FieldSortName, agent.FieldFullerName, agent.FieldGender, agent.FieldDescription:
+		case agent.FieldBeginDate, agent.FieldEndDate, agent.FieldNameKey, agent.FieldSortNameKey, agent.FieldSortKey, agent.FieldKind, agent.FieldName, agent.FieldSortName, agent.FieldFullerName, agent.FieldGender, agent.FieldDescription, agent.FieldBeginCountryID, agent.FieldEndCountryID:
 			values[i] = new(sql.NullString)
 		case agent.FieldCreatedAt, agent.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		case agent.FieldID:
 			values[i] = new(uuid.UUID)
-		case agent.ForeignKeys[0]: // country_begun_agents
-			values[i] = new(sql.NullString)
-		case agent.ForeignKeys[1]: // country_ended_agents
-			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -248,6 +252,24 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 				_m.EndDateSort = new(int64)
 				*_m.EndDateSort = value.Int64
 			}
+		case agent.FieldNameKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field name_key", values[i])
+			} else if value.Valid {
+				_m.NameKey = value.String
+			}
+		case agent.FieldSortNameKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sort_name_key", values[i])
+			} else if value.Valid {
+				_m.SortNameKey = value.String
+			}
+		case agent.FieldSortKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field sort_key", values[i])
+			} else if value.Valid {
+				_m.SortKey = value.String
+			}
 		case agent.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field kind", values[i])
@@ -284,19 +306,19 @@ func (_m *Agent) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case agent.ForeignKeys[0]:
+		case agent.FieldBeginCountryID:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field country_begun_agents", values[i])
+				return fmt.Errorf("unexpected type %T for field begin_country_id", values[i])
 			} else if value.Valid {
-				_m.country_begun_agents = new(string)
-				*_m.country_begun_agents = value.String
+				_m.BeginCountryID = new(string)
+				*_m.BeginCountryID = value.String
 			}
-		case agent.ForeignKeys[1]:
+		case agent.FieldEndCountryID:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field country_ended_agents", values[i])
+				return fmt.Errorf("unexpected type %T for field end_country_id", values[i])
 			} else if value.Valid {
-				_m.country_ended_agents = new(string)
-				*_m.country_ended_agents = value.String
+				_m.EndCountryID = new(string)
+				*_m.EndCountryID = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -406,6 +428,15 @@ func (_m *Agent) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	builder.WriteString("name_key=")
+	builder.WriteString(_m.NameKey)
+	builder.WriteString(", ")
+	builder.WriteString("sort_name_key=")
+	builder.WriteString(_m.SortNameKey)
+	builder.WriteString(", ")
+	builder.WriteString("sort_key=")
+	builder.WriteString(_m.SortKey)
+	builder.WriteString(", ")
 	builder.WriteString("kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
 	builder.WriteString(", ")
@@ -423,6 +454,16 @@ func (_m *Agent) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	if v := _m.BeginCountryID; v != nil {
+		builder.WriteString("begin_country_id=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.EndCountryID; v != nil {
+		builder.WriteString("end_country_id=")
+		builder.WriteString(*v)
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }
