@@ -34,6 +34,8 @@ type UserSettings struct {
 	ProfileVisibility sharing.Visibility `json:"profile_visibility,omitempty"`
 	// DefaultReadingVisibility holds the value of the "default_reading_visibility" field.
 	DefaultReadingVisibility sharing.Visibility `json:"default_reading_visibility,omitempty"`
+	// ResumeAbandonedReadings holds the value of the "resume_abandoned_readings" field.
+	ResumeAbandonedReadings bool `json:"resume_abandoned_readings,omitempty"`
 	// ReaderFetchAhead holds the value of the "reader_fetch_ahead" field.
 	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
 	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
@@ -69,7 +71,7 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersettings.FieldDefaultDocumentDownloadable:
+		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings:
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
@@ -141,6 +143,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field default_reading_visibility", values[i])
 			} else if value.Valid {
 				_m.DefaultReadingVisibility = sharing.Visibility(value.String)
+			}
+		case usersettings.FieldResumeAbandonedReadings:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field resume_abandoned_readings", values[i])
+			} else if value.Valid {
+				_m.ResumeAbandonedReadings = value.Bool
 			}
 		case usersettings.FieldReaderFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -217,6 +225,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_reading_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultReadingVisibility))
+	builder.WriteString(", ")
+	builder.WriteString("resume_abandoned_readings=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ResumeAbandonedReadings))
 	builder.WriteString(", ")
 	if v := _m.ReaderFetchAhead; v != nil {
 		builder.WriteString("reader_fetch_ahead=")

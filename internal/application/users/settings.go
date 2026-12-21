@@ -28,6 +28,7 @@ func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 		DefaultDocumentDownloadable: true,
 		ProfileVisibility:           sharing.Private,
 		DefaultReadingVisibility:    sharing.Private,
+		ResumeAbandonedReadings:     true,
 	}
 }
 
@@ -38,6 +39,7 @@ type SettingsChanges struct {
 	DefaultDocumentDownloadable *bool
 	ProfileVisibility           *sharing.Visibility
 	DefaultReadingVisibility    *sharing.Visibility
+	ResumeAbandonedReadings     *bool
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
 }
@@ -57,6 +59,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 			SetNillableProfileVisibility(changes.ProfileVisibility).
 			SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+			SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 			Save(ctx)
@@ -69,6 +72,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 		SetNillableProfileVisibility(changes.ProfileVisibility).
 		SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 		Save(ctx)

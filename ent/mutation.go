@@ -17468,6 +17468,7 @@ type UserSettingsMutation struct {
 	default_document_downloadable *bool
 	profile_visibility            *sharing.Visibility
 	default_reading_visibility    *sharing.Visibility
+	resume_abandoned_readings     *bool
 	reader_fetch_ahead            *int
 	addreader_fetch_ahead         *int
 	reader_fetch_behind           *int
@@ -17836,6 +17837,42 @@ func (m *UserSettingsMutation) ResetDefaultReadingVisibility() {
 	m.default_reading_visibility = nil
 }
 
+// SetResumeAbandonedReadings sets the "resume_abandoned_readings" field.
+func (m *UserSettingsMutation) SetResumeAbandonedReadings(b bool) {
+	m.resume_abandoned_readings = &b
+}
+
+// ResumeAbandonedReadings returns the value of the "resume_abandoned_readings" field in the mutation.
+func (m *UserSettingsMutation) ResumeAbandonedReadings() (r bool, exists bool) {
+	v := m.resume_abandoned_readings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResumeAbandonedReadings returns the old "resume_abandoned_readings" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldResumeAbandonedReadings(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResumeAbandonedReadings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResumeAbandonedReadings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResumeAbandonedReadings: %w", err)
+	}
+	return oldValue.ResumeAbandonedReadings, nil
+}
+
+// ResetResumeAbandonedReadings resets all changes to the "resume_abandoned_readings" field.
+func (m *UserSettingsMutation) ResetResumeAbandonedReadings() {
+	m.resume_abandoned_readings = nil
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (m *UserSettingsMutation) SetReaderFetchAhead(i int) {
 	m.reader_fetch_ahead = &i
@@ -18037,7 +18074,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -18058,6 +18095,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	}
 	if m.default_reading_visibility != nil {
 		fields = append(fields, usersettings.FieldDefaultReadingVisibility)
+	}
+	if m.resume_abandoned_readings != nil {
+		fields = append(fields, usersettings.FieldResumeAbandonedReadings)
 	}
 	if m.reader_fetch_ahead != nil {
 		fields = append(fields, usersettings.FieldReaderFetchAhead)
@@ -18087,6 +18127,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfileVisibility()
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.DefaultReadingVisibility()
+	case usersettings.FieldResumeAbandonedReadings:
+		return m.ResumeAbandonedReadings()
 	case usersettings.FieldReaderFetchAhead:
 		return m.ReaderFetchAhead()
 	case usersettings.FieldReaderFetchBehind:
@@ -18114,6 +18156,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldProfileVisibility(ctx)
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.OldDefaultReadingVisibility(ctx)
+	case usersettings.FieldResumeAbandonedReadings:
+		return m.OldResumeAbandonedReadings(ctx)
 	case usersettings.FieldReaderFetchAhead:
 		return m.OldReaderFetchAhead(ctx)
 	case usersettings.FieldReaderFetchBehind:
@@ -18175,6 +18219,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDefaultReadingVisibility(v)
+		return nil
+	case usersettings.FieldResumeAbandonedReadings:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResumeAbandonedReadings(v)
 		return nil
 	case usersettings.FieldReaderFetchAhead:
 		v, ok := value.(int)
@@ -18301,6 +18352,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldDefaultReadingVisibility:
 		m.ResetDefaultReadingVisibility()
+		return nil
+	case usersettings.FieldResumeAbandonedReadings:
+		m.ResetResumeAbandonedReadings()
 		return nil
 	case usersettings.FieldReaderFetchAhead:
 		m.ResetReaderFetchAhead()

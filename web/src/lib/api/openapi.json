@@ -2184,6 +2184,10 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "resume_abandoned_readings": {
+            "description": "Whether opening a document the user abandoned marks it as being read again",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2191,6 +2195,7 @@
           "default_document_downloadable",
           "profile_visibility",
           "default_reading_visibility",
+          "resume_abandoned_readings",
           "reader_fetch_ahead",
           "reader_fetch_behind"
         ],
@@ -2670,6 +2675,10 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "resume_abandoned_readings": {
+            "description": "Whether opening a document the user abandoned marks it as being read again",
+            "type": "boolean"
           }
         },
         "type": "object"

@@ -1066,12 +1066,16 @@ func init() {
 	usersettingsDescDefaultDocumentDownloadable := usersettingsFields[2].Descriptor()
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
+	// usersettingsDescResumeAbandonedReadings is the schema descriptor for resume_abandoned_readings field.
+	usersettingsDescResumeAbandonedReadings := usersettingsFields[5].Descriptor()
+	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
+	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[5].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[6].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[6].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[7].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescID is the schema descriptor for id field.

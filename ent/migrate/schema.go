@@ -581,6 +581,7 @@ var (
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "resume_abandoned_readings", Type: field.TypeBool, Default: true},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
@@ -593,7 +594,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[9]},
+				Columns:    []*schema.Column{UserSettingsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

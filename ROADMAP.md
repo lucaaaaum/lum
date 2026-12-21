@@ -87,6 +87,7 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [x] Opening an abandoned book takes it up again (`reading`), as a user setting on by default.
 - [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.

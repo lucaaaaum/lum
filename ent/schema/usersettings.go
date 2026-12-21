@@ -41,6 +41,8 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("default_reading_visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// Whether opening an abandoned Document marks it as being read again.
+		field.Bool("resume_abandoned_readings").Default(true),
 		// How many pages the reader fetches beyond the one shown, as the user
 		// chose it; the reader fetches no more than the instance allows, and
 		// NULL takes the instance limit.

@@ -120,8 +120,8 @@ func TestTheUserChoosesTheStatusRatingAndVisibility(t *testing.T) {
 	if abandoned.Status != "abandoned" || abandoned.Rating != 0 || abandoned.Visibility != "public" {
 		t.Errorf("reading = %+v, want it abandoned, without a rating and still public", abandoned)
 	}
-	if reopened := decode[readingBody](t, api.Put(readingOf(doc.Id)+"/position", machado, position("chapter-2", 0, 0.1))); reopened.Status != "abandoned" {
-		t.Errorf("status after opening an abandoned book = %q, want it left to the user", reopened.Status)
+	if reopened := decode[readingBody](t, api.Put(readingOf(doc.Id)+"/position", machado, position("chapter-2", 0, 0.1))); reopened.Status != "reading" || reopened.Position.UnitId != "chapter-2" {
+		t.Errorf("reading after opening an abandoned book = %+v, want it taken up again where it stopped", reopened)
 	}
 	if cleared := decode[readingBody](t, api.Patch(readingOf(doc.Id), machado, map[string]any{"clear": []string{"status"}})); cleared.Status != "" {
 		t.Errorf("status = %q, want none once cleared", cleared.Status)
@@ -264,5 +264,22 @@ func TestReadingEnumTagsMatchTheirValues(t *testing.T) {
 		if got, want := field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {
 			t.Errorf("%s enum = %q, want %q", tt.field, got, want)
 		}
+	}
+}
+
+func TestAUserMayKeepAnAbandonedBookAbandonedWhenOpeningIt(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+	doc := upload(t, api, machado, nil)
+
+	settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"resume_abandoned_readings": false}))
+	if settings["resume_abandoned_readings"] != false {
+		t.Errorf("settings = %v, want abandoned books left abandoned", settings)
+	}
+	api.Patch(readingOf(doc.Id), machado, map[string]any{"status": "abandoned"})
+
+	looked := decode[readingBody](t, api.Put(readingOf(doc.Id)+"/position", machado, position("chapter-3", 0.5, 0.2)))
+	if looked.Status != "abandoned" || looked.Position == nil || looked.Position.UnitId != "chapter-3" {
+		t.Errorf("reading = %+v, want it still abandoned, with where it stopped saved", looked)
 	}
 }

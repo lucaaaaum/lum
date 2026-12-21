@@ -26,15 +26,18 @@ func (Status) Values() []string {
 const MaxRating = 10
 
 // Progressed is the status a reading takes once the reader saves a position:
-// opening a book not yet started marks it as being read, and reaching its end
-// marks it as read. A status the user chose otherwise stays, so rereading a
-// book never takes back that it was read.
-func Progressed(current *Status, totalProgression float64) *Status {
+// opening a book not yet started marks it as being read, and so does opening
+// an abandoned one when resumeAbandoned, since reading on is taking it up
+// again; reaching its end marks it as read. Rereading a book never takes back
+// that it was read.
+func Progressed(current *Status, totalProgression float64, resumeAbandoned bool) *Status {
 	next := current
 	switch {
 	case totalProgression >= 1:
 		next = new(StatusRead)
 	case current == nil || *current == StatusWantToRead:
+		next = new(StatusReading)
+	case *current == StatusAbandoned && resumeAbandoned:
 		next = new(StatusReading)
 	}
 	return next

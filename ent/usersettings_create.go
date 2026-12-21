@@ -113,6 +113,20 @@ func (_c *UserSettingsCreate) SetNillableDefaultReadingVisibility(v *sharing.Vis
 	return _c
 }
 
+// SetResumeAbandonedReadings sets the "resume_abandoned_readings" field.
+func (_c *UserSettingsCreate) SetResumeAbandonedReadings(v bool) *UserSettingsCreate {
+	_c.mutation.SetResumeAbandonedReadings(v)
+	return _c
+}
+
+// SetNillableResumeAbandonedReadings sets the "resume_abandoned_readings" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableResumeAbandonedReadings(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetResumeAbandonedReadings(*v)
+	}
+	return _c
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_c *UserSettingsCreate) SetReaderFetchAhead(v int) *UserSettingsCreate {
 	_c.mutation.SetReaderFetchAhead(v)
@@ -219,6 +233,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultDefaultReadingVisibility
 		_c.mutation.SetDefaultReadingVisibility(v)
 	}
+	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
+		v := usersettings.DefaultResumeAbandonedReadings
+		_c.mutation.SetResumeAbandonedReadings(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -262,6 +280,9 @@ func (_c *UserSettingsCreate) check() error {
 		if err := usersettings.DefaultReadingVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
+		return &ValidationError{Name: "resume_abandoned_readings", err: errors.New(`ent: missing required field "UserSettings.resume_abandoned_readings"`)}
 	}
 	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
@@ -334,6 +355,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.DefaultReadingVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
 		_node.DefaultReadingVisibility = value
+	}
+	if value, ok := _c.mutation.ResumeAbandonedReadings(); ok {
+		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
+		_node.ResumeAbandonedReadings = value
 	}
 	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)

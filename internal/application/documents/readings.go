@@ -54,20 +54,20 @@ type Position struct {
 }
 
 // SavePosition saves where a user stopped reading a Document, and moves the
-// reading's status on as reading.Progressed says.
+// reading's status on as reading.Progressed says, after the user's settings.
 func SavePosition(ctx context.Context, client *ent.Client, userId, documentId uuid.UUID, position Position) (*ent.Reading, error) {
 	now := time.Now().UTC()
+	settings, err := users.Settings(ctx, client, userId)
+	if err != nil {
+		return nil, err
+	}
 	saved, err := readingQuery(client, userId, documentId).Only(ctx)
 	if ent.IsNotFound(err) {
-		settings, err := users.Settings(ctx, client, userId)
-		if err != nil {
-			return nil, err
-		}
 		return client.Reading.Create().
 			SetUserID(userId).
 			SetDocumentID(documentId).
 			SetVisibility(settings.DefaultReadingVisibility).
-			SetNillableStatus(reading.Progressed(nil, position.TotalProgression)).
+			SetNillableStatus(reading.Progressed(nil, position.TotalProgression, settings.ResumeAbandonedReadings)).
 			SetUnitID(position.UnitId).
 			SetNillableCfi(position.Cfi).
 			SetNillableText(position.Text).
@@ -80,7 +80,7 @@ func SavePosition(ctx context.Context, client *ent.Client, userId, documentId uu
 		return nil, err
 	}
 	update := saved.Update().
-		SetNillableStatus(reading.Progressed(saved.Status, position.TotalProgression)).
+		SetNillableStatus(reading.Progressed(saved.Status, position.TotalProgression, settings.ResumeAbandonedReadings)).
 		SetUnitID(position.UnitId).
 		SetProgression(position.Progression).
 		SetTotalProgression(position.TotalProgression).
