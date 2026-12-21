@@ -1,18 +1,14 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { ChevronLeft, ChevronRight, Lock, Upload } from '@lucide/svelte';
+	import { Upload } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { documentsPerPage, documentsQuery, serverQuery } from '#lib/api/queries.js';
-	import DocumentCover from '#lib/components/document-cover.svelte';
+	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import DropOverlay from '#lib/components/drop-overlay.svelte';
 	import UploadButton from '#lib/components/upload-button.svelte';
 	import UploadStatus from '#lib/components/upload-status.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { authorsOf, formatOf, titleOf } from '#lib/documents.js';
-	import ReadingSummary from '#lib/components/reading-summary.svelte';
+	import Pagination from '#lib/components/pagination.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
 
@@ -55,59 +51,8 @@
 			<p>{m.upload_formats()}</p>
 		</div>
 	{:else if documents.data}
-		<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-			{#each documents.data.items ?? [] as document (document.id)}
-				<li>
-					<a
-						href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
-						class="group grid gap-2 rounded-md outline-offset-4"
-					>
-						<div class="relative">
-							<DocumentCover
-								{document}
-								class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
-							/>
-							<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-								{#if document.visibility === 'private'}
-									<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm">
-										<Lock class="size-3" aria-label={m.visibility_private()} />
-									</span>
-								{/if}
-								{#if !document.readable}
-									<Badge variant="secondary" class="bg-background/80 backdrop-blur-sm">
-										{formatOf(document)}
-									</Badge>
-								{/if}
-							</div>
-						</div>
-						<div class="grid gap-0.5">
-							<p class="line-clamp-2 text-sm leading-snug font-medium break-words">
-								{titleOf(document)}
-							</p>
-							{#if authorsOf(document)}
-								<p class="line-clamp-1 text-xs break-words text-muted-foreground">
-									{authorsOf(document)}
-								</p>
-							{/if}
-							{#if document.reading}
-								<ReadingSummary reading={document.reading} />
-							{/if}
-						</div>
-					</a>
-				</li>
-			{/each}
-		</ul>
+		<DocumentGrid documents={documents.data.items ?? []} />
 
-		{#if pages > 1}
-			<nav class="flex items-center justify-between gap-3 text-sm" aria-label={m.pagination()}>
-				<Button variant="outline" size="sm" disabled={page === 0} onclick={() => page--}>
-					<ChevronLeft />{m.previous()}
-				</Button>
-				<span class="text-muted-foreground">{m.page_of({ page: page + 1, pages })}</span>
-				<Button variant="outline" size="sm" disabled={page + 1 >= pages} onclick={() => page++}>
-					{m.next()}<ChevronRight />
-				</Button>
-			</nav>
-		{/if}
+		<Pagination bind:page {pages} />
 	{/if}
 </div>

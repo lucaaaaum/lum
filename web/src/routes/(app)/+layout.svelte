@@ -16,6 +16,7 @@
 	const me = createQuery(() => ({ ...meQuery(), enabled: session.token !== null }));
 	const links = $derived([
 		{ href: resolve('/(app)/documents'), label: m.documents() },
+		{ href: resolve('/(app)/shelves'), label: m.shelves() },
 		{ href: resolve('/(app)/settings'), label: m.settings() },
 		...(me.data?.role === 'admin'
 			? [{ href: resolve('/(app)/settings/system'), label: m.system() }]

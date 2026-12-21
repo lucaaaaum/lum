@@ -26,13 +26,19 @@ export const meQuery = () => ({
 /** How many documents a page of the list shows. */
 export const documentsPerPage = 20;
 
-/** One page of the documents the user sees, newest first. */
-export const documentsQuery = (page: number) => ({
-	queryKey: ['documents', 'list', page],
+/** One page of the documents the user sees, newest first, of a shelf when given. */
+export const documentsQuery = (page: number, shelfId?: string) => ({
+	queryKey: ['documents', 'list', { page, shelfId }],
 	queryFn: () =>
 		bodyOf(
 			api.GET('/documents', {
-				params: { query: { limit: documentsPerPage, offset: page * documentsPerPage } }
+				params: {
+					query: {
+						limit: documentsPerPage,
+						offset: page * documentsPerPage,
+						shelf_id: shelfId
+					}
+				}
 			})
 		)
 });
@@ -120,4 +126,20 @@ export const coverQuery = (documentId: string) => ({
 		}
 		return data as Blob;
 	}
+});
+
+/**
+ * The shelves the user sees, the instance's first, then their own, then the
+ * others'; those a document is on, when given.
+ */
+export const shelvesQuery = (documentId?: string) => ({
+	queryKey: ['shelves', 'list', { documentId }],
+	queryFn: () =>
+		bodyOf(api.GET('/shelves', { params: { query: { limit: 100, document_id: documentId } } }))
+});
+
+/** A shelf the user sees. */
+export const shelfQuery = (shelfId: string) => ({
+	queryKey: ['shelves', 'one', shelfId],
+	queryFn: () => bodyOf(api.GET('/shelves/{shelf_id}', { params: { path: { shelf_id: shelfId } } }))
 });

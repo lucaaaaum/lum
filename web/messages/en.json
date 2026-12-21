@@ -207,5 +207,39 @@
 	"reading_visibility_user_choice": "Each user chooses",
 	"reading_visibility_user_choice_hint": "Each reading is private until its reader shows it to those who see the document.",
 	"reading_visibility_private": "No one",
-	"reading_visibility_private_hint": "Each reading stays with its reader. What users chose is kept for later."
+	"reading_visibility_private_hint": "Each reading stays with its reader. What users chose is kept for later.",
+	"shelves": "Shelves",
+	"shelves_instance": "From {instance}",
+	"shelves_mine": "Yours",
+	"shelves_others": "From others",
+	"shelves_empty": "No shelves yet",
+	"shelves_empty_hint": "Shelves gather documents, like “To read on the trip” or “Book club”. A document can be on as many as you like.",
+	"shelves_none_yours": "You have no shelves yet. Create one to put this document on it.",
+	"shelves_also_on": "Also on",
+	"shelf_new": "New shelf",
+	"shelf_edit": "Edit shelf",
+	"shelf_create": "Create shelf",
+	"shelf_name": "Name",
+	"shelf_instance": "Shelf of the whole server",
+	"shelf_instance_hint": "Every user of {instance} sees it, and only you put documents on it.",
+	"shelf_private_hint": "Only you.",
+	"shelf_public_hint": "Everyone on {instance} who sees your account. Each of them sees only the documents they could already see.",
+	"shelf_not_yours": "Only the shelf’s owner can change it.",
+	"shelf_not_found": "This shelf doesn’t exist, or you can’t see it.",
+	"shelf_document_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} document",
+				"countPlural=other": "{count} documents"
+			}
+		}
+	],
+	"shelf_empty": "No documents you can see are on this shelf.",
+	"shelf_empty_yours": "This shelf is empty. Put documents on it from each document’s page.",
+	"shelf_delete_title": "Delete “{name}”?",
+	"shelf_delete_hint": "The shelf goes away, but its documents stay in the library.",
+	"new_shelves_visibility": "Who sees the shelves you create",
+	"shelf_no_documents": "Empty"
 }

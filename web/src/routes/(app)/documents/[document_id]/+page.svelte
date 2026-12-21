@@ -15,6 +15,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import DocumentCover from '#lib/components/document-cover.svelte';
+	import DocumentShelves from '#lib/components/document-shelves.svelte';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
@@ -203,6 +204,8 @@
 				{/if}
 			</section>
 		{/if}
+		<DocumentShelves documentId={shown.id} {instance} />
+
 		{#if readings.data?.items?.length}
 			<section class="grid gap-3 border-t pt-6" aria-labelledby="other-readers">
 				<h2 id="other-readers" class="text-lg font-medium">{m.other_readers()}</h2>
