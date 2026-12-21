@@ -133,6 +133,11 @@
 - [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
 - [ ] Decide: whether private highlights count, anonymously, in popular highlights.
 - [ ] Decide: replies nested or one level deep.
+- [ ] Free annotations not tied to a selected passage: handwriting and drawings with a stylus or a finger (tablets, drawing tablets), and free text, anywhere on the page.
+- [ ] Pen pressure and tilt in handwriting (Pointer Events), and an eraser.
+- [ ] Free annotations anchored to the place in the text where they were made (unit, EPUB CFI and text quote), so they follow the text on any screen.
+- [ ] Decide: how a drawing follows reflowable text whose pages break differently on each screen (anchored to a paragraph and scaled with it, or tied to the profile and page size it was drawn on).
+- [ ] Decide: how drawings are stored (strokes after W3C InkML, or SVG paths) inside a W3C Web Annotation.
 
 ### Fixes
 
@@ -261,6 +266,8 @@
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
+- [ ] Bookmarks: pages the user marks to come back to, each with an optional name, listed beside the table of contents as a contents of their own and saved on the server for every device.
+- [ ] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored as W3C Web Annotations with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.
