@@ -246,6 +246,8 @@
 - [x] Email links say they open the user's email program, not a new tab.
 - [x] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
 - [ ] How far a touchpad moves to turn a page (60 pixels by default), as a profile setting.
+- [x] Rolling past the end of a chapter while scrolling opens the next one, after resting at its edge.
+- [ ] How long the reader rests at a chapter's edge before rolling opens the next one (half a second by default), as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [ ] Warm night theme.

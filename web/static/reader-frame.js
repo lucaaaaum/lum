@@ -379,15 +379,19 @@
 			}
 			return;
 		}
-		const atEdge =
-			direction === 'next'
-				? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
-				: s.scrollTop <= 0;
-		if (atEdge) {
+		if (atScrollEdge(direction)) {
 			post({ type: 'edge', direction });
 		} else {
 			s.scrollBy({ top: (direction === 'next' ? 1 : -1) * window.innerHeight * 0.9 });
 		}
+	}
+
+	/** @param {'next' | 'previous'} direction */
+	function atScrollEdge(direction) {
+		const s = scroller();
+		return direction === 'next'
+			? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
+			: s.scrollTop <= 0;
 	}
 
 	let pending = false;
@@ -414,6 +418,7 @@
 			}
 			return;
 		}
+		noteEdge();
 		whenSettled(report);
 	});
 
@@ -439,11 +444,7 @@
 			go(direction);
 			return;
 		}
-		const s = scroller();
-		const atEdge = next
-			? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
-			: s.scrollTop <= 0;
-		if (atEdge) {
+		if (atScrollEdge(direction)) {
 			event.preventDefault();
 			post({ type: 'edge', direction });
 		}
@@ -462,7 +463,14 @@
 	window.addEventListener(
 		'wheel',
 		(event) => {
-			if (flow !== 'paged' || wheelPaging === 'off' || event.ctrlKey) {
+			if (event.ctrlKey) {
+				return;
+			}
+			if (flow === 'scrolled') {
+				crossEdge(event);
+				return;
+			}
+			if (wheelPaging === 'off') {
 				return;
 			}
 			event.preventDefault();
@@ -500,6 +508,42 @@
 			return event.deltaX;
 		}
 		return wheelPaging === 'backward' ? -event.deltaY : event.deltaY;
+	}
+
+	// After calibre's flow mode: rolling past the end of a unit opens the
+	// next one, and past its start the previous one, once the reader has
+	// rested at that edge for EDGE_DELAY, so the rest of a strong roll never
+	// skips the end of a unit the reader has not seen.
+	const EDGE_DELAY = 500;
+	/** @type {{direction: 'next' | 'previous', since: number} | null} */
+	let restingAt = null;
+
+	function noteEdge() {
+		const direction = atScrollEdge('next')
+			? 'next'
+			: atScrollEdge('previous')
+				? 'previous'
+				: null;
+		if (direction !== restingAt?.direction) {
+			restingAt = direction && { direction, since: performance.now() };
+		}
+	}
+
+	/** @param {WheelEvent} event */
+	function crossEdge(event) {
+		if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+			return;
+		}
+		const direction = event.deltaY > 0 ? 'next' : 'previous';
+		if (!atScrollEdge(direction)) {
+			return;
+		}
+		if (restingAt?.direction !== direction) {
+			restingAt = { direction, since: event.timeStamp };
+		} else if (event.timeStamp - restingAt.since >= EDGE_DELAY) {
+			restingAt = null;
+			post({ type: 'edge', direction });
+		}
 	}
 
 	document.addEventListener('click', (event) => {
