@@ -168,3 +168,43 @@ func TestAPublicationWhoseFileIsMissingFails(t *testing.T) {
 	}
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/publication", machado), http.StatusInternalServerError)
 }
+
+func TestCoverFollowsTheDocumentsVisibility(t *testing.T) {
+	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadForbidden)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+
+	withCover := readableEPUB(t, map[string]string{
+		"content.opf": `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Dom Casmurro</dc:title></metadata>
+  <manifest>
+    <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="art" href="cover.png" media-type="image/png" properties="cover-image"/>
+  </manifest>
+  <spine><itemref idref="c1"/></spine>
+</package>`,
+		"cover.png": "png bytes",
+	})
+	doc := uploadEPUB(t, api, machado, withCover)
+	path := "/documents/" + doc.Id + "/cover"
+
+	cover := api.Get(path, machado)
+	expectStatus(t, cover, http.StatusOK)
+	if got := cover.Body.String(); got != "png bytes" {
+		t.Errorf("cover = %q", got)
+	}
+	if got := cover.Header().Get("Content-Type"); got != "image/png" {
+		t.Errorf("Content-Type = %q", got)
+	}
+	expectStatus(t, api.Get(path, machado, "If-None-Match: "+cover.Header().Get("ETag")), http.StatusNotModified)
+	expectStatus(t, api.Get(path, capitu), http.StatusNotFound)
+
+	expectStatus(t, api.Patch("/documents/"+doc.Id, machado, map[string]any{"visibility": "public"}), http.StatusOK)
+	expectStatus(t, api.Get(path, capitu), http.StatusOK)
+
+	without := uploadEPUB(t, api, machado, readableEPUB(t, nil))
+	expectStatus(t, api.Get("/documents/"+without.Id+"/cover", machado), http.StatusNotFound)
+	pdf := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	expectStatus(t, api.Get("/documents/"+pdf.Id+"/cover", machado), http.StatusNotFound)
+}

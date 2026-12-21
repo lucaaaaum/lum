@@ -387,6 +387,64 @@ func TestResource(t *testing.T) {
 	}
 }
 
+func TestCover(t *testing.T) {
+	manifest := func(items, metas string) string {
+		return `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Dom Casmurro</dc:title>` + metas + `</metadata>
+  <manifest>
+    <item id="c1" href="text/chapter%201.xhtml" media-type="application/xhtml+xml"/>
+    <item id="portrait" href="images/capitu.png" media-type="image/png"/>
+    <item id="front" href="images/front.png" media-type="image/png"/>
+    <item id="cover-page" href="text/cover.xhtml" media-type="application/xhtml+xml"/>
+    ` + items + `
+  </manifest>
+  <spine><itemref idref="c1"/></spine>
+</package>`
+	}
+	front := pngOf(t, 600, 900)
+	tests := []struct {
+		name string
+		opf  string
+		want string
+	}{
+		{"EPUB 3 cover-image", manifest(`<item id="art" href="images/art.png" media-type="image/png" properties="cover-image"/>`, `<meta name="cover" content="front"/>`), "art"},
+		{"EPUB 2 cover meta", manifest("", `<meta name="cover" content=" front "/>`), "front"},
+		{"cover meta naming no image", manifest(`<item id="cover.jpg" href="images/Cover.JPG" media-type="image/jpeg"/>`, `<meta name="cover" content="cover-page"/>`), "cover.jpg"},
+		{"image named after the cover", manifest(`<item id="i9" href="images/cover-art.png" media-type="image/png"/>`, ""), "i9"},
+		{"none", manifest("", ""), ""},
+	}
+	bodies := map[string]string{"art": pngOf(t, 10, 15), "front": front, "cover.jpg": "jpeg", "i9": pngOf(t, 20, 30)}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := dom(t, map[string]string{
+				"OEBPS/content.opf":          tt.opf,
+				"OEBPS/images/art.png":       bodies["art"],
+				"OEBPS/images/front.png":     front,
+				"OEBPS/images/Cover.JPG":     "jpeg",
+				"OEBPS/images/cover-art.png": bodies["i9"],
+			})
+			got, err := NewFormat().Cover(t.Context(), r, r.Size())
+			if tt.want == "" {
+				if !errors.Is(err, documents.ErrNotInPublication) {
+					t.Fatalf("err = %v, want ErrNotInPublication", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got.Body) != bodies[tt.want] || !strings.HasPrefix(got.MediaType, "image/") {
+				t.Errorf("cover = %s of %d bytes, want %s", got.MediaType, len(got.Body), tt.want)
+			}
+		})
+	}
+
+	if _, err := NewFormat().Cover(t.Context(), bytes.NewReader([]byte("not a zip")), 9); !errors.Is(err, documents.ErrUnreadable) {
+		t.Errorf("err = %v, want ErrUnreadable", err)
+	}
+}
+
 func TestResourceRestoresObfuscatedFonts(t *testing.T) {
 	font := strings.Repeat("abcdefgh", 200)
 	uniqueId := "urn:uuid:12345678-9abc-def0-1234-56789abcdef0"
