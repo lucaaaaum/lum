@@ -16,6 +16,7 @@
 	import Popup, { type Anchor } from '#lib/components/popup/popup.svelte';
 	import RichText from '#lib/components/popup/rich-text.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { BookOpen, Globe, Mail, Phone, StickyNote } from '@lucide/svelte';
 
 	let {
 		preview,
@@ -39,10 +40,18 @@
 		onlinkclick: (node: RichNode & object) => void;
 	} = $props();
 
+	function kindOf(preview: Preview) {
+		if (preview.kind === 'note') return { icon: StickyNote, label: m.reader_preview_note() };
+		if (preview.kind === 'link') return { icon: BookOpen, label: m.reader_preview_passage() };
+		if (/^mailto:/i.test(preview.href)) return { icon: Mail, label: m.reader_preview_email() };
+		if (/^tel:/i.test(preview.href)) return { icon: Phone, label: m.reader_preview_phone() };
+		return { icon: Globe, label: m.reader_preview_external() };
+	}
+
 	function addressOf(href: string): { site: string; rest: string } {
 		const url = URL.parse(href);
 		if (!url || !url.host) {
-			return { site: href.replace(/^(mailto|tel):/i, ''), rest: '' };
+			return { site: decodeURIComponent(url?.pathname ?? href), rest: '' };
 		}
 		return { site: url.host.replace(/^www\./, ''), rest: href };
 	}
@@ -63,18 +72,20 @@
 {/snippet}
 
 <Popup {anchor} {locked} {lockDelay} {onpointerenter} {onpointerleave}>
+	{@const kind = kindOf(preview)}
 	<div class="font-serif leading-relaxed">
+		<p class="mb-1 flex items-center gap-1.5 font-sans text-xs text-muted-foreground">
+			<kind.icon class="size-3.5 shrink-0" aria-hidden="true" />
+			{kind.label}
+		</p>
 		{#if preview.kind === 'external'}
 			{@const address = addressOf(preview.href)}
-			<p class="font-sans text-xs text-muted-foreground">{m.reader_preview_external()}</p>
-			<p class="mt-1 font-sans font-semibold">{address.site}</p>
+			<p class="font-sans font-semibold">{address.site}</p>
 			{#if address.rest}
 				<p class="mt-0.5 font-sans text-xs break-all text-muted-foreground">{address.rest}</p>
 			{/if}
 		{:else}
-			{#if preview.kind === 'note'}
-				<p class="mb-1 font-sans text-xs text-muted-foreground">{m.reader_preview_note()}</p>
-			{:else if preview.title.length}
+			{#if preview.kind === 'link' && preview.title.length}
 				<p class="mb-1 font-semibold"><RichText nodes={preview.title} {link} /></p>
 			{/if}
 			{#each preview.body as paragraph, index (index)}

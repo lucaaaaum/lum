@@ -27,6 +27,8 @@ const (
 	FieldName = "name"
 	// FieldFlow holds the string denoting the flow field in the database.
 	FieldFlow = "flow"
+	// FieldWheelPaging holds the string denoting the wheel_paging field in the database.
+	FieldWheelPaging = "wheel_paging"
 	// FieldFetchAhead holds the string denoting the fetch_ahead field in the database.
 	FieldFetchAhead = "fetch_ahead"
 	// FieldFetchBehind holds the string denoting the fetch_behind field in the database.
@@ -58,6 +60,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldName,
 	FieldFlow,
+	FieldWheelPaging,
 	FieldFetchAhead,
 	FieldFetchBehind,
 	FieldNotePopups,
@@ -102,6 +105,16 @@ func FlowValidator(f reader.Flow) error {
 	}
 }
 
+// WheelPagingValidator is a validator for the "wheel_paging" field enum values. It is called by the builders before save.
+func WheelPagingValidator(wp reader.WheelPaging) error {
+	switch wp {
+	case "forward", "backward", "off":
+		return nil
+	default:
+		return fmt.Errorf("readerprofile: invalid enum value for wheel_paging field: %q", wp)
+	}
+}
+
 // OrderOption defines the ordering options for the ReaderProfile queries.
 type OrderOption func(*sql.Selector)
 
@@ -133,6 +146,11 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByFlow orders the results by the flow field.
 func ByFlow(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFlow, opts...).ToFunc()
+}
+
+// ByWheelPaging orders the results by the wheel_paging field.
+func ByWheelPaging(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWheelPaging, opts...).ToFunc()
 }
 
 // ByFetchAhead orders the results by the fetch_ahead field.

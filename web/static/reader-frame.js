@@ -21,6 +21,7 @@
 	/** @type {IntersectionObserver | null} */
 	let observer = null;
 	let flow = 'paged';
+	let wheelPaging = 'forward';
 	let ahead = 10;
 	let behind = 5;
 	let page = 0;
@@ -162,11 +163,12 @@
 	}
 
 	/**
-	 * @typedef {{flow: 'paged' | 'scrolled', ahead: number, behind: number, css: string}} Settings
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
 	 * @param {Settings} settings
 	 */
 	function applySettings(settings) {
 		flow = settings.flow;
+		wheelPaging = settings.wheelPaging;
 		ahead = settings.ahead;
 		behind = settings.behind;
 		const style = /** @type {HTMLStyleElement} */ (document.getElementById('lum-reader'));
@@ -377,15 +379,19 @@
 			}
 			return;
 		}
-		const atEdge =
-			direction === 'next'
-				? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
-				: s.scrollTop <= 0;
-		if (atEdge) {
+		if (atScrollEdge(direction)) {
 			post({ type: 'edge', direction });
 		} else {
 			s.scrollBy({ top: (direction === 'next' ? 1 : -1) * window.innerHeight * 0.9 });
 		}
+	}
+
+	/** @param {'next' | 'previous'} direction */
+	function atScrollEdge(direction) {
+		const s = scroller();
+		return direction === 'next'
+			? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
+			: s.scrollTop <= 0;
 	}
 
 	let pending = false;
@@ -412,6 +418,7 @@
 			}
 			return;
 		}
+		noteEdge();
 		whenSettled(report);
 	});
 
@@ -437,15 +444,107 @@
 			go(direction);
 			return;
 		}
-		const s = scroller();
-		const atEdge = next
-			? s.scrollTop + window.innerHeight >= s.scrollHeight - 1
-			: s.scrollTop <= 0;
-		if (atEdge) {
+		if (atScrollEdge(direction)) {
 			event.preventDefault();
 			post({ type: 'edge', direction });
 		}
 	});
+
+	// After calibre's paged mode: a wheel with clicks reports lines or pages,
+	// and each click turns a page at once; a touchpad, or a wheel the browser
+	// smooths, reports pixels, which add up until they pass WHEEL_THRESHOLD
+	// and turn one page. The sum starts over after a pause or a change of
+	// direction, so what is left of one gesture never turns a page in the
+	// next. Wheel deltas are CSS pixels, so no screen needs another threshold.
+	const WHEEL_THRESHOLD = 60;
+	const WHEEL_IDLE = 1000;
+	let wheelSum = { forward: true, pixels: 0, at: -Infinity };
+
+	window.addEventListener(
+		'wheel',
+		(event) => {
+			if (event.ctrlKey) {
+				return;
+			}
+			if (flow === 'scrolled') {
+				crossEdge(event);
+				return;
+			}
+			if (wheelPaging === 'off') {
+				return;
+			}
+			event.preventDefault();
+			const delta = wheelDelta(event);
+			if (!delta) {
+				return;
+			}
+			const forward = delta > 0;
+			if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
+				wheelSum = { forward, pixels: 0, at: -Infinity };
+				go(forward ? 'next' : 'previous');
+				return;
+			}
+			if (event.timeStamp - wheelSum.at > WHEEL_IDLE || wheelSum.forward !== forward) {
+				wheelSum = { forward, pixels: 0, at: event.timeStamp };
+			}
+			wheelSum.pixels += Math.abs(delta);
+			wheelSum.at = event.timeStamp;
+			if (wheelSum.pixels > WHEEL_THRESHOLD) {
+				wheelSum.pixels = 0;
+				go(forward ? 'next' : 'previous');
+			}
+		},
+		{ passive: false }
+	);
+
+	/**
+	 * A wheel event's movement along its main axis, positive forward.
+	 * Sideways, as a touchpad swipes, right is always forward; down is,
+	 * unless the reader turned the wheel around.
+	 * @param {WheelEvent} event
+	 */
+	function wheelDelta(event) {
+		if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+			return event.deltaX;
+		}
+		return wheelPaging === 'backward' ? -event.deltaY : event.deltaY;
+	}
+
+	// After calibre's flow mode: rolling past the end of a unit opens the
+	// next one, and past its start the previous one, once the reader has
+	// rested at that edge for EDGE_DELAY, so the rest of a strong roll never
+	// skips the end of a unit the reader has not seen.
+	const EDGE_DELAY = 500;
+	/** @type {{direction: 'next' | 'previous', since: number} | null} */
+	let restingAt = null;
+
+	function noteEdge() {
+		const direction = atScrollEdge('next')
+			? 'next'
+			: atScrollEdge('previous')
+				? 'previous'
+				: null;
+		if (direction !== restingAt?.direction) {
+			restingAt = direction && { direction, since: performance.now() };
+		}
+	}
+
+	/** @param {WheelEvent} event */
+	function crossEdge(event) {
+		if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+			return;
+		}
+		const direction = event.deltaY > 0 ? 'next' : 'previous';
+		if (!atScrollEdge(direction)) {
+			return;
+		}
+		if (restingAt?.direction !== direction) {
+			restingAt = { direction, since: event.timeStamp };
+		} else if (event.timeStamp - restingAt.since >= EDGE_DELAY) {
+			restingAt = null;
+			post({ type: 'edge', direction });
+		}
+	}
 
 	document.addEventListener('click', (event) => {
 		const target = /** @type {Element | null} */ (event.target);

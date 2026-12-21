@@ -118,6 +118,11 @@
 	"reader_paged_hint": "Turn one page at a time.",
 	"reader_scrolled": "Scrolling",
 	"reader_scrolled_hint": "Scroll through each chapter.",
+	"reader_wheel_paging": "Mouse wheel",
+	"reader_wheel_paging_hint": "Which way the mouse wheel or the touchpad turns the pages.",
+	"reader_wheel_forward": "Down turns to the next page",
+	"reader_wheel_backward": "Down turns back to the previous page",
+	"reader_wheel_off": "Does not turn pages",
 	"reader_previous_page": "Previous page",
 	"reader_next_page": "Next page",
 	"reader_progress": "Progress through the book",
@@ -166,5 +171,8 @@
 	"reader_external_link_popups": "Links to websites",
 	"reader_external_link_popups_hint": "Pointing at a link outside the book shows the site it opens, before you open it.",
 	"reader_preview_note": "Note",
-	"reader_preview_external": "Opens in a new tab"
+	"reader_preview_passage": "Passage in this book",
+	"reader_preview_external": "Opens in a new tab",
+	"reader_preview_email": "Opens your email program to write to",
+	"reader_preview_phone": "Opens your phone app to call"
 }

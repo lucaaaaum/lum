@@ -20,6 +20,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import FlowField from './flow-field.svelte';
 
 	type Profile = components['schemas']['ProfileDto'];
 	type Changes = components['schemas']['UpdateReaderProfileRequestBody'];
@@ -41,9 +42,10 @@
 	const publicSettings = createQuery(publicSettingsQuery);
 	const account = createQuery(mySettingsQuery);
 
-	const flowOptions = $derived([
-		{ value: 'paged' as const, label: m.reader_paged(), hint: m.reader_paged_hint() },
-		{ value: 'scrolled' as const, label: m.reader_scrolled(), hint: m.reader_scrolled_hint() }
+	const wheelOptions = $derived([
+		{ value: 'forward' as const, label: m.reader_wheel_forward() },
+		{ value: 'backward' as const, label: m.reader_wheel_backward() },
+		{ value: 'off' as const, label: m.reader_wheel_off() }
 	]);
 
 	const popupFields = $derived([
@@ -68,6 +70,7 @@
 		return {
 			name: profile?.name ?? m.reader_profile_default_name(),
 			flow: profile?.flow.value ?? ('paged' as const),
+			wheel_paging: profile?.wheel_paging.value ?? ('forward' as const),
 			fetch_ahead: profile?.fetch_ahead.value,
 			fetch_behind: profile?.fetch_behind.value,
 			note_popups: profile?.note_popups.value ?? true,
@@ -101,6 +104,9 @@
 		}
 		if (!profile || draft.flow !== profile.flow.value) {
 			changes.flow = draft.flow;
+		}
+		if (draft.wheel_paging !== (profile?.wheel_paging.value ?? 'forward')) {
+			changes.wheel_paging = draft.wheel_paging;
 		}
 		if (draft.fetch_ahead !== undefined && draft.fetch_ahead !== inherited.fetch_ahead) {
 			changes.fetch_ahead = draft.fetch_ahead;
@@ -148,7 +154,7 @@
 
 	const customized = $derived(
 		profile
-			? (['flow', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
+			? (['flow', 'wheel_paging', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
 					(setting) => profile[setting].customized
 				)
 			: []
@@ -187,12 +193,7 @@
 		</p>
 	</div>
 	<div class="grid gap-2">
-		<ChoiceField
-			bind:value={draft.flow}
-			name="profile-flow"
-			legend={m.reader_flow()}
-			options={flowOptions}
-		/>
+		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
 {/snippet}
@@ -214,6 +215,18 @@
 		</Tabs.Content>
 		<Tabs.Content value="advanced" class="grid gap-6 pt-4">
 			{@render essentials()}
+			{#if draft.flow === 'paged'}
+				<div class="grid gap-2">
+					<ChoiceField
+						bind:value={draft.wheel_paging}
+						name="profile-wheel-paging"
+						legend={m.reader_wheel_paging()}
+						description={m.reader_wheel_paging_hint()}
+						options={wheelOptions}
+					/>
+					{@render restoreButton('wheel_paging')}
+				</div>
+			{/if}
 			{#if publicSettings.data && draft.fetch_ahead !== undefined && draft.fetch_behind !== undefined}
 				{@const limit = publicSettings.data.reader}
 				<div class="grid gap-2">

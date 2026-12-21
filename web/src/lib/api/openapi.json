@@ -336,6 +336,15 @@
           "note_popups": {
             "description": "Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on",
             "type": "boolean"
+          },
+          "wheel_paging": {
+            "description": "Which page turning the mouse wheel down shows while the reader turns pages; left out, the profile takes the default, the next one",
+            "enum": [
+              "forward",
+              "backward",
+              "off"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -1448,12 +1457,17 @@
           "note_popups": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
             "description": "Whether pointing at a footnote reference shows the note in a popup"
+          },
+          "wheel_paging": {
+            "$ref": "#/components/schemas/ProfileWheelPagingDto",
+            "description": "Which page turning the mouse wheel down shows while the reader turns pages: the next one, the previous one, or none; scrolling leaves the wheel to the browser"
           }
         },
         "required": [
           "id",
           "name",
           "flow",
+          "wheel_paging",
           "fetch_ahead",
           "fetch_behind",
           "note_popups",
@@ -1511,6 +1525,28 @@
           },
           "value": {
             "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileWheelPagingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "forward",
+              "backward",
+              "off"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -2190,6 +2226,7 @@
             "items": {
               "enum": [
                 "flow",
+                "wheel_paging",
                 "fetch_ahead",
                 "fetch_behind",
                 "note_popups",
@@ -2202,6 +2239,15 @@
               "array",
               "null"
             ]
+          },
+          "wheel_paging": {
+            "description": "Which page turning the mouse wheel down shows while the reader turns pages",
+            "enum": [
+              "forward",
+              "backward",
+              "off"
+            ],
+            "type": "string"
           }
         },
         "type": "object"

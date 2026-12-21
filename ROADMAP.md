@@ -232,8 +232,8 @@
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Named reader settings profiles, switched per device.
-- [ ] Profile choice and creation as a popup over the book, not a full-screen page.
-- [ ] Pages and scrolling shown visually in the profile form, instead of radio buttons.
+- [x] Profile choice and creation as a popup over the book, not a full-screen page.
+- [x] Pages and scrolling shown visually in the profile form, instead of radio buttons.
 - [ ] Footnotes shown on the page that cites them, cut from wherever the book keeps them.
 - [ ] Footnote position as a profile setting: where the book keeps them, at the foot of the page, or in the left or right margin.
 - [x] Footnote popup on hovering its reference, with the whole note up to a length capped with an ellipsis, as a profile setting.
@@ -242,9 +242,12 @@
 - [ ] Previews on touch screens, which cannot point at a link without following it.
 - [ ] How long a popup takes to lock, as a profile setting.
 - [ ] Confirmation before following a link that leaves the lum instance, saying it leads to external content, as a profile setting.
-- [ ] An icon for each kind of popup (note, passage, site, email), so it is clear where it comes from.
-- [ ] Email links say they open the user's email program, not a new tab.
-- [ ] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
+- [x] An icon for each kind of popup (note, passage, site, email), so it is clear where it comes from.
+- [x] Email links say they open the user's email program, not a new tab.
+- [x] Mouse wheel turns pages in paged mode too, with its direction as a profile setting.
+- [ ] How far a touchpad moves to turn a page (60 pixels by default), as a profile setting.
+- [x] Rolling past the end of a chapter while scrolling opens the next one, after resting at its edge.
+- [ ] How long the reader rests at a chapter's edge before rolling opens the next one (half a second by default), as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [ ] Warm night theme.
