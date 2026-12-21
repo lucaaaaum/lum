@@ -68,6 +68,7 @@ func TestEverySignedInUserSeesThePublicSettingsAlone(t *testing.T) {
 	want := map[string]any{
 		"auth":      map[string]any{"user_visibility": "public"},
 		"documents": map[string]any{"download": "forbidden"},
+		"reading":   map[string]any{"visibility": "user_choice"},
 		"reader":    map[string]any{"fetch_ahead": float64(10), "fetch_behind": float64(5)},
 	}
 	delete(got, "$schema")

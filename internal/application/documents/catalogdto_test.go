@@ -8,6 +8,8 @@ import (
 	"lum/internal/domain/catalog"
 	documentsdomain "lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
+	"lum/internal/domain/reading"
+	"lum/internal/domain/sharing"
 )
 
 // The OpenAPI document lists enum values from struct tags, which must name
@@ -25,6 +27,9 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{PublicationDto{}, "Layout", documentsdomain.Layout("").Values()},
 		{PublicationDto{}, "Direction", documentsdomain.Direction("").Values()},
 		{ResourceDto{}, "Loading", documentsdomain.Loading("").Values()},
+		{ReadingDto{}, "Status", reading.Status("").Values()},
+		{ReadingDto{}, "Visibility", sharing.Visibility("").Values()},
+		{ReadingSummaryDto{}, "Status", reading.Status("").Values()},
 	}
 	for _, tt := range tests {
 		dtoType := reflect.TypeOf(tt.dto)

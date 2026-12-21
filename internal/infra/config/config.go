@@ -47,6 +47,8 @@ type Config struct {
 	// DocumentDownload says whether those who see a Document may download its
 	// whole file.
 	DocumentDownload sharing.DownloadPolicy
+	// ReadingVisibility says whether users may see one another's readings.
+	ReadingVisibility sharing.ReadingVisibility
 	// LibraryLayout says where stored files go and whether they follow
 	// changes to the catalog.
 	LibraryLayout documents.LibraryLayout
@@ -72,6 +74,7 @@ const (
 	envRegistration      = "LUM_REGISTRATION"
 	envUserVisibility    = "LUM_USER_VISIBILITY"
 	envDocumentDownload  = "LUM_DOCUMENT_DOWNLOAD"
+	envReadingVisibility = "LUM_READING_VISIBILITY"
 	envLibraryLayout     = "LUM_LIBRARY_LAYOUT"
 	envLibraryTemplate   = "LUM_LIBRARY_TEMPLATE"
 	envReaderFetchAhead  = "LUM_READER_FETCH_AHEAD"
@@ -79,17 +82,18 @@ const (
 )
 
 const (
-	defaultInstanceName     = "lum"
-	defaultAddr             = ":8080"
-	defaultDBPath           = "lum.db"
-	defaultDataDir          = "data"
-	defaultJWTTTL           = 24 * time.Hour
-	defaultLogLevel         = log.InfoLevel
-	defaultMaxUploadSize    = 512 << 20
-	defaultRegistration     = auth.RegistrationClosed
-	defaultUserVisibility   = auth.UserVisibilityUserChoice
-	defaultDocumentDownload = sharing.DownloadOwnerChoice
-	defaultLibraryLayout    = documents.LibraryOrganized
+	defaultInstanceName      = "lum"
+	defaultAddr              = ":8080"
+	defaultDBPath            = "lum.db"
+	defaultDataDir           = "data"
+	defaultJWTTTL            = 24 * time.Hour
+	defaultLogLevel          = log.InfoLevel
+	defaultMaxUploadSize     = 512 << 20
+	defaultRegistration      = auth.RegistrationClosed
+	defaultUserVisibility    = auth.UserVisibilityUserChoice
+	defaultDocumentDownload  = sharing.DownloadOwnerChoice
+	defaultReadingVisibility = sharing.ReadingVisibilityUserChoice
+	defaultLibraryLayout     = documents.LibraryOrganized
 )
 
 const (
@@ -166,6 +170,10 @@ var settings = []setting{
 		cfg.DocumentDownload, err = parseEnum[sharing.DownloadPolicy](name, v)
 		return err
 	}},
+	{env: envReadingVisibility, key: "reading.visibility", apply: func(cfg *Config, name, v string) (err error) {
+		cfg.ReadingVisibility, err = parseEnum[sharing.ReadingVisibility](name, v)
+		return err
+	}},
 	{env: envLibraryLayout, key: "library.layout", apply: func(cfg *Config, name, v string) (err error) {
 		cfg.LibraryLayout, err = parseEnum[documents.LibraryLayout](name, v)
 		return err
@@ -211,20 +219,21 @@ type value struct {
 // through getenv and readFile, reporting every invalid setting at once.
 func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
-		InstanceName:     defaultInstanceName,
-		Addr:             defaultAddr,
-		DBPath:           defaultDBPath,
-		DataDir:          defaultDataDir,
-		JWTTTL:           defaultJWTTTL,
-		LogLevel:         defaultLogLevel,
-		MaxUploadSize:    defaultMaxUploadSize,
-		MetadataSources:  defaultMetadataSources,
-		Registration:     defaultRegistration,
-		UserVisibility:   defaultUserVisibility,
-		DocumentDownload: defaultDocumentDownload,
-		LibraryLayout:    defaultLibraryLayout,
-		LibraryTemplate:  documents.DefaultPathTemplate(),
-		ReaderFetch:      documents.DefaultReaderFetch(),
+		InstanceName:      defaultInstanceName,
+		Addr:              defaultAddr,
+		DBPath:            defaultDBPath,
+		DataDir:           defaultDataDir,
+		JWTTTL:            defaultJWTTTL,
+		LogLevel:          defaultLogLevel,
+		MaxUploadSize:     defaultMaxUploadSize,
+		MetadataSources:   defaultMetadataSources,
+		Registration:      defaultRegistration,
+		UserVisibility:    defaultUserVisibility,
+		DocumentDownload:  defaultDocumentDownload,
+		ReadingVisibility: defaultReadingVisibility,
+		LibraryLayout:     defaultLibraryLayout,
+		LibraryTemplate:   documents.DefaultPathTemplate(),
+		ReaderFetch:       documents.DefaultReaderFetch(),
 	}
 	var errs []error
 

@@ -77,6 +77,20 @@ func (_u *UserSettingsUpdate) SetNillableProfileVisibility(v *sharing.Visibility
 	return _u
 }
 
+// SetDefaultReadingVisibility sets the "default_reading_visibility" field.
+func (_u *UserSettingsUpdate) SetDefaultReadingVisibility(v sharing.Visibility) *UserSettingsUpdate {
+	_u.mutation.SetDefaultReadingVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultReadingVisibility sets the "default_reading_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultReadingVisibility(v *sharing.Visibility) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultReadingVisibility(*v)
+	}
+	return _u
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_u *UserSettingsUpdate) SetReaderFetchAhead(v int) *UserSettingsUpdate {
 	_u.mutation.ResetReaderFetchAhead()
@@ -184,6 +198,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultReadingVisibility(); ok {
+		if err := usersettings.DefaultReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
@@ -223,6 +242,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultReadingVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
@@ -306,6 +328,20 @@ func (_u *UserSettingsUpdateOne) SetProfileVisibility(v sharing.Visibility) *Use
 func (_u *UserSettingsUpdateOne) SetNillableProfileVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetProfileVisibility(*v)
+	}
+	return _u
+}
+
+// SetDefaultReadingVisibility sets the "default_reading_visibility" field.
+func (_u *UserSettingsUpdateOne) SetDefaultReadingVisibility(v sharing.Visibility) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultReadingVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultReadingVisibility sets the "default_reading_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultReadingVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultReadingVisibility(*v)
 	}
 	return _u
 }
@@ -430,6 +466,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.profile_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultReadingVisibility(); ok {
+		if err := usersettings.DefaultReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
@@ -486,6 +527,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultReadingVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)

@@ -20,6 +20,7 @@ type DocumentDto struct {
 	CanDownload      bool                     `json:"can_download" doc:"Whether the user making the request may download the whole file, as the instance and the owner allow"`
 	Readable         bool                     `json:"readable" doc:"Whether lum's reader can show the document, part by part through its publication; independent of can_download"`
 	File             FileDto                  `json:"file" doc:"File containing the document's contents"`
+	Reading          *ReadingSummaryDto       `json:"reading,omitempty" doc:"The status, rating and progress of the user making the request; absent until they read the document or choose a status or rating"`
 	CreatedAt        time.Time                `json:"created_at" doc:"When the document was added (RFC 3339, UTC)"`
 	UpdatedAt        time.Time                `json:"updated_at" doc:"When the document was last changed (RFC 3339, UTC)"`
 }
@@ -29,16 +30,21 @@ type FileDto struct {
 	Size      int64  `json:"size" doc:"Size of the file in bytes"`
 }
 
-// FromEntity needs the document's File loaded, and its Manifestation as
-// WithManifestationSummary loads it. canDownload is whether the viewer may
-// download the whole file, which the Document alone cannot tell, and readable
-// whether the reader supports its format. File.path is never exposed: on a
+// FromEntity needs the document's File loaded, its Manifestation as
+// WithManifestationSummary loads it, and the viewer's Reading alone, as
+// WithReadingOf loads it. canDownload is whether the viewer may download the
+// whole file, which the Document alone cannot tell, and readable whether the
+// reader supports its format. File.path is never exposed: on a
 // shared File it follows the oldest Document, so it would reveal another
 // user's catalog choices.
 func FromEntity(d *ent.Document, canDownload, readable bool) *DocumentDto {
 	var summary *ManifestationSummaryDto
 	if d.Edges.Manifestation != nil {
 		summary = ManifestationSummaryFromEntity(d.Edges.Manifestation)
+	}
+	var reading *ReadingSummaryDto
+	if len(d.Edges.Readings) > 0 {
+		reading = ReadingSummaryFromEntity(d.Edges.Readings[0])
 	}
 	return &DocumentDto{
 		Id:               d.ID,
@@ -54,6 +60,7 @@ func FromEntity(d *ent.Document, canDownload, readable bool) *DocumentDto {
 			MediaType: d.Edges.File.MediaType,
 			Size:      d.Edges.File.Size,
 		},
+		Reading:   reading,
 		CreatedAt: d.CreatedAt,
 		UpdatedAt: d.UpdatedAt,
 	}

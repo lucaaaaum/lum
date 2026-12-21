@@ -24,6 +24,7 @@ const (
 	KeyRegistration      Key = "auth.registration"
 	KeyUserVisibility    Key = "auth.user_visibility"
 	KeyDocumentDownload  Key = "documents.download"
+	KeyReadingVisibility Key = "reading.visibility"
 	KeyLibraryLayout     Key = "library.layout"
 	KeyLibraryTemplate   Key = "library.template"
 	KeyMetadataSources   Key = "metadata.sources"
@@ -37,6 +38,7 @@ var Keys = []Key{
 	KeyRegistration,
 	KeyUserVisibility,
 	KeyDocumentDownload,
+	KeyReadingVisibility,
 	KeyLibraryLayout,
 	KeyLibraryTemplate,
 	KeyMetadataSources,
@@ -52,7 +54,9 @@ type Settings struct {
 	Registration     auth.Registration
 	UserVisibility   auth.UserVisibility
 	DocumentDownload sharing.DownloadPolicy
-	Library          documents.LibrarySettings
+	// ReadingVisibility says whether users may see one another's readings.
+	ReadingVisibility sharing.ReadingVisibility
+	Library           documents.LibrarySettings
 	// MetadataSources are the external catalogs cataloging asks, in order of
 	// preference; none turns lookups off.
 	MetadataSources []documents.MetadataSourceName
@@ -95,6 +99,7 @@ func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	override(&settings.Registration, saved.Registration, locked[KeyRegistration])
 	override(&settings.UserVisibility, saved.UserVisibility, locked[KeyUserVisibility])
 	override(&settings.DocumentDownload, saved.DocumentDownload, locked[KeyDocumentDownload])
+	override(&settings.ReadingVisibility, saved.ReadingVisibility, locked[KeyReadingVisibility])
 	override(&settings.Library.Layout, saved.LibraryLayout, locked[KeyLibraryLayout])
 	override(&settings.ReaderFetch.Ahead, saved.ReaderFetchAhead, locked[KeyReaderFetchAhead])
 	override(&settings.ReaderFetch.Behind, saved.ReaderFetchBehind, locked[KeyReaderFetchBehind])
@@ -122,6 +127,7 @@ type Changes struct {
 	Registration      *auth.Registration
 	UserVisibility    *auth.UserVisibility
 	DocumentDownload  *sharing.DownloadPolicy
+	ReadingVisibility *sharing.ReadingVisibility
 	LibraryLayout     *documents.LibraryLayout
 	LibraryTemplate   *documents.PathTemplate
 	MetadataSources   *[]documents.MetadataSourceName
@@ -176,6 +182,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableRegistration(changes.Registration).
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
+			SetNillableReadingVisibility(changes.ReadingVisibility).
 			SetNillableLibraryLayout(changes.LibraryLayout).
 			SetNillableLibraryTemplate(template).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
@@ -191,6 +198,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableRegistration(changes.Registration).
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
+			SetNillableReadingVisibility(changes.ReadingVisibility).
 			SetNillableLibraryLayout(changes.LibraryLayout).
 			SetNillableLibraryTemplate(template).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
@@ -212,6 +220,7 @@ func lockedBy(configured Configured, changes Changes) []Key {
 		KeyRegistration:      changes.Registration != nil,
 		KeyUserVisibility:    changes.UserVisibility != nil,
 		KeyDocumentDownload:  changes.DocumentDownload != nil,
+		KeyReadingVisibility: changes.ReadingVisibility != nil,
 		KeyLibraryLayout:     changes.LibraryLayout != nil,
 		KeyLibraryTemplate:   changes.LibraryTemplate != nil,
 		KeyMetadataSources:   changes.MetadataSources != nil,

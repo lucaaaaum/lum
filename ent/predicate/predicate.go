@@ -42,6 +42,9 @@ type ManifestationIdentifier func(*sql.Selector)
 // ReaderProfile is the predicate function for readerprofile builders.
 type ReaderProfile func(*sql.Selector)
 
+// Reading is the predicate function for entreading builders.
+type Reading func(*sql.Selector)
+
 // SystemSettings is the predicate function for systemsettings builders.
 type SystemSettings func(*sql.Selector)
 

@@ -10,6 +10,7 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	"lum/ent/predicate"
+	entreading "lum/ent/reading"
 	"lum/ent/user"
 	"lum/internal/domain/sharing"
 	"time"
@@ -156,6 +157,21 @@ func (_u *DocumentUpdate) SetOwner(v *User) *DocumentUpdate {
 	return _u.SetOwnerID(v.ID)
 }
 
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *DocumentUpdate) AddReadingIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *DocumentUpdate) AddReadings(v ...*Reading) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
+}
+
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdate) Mutation() *DocumentMutation {
 	return _u.mutation
@@ -177,6 +193,27 @@ func (_u *DocumentUpdate) ClearManifestation() *DocumentUpdate {
 func (_u *DocumentUpdate) ClearOwner() *DocumentUpdate {
 	_u.mutation.ClearOwner()
 	return _u
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *DocumentUpdate) ClearReadings() *DocumentUpdate {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *DocumentUpdate) RemoveReadingIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *DocumentUpdate) RemoveReadings(v ...*Reading) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -350,6 +387,51 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{document.Label}
@@ -493,6 +575,21 @@ func (_u *DocumentUpdateOne) SetOwner(v *User) *DocumentUpdateOne {
 	return _u.SetOwnerID(v.ID)
 }
 
+// AddReadingIDs adds the "readings" edge to the Reading entity by IDs.
+func (_u *DocumentUpdateOne) AddReadingIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.AddReadingIDs(ids...)
+	return _u
+}
+
+// AddReadings adds the "readings" edges to the Reading entity.
+func (_u *DocumentUpdateOne) AddReadings(v ...*Reading) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadingIDs(ids...)
+}
+
 // Mutation returns the DocumentMutation object of the builder.
 func (_u *DocumentUpdateOne) Mutation() *DocumentMutation {
 	return _u.mutation
@@ -514,6 +611,27 @@ func (_u *DocumentUpdateOne) ClearManifestation() *DocumentUpdateOne {
 func (_u *DocumentUpdateOne) ClearOwner() *DocumentUpdateOne {
 	_u.mutation.ClearOwner()
 	return _u
+}
+
+// ClearReadings clears all "readings" edges to the Reading entity.
+func (_u *DocumentUpdateOne) ClearReadings() *DocumentUpdateOne {
+	_u.mutation.ClearReadings()
+	return _u
+}
+
+// RemoveReadingIDs removes the "readings" edge to Reading entities by IDs.
+func (_u *DocumentUpdateOne) RemoveReadingIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.RemoveReadingIDs(ids...)
+	return _u
+}
+
+// RemoveReadings removes "readings" edges to Reading entities.
+func (_u *DocumentUpdateOne) RemoveReadings(v ...*Reading) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadingIDs(ids...)
 }
 
 // Where appends a list predicates to the DocumentUpdate builder.
@@ -710,6 +828,51 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadingsIDs(); len(nodes) > 0 && !_u.mutation.ReadingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ReadingsTable,
+			Columns: []string{document.ReadingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

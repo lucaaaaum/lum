@@ -140,6 +140,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewReadingsHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
 
@@ -173,13 +174,14 @@ func configuredSettings(cfg config.Config) system.Configured {
 	}
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:     cfg.InstanceName,
-			Registration:     cfg.Registration,
-			UserVisibility:   cfg.UserVisibility,
-			DocumentDownload: cfg.DocumentDownload,
-			Library:          documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
-			MetadataSources:  cfg.MetadataSources,
-			ReaderFetch:      cfg.ReaderFetch,
+			InstanceName:      cfg.InstanceName,
+			Registration:      cfg.Registration,
+			UserVisibility:    cfg.UserVisibility,
+			DocumentDownload:  cfg.DocumentDownload,
+			ReadingVisibility: cfg.ReadingVisibility,
+			Library:           documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:   cfg.MetadataSources,
+			ReaderFetch:       cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}

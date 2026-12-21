@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -45,5 +46,7 @@ func (Document) Edges() []ent.Edge {
 		edge.From("file", File.Type).Ref("documents").Field("file_id").Unique().Required(),
 		edge.From("manifestation", Manifestation.Type).Ref("documents").Field("manifestation_id").Unique(),
 		edge.From("owner", User.Type).Ref("documents").Field("owner_id").Unique(),
+		edge.To("readings", Reading.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

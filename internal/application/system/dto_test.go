@@ -34,15 +34,18 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"registration", valueOf(RegistrationSettingDto{}), auth.Registration("").Values()},
 		{"user visibility", valueOf(UserVisibilitySettingDto{}), auth.UserVisibility("").Values()},
 		{"document download", valueOf(DocumentDownloadSettingDto{}), sharing.DownloadPolicy("").Values()},
+		{"reading visibility", valueOf(ReadingVisibilitySettingDto{}), sharing.ReadingVisibility("").Values()},
 		{"library layout", valueOf(LibraryLayoutSettingDto{}), documents.LibraryLayout("").Values()},
 		{"metadata sources", valueOf(MetadataSourcesSettingDto{}), documents.MetadataSourceName("").Values()},
 		{"registration change", nested("Auth", "Registration"), auth.Registration("").Values()},
 		{"user visibility change", nested("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"document download change", nested("Documents", "Download"), sharing.DownloadPolicy("").Values()},
+		{"reading visibility change", nested("Reading", "Visibility"), sharing.ReadingVisibility("").Values()},
 		{"library layout change", nested("Library", "Layout"), documents.LibraryLayout("").Values()},
 		{"metadata sources change", nested("Metadata", "Sources"), documents.MetadataSourceName("").Values()},
 		{"public user visibility", public("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"public document download", public("Documents", "Download"), sharing.DownloadPolicy("").Values()},
+		{"public reading visibility", public("Reading", "Visibility"), sharing.ReadingVisibility("").Values()},
 	}
 	for _, tt := range tests {
 		if got, want := tt.field.Tag.Get("enum"), strings.Join(tt.values, ","); got != want {

@@ -84,7 +84,10 @@
 
 - [x] Document `visibility` (`private` / `public` to the instance's users), set on upload and by the owner, defaulting to the user's setting.
 - [ ] Documents visible without login (public to anyone), as a third visibility level.
-- [ ] Per-user data (holding): reading status, rating, progress.
+- [x] Per-user data (holding): reading status, rating, progress.
+- [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
+- [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
@@ -231,6 +234,8 @@
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
+- [ ] Position saved on the server and resumed on any device, offering a newer one another device saved.
+- [ ] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.
 - [x] Profile choice and creation as a popup over the book, not a full-screen page.
 - [x] Pages and scrolling shown visually in the profile form, instead of radio buttons.

@@ -463,6 +463,55 @@ var (
 			},
 		},
 	}
+	// ReadingsColumns holds the columns for the "readings" table.
+	ReadingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Nullable: true, Enums: []string{"want_to_read", "reading", "read", "abandoned"}},
+		{Name: "rating", Type: field.TypeInt, Nullable: true},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "unit_id", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "cfi", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "text", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "progression", Type: field.TypeFloat64, Nullable: true},
+		{Name: "total_progression", Type: field.TypeFloat64, Nullable: true},
+		{Name: "last_read_at", Type: field.TypeTime, Nullable: true},
+		{Name: "document_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ReadingsTable holds the schema information for the "readings" table.
+	ReadingsTable = &schema.Table{
+		Name:       "readings",
+		Columns:    ReadingsColumns,
+		PrimaryKey: []*schema.Column{ReadingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "readings_documents_readings",
+				Columns:    []*schema.Column{ReadingsColumns[12]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "readings_users_readings",
+				Columns:    []*schema.Column{ReadingsColumns[13]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "reading_user_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReadingsColumns[13], ReadingsColumns[12]},
+			},
+			{
+				Name:    "reading_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReadingsColumns[12]},
+			},
+		},
+	}
 	// SystemSettingsColumns holds the columns for the "system_settings" table.
 	SystemSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -472,6 +521,7 @@ var (
 		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "open"}},
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
+		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
 		{Name: "library_template", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "metadata_sources", Type: field.TypeJSON, Nullable: true},
@@ -530,6 +580,7 @@ var (
 		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
@@ -542,7 +593,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[8]},
+				Columns:    []*schema.Column{UserSettingsColumns[9]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -748,6 +799,7 @@ var (
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
 		ReaderProfilesTable,
+		ReadingsTable,
 		SystemSettingsTable,
 		UsersTable,
 		UserPasswordsTable,
@@ -782,6 +834,8 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
 	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
+	ReadingsTable.ForeignKeys[0].RefTable = DocumentsTable
+	ReadingsTable.ForeignKeys[1].RefTable = UsersTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable

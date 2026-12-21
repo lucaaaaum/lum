@@ -27,21 +27,22 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		InstanceName:     defaultInstanceName,
-		Addr:             defaultAddr,
-		DBPath:           defaultDBPath,
-		DataDir:          defaultDataDir,
-		JWTSecret:        testSecret,
-		JWTTTL:           defaultJWTTTL,
-		LogLevel:         defaultLogLevel,
-		MaxUploadSize:    defaultMaxUploadSize,
-		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-		Registration:     auth.RegistrationClosed,
-		UserVisibility:   auth.UserVisibilityUserChoice,
-		DocumentDownload: sharing.DownloadOwnerChoice,
-		LibraryLayout:    documents.LibraryOrganized,
-		LibraryTemplate:  documents.DefaultPathTemplate(),
-		ReaderFetch:      documents.DefaultReaderFetch(),
+		InstanceName:      defaultInstanceName,
+		Addr:              defaultAddr,
+		DBPath:            defaultDBPath,
+		DataDir:           defaultDataDir,
+		JWTSecret:         testSecret,
+		JWTTTL:            defaultJWTTTL,
+		LogLevel:          defaultLogLevel,
+		MaxUploadSize:     defaultMaxUploadSize,
+		MetadataSources:   []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		Registration:      auth.RegistrationClosed,
+		UserVisibility:    auth.UserVisibilityUserChoice,
+		DocumentDownload:  sharing.DownloadOwnerChoice,
+		ReadingVisibility: sharing.ReadingVisibilityUserChoice,
+		LibraryLayout:     documents.LibraryOrganized,
+		LibraryTemplate:   documents.DefaultPathTemplate(),
+		ReaderFetch:       documents.DefaultReaderFetch(),
 	}
 	want.Given = map[string]bool{"auth.jwt_secret": true}
 	if !reflect.DeepEqual(cfg, want) {
@@ -83,6 +84,7 @@ func TestLoadOverrides(t *testing.T) {
 		"LUM_REGISTRATION":        "Open",
 		"LUM_USER_VISIBILITY":     "public",
 		"LUM_DOCUMENT_DOWNLOAD":   "Forbidden",
+		"LUM_READING_VISIBILITY":  "Private",
 		"LUM_LIBRARY_LAYOUT":      "Fixed",
 		"LUM_LIBRARY_TEMPLATE":    "{author}/{year} - {title}",
 		"LUM_READER_FETCH_AHEAD":  " 20 ",
@@ -92,21 +94,22 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		InstanceName:     "Biblioteca Municipal",
-		Addr:             "127.0.0.1:9000",
-		DBPath:           "/var/lib/lum/lum.db",
-		DataDir:          "/var/lib/lum/data",
-		JWTSecret:        testSecret,
-		JWTTTL:           90 * time.Minute,
-		LogLevel:         log.DebugLevel,
-		MaxUploadSize:    1 << 20,
-		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-		Registration:     auth.RegistrationOpen,
-		UserVisibility:   auth.UserVisibilityPublic,
-		DocumentDownload: sharing.DownloadForbidden,
-		LibraryLayout:    documents.LibraryFixed,
-		LibraryTemplate:  template,
-		ReaderFetch:      documents.ReaderFetch{Ahead: 20, Behind: 0},
+		InstanceName:      "Biblioteca Municipal",
+		Addr:              "127.0.0.1:9000",
+		DBPath:            "/var/lib/lum/lum.db",
+		DataDir:           "/var/lib/lum/data",
+		JWTSecret:         testSecret,
+		JWTTTL:            90 * time.Minute,
+		LogLevel:          log.DebugLevel,
+		MaxUploadSize:     1 << 20,
+		MetadataSources:   []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		Registration:      auth.RegistrationOpen,
+		UserVisibility:    auth.UserVisibilityPublic,
+		DocumentDownload:  sharing.DownloadForbidden,
+		ReadingVisibility: sharing.ReadingVisibilityPrivate,
+		LibraryLayout:     documents.LibraryFixed,
+		LibraryTemplate:   template,
+		ReaderFetch:       documents.ReaderFetch{Ahead: 20, Behind: 0},
 	}
 	want.Given = everyKeyBut("auth.jwt_secret_file")
 	if !reflect.DeepEqual(cfg, want) {
@@ -228,6 +231,11 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			want: "LUM_DOCUMENT_DOWNLOAD: unknown value \"admin_only\"",
 		},
 		{
+			name: "unknown reading visibility",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_READING_VISIBILITY": "public"},
+			want: "LUM_READING_VISIBILITY: unknown value \"public\"",
+		},
+		{
 			name: "unknown library layout",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_LIBRARY_LAYOUT": "by_author"},
 			want: "LUM_LIBRARY_LAYOUT: unknown value \"by_author\"",
@@ -295,6 +303,9 @@ user_visibility = "public"
 [documents]
 download = "forbidden"
 
+[reading]
+visibility = "private"
+
 [library]
 layout = "fixed"
 template = "{author}/{year} - {title}"
@@ -320,22 +331,23 @@ func TestLoadFromFile(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 	want := Config{
-		File:             "/etc/lum/lum.toml",
-		InstanceName:     "Biblioteca de Itaguaí",
-		Addr:             "127.0.0.1:9000",
-		DBPath:           "/etc/lum/lum.db",
-		DataDir:          "/srv/lum/data",
-		JWTSecret:        testSecret,
-		JWTTTL:           90 * time.Minute,
-		LogLevel:         log.DebugLevel,
-		MaxUploadSize:    1 << 20,
-		MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-		Registration:     auth.RegistrationOpen,
-		UserVisibility:   auth.UserVisibilityPublic,
-		DocumentDownload: sharing.DownloadForbidden,
-		LibraryLayout:    documents.LibraryFixed,
-		LibraryTemplate:  template,
-		ReaderFetch:      documents.ReaderFetch{Ahead: 30, Behind: 2},
+		File:              "/etc/lum/lum.toml",
+		InstanceName:      "Biblioteca de Itaguaí",
+		Addr:              "127.0.0.1:9000",
+		DBPath:            "/etc/lum/lum.db",
+		DataDir:           "/srv/lum/data",
+		JWTSecret:         testSecret,
+		JWTTTL:            90 * time.Minute,
+		LogLevel:          log.DebugLevel,
+		MaxUploadSize:     1 << 20,
+		MetadataSources:   []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		Registration:      auth.RegistrationOpen,
+		UserVisibility:    auth.UserVisibilityPublic,
+		DocumentDownload:  sharing.DownloadForbidden,
+		ReadingVisibility: sharing.ReadingVisibilityPrivate,
+		LibraryLayout:     documents.LibraryFixed,
+		LibraryTemplate:   template,
+		ReaderFetch:       documents.ReaderFetch{Ahead: 30, Behind: 2},
 	}
 	want.Given = everyKeyBut("auth.jwt_secret")
 	if !reflect.DeepEqual(cfg, want) {

@@ -326,7 +326,7 @@ func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	doc, err := appdocuments.WithManifestationSummary(client.Document.Query()).
+	doc, err := appdocuments.WithReadingOf(appdocuments.WithManifestationSummary(client.Document.Query()), viewer.ID).
 		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
 		WithFile().
 		Only(ctx)
@@ -457,7 +457,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	if err != nil {
 		return nil, err
 	}
-	documents, err := appdocuments.WithManifestationSummary(query).
+	documents, err := appdocuments.WithReadingOf(appdocuments.WithManifestationSummary(query), viewer.ID).
 		WithFile().
 		Order(ent.Desc(document.FieldCreatedAt), ent.Desc(document.FieldID)).
 		Offset(request.Offset).

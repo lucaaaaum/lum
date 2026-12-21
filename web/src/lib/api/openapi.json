@@ -427,6 +427,10 @@
             "description": "Whether lum's reader can show the document, part by part through its publication; independent of can_download",
             "type": "boolean"
           },
+          "reading": {
+            "$ref": "#/components/schemas/ReadingSummaryDto",
+            "description": "The status, rating and progress of the user making the request; absent until they read the document or choose a status or rating"
+          },
           "updated_at": {
             "description": "When the document was last changed (RFC 3339, UTC)",
             "format": "date-time",
@@ -1098,6 +1102,23 @@
         ],
         "type": "object"
       },
+      "OtherReadingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "reading": {
+            "$ref": "#/components/schemas/ReadingSummaryDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto",
+            "description": "Whose reading it is"
+          }
+        },
+        "required": [
+          "user",
+          "reading"
+        ],
+        "type": "object"
+      },
       "PageBodyAgentDto": {
         "additionalProperties": false,
         "properties": {
@@ -1296,6 +1317,39 @@
         ],
         "type": "object"
       },
+      "PageBodyOtherReadingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PageBodyOtherReadingDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OtherReadingDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total_count": {
+            "description": "Number of items across all pages",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_count",
+          "items"
+        ],
+        "type": "object"
+      },
       "PageBodyProfileDto": {
         "additionalProperties": false,
         "properties": {
@@ -1411,6 +1465,43 @@
         "required": [
           "value",
           "locked"
+        ],
+        "type": "object"
+      },
+      "PositionDto": {
+        "additionalProperties": false,
+        "properties": {
+          "cfi": {
+            "description": "EPUB CFI of the place within the unit, from its document's root, which finds it again whatever the screen",
+            "type": "string"
+          },
+          "progression": {
+            "description": "Fraction of the unit before the place",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "text": {
+            "description": "Passage of text at the place, which finds it again when the CFI no longer does",
+            "type": "string"
+          },
+          "total_progression": {
+            "description": "How much of the whole book has been read, through the end of what the reader showed",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unit_id": {
+            "description": "Unit of the publication the reader stopped in",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "progression",
+          "total_progression"
         ],
         "type": "object"
       },
@@ -1613,6 +1704,23 @@
         ],
         "type": "object"
       },
+      "PublicReadingSettingsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "description": "Whether users may see one another's readings (status, rating and progress) of the documents they see",
+            "enum": [
+              "user_choice",
+              "private"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "type": "object"
+      },
       "PublicSystemSettingsDto": {
         "additionalProperties": false,
         "properties": {
@@ -1633,11 +1741,15 @@
           },
           "reader": {
             "$ref": "#/components/schemas/PublicReaderSettingsDto"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/PublicReadingSettingsDto"
           }
         },
         "required": [
           "auth",
           "documents",
+          "reading",
           "reader"
         ],
         "type": "object"
@@ -1729,6 +1841,125 @@
         ],
         "type": "object"
       },
+      "ReadingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ReadingDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "last_read_at": {
+            "description": "When the reader last saved the position (RFC 3339, UTC), so a device can tell that another one read further since",
+            "format": "date-time",
+            "type": "string"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PositionDto",
+            "description": "Where the user stopped reading; absent when they never opened the document"
+          },
+          "rating": {
+            "description": "The user's rating in half stars, 1 being half a star and 10 five stars; absent when they gave none",
+            "format": "int64",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Where the user stands with the document; absent until they open it or choose one",
+            "enum": [
+              "want_to_read",
+              "reading",
+              "read",
+              "abandoned"
+            ],
+            "type": "string"
+          },
+          "visibility": {
+            "description": "Whether the users who see the document see this reading's status, rating and progress; applies only when the instance lets users choose (the reading.visibility setting is user_choice)",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "type": "object"
+      },
+      "ReadingSettingsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "$ref": "#/components/schemas/ReadingVisibilitySettingDto",
+            "description": "Whether users may see one another's readings (status, rating and progress) of the documents they see"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "type": "object"
+      },
+      "ReadingSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "rating": {
+            "description": "The rating in half stars, 1 being half a star and 10 five stars",
+            "format": "int64",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Where the user stands with the document",
+            "enum": [
+              "want_to_read",
+              "reading",
+              "read",
+              "abandoned"
+            ],
+            "type": "string"
+          },
+          "total_progression": {
+            "description": "How much of the whole book has been read",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_progression"
+        ],
+        "type": "object"
+      },
+      "ReadingVisibilitySettingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "locked": {
+            "description": "Whether the configuration file or the environment sets this setting, so it cannot be changed through the API",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "user_choice",
+              "private"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "locked"
+        ],
+        "type": "object"
+      },
       "RegisterResponseBody": {
         "additionalProperties": false,
         "properties": {
@@ -1809,6 +2040,58 @@
         ],
         "type": "object"
       },
+      "SavePositionRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/SavePositionRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cfi": {
+            "description": "EPUB CFI of the place within the unit, from its document's root; left out when the reader cannot tell it",
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "progression": {
+            "description": "Fraction of the unit before the place",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "text": {
+            "description": "Passage of text at the place, which finds it again when the CFI no longer does",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "total_progression": {
+            "description": "How much of the whole book has been read, through the end of what the reader shows; 1 marks the reading as read",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unit_id": {
+            "description": "Unit of the publication the reader stopped in",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "progression",
+          "total_progression"
+        ],
+        "type": "object"
+      },
       "ServerResponseBody": {
         "additionalProperties": false,
         "properties": {
@@ -1874,6 +2157,14 @@
             ],
             "type": "string"
           },
+          "default_reading_visibility": {
+            "description": "Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (LUM_READING_VISIBILITY=user_choice)",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "type": "string"
+          },
           "profile_visibility": {
             "description": "Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)",
             "enum": [
@@ -1899,6 +2190,7 @@
           "default_document_visibility",
           "default_document_downloadable",
           "profile_visibility",
+          "default_reading_visibility",
           "reader_fetch_ahead",
           "reader_fetch_behind"
         ],
@@ -1933,6 +2225,9 @@
           },
           "reader": {
             "$ref": "#/components/schemas/SystemSettingsChangesDtoReaderStruct"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/SystemSettingsChangesDtoReadingStruct"
           }
         },
         "type": "object"
@@ -2041,6 +2336,20 @@
         },
         "type": "object"
       },
+      "SystemSettingsChangesDtoReadingStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "description": "Whether users may see one another's readings (status, rating and progress) of the documents they see",
+            "enum": [
+              "user_choice",
+              "private"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SystemSettingsDto": {
         "additionalProperties": false,
         "properties": {
@@ -2070,12 +2379,16 @@
           },
           "reader": {
             "$ref": "#/components/schemas/ReaderSettingsDto"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/ReadingSettingsDto"
           }
         },
         "required": [
           "instance",
           "auth",
           "documents",
+          "reading",
           "library",
           "metadata",
           "reader"
@@ -2252,6 +2565,60 @@
         },
         "type": "object"
       },
+      "UpdateReadingRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/UpdateReadingRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "clear": {
+            "description": "Fields left without a value; a field cannot be both set and cleared",
+            "items": {
+              "enum": [
+                "status",
+                "rating"
+              ],
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "rating": {
+            "description": "The user's rating in half stars, 1 being half a star and 10 five stars",
+            "format": "int64",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Where the user stands with the document",
+            "enum": [
+              "want_to_read",
+              "reading",
+              "read",
+              "abandoned"
+            ],
+            "type": "string"
+          },
+          "visibility": {
+            "description": "Whether the users who see the document see this reading's status, rating and progress; applies only when the instance lets users choose (the reading.visibility setting is user_choice)",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateSettingsRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -2270,6 +2637,14 @@
           },
           "default_document_visibility": {
             "description": "Visibility a new document gets when its upload does not choose one",
+            "enum": [
+              "private",
+              "public"
+            ],
+            "type": "string"
+          },
+          "default_reading_visibility": {
+            "description": "Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (the reading.visibility setting is user_choice)",
             "enum": [
               "private",
               "public"
@@ -2340,6 +2715,28 @@
           "id",
           "username",
           "role"
+        ],
+        "type": "object"
+      },
+      "UserSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the user (UUIDv7)",
+            "type": "string"
+          },
+          "name": {
+            "description": "Real name of the person, in natural order",
+            "type": "string"
+          },
+          "username": {
+            "description": "Login name, normalized to lowercase (PRECIS UsernameCaseMapped, RFC 8265)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username"
         ],
         "type": "object"
       },
@@ -3748,6 +4145,327 @@
         "summary": "Get documents by document ID publication units by unit ID",
         "tags": [
           "Documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/reading": {
+      "get": {
+        "description": "The user's reading of a document: status, rating, visibility and where they stopped. A document never read answers a reading with nothing read and the user's default visibility.",
+        "operationId": "get-documents-by-document-id-reading",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents by document ID reading",
+        "tags": [
+          "Readings"
+        ]
+      },
+      "patch": {
+        "description": "Changes the user's status, rating or visibility on a document; fields left out stay as they are, and those listed in clear are left without a value.",
+        "operationId": "patch-documents-by-document-id-reading",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReadingRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Patch documents by document ID reading",
+        "tags": [
+          "Readings"
+        ]
+      }
+    },
+    "/documents/{document_id}/reading/position": {
+      "put": {
+        "description": "Saves where the user stopped reading a document. Opening a document without a status, or one the user wants to read, marks it as being read, and reaching its end marks it as read; any other status the user chose stays.",
+        "operationId": "put-documents-by-document-id-reading-position",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePositionRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put documents by document ID reading position",
+        "tags": [
+          "Readings"
+        ]
+      }
+    },
+    "/documents/{document_id}/readings": {
+      "get": {
+        "description": "Lists, by username, the readings of a document other users let the user see: their status, rating and progress, never where they stopped. None while the reading.visibility setting is private.",
+        "operationId": "get-documents-by-document-id-readings",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "description": "Maximum number of items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of items to skip",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "description": "Number of items to skip",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBodyOtherReadingDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents by document ID readings",
+        "tags": [
+          "Readings"
         ]
       }
     },

@@ -46,6 +46,10 @@ func (SystemSettings) Fields() []ent.Field {
 			GoType(sharing.DownloadPolicy("")).
 			Optional().
 			Nillable(),
+		field.Enum("reading_visibility").
+			GoType(sharing.ReadingVisibility("")).
+			Optional().
+			Nillable(),
 		field.Enum("library_layout").
 			GoType(documents.LibraryLayout("")).
 			Optional().

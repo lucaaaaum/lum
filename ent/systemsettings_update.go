@@ -118,6 +118,26 @@ func (_u *SystemSettingsUpdate) ClearDocumentDownload() *SystemSettingsUpdate {
 	return _u
 }
 
+// SetReadingVisibility sets the "reading_visibility" field.
+func (_u *SystemSettingsUpdate) SetReadingVisibility(v sharing.ReadingVisibility) *SystemSettingsUpdate {
+	_u.mutation.SetReadingVisibility(v)
+	return _u
+}
+
+// SetNillableReadingVisibility sets the "reading_visibility" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableReadingVisibility(v *sharing.ReadingVisibility) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetReadingVisibility(*v)
+	}
+	return _u
+}
+
+// ClearReadingVisibility clears the value of the "reading_visibility" field.
+func (_u *SystemSettingsUpdate) ClearReadingVisibility() *SystemSettingsUpdate {
+	_u.mutation.ClearReadingVisibility()
+	return _u
+}
+
 // SetLibraryLayout sets the "library_layout" field.
 func (_u *SystemSettingsUpdate) SetLibraryLayout(v documents.LibraryLayout) *SystemSettingsUpdate {
 	_u.mutation.SetLibraryLayout(v)
@@ -293,6 +313,11 @@ func (_u *SystemSettingsUpdate) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReadingVisibility(); ok {
+		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -354,6 +379,12 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.DocumentDownloadCleared() {
 		_spec.ClearField(systemsettings.FieldDocumentDownload, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ReadingVisibility(); ok {
+		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)
+	}
+	if _u.mutation.ReadingVisibilityCleared() {
+		_spec.ClearField(systemsettings.FieldReadingVisibility, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)
@@ -499,6 +530,26 @@ func (_u *SystemSettingsUpdateOne) SetNillableDocumentDownload(v *sharing.Downlo
 // ClearDocumentDownload clears the value of the "document_download" field.
 func (_u *SystemSettingsUpdateOne) ClearDocumentDownload() *SystemSettingsUpdateOne {
 	_u.mutation.ClearDocumentDownload()
+	return _u
+}
+
+// SetReadingVisibility sets the "reading_visibility" field.
+func (_u *SystemSettingsUpdateOne) SetReadingVisibility(v sharing.ReadingVisibility) *SystemSettingsUpdateOne {
+	_u.mutation.SetReadingVisibility(v)
+	return _u
+}
+
+// SetNillableReadingVisibility sets the "reading_visibility" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableReadingVisibility(v *sharing.ReadingVisibility) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetReadingVisibility(*v)
+	}
+	return _u
+}
+
+// ClearReadingVisibility clears the value of the "reading_visibility" field.
+func (_u *SystemSettingsUpdateOne) ClearReadingVisibility() *SystemSettingsUpdateOne {
+	_u.mutation.ClearReadingVisibility()
 	return _u
 }
 
@@ -690,6 +741,11 @@ func (_u *SystemSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ReadingVisibility(); ok {
+		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -768,6 +824,12 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.DocumentDownloadCleared() {
 		_spec.ClearField(systemsettings.FieldDocumentDownload, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ReadingVisibility(); ok {
+		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)
+	}
+	if _u.mutation.ReadingVisibilityCleared() {
+		_spec.ClearField(systemsettings.FieldReadingVisibility, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)

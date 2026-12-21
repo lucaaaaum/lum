@@ -108,6 +108,20 @@ func (_c *SystemSettingsCreate) SetNillableDocumentDownload(v *sharing.DownloadP
 	return _c
 }
 
+// SetReadingVisibility sets the "reading_visibility" field.
+func (_c *SystemSettingsCreate) SetReadingVisibility(v sharing.ReadingVisibility) *SystemSettingsCreate {
+	_c.mutation.SetReadingVisibility(v)
+	return _c
+}
+
+// SetNillableReadingVisibility sets the "reading_visibility" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableReadingVisibility(v *sharing.ReadingVisibility) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetReadingVisibility(*v)
+	}
+	return _c
+}
+
 // SetLibraryLayout sets the "library_layout" field.
 func (_c *SystemSettingsCreate) SetLibraryLayout(v documents.LibraryLayout) *SystemSettingsCreate {
 	_c.mutation.SetLibraryLayout(v)
@@ -261,6 +275,11 @@ func (_c *SystemSettingsCreate) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ReadingVisibility(); ok {
+		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -339,6 +358,10 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DocumentDownload(); ok {
 		_spec.SetField(systemsettings.FieldDocumentDownload, field.TypeEnum, value)
 		_node.DocumentDownload = &value
+	}
+	if value, ok := _c.mutation.ReadingVisibility(); ok {
+		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)
+		_node.ReadingVisibility = &value
 	}
 	if value, ok := _c.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)
