@@ -10,6 +10,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/shelf"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -192,6 +193,21 @@ func (_u *UserUpdate) AddReadings(v ...*Reading) *UserUpdate {
 	return _u.AddReadingIDs(ids...)
 }
 
+// AddShelfIDs adds the "shelves" edge to the Shelf entity by IDs.
+func (_u *UserUpdate) AddShelfIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddShelfIDs(ids...)
+	return _u
+}
+
+// AddShelves adds the "shelves" edges to the Shelf entity.
+func (_u *UserUpdate) AddShelves(v ...*Shelf) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddShelfIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -270,6 +286,27 @@ func (_u *UserUpdate) RemoveReadings(v ...*Reading) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReadingIDs(ids...)
+}
+
+// ClearShelves clears all "shelves" edges to the Shelf entity.
+func (_u *UserUpdate) ClearShelves() *UserUpdate {
+	_u.mutation.ClearShelves()
+	return _u
+}
+
+// RemoveShelfIDs removes the "shelves" edge to Shelf entities by IDs.
+func (_u *UserUpdate) RemoveShelfIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveShelfIDs(ids...)
+	return _u
+}
+
+// RemoveShelves removes "shelves" edges to Shelf entities.
+func (_u *UserUpdate) RemoveShelves(v ...*Shelf) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveShelfIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -565,6 +602,51 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ShelvesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedShelvesIDs(); len(nodes) > 0 && !_u.mutation.ShelvesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ShelvesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -742,6 +824,21 @@ func (_u *UserUpdateOne) AddReadings(v ...*Reading) *UserUpdateOne {
 	return _u.AddReadingIDs(ids...)
 }
 
+// AddShelfIDs adds the "shelves" edge to the Shelf entity by IDs.
+func (_u *UserUpdateOne) AddShelfIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddShelfIDs(ids...)
+	return _u
+}
+
+// AddShelves adds the "shelves" edges to the Shelf entity.
+func (_u *UserUpdateOne) AddShelves(v ...*Shelf) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddShelfIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -820,6 +917,27 @@ func (_u *UserUpdateOne) RemoveReadings(v ...*Reading) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReadingIDs(ids...)
+}
+
+// ClearShelves clears all "shelves" edges to the Shelf entity.
+func (_u *UserUpdateOne) ClearShelves() *UserUpdateOne {
+	_u.mutation.ClearShelves()
+	return _u
+}
+
+// RemoveShelfIDs removes the "shelves" edge to Shelf entities by IDs.
+func (_u *UserUpdateOne) RemoveShelfIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveShelfIDs(ids...)
+	return _u
+}
+
+// RemoveShelves removes "shelves" edges to Shelf entities.
+func (_u *UserUpdateOne) RemoveShelves(v ...*Shelf) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveShelfIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1138,6 +1256,51 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ShelvesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedShelvesIDs(); len(nodes) > 0 && !_u.mutation.ShelvesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ShelvesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

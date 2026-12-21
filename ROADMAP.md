@@ -109,13 +109,14 @@
 
 ### Shelves
 
-- [ ] Shelves: a Document on any number of shelves, a shelf holding any number of Documents.
-- [ ] Shelf visibility: `private` (its owner) or `public` (every user of the instance), each user seeing on it only the Documents they see.
-- [ ] Default visibility of new shelves (`private`), as a user setting.
-- [ ] Instance shelves, defined by the administrator for every user.
-- [ ] Decide: who may put Documents on an instance shelf.
-- [ ] Decide: whether a shelf holds Documents or catalog records (Works, Manifestations).
-- [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator.
+- [x] Shelves: a Document on any number of shelves, a shelf holding any number of Documents.
+- [x] Shelf visibility: `private` (its owner) or `public` (every user of the instance), each user seeing on it only the Documents they see.
+- [x] Default visibility of new shelves (`private`), as a user setting.
+- [x] Instance shelves, defined by the administrator for every user.
+- [x] Decide: who may put Documents on an instance shelf (the administrator).
+- [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator (the administrator alone by default).
+- [x] Decide: whether a shelf holds Documents or catalog records (Documents).
+- [ ] Order of a shelf chosen by its owner, instead of the newest first.
 
 ### Annotations
 

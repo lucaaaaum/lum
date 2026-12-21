@@ -20,6 +20,8 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/shelf"
+	"lum/ent/shelfentry"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -63,6 +65,8 @@ const (
 	TypeManifestationIdentifier   = "ManifestationIdentifier"
 	TypeReaderProfile             = "ReaderProfile"
 	TypeReading                   = "Reading"
+	TypeShelf                     = "Shelf"
+	TypeShelfEntry                = "ShelfEntry"
 	TypeSystemSettings            = "SystemSettings"
 	TypeUser                      = "User"
 	TypeUserPassword              = "UserPassword"
@@ -5108,6 +5112,9 @@ type DocumentMutation struct {
 	readings             map[uuid.UUID]struct{}
 	removedreadings      map[uuid.UUID]struct{}
 	clearedreadings      bool
+	shelf_entries        map[uuid.UUID]struct{}
+	removedshelf_entries map[uuid.UUID]struct{}
+	clearedshelf_entries bool
 	done                 bool
 	oldValue             func(context.Context) (*Document, error)
 	predicates           []predicate.Document
@@ -5728,6 +5735,60 @@ func (m *DocumentMutation) ResetReadings() {
 	m.removedreadings = nil
 }
 
+// AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by ids.
+func (m *DocumentMutation) AddShelfEntryIDs(ids ...uuid.UUID) {
+	if m.shelf_entries == nil {
+		m.shelf_entries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.shelf_entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearShelfEntries clears the "shelf_entries" edge to the ShelfEntry entity.
+func (m *DocumentMutation) ClearShelfEntries() {
+	m.clearedshelf_entries = true
+}
+
+// ShelfEntriesCleared reports if the "shelf_entries" edge to the ShelfEntry entity was cleared.
+func (m *DocumentMutation) ShelfEntriesCleared() bool {
+	return m.clearedshelf_entries
+}
+
+// RemoveShelfEntryIDs removes the "shelf_entries" edge to the ShelfEntry entity by IDs.
+func (m *DocumentMutation) RemoveShelfEntryIDs(ids ...uuid.UUID) {
+	if m.removedshelf_entries == nil {
+		m.removedshelf_entries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.shelf_entries, ids[i])
+		m.removedshelf_entries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedShelfEntries returns the removed IDs of the "shelf_entries" edge to the ShelfEntry entity.
+func (m *DocumentMutation) RemovedShelfEntriesIDs() (ids []uuid.UUID) {
+	for id := range m.removedshelf_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ShelfEntriesIDs returns the "shelf_entries" edge IDs in the mutation.
+func (m *DocumentMutation) ShelfEntriesIDs() (ids []uuid.UUID) {
+	for id := range m.shelf_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetShelfEntries resets all changes to the "shelf_entries" edge.
+func (m *DocumentMutation) ResetShelfEntries() {
+	m.shelf_entries = nil
+	m.clearedshelf_entries = false
+	m.removedshelf_entries = nil
+}
+
 // Where appends a list predicates to the DocumentMutation builder.
 func (m *DocumentMutation) Where(ps ...predicate.Document) {
 	m.predicates = append(m.predicates, ps...)
@@ -6024,7 +6085,7 @@ func (m *DocumentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *DocumentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.file != nil {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -6036,6 +6097,9 @@ func (m *DocumentMutation) AddedEdges() []string {
 	}
 	if m.readings != nil {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.shelf_entries != nil {
+		edges = append(edges, document.EdgeShelfEntries)
 	}
 	return edges
 }
@@ -6062,15 +6126,24 @@ func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeShelfEntries:
+		ids := make([]ent.Value, 0, len(m.shelf_entries))
+		for id := range m.shelf_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DocumentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedreadings != nil {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.removedshelf_entries != nil {
+		edges = append(edges, document.EdgeShelfEntries)
 	}
 	return edges
 }
@@ -6085,13 +6158,19 @@ func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeShelfEntries:
+		ids := make([]ent.Value, 0, len(m.removedshelf_entries))
+		for id := range m.removedshelf_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *DocumentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedfile {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -6103,6 +6182,9 @@ func (m *DocumentMutation) ClearedEdges() []string {
 	}
 	if m.clearedreadings {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.clearedshelf_entries {
+		edges = append(edges, document.EdgeShelfEntries)
 	}
 	return edges
 }
@@ -6119,6 +6201,8 @@ func (m *DocumentMutation) EdgeCleared(name string) bool {
 		return m.clearedowner
 	case document.EdgeReadings:
 		return m.clearedreadings
+	case document.EdgeShelfEntries:
+		return m.clearedshelf_entries
 	}
 	return false
 }
@@ -6155,6 +6239,9 @@ func (m *DocumentMutation) ResetEdge(name string) error {
 		return nil
 	case document.EdgeReadings:
 		m.ResetReadings()
+		return nil
+	case document.EdgeShelfEntries:
+		m.ResetShelfEntries()
 		return nil
 	}
 	return fmt.Errorf("unknown Document edge %s", name)
@@ -14681,6 +14768,1382 @@ func (m *ReadingMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Reading edge %s", name)
 }
 
+// ShelfMutation represents an operation that mutates the Shelf nodes in the graph.
+type ShelfMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	name           *string
+	description    *string
+	visibility     *sharing.Visibility
+	clearedFields  map[string]struct{}
+	owner          *uuid.UUID
+	clearedowner   bool
+	entries        map[uuid.UUID]struct{}
+	removedentries map[uuid.UUID]struct{}
+	clearedentries bool
+	done           bool
+	oldValue       func(context.Context) (*Shelf, error)
+	predicates     []predicate.Shelf
+}
+
+var _ ent.Mutation = (*ShelfMutation)(nil)
+
+// shelfOption allows management of the mutation configuration using functional options.
+type shelfOption func(*ShelfMutation)
+
+// newShelfMutation creates new mutation for the Shelf entity.
+func newShelfMutation(c config, op Op, opts ...shelfOption) *ShelfMutation {
+	m := &ShelfMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShelf,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShelfID sets the ID field of the mutation.
+func withShelfID(id uuid.UUID) shelfOption {
+	return func(m *ShelfMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Shelf
+		)
+		m.oldValue = func(ctx context.Context) (*Shelf, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Shelf.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShelf sets the old Shelf of the mutation.
+func withShelf(node *Shelf) shelfOption {
+	return func(m *ShelfMutation) {
+		m.oldValue = func(context.Context) (*Shelf, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShelfMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShelfMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Shelf entities.
+func (m *ShelfMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShelfMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShelfMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Shelf.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShelfMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShelfMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShelfMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ShelfMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ShelfMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ShelfMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (m *ShelfMutation) SetOwnerID(u uuid.UUID) {
+	m.owner = &u
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *ShelfMutation) OwnerID() (r uuid.UUID, exists bool) {
+	v := m.owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldOwnerID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// ClearOwnerID clears the value of the "owner_id" field.
+func (m *ShelfMutation) ClearOwnerID() {
+	m.owner = nil
+	m.clearedFields[shelf.FieldOwnerID] = struct{}{}
+}
+
+// OwnerIDCleared returns if the "owner_id" field was cleared in this mutation.
+func (m *ShelfMutation) OwnerIDCleared() bool {
+	_, ok := m.clearedFields[shelf.FieldOwnerID]
+	return ok
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *ShelfMutation) ResetOwnerID() {
+	m.owner = nil
+	delete(m.clearedFields, shelf.FieldOwnerID)
+}
+
+// SetName sets the "name" field.
+func (m *ShelfMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ShelfMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ShelfMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *ShelfMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *ShelfMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *ShelfMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[shelf.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *ShelfMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[shelf.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *ShelfMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, shelf.FieldDescription)
+}
+
+// SetVisibility sets the "visibility" field.
+func (m *ShelfMutation) SetVisibility(s sharing.Visibility) {
+	m.visibility = &s
+}
+
+// Visibility returns the value of the "visibility" field in the mutation.
+func (m *ShelfMutation) Visibility() (r sharing.Visibility, exists bool) {
+	v := m.visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisibility returns the old "visibility" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldVisibility(ctx context.Context) (v sharing.Visibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+	}
+	return oldValue.Visibility, nil
+}
+
+// ResetVisibility resets all changes to the "visibility" field.
+func (m *ShelfMutation) ResetVisibility() {
+	m.visibility = nil
+}
+
+// ClearOwner clears the "owner" edge to the User entity.
+func (m *ShelfMutation) ClearOwner() {
+	m.clearedowner = true
+	m.clearedFields[shelf.FieldOwnerID] = struct{}{}
+}
+
+// OwnerCleared reports if the "owner" edge to the User entity was cleared.
+func (m *ShelfMutation) OwnerCleared() bool {
+	return m.OwnerIDCleared() || m.clearedowner
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *ShelfMutation) OwnerIDs() (ids []uuid.UUID) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *ShelfMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// AddEntryIDs adds the "entries" edge to the ShelfEntry entity by ids.
+func (m *ShelfMutation) AddEntryIDs(ids ...uuid.UUID) {
+	if m.entries == nil {
+		m.entries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearEntries clears the "entries" edge to the ShelfEntry entity.
+func (m *ShelfMutation) ClearEntries() {
+	m.clearedentries = true
+}
+
+// EntriesCleared reports if the "entries" edge to the ShelfEntry entity was cleared.
+func (m *ShelfMutation) EntriesCleared() bool {
+	return m.clearedentries
+}
+
+// RemoveEntryIDs removes the "entries" edge to the ShelfEntry entity by IDs.
+func (m *ShelfMutation) RemoveEntryIDs(ids ...uuid.UUID) {
+	if m.removedentries == nil {
+		m.removedentries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.entries, ids[i])
+		m.removedentries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedEntries returns the removed IDs of the "entries" edge to the ShelfEntry entity.
+func (m *ShelfMutation) RemovedEntriesIDs() (ids []uuid.UUID) {
+	for id := range m.removedentries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// EntriesIDs returns the "entries" edge IDs in the mutation.
+func (m *ShelfMutation) EntriesIDs() (ids []uuid.UUID) {
+	for id := range m.entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetEntries resets all changes to the "entries" edge.
+func (m *ShelfMutation) ResetEntries() {
+	m.entries = nil
+	m.clearedentries = false
+	m.removedentries = nil
+}
+
+// Where appends a list predicates to the ShelfMutation builder.
+func (m *ShelfMutation) Where(ps ...predicate.Shelf) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShelfMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShelfMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Shelf, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShelfMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShelfMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Shelf).
+func (m *ShelfMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShelfMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, shelf.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, shelf.FieldUpdatedAt)
+	}
+	if m.owner != nil {
+		fields = append(fields, shelf.FieldOwnerID)
+	}
+	if m.name != nil {
+		fields = append(fields, shelf.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, shelf.FieldDescription)
+	}
+	if m.visibility != nil {
+		fields = append(fields, shelf.FieldVisibility)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShelfMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shelf.FieldCreatedAt:
+		return m.CreatedAt()
+	case shelf.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case shelf.FieldOwnerID:
+		return m.OwnerID()
+	case shelf.FieldName:
+		return m.Name()
+	case shelf.FieldDescription:
+		return m.Description()
+	case shelf.FieldVisibility:
+		return m.Visibility()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShelfMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shelf.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case shelf.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case shelf.FieldOwnerID:
+		return m.OldOwnerID(ctx)
+	case shelf.FieldName:
+		return m.OldName(ctx)
+	case shelf.FieldDescription:
+		return m.OldDescription(ctx)
+	case shelf.FieldVisibility:
+		return m.OldVisibility(ctx)
+	}
+	return nil, fmt.Errorf("unknown Shelf field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShelfMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shelf.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case shelf.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case shelf.FieldOwnerID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
+		return nil
+	case shelf.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case shelf.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case shelf.FieldVisibility:
+		v, ok := value.(sharing.Visibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisibility(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Shelf field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShelfMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShelfMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShelfMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Shelf numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShelfMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(shelf.FieldOwnerID) {
+		fields = append(fields, shelf.FieldOwnerID)
+	}
+	if m.FieldCleared(shelf.FieldDescription) {
+		fields = append(fields, shelf.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShelfMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShelfMutation) ClearField(name string) error {
+	switch name {
+	case shelf.FieldOwnerID:
+		m.ClearOwnerID()
+		return nil
+	case shelf.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown Shelf nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShelfMutation) ResetField(name string) error {
+	switch name {
+	case shelf.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case shelf.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case shelf.FieldOwnerID:
+		m.ResetOwnerID()
+		return nil
+	case shelf.FieldName:
+		m.ResetName()
+		return nil
+	case shelf.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case shelf.FieldVisibility:
+		m.ResetVisibility()
+		return nil
+	}
+	return fmt.Errorf("unknown Shelf field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShelfMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.owner != nil {
+		edges = append(edges, shelf.EdgeOwner)
+	}
+	if m.entries != nil {
+		edges = append(edges, shelf.EdgeEntries)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShelfMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case shelf.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	case shelf.EdgeEntries:
+		ids := make([]ent.Value, 0, len(m.entries))
+		for id := range m.entries {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShelfMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedentries != nil {
+		edges = append(edges, shelf.EdgeEntries)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShelfMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case shelf.EdgeEntries:
+		ids := make([]ent.Value, 0, len(m.removedentries))
+		for id := range m.removedentries {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShelfMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedowner {
+		edges = append(edges, shelf.EdgeOwner)
+	}
+	if m.clearedentries {
+		edges = append(edges, shelf.EdgeEntries)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShelfMutation) EdgeCleared(name string) bool {
+	switch name {
+	case shelf.EdgeOwner:
+		return m.clearedowner
+	case shelf.EdgeEntries:
+		return m.clearedentries
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShelfMutation) ClearEdge(name string) error {
+	switch name {
+	case shelf.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown Shelf unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShelfMutation) ResetEdge(name string) error {
+	switch name {
+	case shelf.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	case shelf.EdgeEntries:
+		m.ResetEntries()
+		return nil
+	}
+	return fmt.Errorf("unknown Shelf edge %s", name)
+}
+
+// ShelfEntryMutation represents an operation that mutates the ShelfEntry nodes in the graph.
+type ShelfEntryMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	clearedFields   map[string]struct{}
+	shelf           *uuid.UUID
+	clearedshelf    bool
+	document        *uuid.UUID
+	cleareddocument bool
+	done            bool
+	oldValue        func(context.Context) (*ShelfEntry, error)
+	predicates      []predicate.ShelfEntry
+}
+
+var _ ent.Mutation = (*ShelfEntryMutation)(nil)
+
+// shelfentryOption allows management of the mutation configuration using functional options.
+type shelfentryOption func(*ShelfEntryMutation)
+
+// newShelfEntryMutation creates new mutation for the ShelfEntry entity.
+func newShelfEntryMutation(c config, op Op, opts ...shelfentryOption) *ShelfEntryMutation {
+	m := &ShelfEntryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShelfEntry,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShelfEntryID sets the ID field of the mutation.
+func withShelfEntryID(id uuid.UUID) shelfentryOption {
+	return func(m *ShelfEntryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShelfEntry
+		)
+		m.oldValue = func(ctx context.Context) (*ShelfEntry, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShelfEntry.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShelfEntry sets the old ShelfEntry of the mutation.
+func withShelfEntry(node *ShelfEntry) shelfentryOption {
+	return func(m *ShelfEntryMutation) {
+		m.oldValue = func(context.Context) (*ShelfEntry, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShelfEntryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShelfEntryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ShelfEntry entities.
+func (m *ShelfEntryMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShelfEntryMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShelfEntryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShelfEntry.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShelfEntryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShelfEntryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShelfEntry entity.
+// If the ShelfEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfEntryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShelfEntryMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ShelfEntryMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ShelfEntryMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ShelfEntry entity.
+// If the ShelfEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfEntryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ShelfEntryMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetShelfID sets the "shelf_id" field.
+func (m *ShelfEntryMutation) SetShelfID(u uuid.UUID) {
+	m.shelf = &u
+}
+
+// ShelfID returns the value of the "shelf_id" field in the mutation.
+func (m *ShelfEntryMutation) ShelfID() (r uuid.UUID, exists bool) {
+	v := m.shelf
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShelfID returns the old "shelf_id" field's value of the ShelfEntry entity.
+// If the ShelfEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfEntryMutation) OldShelfID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShelfID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShelfID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShelfID: %w", err)
+	}
+	return oldValue.ShelfID, nil
+}
+
+// ResetShelfID resets all changes to the "shelf_id" field.
+func (m *ShelfEntryMutation) ResetShelfID() {
+	m.shelf = nil
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *ShelfEntryMutation) SetDocumentID(u uuid.UUID) {
+	m.document = &u
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *ShelfEntryMutation) DocumentID() (r uuid.UUID, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the ShelfEntry entity.
+// If the ShelfEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfEntryMutation) OldDocumentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *ShelfEntryMutation) ResetDocumentID() {
+	m.document = nil
+}
+
+// ClearShelf clears the "shelf" edge to the Shelf entity.
+func (m *ShelfEntryMutation) ClearShelf() {
+	m.clearedshelf = true
+	m.clearedFields[shelfentry.FieldShelfID] = struct{}{}
+}
+
+// ShelfCleared reports if the "shelf" edge to the Shelf entity was cleared.
+func (m *ShelfEntryMutation) ShelfCleared() bool {
+	return m.clearedshelf
+}
+
+// ShelfIDs returns the "shelf" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ShelfID instead. It exists only for internal usage by the builders.
+func (m *ShelfEntryMutation) ShelfIDs() (ids []uuid.UUID) {
+	if id := m.shelf; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetShelf resets all changes to the "shelf" edge.
+func (m *ShelfEntryMutation) ResetShelf() {
+	m.shelf = nil
+	m.clearedshelf = false
+}
+
+// ClearDocument clears the "document" edge to the Document entity.
+func (m *ShelfEntryMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[shelfentry.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the Document entity was cleared.
+func (m *ShelfEntryMutation) DocumentCleared() bool {
+	return m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *ShelfEntryMutation) DocumentIDs() (ids []uuid.UUID) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *ShelfEntryMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
+// Where appends a list predicates to the ShelfEntryMutation builder.
+func (m *ShelfEntryMutation) Where(ps ...predicate.ShelfEntry) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShelfEntryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShelfEntryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShelfEntry, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShelfEntryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShelfEntryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShelfEntry).
+func (m *ShelfEntryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShelfEntryMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, shelfentry.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, shelfentry.FieldUpdatedAt)
+	}
+	if m.shelf != nil {
+		fields = append(fields, shelfentry.FieldShelfID)
+	}
+	if m.document != nil {
+		fields = append(fields, shelfentry.FieldDocumentID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShelfEntryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shelfentry.FieldCreatedAt:
+		return m.CreatedAt()
+	case shelfentry.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case shelfentry.FieldShelfID:
+		return m.ShelfID()
+	case shelfentry.FieldDocumentID:
+		return m.DocumentID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShelfEntryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shelfentry.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case shelfentry.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case shelfentry.FieldShelfID:
+		return m.OldShelfID(ctx)
+	case shelfentry.FieldDocumentID:
+		return m.OldDocumentID(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShelfEntry field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShelfEntryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shelfentry.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case shelfentry.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case shelfentry.FieldShelfID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShelfID(v)
+		return nil
+	case shelfentry.FieldDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShelfEntry field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShelfEntryMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShelfEntryMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShelfEntryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ShelfEntry numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShelfEntryMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShelfEntryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShelfEntryMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ShelfEntry nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShelfEntryMutation) ResetField(name string) error {
+	switch name {
+	case shelfentry.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case shelfentry.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case shelfentry.FieldShelfID:
+		m.ResetShelfID()
+		return nil
+	case shelfentry.FieldDocumentID:
+		m.ResetDocumentID()
+		return nil
+	}
+	return fmt.Errorf("unknown ShelfEntry field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShelfEntryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.shelf != nil {
+		edges = append(edges, shelfentry.EdgeShelf)
+	}
+	if m.document != nil {
+		edges = append(edges, shelfentry.EdgeDocument)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShelfEntryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case shelfentry.EdgeShelf:
+		if id := m.shelf; id != nil {
+			return []ent.Value{*id}
+		}
+	case shelfentry.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShelfEntryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShelfEntryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShelfEntryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedshelf {
+		edges = append(edges, shelfentry.EdgeShelf)
+	}
+	if m.cleareddocument {
+		edges = append(edges, shelfentry.EdgeDocument)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShelfEntryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case shelfentry.EdgeShelf:
+		return m.clearedshelf
+	case shelfentry.EdgeDocument:
+		return m.cleareddocument
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShelfEntryMutation) ClearEdge(name string) error {
+	switch name {
+	case shelfentry.EdgeShelf:
+		m.ClearShelf()
+		return nil
+	case shelfentry.EdgeDocument:
+		m.ClearDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown ShelfEntry unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShelfEntryMutation) ResetEdge(name string) error {
+	switch name {
+	case shelfentry.EdgeShelf:
+		m.ResetShelf()
+		return nil
+	case shelfentry.EdgeDocument:
+		m.ResetDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown ShelfEntry edge %s", name)
+}
+
 // SystemSettingsMutation represents an operation that mutates the SystemSettings nodes in the graph.
 type SystemSettingsMutation struct {
 	config
@@ -15914,6 +17377,9 @@ type UserMutation struct {
 	readings               map[uuid.UUID]struct{}
 	removedreadings        map[uuid.UUID]struct{}
 	clearedreadings        bool
+	shelves                map[uuid.UUID]struct{}
+	removedshelves         map[uuid.UUID]struct{}
+	clearedshelves         bool
 	done                   bool
 	oldValue               func(context.Context) (*User, error)
 	predicates             []predicate.User
@@ -16505,6 +17971,60 @@ func (m *UserMutation) ResetReadings() {
 	m.removedreadings = nil
 }
 
+// AddShelfIDs adds the "shelves" edge to the Shelf entity by ids.
+func (m *UserMutation) AddShelfIDs(ids ...uuid.UUID) {
+	if m.shelves == nil {
+		m.shelves = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.shelves[ids[i]] = struct{}{}
+	}
+}
+
+// ClearShelves clears the "shelves" edge to the Shelf entity.
+func (m *UserMutation) ClearShelves() {
+	m.clearedshelves = true
+}
+
+// ShelvesCleared reports if the "shelves" edge to the Shelf entity was cleared.
+func (m *UserMutation) ShelvesCleared() bool {
+	return m.clearedshelves
+}
+
+// RemoveShelfIDs removes the "shelves" edge to the Shelf entity by IDs.
+func (m *UserMutation) RemoveShelfIDs(ids ...uuid.UUID) {
+	if m.removedshelves == nil {
+		m.removedshelves = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.shelves, ids[i])
+		m.removedshelves[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedShelves returns the removed IDs of the "shelves" edge to the Shelf entity.
+func (m *UserMutation) RemovedShelvesIDs() (ids []uuid.UUID) {
+	for id := range m.removedshelves {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ShelvesIDs returns the "shelves" edge IDs in the mutation.
+func (m *UserMutation) ShelvesIDs() (ids []uuid.UUID) {
+	for id := range m.shelves {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetShelves resets all changes to the "shelves" edge.
+func (m *UserMutation) ResetShelves() {
+	m.shelves = nil
+	m.clearedshelves = false
+	m.removedshelves = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -16738,7 +18258,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.documents != nil {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -16753,6 +18273,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.readings != nil {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.shelves != nil {
+		edges = append(edges, user.EdgeShelves)
 	}
 	return edges
 }
@@ -16787,13 +18310,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeShelves:
+		ids := make([]ent.Value, 0, len(m.shelves))
+		for id := range m.shelves {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removeddocuments != nil {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -16802,6 +18331,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedreadings != nil {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.removedshelves != nil {
+		edges = append(edges, user.EdgeShelves)
 	}
 	return edges
 }
@@ -16828,13 +18360,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeShelves:
+		ids := make([]ent.Value, 0, len(m.removedshelves))
+		for id := range m.removedshelves {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.cleareddocuments {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -16849,6 +18387,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedreadings {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.clearedshelves {
+		edges = append(edges, user.EdgeShelves)
 	}
 	return edges
 }
@@ -16867,6 +18408,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedreader_profiles
 	case user.EdgeReadings:
 		return m.clearedreadings
+	case user.EdgeShelves:
+		return m.clearedshelves
 	}
 	return false
 }
@@ -16903,6 +18446,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeReadings:
 		m.ResetReadings()
+		return nil
+	case user.EdgeShelves:
+		m.ResetShelves()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)
@@ -17468,6 +19014,7 @@ type UserSettingsMutation struct {
 	default_document_downloadable *bool
 	profile_visibility            *sharing.Visibility
 	default_reading_visibility    *sharing.Visibility
+	default_shelf_visibility      *sharing.Visibility
 	resume_abandoned_readings     *bool
 	reader_fetch_ahead            *int
 	addreader_fetch_ahead         *int
@@ -17837,6 +19384,42 @@ func (m *UserSettingsMutation) ResetDefaultReadingVisibility() {
 	m.default_reading_visibility = nil
 }
 
+// SetDefaultShelfVisibility sets the "default_shelf_visibility" field.
+func (m *UserSettingsMutation) SetDefaultShelfVisibility(s sharing.Visibility) {
+	m.default_shelf_visibility = &s
+}
+
+// DefaultShelfVisibility returns the value of the "default_shelf_visibility" field in the mutation.
+func (m *UserSettingsMutation) DefaultShelfVisibility() (r sharing.Visibility, exists bool) {
+	v := m.default_shelf_visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultShelfVisibility returns the old "default_shelf_visibility" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldDefaultShelfVisibility(ctx context.Context) (v sharing.Visibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultShelfVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultShelfVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultShelfVisibility: %w", err)
+	}
+	return oldValue.DefaultShelfVisibility, nil
+}
+
+// ResetDefaultShelfVisibility resets all changes to the "default_shelf_visibility" field.
+func (m *UserSettingsMutation) ResetDefaultShelfVisibility() {
+	m.default_shelf_visibility = nil
+}
+
 // SetResumeAbandonedReadings sets the "resume_abandoned_readings" field.
 func (m *UserSettingsMutation) SetResumeAbandonedReadings(b bool) {
 	m.resume_abandoned_readings = &b
@@ -18074,7 +19657,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -18095,6 +19678,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	}
 	if m.default_reading_visibility != nil {
 		fields = append(fields, usersettings.FieldDefaultReadingVisibility)
+	}
+	if m.default_shelf_visibility != nil {
+		fields = append(fields, usersettings.FieldDefaultShelfVisibility)
 	}
 	if m.resume_abandoned_readings != nil {
 		fields = append(fields, usersettings.FieldResumeAbandonedReadings)
@@ -18127,6 +19713,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfileVisibility()
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.DefaultReadingVisibility()
+	case usersettings.FieldDefaultShelfVisibility:
+		return m.DefaultShelfVisibility()
 	case usersettings.FieldResumeAbandonedReadings:
 		return m.ResumeAbandonedReadings()
 	case usersettings.FieldReaderFetchAhead:
@@ -18156,6 +19744,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldProfileVisibility(ctx)
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.OldDefaultReadingVisibility(ctx)
+	case usersettings.FieldDefaultShelfVisibility:
+		return m.OldDefaultShelfVisibility(ctx)
 	case usersettings.FieldResumeAbandonedReadings:
 		return m.OldResumeAbandonedReadings(ctx)
 	case usersettings.FieldReaderFetchAhead:
@@ -18219,6 +19809,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDefaultReadingVisibility(v)
+		return nil
+	case usersettings.FieldDefaultShelfVisibility:
+		v, ok := value.(sharing.Visibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultShelfVisibility(v)
 		return nil
 	case usersettings.FieldResumeAbandonedReadings:
 		v, ok := value.(bool)
@@ -18352,6 +19949,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldDefaultReadingVisibility:
 		m.ResetDefaultReadingVisibility()
+		return nil
+	case usersettings.FieldDefaultShelfVisibility:
+		m.ResetDefaultShelfVisibility()
 		return nil
 	case usersettings.FieldResumeAbandonedReadings:
 		m.ResetResumeAbandonedReadings()

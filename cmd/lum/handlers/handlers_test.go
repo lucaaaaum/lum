@@ -99,6 +99,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
+	NewShelvesHandler(manager, configured).MapEndpoints(api)
 	NewReadingsHandler(manager, configured).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
 	NewServerHandler(manager, "test", configured).MapEndpoints(api)

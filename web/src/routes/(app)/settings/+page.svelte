@@ -38,6 +38,7 @@
 		default_document_downloadable,
 		profile_visibility,
 		default_reading_visibility,
+		default_shelf_visibility,
 		resume_abandoned_readings,
 		reader_fetch_ahead,
 		reader_fetch_behind
@@ -47,6 +48,7 @@
 			default_document_downloadable,
 			profile_visibility,
 			default_reading_visibility,
+			default_shelf_visibility,
 			resume_abandoned_readings,
 			reader_fetch_ahead,
 			reader_fetch_behind

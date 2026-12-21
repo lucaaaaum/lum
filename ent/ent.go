@@ -26,6 +26,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 
 	entreading "lum/ent/reading"
+	"lum/ent/shelf"
+	"lum/ent/shelfentry"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -105,6 +107,8 @@ func checkColumn(t, c string) error {
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
 			readerprofile.Table:             readerprofile.ValidColumn,
 			entreading.Table:                entreading.ValidColumn,
+			shelf.Table:                     shelf.ValidColumn,
+			shelfentry.Table:                shelfentry.ValidColumn,
 			systemsettings.Table:            systemsettings.ValidColumn,
 			user.Table:                      user.ValidColumn,
 			userpassword.Table:              userpassword.ValidColumn,

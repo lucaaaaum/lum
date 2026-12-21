@@ -522,6 +522,29 @@ func HasReadingsWith(preds ...predicate.Reading) predicate.User {
 	})
 }
 
+// HasShelves applies the HasEdge predicate on the "shelves" edge.
+func HasShelves() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ShelvesTable, ShelvesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasShelvesWith applies the HasEdge predicate on the "shelves" edge with a given conditions (other predicates).
+func HasShelvesWith(preds ...predicate.Shelf) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newShelvesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

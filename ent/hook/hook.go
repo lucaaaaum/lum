@@ -164,6 +164,30 @@ func (f ReadingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReadingMutation", m)
 }
 
+// The ShelfFunc type is an adapter to allow the use of ordinary
+// function as Shelf mutator.
+type ShelfFunc func(context.Context, *ent.ShelfMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShelfFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShelfMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShelfMutation", m)
+}
+
+// The ShelfEntryFunc type is an adapter to allow the use of ordinary
+// function as ShelfEntry mutator.
+type ShelfEntryFunc func(context.Context, *ent.ShelfEntryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ShelfEntryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ShelfEntryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShelfEntryMutation", m)
+}
+
 // The SystemSettingsFunc type is an adapter to allow the use of ordinary
 // function as SystemSettings mutator.
 type SystemSettingsFunc func(context.Context, *ent.SystemSettingsMutation) (ent.Value, error)

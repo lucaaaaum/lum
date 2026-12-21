@@ -131,7 +131,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User`: The account, with a username, a real name and a bio;
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
-- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, the visibility new readings get, whether opening an abandoned book takes it up again, and how many pages the reader fetches ahead and back;
+- `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, the visibility new readings get, the visibility new shelves get, whether opening an abandoned book takes it up again, and how many pages the reader fetches ahead and back;
 - `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them.
 
 #### Domain Rules
@@ -178,6 +178,23 @@ The Hashing domain is responsible for turning passwords into hashes that are saf
 - [PHC string format](https://github.com/P-H-C/phc-string-format/blob/master/phc-sf-spec.md): How the hash and its parameters are stored (`$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`);
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): The minimum parameters;
 - [PRECIS](https://www.rfc-editor.org/rfc/rfc8265) OpaqueString profile (RFC 8265): The password normalization.
+
+### Shelves
+
+The Shelves domain is responsible for the groups of Documents users put together. It provides the following entities:
+
+- `Shelf`: A named group of Documents, with an optional description, owned by a `User`, or by the instance when it has no owner;
+- `ShelfEntry`: A `Document` on a `Shelf`, recording when it was put there. A `Document` may be on any number of shelves, and a shelf holds any number of Documents.
+
+#### Domain Rules
+
+- A user's shelf is `private` (its owner alone) or `public` (every user who sees the owner's account). A shelf that does not choose takes the owner's `default_shelf_visibility`, `private` until they change it;
+- The instance's shelves are created and kept by the administrator alone, and every user sees them. They are always public;
+- Each user sees on a shelf only the Documents they see, so a public shelf never reveals another user's private Documents, and its count of Documents is the viewer's;
+- Only a shelf's owner changes it, renames it, deletes it or puts Documents on it, and only the administrator for the instance's; others who see it get `403`, and a shelf a user does not see is `404`;
+- A user puts on a shelf only a `Document` they see. Putting one that is already there changes nothing, and taking one off, or deleting the shelf, leaves the `Document` in the library;
+- Deleting a user deletes their shelves, and deleting a `Document` takes it off every shelf;
+- Shelves are listed with the instance's first, then the user's own, then the others', each by name. `GET /shelves` filters them by owner (`owner_id`), by whether they are the instance's (`instance`) and by a `Document` they hold (`document_id`), and `GET /documents?shelf_id=` lists a shelf's Documents.
 
 ### Identifiers
 

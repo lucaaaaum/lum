@@ -45,6 +45,12 @@ type ReaderProfile func(*sql.Selector)
 // Reading is the predicate function for entreading builders.
 type Reading func(*sql.Selector)
 
+// Shelf is the predicate function for shelf builders.
+type Shelf func(*sql.Selector)
+
+// ShelfEntry is the predicate function for shelfentry builders.
+type ShelfEntry func(*sql.Selector)
+
 // SystemSettings is the predicate function for systemsettings builders.
 type SystemSettings func(*sql.Selector)
 

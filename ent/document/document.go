@@ -43,6 +43,8 @@ const (
 	EdgeOwner = "owner"
 	// EdgeReadings holds the string denoting the readings edge name in mutations.
 	EdgeReadings = "readings"
+	// EdgeShelfEntries holds the string denoting the shelf_entries edge name in mutations.
+	EdgeShelfEntries = "shelf_entries"
 	// Table holds the table name of the document in the database.
 	Table = "documents"
 	// FileTable is the table that holds the file relation/edge.
@@ -73,6 +75,13 @@ const (
 	ReadingsInverseTable = "readings"
 	// ReadingsColumn is the table column denoting the readings relation/edge.
 	ReadingsColumn = "document_id"
+	// ShelfEntriesTable is the table that holds the shelf_entries relation/edge.
+	ShelfEntriesTable = "shelf_entries"
+	// ShelfEntriesInverseTable is the table name for the ShelfEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "shelfentry" package.
+	ShelfEntriesInverseTable = "shelf_entries"
+	// ShelfEntriesColumn is the table column denoting the shelf_entries relation/edge.
+	ShelfEntriesColumn = "document_id"
 )
 
 // Columns holds all SQL columns for document fields.
@@ -215,6 +224,20 @@ func ByReadings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReadingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByShelfEntriesCount orders the results by shelf_entries count.
+func ByShelfEntriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newShelfEntriesStep(), opts...)
+	}
+}
+
+// ByShelfEntries orders the results by shelf_entries terms.
+func ByShelfEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newShelfEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newFileStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -241,5 +264,12 @@ func newReadingsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReadingsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
+	)
+}
+func newShelfEntriesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ShelfEntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ShelfEntriesTable, ShelfEntriesColumn),
 	)
 }

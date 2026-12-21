@@ -23,7 +23,9 @@ import (
 	"lum/ent"
 	"lum/ent/document"
 	"lum/ent/file"
+	"lum/ent/shelfentry"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/shelves"
 	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
@@ -87,6 +89,11 @@ type UpdateDocumentRequest struct {
 	}
 }
 
+type ListDocumentsRequest struct {
+	PageRequest
+	ShelfId string `query:"shelf_id" format:"uuid" doc:"Only the documents on this shelf, if the user sees it"`
+}
+
 type DocumentPath struct {
 	DocumentId uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
 }
@@ -103,7 +110,7 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "/{document_id}", h.GetDocument)
 	get(read, "/{document_id}/file/download", h.DownloadDocument, downloadResponses)
 	get(read, "", h.GetDocuments, func(o *huma.Operation) {
-		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
+		o.Description = "Lists the documents the user may see: their own, and the public ones of other users. shelf_id keeps those on one shelf."
 	})
 	h.mapPublicationEndpoints(read)
 	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
@@ -438,7 +445,7 @@ func encodeExtValue(s string) string {
 	return b.String()
 }
 
-func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
+func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *ListDocumentsRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
 	viewer, err := currentUser(ctx)
 	if err != nil {
 		return nil, err
@@ -453,6 +460,9 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 		return nil, err
 	}
 	query := client.Document.Query().Where(appdocuments.VisibleTo(viewer.ID))
+	if shelfId := optionalId(request.ShelfId); shelfId != nil {
+		query.Where(document.HasShelfEntriesWith(shelfentry.ShelfID(*shelfId), shelfentry.HasShelfWith(shelves.VisibleTo(viewer, settings.UserVisibility))))
+	}
 	totalCount, err := query.Clone().Count(ctx)
 	if err != nil {
 		return nil, err
