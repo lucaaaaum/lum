@@ -1,24 +1,48 @@
 <script lang="ts">
-	import { createQuery } from '@tanstack/svelte-query';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page as currentPage } from '$app/state';
+	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { Upload } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { documentsPerPage, documentsQuery, serverQuery } from '#lib/api/queries.js';
+	import DocumentFilterBar from '#lib/components/document-filter-bar.svelte';
 	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import DropOverlay from '#lib/components/drop-overlay.svelte';
 	import UploadButton from '#lib/components/upload-button.svelte';
 	import UploadStatus from '#lib/components/upload-status.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import Pagination from '#lib/components/pagination.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { type DocumentFilters, filtersFrom, searchOf } from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
 
+	const filters = $derived(filtersFrom(currentPage.url.searchParams));
+	const filtered = $derived(Object.keys(filters).length > 0);
+
 	let page = $state(0);
-	const documents = createQuery(() => documentsQuery(page));
+	const documents = createQuery(() => ({
+		...documentsQuery(page, filters),
+		placeholderData: keepPreviousData
+	}));
 	const total = $derived(documents.data?.total_count ?? 0);
 	const pages = $derived(Math.max(1, Math.ceil(total / documentsPerPage)));
+
+	$effect(() => {
+		searchOf(filters);
+		page = 0;
+	});
+
+	function filter(next: DocumentFilters, replace = false) {
+		goto(resolve('/(app)/documents') + searchOf(next), {
+			replace,
+			reset: false
+		});
+	}
 
 	const uploads = new Uploads(() => instance);
 </script>
@@ -37,10 +61,21 @@
 
 	<UploadStatus {uploads} />
 
+	{#if filtered || total > 0}
+		<DocumentFilterBar {filters} onchange={filter} />
+	{/if}
+
 	{#if documents.error}
 		<Alert.Root variant="destructive">
 			<Alert.Description>{describe(documents.error, instance)}</Alert.Description>
 		</Alert.Root>
+	{:else if documents.data && total === 0 && filtered}
+		<div
+			class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+		>
+			<p class="font-medium text-foreground">{m.filters_nothing()}</p>
+			<Button variant="outline" size="sm" onclick={() => filter({})}>{m.filters_clear()}</Button>
+		</div>
 	{:else if documents.data && total === 0}
 		<div
 			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"

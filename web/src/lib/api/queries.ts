@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/svelte-query';
 import { ApiError, api, bodyOf } from './client.js';
+import type { DocumentFilters } from '#lib/document-filters.js';
 
 /** The cache every screen shares. */
 export const queryClient = new QueryClient({
@@ -26,9 +27,9 @@ export const meQuery = () => ({
 /** How many documents a page of the list shows. */
 export const documentsPerPage = 20;
 
-/** One page of the documents the user sees, newest first, of a shelf when given. */
-export const documentsQuery = (page: number, shelfId?: string) => ({
-	queryKey: ['documents', 'list', { page, shelfId }],
+/** One page of the documents the user sees that pass the filters, newest first. */
+export const documentsQuery = (page: number, filters: DocumentFilters = {}) => ({
+	queryKey: ['documents', 'list', { page, filters }],
 	queryFn: () =>
 		bodyOf(
 			api.GET('/documents', {
@@ -36,7 +37,7 @@ export const documentsQuery = (page: number, shelfId?: string) => ({
 					query: {
 						limit: documentsPerPage,
 						offset: page * documentsPerPage,
-						shelf_id: shelfId ? [shelfId] : undefined
+						...filters
 					}
 				}
 			})
@@ -142,4 +143,10 @@ export const shelvesQuery = (documentId?: string) => ({
 export const shelfQuery = (shelfId: string) => ({
 	queryKey: ['shelves', 'one', shelfId],
 	queryFn: () => bodyOf(api.GET('/shelves/{shelf_id}', { params: { path: { shelf_id: shelfId } } }))
+});
+
+/** The languages and authors the documents the user sees offer to filter by. */
+export const facetsQuery = () => ({
+	queryKey: ['documents', 'facets'],
+	queryFn: () => bodyOf(api.GET('/documents/facets'))
 });
