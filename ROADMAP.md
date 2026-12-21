@@ -62,6 +62,13 @@
 - [x] Decide: several authors, no author (anthologies) and omnibus editions.
 - [x] Decide: shape of the storage interface (a path or a domain entity).
 
+### Conversion
+
+- [ ] Native integration with autran, converting PDFs, scanned or not, into EPUBs.
+- [ ] Instance setting to turn conversion off, and the path to the autran program.
+- [ ] Decide: conversion on upload or on request, and whether the EPUB becomes another Document beside the PDF or replaces it.
+- [ ] Decide: autran run as a program lum calls, or linked into lum as a Go library.
+
 ### Two-way sync with the folder
 
 - [ ] Periodic scan.
