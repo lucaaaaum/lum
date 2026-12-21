@@ -166,5 +166,6 @@
 	"reader_external_link_popups": "Links para sites",
 	"reader_external_link_popups_hint": "Apontar para um link fora do livro mostra o site que ele abre, antes de abri-lo.",
 	"reader_preview_note": "Nota",
+	"reader_preview_passage": "Trecho deste livro",
 	"reader_preview_external": "Abre em uma nova aba"
 }
