@@ -16,6 +16,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/file"
+	"lum/ent/invitation"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -107,6 +108,7 @@ func checkColumn(t, c string) error {
 			expression.Table:                expression.ValidColumn,
 			expressioncontribution.Table:    expressioncontribution.ValidColumn,
 			file.Table:                      file.ValidColumn,
+			invitation.Table:                invitation.ValidColumn,
 			manifestation.Table:             manifestation.ValidColumn,
 			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,

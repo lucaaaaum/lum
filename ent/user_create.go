@@ -9,6 +9,7 @@ import (
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
 	"lum/ent/document"
+	"lum/ent/invitation"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/shelf"
@@ -102,6 +103,20 @@ func (_c *UserCreate) SetRole(v auth.Role) *UserCreate {
 func (_c *UserCreate) SetNillableRole(v *auth.Role) *UserCreate {
 	if v != nil {
 		_c.SetRole(*v)
+	}
+	return _c
+}
+
+// SetInvitationID sets the "invitation_id" field.
+func (_c *UserCreate) SetInvitationID(v uuid.UUID) *UserCreate {
+	_c.mutation.SetInvitationID(v)
+	return _c
+}
+
+// SetNillableInvitationID sets the "invitation_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableInvitationID(v *uuid.UUID) *UserCreate {
+	if v != nil {
+		_c.SetInvitationID(*v)
 	}
 	return _c
 }
@@ -246,6 +261,26 @@ func (_c *UserCreate) AddShelves(v ...*Shelf) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddShelfIDs(ids...)
+}
+
+// AddInvitationIDs adds the "invitations" edge to the Invitation entity by IDs.
+func (_c *UserCreate) AddInvitationIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddInvitationIDs(ids...)
+	return _c
+}
+
+// AddInvitations adds the "invitations" edges to the Invitation entity.
+func (_c *UserCreate) AddInvitations(v ...*Invitation) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddInvitationIDs(ids...)
+}
+
+// SetInvitation sets the "invitation" edge to the Invitation entity.
+func (_c *UserCreate) SetInvitation(v *Invitation) *UserCreate {
+	return _c.SetInvitationID(v.ID)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -532,6 +567,39 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.InvitationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.InvitationsTable,
+			Columns: []string{user.InvitationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(invitation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.InvitationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.InvitationTable,
+			Columns: []string{user.InvitationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(invitation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.InvitationID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

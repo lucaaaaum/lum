@@ -55,7 +55,7 @@ type ReaderSettingsDto struct {
 }
 
 type RegistrationSettingDto struct {
-	Value  auth.Registration `json:"value" enum:"closed,open"`
+	Value  auth.Registration `json:"value" enum:"closed,admin_invitations,invitations,open"`
 	Locked bool              `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
@@ -185,7 +185,7 @@ type SystemSettingsChangesDto struct {
 		Name *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"What clients show for this lum, such as the name of the library that runs it"`
 	} `json:"instance,omitempty"`
 	Auth *struct {
-		Registration   *auth.Registration   `json:"registration,omitempty" enum:"closed,open" doc:"Who may create an account once the administrator's exists"`
+		Registration   *auth.Registration   `json:"registration,omitempty" enum:"closed,admin_invitations,invitations,open" doc:"Who may create an account once the administrator's exists"`
 		UserVisibility *auth.UserVisibility `json:"user_visibility,omitempty" enum:"public,private,user_choice" doc:"Whether users see one another's accounts"`
 	} `json:"auth,omitempty"`
 	Documents *struct {
