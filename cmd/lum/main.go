@@ -28,6 +28,7 @@ import (
 	"lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
 	"lum/internal/infra/documents/openlibrary"
+	"lum/internal/infra/documents/pdf"
 	"lum/internal/infra/hashing/argon"
 	"lum/web"
 )
@@ -194,6 +195,7 @@ func configuredSettings(cfg config.Config) system.Configured {
 func publicationFormats() map[string]documents.PublicationFormat {
 	return map[string]documents.PublicationFormat{
 		"application/epub+zip": epub.NewFormat(),
+		"application/pdf":      pdf.NewFormat(),
 	}
 }
 

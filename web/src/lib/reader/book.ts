@@ -28,6 +28,7 @@ export class Book {
 	private readonly markups = new Map<string, Promise<string>>();
 	private readonly styleSheets = new Map<string, Promise<string>>();
 	private readonly files = new Map<string, Promise<Blob>>();
+	private readonly pages = new Map<string, Promise<Blob>>();
 	private readonly loadingOf = new Map<string, string>();
 
 	constructor(documentId: string, publication: Publication) {
@@ -40,6 +41,11 @@ export class Book {
 
 	get readingOrder(): Unit[] {
 		return this.publication.reading_order ?? [];
+	}
+
+	/** Whether every unit keeps the page its author laid out, as a PDF's pages do. */
+	get fixed(): boolean {
+		return this.publication.layout === 'fixed';
 	}
 
 	indexOf(unitId: string): number {
@@ -91,15 +97,24 @@ export class Book {
 		return cached(this.markups, unitId, () => this.fetchUnit(unitId));
 	}
 
-	private async fetchUnit(unitId: string): Promise<string> {
+	private fetchUnit(unitId: string): Promise<string> {
+		return this.unit(unitId, 'text') as Promise<string>;
+	}
+
+	private async unit(unitId: string, parseAs: 'text' | 'blob'): Promise<string | Blob> {
 		const { data, response } = await api.GET(
 			'/documents/{document_id}/publication/units/{unit_id}',
-			{ params: { path: { document_id: this.documentId, unit_id: unitId } }, parseAs: 'text' }
+			{ params: { path: { document_id: this.documentId, unit_id: unitId } }, parseAs }
 		);
 		if (!response.ok || data === undefined) {
 			throw new ApiError(response.status);
 		}
-		return data;
+		return data as string | Blob;
+	}
+
+	/** A fixed-layout unit as it comes, such as a PDF of one page, which the frame draws. */
+	page(unitId: string): Promise<Blob> {
+		return cached(this.pages, unitId, async () => (await this.unit(unitId, 'blob')) as Blob);
 	}
 
 	private styleSheet(id: string): Promise<string> {

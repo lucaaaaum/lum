@@ -2613,6 +2613,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "height": {
+            "description": "Height of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit",
+            "format": "double",
+            "type": "number"
+          },
           "id": {
             "description": "Identifier of the unit within the publication",
             "type": "string"
@@ -2634,6 +2639,11 @@
               "array",
               "null"
             ]
+          },
+          "width": {
+            "description": "Width of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit",
+            "format": "double",
+            "type": "number"
           }
         },
         "required": [
