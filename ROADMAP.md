@@ -62,6 +62,13 @@
 - [x] Decide: several authors, no author (anthologies) and omnibus editions.
 - [x] Decide: shape of the storage interface (a path or a domain entity).
 
+### Conversion
+
+- [ ] Native integration with autran, converting PDFs, scanned or not, into EPUBs.
+- [ ] Instance setting to turn conversion off, and the path to the autran program.
+- [ ] Decide: conversion on upload or on request, and whether the EPUB becomes another Document beside the PDF or replaces it.
+- [ ] Decide: autran run as a program lum calls, or linked into lum as a Go library.
+
 ### Two-way sync with the folder
 
 - [ ] Periodic scan.
@@ -78,6 +85,7 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [ ] Cover image of a Document, read from the EPUB's package, else from the metadata sources, served by the API.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 
@@ -88,11 +96,24 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] Average rating of a book, from the readings other users of the instance made visible.
+- [ ] Ratings from other platforms beside the instance's average.
+- [ ] Decide: average rating per Document, Manifestation or Work.
 - [x] Opening an abandoned book takes it up again (`reading`), as a user setting on by default.
 - [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
 - [ ] Orphan cleanup of Files no longer referenced.
+
+### Shelves
+
+- [ ] Shelves: a Document on any number of shelves, a shelf holding any number of Documents.
+- [ ] Shelf visibility: `private` (its owner) or `public` (every user of the instance), each user seeing on it only the Documents they see.
+- [ ] Default visibility of new shelves (`private`), as a user setting.
+- [ ] Instance shelves, defined by the administrator for every user.
+- [ ] Decide: who may put Documents on an instance shelf.
+- [ ] Decide: whether a shelf holds Documents or catalog records (Works, Manifestations).
+- [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator.
 
 ### Annotations
 
@@ -113,6 +134,11 @@
 - [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
 - [ ] Decide: whether private highlights count, anonymously, in popular highlights.
 - [ ] Decide: replies nested or one level deep.
+- [ ] Free annotations not tied to a selected passage: handwriting and drawings with a stylus or a finger (tablets, drawing tablets), and free text, anywhere on the page.
+- [ ] Pen pressure and tilt in handwriting (Pointer Events), and an eraser.
+- [ ] Free annotations anchored to the place in the text where they were made (unit, EPUB CFI and text quote), so they follow the text on any screen.
+- [ ] Decide: how a drawing follows reflowable text whose pages break differently on each screen (anchored to a paragraph and scaled with it, or tied to the profile and page size it was drawn on).
+- [ ] Decide: how drawings are stored (strokes after W3C InkML, or SVG paths) inside a W3C Web Annotation.
 
 ### Fixes
 
@@ -167,6 +193,7 @@
 - [x] Catalog records visible only through a Document the user can see.
 - [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
 - [x] `?q=` substring search on the match key columns.
+- [ ] Document listing filtered by any number of combined filters (author, language, reading status, rating, shelf…).
 - [ ] `?sort=` to choose another order.
 - [ ] Locale-aware collation (UCA / CLDR).
 - [ ] Full-text search (SQLite FTS5).
@@ -178,6 +205,9 @@
 - [ ] Subjects (Thema).
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
+- [ ] Agent biography, portrait, notable works and quotes filled from external sources (Wikidata, Wikipedia, Wikiquote), like the metadata of editions.
+- [ ] Notable works an Agent is known for, kept even when the library holds none of their Documents.
+- [ ] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
 ## Clients
@@ -202,6 +232,16 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
+- [ ] Documents screen as a grid of covers.
+- [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
+- [ ] How many books "Continue reading" shows, or none, as a user setting.
+- [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
+- [ ] Instance setting to turn the quotes off, and quotes of the administrator's own choosing.
+- [ ] Decide: where the quotes come from (a collection bundled with lum, from public-domain works and translations, or the instance's own catalog).
+- [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
+- [ ] Grid or list, as a user setting.
+- [ ] Filters on the documents screen, any number of them combined.
+- [ ] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
@@ -236,6 +276,8 @@
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
+- [ ] Bookmarks: pages the user marks to come back to, each with an optional name, listed beside the table of contents as a contents of their own and saved on the server for every device.
+- [ ] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored as W3C Web Annotations with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.
