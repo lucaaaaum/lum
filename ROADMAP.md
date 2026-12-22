@@ -246,7 +246,7 @@
 - [x] SvelteKit (single-page application) and shadcn-svelte in `web/`.
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
-- [ ] Language choice, as a user setting.
+- [x] Language choice, as a user setting.
 - [ ] Skeuomorphic theme, as the interface's default look.
 - [ ] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.

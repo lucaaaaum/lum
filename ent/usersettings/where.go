@@ -92,6 +92,11 @@ func ReaderFetchBehind(v int) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldReaderFetchBehind, v))
 }
 
+// InterfaceLanguage applies equality check predicate on the "interface_language" field. It's identical to InterfaceLanguageEQ.
+func InterfaceLanguage(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldCreatedAt, v))
@@ -460,6 +465,81 @@ func ReaderFetchBehindIsNil() predicate.UserSettings {
 // ReaderFetchBehindNotNil applies the NotNil predicate on the "reader_fetch_behind" field.
 func ReaderFetchBehindNotNil() predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotNull(FieldReaderFetchBehind))
+}
+
+// InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.
+func InterfaceLanguageEQ(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageNEQ applies the NEQ predicate on the "interface_language" field.
+func InterfaceLanguageNEQ(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageIn applies the In predicate on the "interface_language" field.
+func InterfaceLanguageIn(vs ...string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldIn(FieldInterfaceLanguage, vs...))
+}
+
+// InterfaceLanguageNotIn applies the NotIn predicate on the "interface_language" field.
+func InterfaceLanguageNotIn(vs ...string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNotIn(FieldInterfaceLanguage, vs...))
+}
+
+// InterfaceLanguageGT applies the GT predicate on the "interface_language" field.
+func InterfaceLanguageGT(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldGT(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageGTE applies the GTE predicate on the "interface_language" field.
+func InterfaceLanguageGTE(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldGTE(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageLT applies the LT predicate on the "interface_language" field.
+func InterfaceLanguageLT(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldLT(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageLTE applies the LTE predicate on the "interface_language" field.
+func InterfaceLanguageLTE(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldLTE(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageContains applies the Contains predicate on the "interface_language" field.
+func InterfaceLanguageContains(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldContains(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageHasPrefix applies the HasPrefix predicate on the "interface_language" field.
+func InterfaceLanguageHasPrefix(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldHasPrefix(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageHasSuffix applies the HasSuffix predicate on the "interface_language" field.
+func InterfaceLanguageHasSuffix(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldHasSuffix(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageIsNil applies the IsNil predicate on the "interface_language" field.
+func InterfaceLanguageIsNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldIsNull(FieldInterfaceLanguage))
+}
+
+// InterfaceLanguageNotNil applies the NotNil predicate on the "interface_language" field.
+func InterfaceLanguageNotNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNotNull(FieldInterfaceLanguage))
+}
+
+// InterfaceLanguageEqualFold applies the EqualFold predicate on the "interface_language" field.
+func InterfaceLanguageEqualFold(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEqualFold(FieldInterfaceLanguage, v))
+}
+
+// InterfaceLanguageContainsFold applies the ContainsFold predicate on the "interface_language" field.
+func InterfaceLanguageContainsFold(v string) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldContainsFold(FieldInterfaceLanguage, v))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

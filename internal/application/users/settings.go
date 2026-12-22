@@ -46,6 +46,9 @@ type SettingsChanges struct {
 	ResumeAbandonedReadings     *bool
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
+	// InterfaceLanguage is a canonical BCP 47 tag, or empty to leave the
+	// language to each device.
+	InterfaceLanguage *string
 }
 
 // UpdateSettings applies changes to a user's settings, saving them for the
@@ -68,12 +71,13 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
+			SetNillableInterfaceLanguage(chosenLanguage(changes.InterfaceLanguage)).
 			Save(ctx)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return settings.Update().
+	update := settings.Update().
 		SetNillableDefaultDocumentVisibility(changes.DefaultDocumentVisibility).
 		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 		SetNillableProfileVisibility(changes.ProfileVisibility).
@@ -82,6 +86,18 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableDefaultShelfVisibility(changes.DefaultShelfVisibility).
 		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
-		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
-		Save(ctx)
+		SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
+	if changes.InterfaceLanguage != nil && *changes.InterfaceLanguage == "" {
+		update.ClearInterfaceLanguage()
+	} else {
+		update.SetNillableInterfaceLanguage(changes.InterfaceLanguage)
+	}
+	return update.Save(ctx)
+}
+
+func chosenLanguage(language *string) *string {
+	if language == nil || *language == "" {
+		return nil
+	}
+	return language
 }

@@ -183,6 +183,20 @@ func (_c *UserSettingsCreate) SetNillableReaderFetchBehind(v *int) *UserSettings
 	return _c
 }
 
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
+	_c.mutation.SetInterfaceLanguage(v)
+	return _c
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableInterfaceLanguage(v *string) *UserSettingsCreate {
+	if v != nil {
+		_c.SetInterfaceLanguage(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserSettingsCreate) SetID(v uuid.UUID) *UserSettingsCreate {
 	_c.mutation.SetID(v)
@@ -346,6 +360,11 @@ func (_c *UserSettingsCreate) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
+		}
+	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "UserSettings.user"`)}
 	}
@@ -427,6 +446,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ReaderFetchBehind(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
 		_node.ReaderFetchBehind = &value
+	}
+	if value, ok := _c.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+		_node.InterfaceLanguage = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

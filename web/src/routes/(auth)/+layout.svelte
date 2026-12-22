@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import DeviceLanguage from '#lib/components/device-language.svelte';
 	import { session } from '#lib/session.svelte.js';
 	import type { LayoutProps } from './$types';
 
@@ -14,7 +15,8 @@
 </script>
 
 <main class="flex min-h-svh items-center justify-center p-6">
-	<div class="w-full max-w-sm">
+	<div class="grid w-full max-w-sm gap-4">
 		{@render children()}
+		<DeviceLanguage />
 	</div>
 </main>

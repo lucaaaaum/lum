@@ -37,6 +37,7 @@ type SettingsDto struct {
 	ResumeAbandonedReadings     bool               `json:"resume_abandoned_readings" doc:"Whether opening a document the user abandoned marks it as being read again"`
 	ReaderFetchAhead            int                `json:"reader_fetch_ahead" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 	ReaderFetchBehind           int                `json:"reader_fetch_behind" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
+	InterfaceLanguage           string             `json:"interface_language,omitempty" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's"`
 }
 
 // SettingsFromEntity shows what the reader fetches under the instance limit,
@@ -53,7 +54,15 @@ func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *Setti
 		ResumeAbandonedReadings:     s.ResumeAbandonedReadings,
 		ReaderFetchAhead:            fetch.Ahead,
 		ReaderFetchBehind:           fetch.Behind,
+		InterfaceLanguage:           valueOrEmpty(s.InterfaceLanguage),
 	}
+}
+
+func valueOrEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // UserSummaryDto names an account where another record shows who it belongs
