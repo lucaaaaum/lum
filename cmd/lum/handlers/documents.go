@@ -137,6 +137,9 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
 		o.Errors = append(o.Errors, http.StatusForbidden)
 	})
+	del(write, "/{document_id}", h.RemoveDocument, editorOnly("Removes a document from the library, off every shelf and with every reading of it, and deletes its file unless another document has the same one. The annotations every user made on it stay theirs. Only its owner may; other users get 403 for a public document and 404 for a private one."), func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusNoContent
+	})
 }
 
 // Huma enforces MaxBodyBytes only on bodies it reads itself, never on a
@@ -599,4 +602,19 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 		return nil, err
 	}
 	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
+}
+
+func (h *DocumentsHandler) RemoveDocument(ctx context.Context, request *DocumentPath) (*struct{}, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	if !ownedBy(doc, viewer) {
+		return nil, huma.Error403Forbidden("Only the document's owner may remove it")
+	}
+	return nil, appdocuments.Remove(ctx, client, h.storageService, doc)
 }

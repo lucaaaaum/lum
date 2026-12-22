@@ -66,6 +66,8 @@ export async function deleteCollection(collectionId: string) {
 	await refresh();
 }
 
+export type CollectedAnnotation = components['schemas']['CollectedAnnotationDto'];
+
 /** How many highlights a collection holds, in words. */
 export function annotationCountOf({ annotation_count: count }: AnnotationCollection): string {
 	return count === 0 ? m.collection_no_annotations() : m.collection_annotation_count({ count });

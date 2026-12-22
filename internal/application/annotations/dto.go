@@ -67,6 +67,17 @@ func FromEntity(a *ent.Annotation, viewer *ent.User) *AnnotationDto {
 	}
 }
 
+// SummaryDto counts the annotations of a document.
+type SummaryDto struct {
+	OwnCount        int `json:"own_count" doc:"How many annotations the user has on the document, bookmarks included"`
+	OthersCount     int `json:"others_count" doc:"How many annotations other users have on it that the user sees; private ones are never counted"`
+	OtherUsersCount int `json:"other_users_count" doc:"How many other users made those annotations"`
+}
+
+func SummaryFrom(s Summary) *SummaryDto {
+	return &SummaryDto{OwnCount: s.Own, OthersCount: s.Others, OtherUsersCount: s.OtherUsers}
+}
+
 type CollectionSummaryDto struct {
 	Id    uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
 	Name  string    `json:"name" doc:"Name of the collection"`
@@ -81,7 +92,7 @@ type CollectionDto struct {
 	Id              uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
 	Name            string    `json:"name" doc:"Name of the collection, unique among the user's"`
 	Color           string    `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
-	AnnotationCount int       `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees"`
+	AnnotationCount int       `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
 	CreatedAt       time.Time `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
 	UpdatedAt       time.Time `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
 }
@@ -103,14 +114,26 @@ func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int) *Col
 // gathers passages of many documents.
 type CollectedAnnotationDto struct {
 	AnnotationDto
-	Document *appdocuments.DocumentSummaryDto `json:"document" doc:"The document the passage is in"`
+	Document        *appdocuments.DocumentSummaryDto `json:"document,omitempty" doc:"The document the passage is in; absent when it was removed from the library"`
+	RemovedDocument *RemovedDocumentDto              `json:"removed_document,omitempty" doc:"The document the passage was in, when it was removed from the library"`
+}
+
+// RemovedDocumentDto is what is left of a document that was removed.
+type RemovedDocumentDto struct {
+	Id      uuid.UUID `json:"id" doc:"Unique identifier of what is left of the document (UUIDv7), not the one the document had"`
+	Title   string    `json:"title,omitempty" doc:"Title of the document, or the name its file was uploaded with; absent when it had neither"`
+	Authors []string  `json:"authors,omitempty" doc:"Names of its authors, in the order of the credits"`
 }
 
 // CollectedFromEntity needs what FromEntity does and the annotation's
-// Document, with its Manifestation as WithManifestationSummary loads it.
+// Document, with its Manifestation as WithManifestationSummary loads it, or
+// its RemovedDocument.
 func CollectedFromEntity(a *ent.Annotation, viewer *ent.User) *CollectedAnnotationDto {
-	return &CollectedAnnotationDto{
-		AnnotationDto: *FromEntity(a, viewer),
-		Document:      appdocuments.DocumentSummaryFromEntity(a.Edges.Document),
+	collected := &CollectedAnnotationDto{AnnotationDto: *FromEntity(a, viewer)}
+	if removed := a.Edges.RemovedDocument; removed != nil {
+		collected.RemovedDocument = &RemovedDocumentDto{Id: removed.ID, Title: removed.Title, Authors: removed.Authors}
+	} else {
+		collected.Document = appdocuments.DocumentSummaryFromEntity(a.Edges.Document)
 	}
+	return collected
 }

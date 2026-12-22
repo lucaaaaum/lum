@@ -78,6 +78,11 @@ func DocumentID(v uuid.UUID) predicate.Annotation {
 	return predicate.Annotation(sql.FieldEQ(FieldDocumentID, v))
 }
 
+// RemovedDocumentID applies equality check predicate on the "removed_document_id" field. It's identical to RemovedDocumentIDEQ.
+func RemovedDocumentID(v uuid.UUID) predicate.Annotation {
+	return predicate.Annotation(sql.FieldEQ(FieldRemovedDocumentID, v))
+}
+
 // CollectionID applies equality check predicate on the "collection_id" field. It's identical to CollectionIDEQ.
 func CollectionID(v uuid.UUID) predicate.Annotation {
 	return predicate.Annotation(sql.FieldEQ(FieldCollectionID, v))
@@ -241,6 +246,46 @@ func DocumentIDIn(vs ...uuid.UUID) predicate.Annotation {
 // DocumentIDNotIn applies the NotIn predicate on the "document_id" field.
 func DocumentIDNotIn(vs ...uuid.UUID) predicate.Annotation {
 	return predicate.Annotation(sql.FieldNotIn(FieldDocumentID, vs...))
+}
+
+// DocumentIDIsNil applies the IsNil predicate on the "document_id" field.
+func DocumentIDIsNil() predicate.Annotation {
+	return predicate.Annotation(sql.FieldIsNull(FieldDocumentID))
+}
+
+// DocumentIDNotNil applies the NotNil predicate on the "document_id" field.
+func DocumentIDNotNil() predicate.Annotation {
+	return predicate.Annotation(sql.FieldNotNull(FieldDocumentID))
+}
+
+// RemovedDocumentIDEQ applies the EQ predicate on the "removed_document_id" field.
+func RemovedDocumentIDEQ(v uuid.UUID) predicate.Annotation {
+	return predicate.Annotation(sql.FieldEQ(FieldRemovedDocumentID, v))
+}
+
+// RemovedDocumentIDNEQ applies the NEQ predicate on the "removed_document_id" field.
+func RemovedDocumentIDNEQ(v uuid.UUID) predicate.Annotation {
+	return predicate.Annotation(sql.FieldNEQ(FieldRemovedDocumentID, v))
+}
+
+// RemovedDocumentIDIn applies the In predicate on the "removed_document_id" field.
+func RemovedDocumentIDIn(vs ...uuid.UUID) predicate.Annotation {
+	return predicate.Annotation(sql.FieldIn(FieldRemovedDocumentID, vs...))
+}
+
+// RemovedDocumentIDNotIn applies the NotIn predicate on the "removed_document_id" field.
+func RemovedDocumentIDNotIn(vs ...uuid.UUID) predicate.Annotation {
+	return predicate.Annotation(sql.FieldNotIn(FieldRemovedDocumentID, vs...))
+}
+
+// RemovedDocumentIDIsNil applies the IsNil predicate on the "removed_document_id" field.
+func RemovedDocumentIDIsNil() predicate.Annotation {
+	return predicate.Annotation(sql.FieldIsNull(FieldRemovedDocumentID))
+}
+
+// RemovedDocumentIDNotNil applies the NotNil predicate on the "removed_document_id" field.
+func RemovedDocumentIDNotNil() predicate.Annotation {
+	return predicate.Annotation(sql.FieldNotNull(FieldRemovedDocumentID))
 }
 
 // CollectionIDEQ applies the EQ predicate on the "collection_id" field.
@@ -891,6 +936,29 @@ func HasDocument() predicate.Annotation {
 func HasDocumentWith(preds ...predicate.Document) predicate.Annotation {
 	return predicate.Annotation(func(s *sql.Selector) {
 		step := newDocumentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRemovedDocument applies the HasEdge predicate on the "removed_document" edge.
+func HasRemovedDocument() predicate.Annotation {
+	return predicate.Annotation(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, RemovedDocumentTable, RemovedDocumentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRemovedDocumentWith applies the HasEdge predicate on the "removed_document" edge with a given conditions (other predicates).
+func HasRemovedDocumentWith(preds ...predicate.RemovedDocument) predicate.Annotation {
+	return predicate.Annotation(func(s *sql.Selector) {
+		step := newRemovedDocumentStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

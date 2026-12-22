@@ -5,6 +5,17 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 
 export type Document = components['schemas']['DocumentDto'];
 
+/** Removes a document from the library; everyone's annotations on it are kept. */
+export async function removeDocument(documentId: string) {
+	const { error, response } = await api.DELETE('/documents/{document_id}', {
+		params: { path: { document_id: documentId } }
+	});
+	// One already removed on another device is gone, as asked.
+	if (!response.ok && response.status !== 404) {
+		throw new ApiError(response.status, error);
+	}
+}
+
 /** What names a document, which its summaries carry too. */
 type Named = Pick<Document, 'manifestation' | 'original_filename'>;
 
@@ -14,7 +25,10 @@ export function titleOf(document: Named): string {
 }
 
 export function authorsOf(document: Named): string {
-	const names = document.manifestation?.authors?.map((author) => author.name) ?? [];
+	return namesOf(document.manifestation?.authors?.map((author) => author.name) ?? []);
+}
+
+export function namesOf(names: string[]): string {
 	return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
 }
 

@@ -4,7 +4,11 @@
 	import { page as currentPage } from '$app/state';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { ChevronLeft, Pencil, Trash2 } from '@lucide/svelte';
-	import { annotationCountOf, deleteCollection } from '#lib/annotation-collections.js';
+	import {
+		type CollectedAnnotation,
+		annotationCountOf,
+		deleteCollection
+	} from '#lib/annotation-collections.js';
 	import { placeInBook } from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
@@ -19,7 +23,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import { authorsOf, formatDate, titleOf } from '#lib/documents.js';
+	import { authorsOf, formatDate, namesOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatProgress } from '#lib/readings.js';
 
@@ -52,6 +56,25 @@
 <svelte:head>
 	<title>{collection.data?.name ?? m.collections()} · {instance}</title>
 </svelte:head>
+
+{#snippet quoted(passage: CollectedAnnotation, title: string, authors: string)}
+	<span class="grid gap-2">
+		<span class="text-sm">
+			<span class="font-medium break-words">{title}</span>
+			{#if authors}<span class="text-muted-foreground"> · {authors}</span>{/if}
+		</span>
+		<span
+			class="line-clamp-6 border-s-2 ps-3 font-serif break-words"
+			style:border-color={collection.data?.color}
+		>
+			{passage.target.exact}
+		</span>
+		<span class="text-xs text-muted-foreground">
+			{formatProgress(passage.target.total_progression)} · {formatDate(passage.created_at)}
+			{#if !passage.document}· {m.document_removed()}{/if}
+		</span>
+	</span>
+{/snippet}
 
 <div class="grid gap-6">
 	<a
@@ -98,28 +121,23 @@
 		{:else if passages.data}
 			<ul class="grid gap-4">
 				{#each passages.data.items ?? [] as passage (passage.id)}
-					{@const authors = authorsOf(passage.document)}
 					<li class="overflow-hidden rounded-lg border">
-						<a
-							href={placeInBook(passage.document.id, passage.target)}
-							class="grid gap-2 p-4 transition-colors hover:bg-muted/50"
-						>
-							<span class="text-sm">
-								<span class="font-medium break-words">{titleOf(passage.document)}</span>
-								{#if authors}<span class="text-muted-foreground"> · {authors}</span>{/if}
-							</span>
-							<span
-								class="line-clamp-6 border-s-2 ps-3 font-serif break-words"
-								style:border-color={shown.color}
+						{#if passage.document}
+							<a
+								href={placeInBook(passage.document.id, passage.target)}
+								class="block p-4 transition-colors hover:bg-muted/50"
 							>
-								{passage.target.exact}
-							</span>
-							<span class="text-xs text-muted-foreground">
-								{formatProgress(passage.target.total_progression)} · {formatDate(
-									passage.created_at
+								{@render quoted(passage, titleOf(passage.document), authorsOf(passage.document))}
+							</a>
+						{:else}
+							<div class="p-4">
+								{@render quoted(
+									passage,
+									passage.removed_document?.title ?? m.untitled(),
+									namesOf(passage.removed_document?.authors ?? [])
 								)}
-							</span>
-						</a>
+							</div>
+						{/if}
 						{#if passage.body}
 							<div class="border-t px-4 py-3 text-sm"><Markdown source={passage.body} /></div>
 						{/if}

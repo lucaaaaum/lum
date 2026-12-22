@@ -18,6 +18,7 @@ import (
 	"lum/ent/manifestationidentifier"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/removeddocument"
 	"lum/ent/schema"
 	"lum/ent/shelf"
 	"lum/ent/shelfentry"
@@ -315,11 +316,11 @@ func init() {
 	// annotation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	annotation.UpdateDefaultUpdatedAt = annotationDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// annotationDescBody is the schema descriptor for body field.
-	annotationDescBody := annotationFields[5].Descriptor()
+	annotationDescBody := annotationFields[6].Descriptor()
 	// annotation.BodyValidator is a validator for the "body" field. It is called by the builders before save.
 	annotation.BodyValidator = annotationDescBody.Validators[0].(func(string) error)
 	// annotationDescUnitID is the schema descriptor for unit_id field.
-	annotationDescUnitID := annotationFields[6].Descriptor()
+	annotationDescUnitID := annotationFields[7].Descriptor()
 	// annotation.UnitIDValidator is a validator for the "unit_id" field. It is called by the builders before save.
 	annotation.UnitIDValidator = func() func(string) error {
 		validators := annotationDescUnitID.Validators
@@ -337,27 +338,27 @@ func init() {
 		}
 	}()
 	// annotationDescCfi is the schema descriptor for cfi field.
-	annotationDescCfi := annotationFields[7].Descriptor()
+	annotationDescCfi := annotationFields[8].Descriptor()
 	// annotation.CfiValidator is a validator for the "cfi" field. It is called by the builders before save.
 	annotation.CfiValidator = annotationDescCfi.Validators[0].(func(string) error)
 	// annotationDescExact is the schema descriptor for exact field.
-	annotationDescExact := annotationFields[8].Descriptor()
+	annotationDescExact := annotationFields[9].Descriptor()
 	// annotation.ExactValidator is a validator for the "exact" field. It is called by the builders before save.
 	annotation.ExactValidator = annotationDescExact.Validators[0].(func(string) error)
 	// annotationDescPrefix is the schema descriptor for prefix field.
-	annotationDescPrefix := annotationFields[9].Descriptor()
+	annotationDescPrefix := annotationFields[10].Descriptor()
 	// annotation.PrefixValidator is a validator for the "prefix" field. It is called by the builders before save.
 	annotation.PrefixValidator = annotationDescPrefix.Validators[0].(func(string) error)
 	// annotationDescSuffix is the schema descriptor for suffix field.
-	annotationDescSuffix := annotationFields[10].Descriptor()
+	annotationDescSuffix := annotationFields[11].Descriptor()
 	// annotation.SuffixValidator is a validator for the "suffix" field. It is called by the builders before save.
 	annotation.SuffixValidator = annotationDescSuffix.Validators[0].(func(string) error)
 	// annotationDescProgression is the schema descriptor for progression field.
-	annotationDescProgression := annotationFields[11].Descriptor()
+	annotationDescProgression := annotationFields[12].Descriptor()
 	// annotation.ProgressionValidator is a validator for the "progression" field. It is called by the builders before save.
 	annotation.ProgressionValidator = annotationDescProgression.Validators[0].(func(float64) error)
 	// annotationDescTotalProgression is the schema descriptor for total_progression field.
-	annotationDescTotalProgression := annotationFields[12].Descriptor()
+	annotationDescTotalProgression := annotationFields[13].Descriptor()
 	// annotation.TotalProgressionValidator is a validator for the "total_progression" field. It is called by the builders before save.
 	annotation.TotalProgressionValidator = annotationDescTotalProgression.Validators[0].(func(float64) error)
 	// annotationDescID is the schema descriptor for id field.
@@ -1004,6 +1005,33 @@ func init() {
 	entreadingDescID := entreadingMixinFields0[0].Descriptor()
 	// entreading.DefaultID holds the default value on creation for the id field.
 	entreading.DefaultID = entreadingDescID.Default.(func() uuid.UUID)
+	removeddocumentMixin := schema.RemovedDocument{}.Mixin()
+	removeddocumentMixinFields0 := removeddocumentMixin[0].Fields()
+	_ = removeddocumentMixinFields0
+	removeddocumentFields := schema.RemovedDocument{}.Fields()
+	_ = removeddocumentFields
+	// removeddocumentDescCreatedAt is the schema descriptor for created_at field.
+	removeddocumentDescCreatedAt := removeddocumentMixinFields0[1].Descriptor()
+	// removeddocument.DefaultCreatedAt holds the default value on creation for the created_at field.
+	removeddocument.DefaultCreatedAt = removeddocumentDescCreatedAt.Default.(func() time.Time)
+	// removeddocumentDescUpdatedAt is the schema descriptor for updated_at field.
+	removeddocumentDescUpdatedAt := removeddocumentMixinFields0[2].Descriptor()
+	// removeddocument.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	removeddocument.DefaultUpdatedAt = removeddocumentDescUpdatedAt.Default.(func() time.Time)
+	// removeddocument.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	removeddocument.UpdateDefaultUpdatedAt = removeddocumentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// removeddocumentDescTitle is the schema descriptor for title field.
+	removeddocumentDescTitle := removeddocumentFields[0].Descriptor()
+	// removeddocument.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	removeddocument.TitleValidator = removeddocumentDescTitle.Validators[0].(func(string) error)
+	// removeddocumentDescSha256 is the schema descriptor for sha256 field.
+	removeddocumentDescSha256 := removeddocumentFields[2].Descriptor()
+	// removeddocument.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	removeddocument.Sha256Validator = removeddocumentDescSha256.Validators[0].(func(string) error)
+	// removeddocumentDescID is the schema descriptor for id field.
+	removeddocumentDescID := removeddocumentMixinFields0[0].Descriptor()
+	// removeddocument.DefaultID holds the default value on creation for the id field.
+	removeddocument.DefaultID = removeddocumentDescID.Default.(func() uuid.UUID)
 	shelfMixin := schema.Shelf{}.Mixin()
 	shelfMixinHooks1 := shelfMixin[1].Hooks()
 	shelf.Hooks[0] = shelfMixinHooks1[0]

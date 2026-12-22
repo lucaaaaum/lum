@@ -354,5 +354,34 @@
 	"color_green": "Verde",
 	"annotations_here": "Há mais de uma marcação aqui. Qual delas?",
 	"annotation_highlight_again": "Marcar este trecho de novo",
-	"collection_none": "Sem grupo"
+	"collection_none": "Sem grupo",
+	"document_remove": "Remover documento",
+	"document_remove_title": "Remover “{title}”?",
+	"document_remove_hint": "Ele sai da biblioteca e de todas as estantes, para todos que o veem, e o progresso, o status e a avaliação de cada leitor se perdem. Não dá para desfazer.",
+	"document_remove_counting": "Contando as anotações dele…",
+	"document_remove_others": "Ele tem {annotations} de {users}, sem contar as privadas.",
+	"document_remove_no_others": "Nenhum outro leitor tem anotações nele que você possa ver. As privadas não entram na conta.",
+	"document_remove_own": "Você tem {annotations} nele.",
+	"document_remove_kept": "Marcações, notas e marcadores de página não são apagados: continuam com quem fez.",
+	"document_removed": "Removido da biblioteca",
+	"annotation_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} anotação",
+				"countPlural=other": "{count} anotações"
+			}
+		}
+	],
+	"other_reader_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} outro leitor",
+				"countPlural=other": "{count} outros leitores"
+			}
+		}
+	]
 }

@@ -29,7 +29,14 @@ func (Annotation) Mixin() []ent.Mixin {
 func (Annotation) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("user_id", uuid.UUID{}).Immutable(),
-		field.UUID("document_id", uuid.UUID{}).Immutable(),
+		// The Document it is on, until its owner removes it; the annotation
+		// then stays its user's, on the RemovedDocument.
+		field.UUID("document_id", uuid.UUID{}).
+			Optional().
+			Nillable(),
+		field.UUID("removed_document_id", uuid.UUID{}).
+			Optional().
+			Nillable(),
 		field.UUID("collection_id", uuid.UUID{}).
 			Optional().
 			Nillable(),
@@ -96,9 +103,11 @@ func (Annotation) Edges() []ent.Edge {
 		edge.From("document", Document.Type).
 			Ref("annotations").
 			Field("document_id").
-			Unique().
-			Required().
-			Immutable(),
+			Unique(),
+		edge.From("removed_document", RemovedDocument.Type).
+			Ref("annotations").
+			Field("removed_document_id").
+			Unique(),
 		edge.From("collection", AnnotationCollection.Type).
 			Ref("annotations").
 			Field("collection_id").
@@ -113,6 +122,7 @@ func (Annotation) Indexes() []ent.Index {
 		index.Fields("document_id", "unit_id"),
 		index.Fields("user_id"),
 		index.Fields("collection_id", "created_at"),
+		index.Fields("removed_document_id"),
 	}
 }
 
@@ -120,6 +130,7 @@ func (Annotation) Indexes() []ent.Index {
 func (Annotation) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Checks(map[string]string{
+			"annotation_one_document":         "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
 			"annotation_bookmark_private":     "motivation <> 'bookmarking' OR visibility = 'private'",
 			"annotation_bookmark_uncollected": "motivation <> 'bookmarking' OR collection_id IS NULL",
 			"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",

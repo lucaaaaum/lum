@@ -234,6 +234,17 @@ export const annotationsQuery = (
 	queryFn: () => annotationsPage(documentId, filters, perPage, page * perPage)
 });
 
+/** How many annotations of a document the user sees: their own and others'. */
+export const annotationsSummaryQuery = (documentId: string) => ({
+	queryKey: [...annotationsKey(documentId), 'summary'],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/annotations/summary', {
+				params: { path: { document_id: documentId } }
+			})
+		)
+});
+
 const mostPerRequest = 100;
 
 /**
