@@ -1,32 +1,27 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
-	import { Library, Plus } from '@lucide/svelte';
-	import { describe } from '#lib/api/errors.js';
-	import { meQuery, mySettingsQuery, serverQuery, shelvesQuery } from '#lib/api/queries.js';
-	import ShelfCard from '#lib/components/shelf-card.svelte';
+	import { Library, Plus, Search } from '@lucide/svelte';
+	import { mySettingsQuery, serverQuery } from '#lib/api/queries.js';
+	import ShelfSection from '#lib/components/shelf-section.svelte';
 	import ShelfForm from '#lib/components/shelf-form.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Debounced } from '#lib/debounced.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
-	const me = createQuery(meQuery);
 	const settings = createQuery(mySettingsQuery);
-	const shelves = createQuery(() => shelvesQuery());
-
-	const items = $derived(shelves.data?.items ?? []);
+	const search = new Debounced();
+	const q = $derived(search.settled || undefined);
 	const sections = $derived([
-		{ title: m.shelves_instance({ instance }), shelves: items.filter((s) => s.instance) },
-		{
-			title: m.shelves_mine(),
-			shelves: items.filter((s) => !s.instance && s.owner_id === me.data?.id)
-		},
-		{
-			title: m.shelves_others(),
-			shelves: items.filter((s) => !s.instance && s.owner_id !== me.data?.id)
-		}
-	]);
+		{ key: 'instance', title: m.shelves_instance({ instance }), filters: { instance: 'true', q } },
+		{ key: 'mine', title: m.shelves_mine(), filters: { owner: 'me', q } },
+		{ key: 'others', title: m.shelves_others(), filters: { owner: 'others', q } }
+	] as const);
+	let found = $state<Record<string, number>>({});
+	const counted = $derived(sections.every((section) => section.key in found));
+	const none = $derived(counted && sections.every((section) => found[section.key] === 0));
 
 	let creating = $state(false);
 </script>
@@ -41,31 +36,43 @@
 		<Button onclick={() => (creating = true)}><Plus />{m.shelf_new()}</Button>
 	</div>
 
-	{#if shelves.error}
-		<Alert.Root variant="destructive">
-			<Alert.Description>{describe(shelves.error, instance)}</Alert.Description>
-		</Alert.Root>
-	{:else if shelves.data && items.length === 0}
+	<div class="relative">
+		<Search
+			class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+			aria-hidden="true"
+		/>
+		<Input
+			type="search"
+			class="pl-8"
+			placeholder={m.shelves_search()}
+			aria-label={m.shelves_search()}
+			value={search.typed}
+			oninput={(event) => search.set(event.currentTarget.value)}
+			maxlength={200}
+		/>
+	</div>
+
+	{#each sections as section (section.key)}
+		<ShelfSection
+			title={section.title}
+			filters={section.filters}
+			{instance}
+			onfound={(total) => (found[section.key] = total)}
+		/>
+	{/each}
+
+	{#if none}
 		<div
 			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
 		>
 			<Library class="size-8" aria-hidden="true" />
-			<p class="font-medium text-foreground">{m.shelves_empty()}</p>
-			<p>{m.shelves_empty_hint()}</p>
-		</div>
-	{:else if shelves.data}
-		{#each sections as section (section.title)}
-			{#if section.shelves.length > 0}
-				<section class="grid gap-3">
-					<h2 class="text-lg font-medium">{section.title}</h2>
-					<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						{#each section.shelves as shelf (shelf.id)}
-							<li><ShelfCard {shelf} /></li>
-						{/each}
-					</ul>
-				</section>
+			{#if q}
+				<p class="font-medium text-foreground">{m.shelves_none_found()}</p>
+			{:else}
+				<p class="font-medium text-foreground">{m.shelves_empty()}</p>
+				<p>{m.shelves_empty_hint()}</p>
 			{/if}
-		{/each}
+		</div>
 	{/if}
 </div>
 

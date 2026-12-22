@@ -245,6 +245,9 @@
 - [ ] Grid or list, as a user setting.
 - [x] Filters on the documents screen, any number of them combined.
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
+- [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
+- [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
+- [ ] Other users' readings on a document's screen paged, instead of the first 100.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.

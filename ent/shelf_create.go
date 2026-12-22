@@ -52,6 +52,20 @@ func (_c *ShelfCreate) SetNillableUpdatedAt(v *time.Time) *ShelfCreate {
 	return _c
 }
 
+// SetNameKey sets the "name_key" field.
+func (_c *ShelfCreate) SetNameKey(v string) *ShelfCreate {
+	_c.mutation.SetNameKey(v)
+	return _c
+}
+
+// SetNillableNameKey sets the "name_key" field if the given value is not nil.
+func (_c *ShelfCreate) SetNillableNameKey(v *string) *ShelfCreate {
+	if v != nil {
+		_c.SetNameKey(*v)
+	}
+	return _c
+}
+
 // SetOwnerID sets the "owner_id" field.
 func (_c *ShelfCreate) SetOwnerID(v uuid.UUID) *ShelfCreate {
 	_c.mutation.SetOwnerID(v)
@@ -141,7 +155,9 @@ func (_c *ShelfCreate) Mutation() *ShelfMutation {
 
 // Save creates the Shelf in the database.
 func (_c *ShelfCreate) Save(ctx context.Context) (*Shelf, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -168,12 +184,18 @@ func (_c *ShelfCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ShelfCreate) defaults() {
+func (_c *ShelfCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if shelf.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized shelf.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := shelf.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if shelf.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized shelf.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := shelf.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -182,9 +204,13 @@ func (_c *ShelfCreate) defaults() {
 		_c.mutation.SetVisibility(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if shelf.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized shelf.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := shelf.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -194,6 +220,11 @@ func (_c *ShelfCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Shelf.updated_at"`)}
+	}
+	if v, ok := _c.mutation.NameKey(); ok {
+		if err := shelf.NameKeyValidator(v); err != nil {
+			return &ValidationError{Name: "name_key", err: fmt.Errorf(`ent: validator failed for field "Shelf.name_key": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Shelf.name"`)}
@@ -258,6 +289,10 @@ func (_c *ShelfCreate) createSpec() (*Shelf, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(shelf.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.NameKey(); ok {
+		_spec.SetField(shelf.FieldNameKey, field.TypeString, value)
+		_node.NameKey = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(shelf.FieldName, field.TypeString, value)

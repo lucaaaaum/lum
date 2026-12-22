@@ -14776,6 +14776,7 @@ type ShelfMutation struct {
 	id             *uuid.UUID
 	created_at     *time.Time
 	updated_at     *time.Time
+	name_key       *string
 	name           *string
 	description    *string
 	visibility     *sharing.Visibility
@@ -14964,6 +14965,55 @@ func (m *ShelfMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err erro
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *ShelfMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetNameKey sets the "name_key" field.
+func (m *ShelfMutation) SetNameKey(s string) {
+	m.name_key = &s
+}
+
+// NameKey returns the value of the "name_key" field in the mutation.
+func (m *ShelfMutation) NameKey() (r string, exists bool) {
+	v := m.name_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNameKey returns the old "name_key" field's value of the Shelf entity.
+// If the Shelf object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShelfMutation) OldNameKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNameKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNameKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNameKey: %w", err)
+	}
+	return oldValue.NameKey, nil
+}
+
+// ClearNameKey clears the value of the "name_key" field.
+func (m *ShelfMutation) ClearNameKey() {
+	m.name_key = nil
+	m.clearedFields[shelf.FieldNameKey] = struct{}{}
+}
+
+// NameKeyCleared returns if the "name_key" field was cleared in this mutation.
+func (m *ShelfMutation) NameKeyCleared() bool {
+	_, ok := m.clearedFields[shelf.FieldNameKey]
+	return ok
+}
+
+// ResetNameKey resets all changes to the "name_key" field.
+func (m *ShelfMutation) ResetNameKey() {
+	m.name_key = nil
+	delete(m.clearedFields, shelf.FieldNameKey)
 }
 
 // SetOwnerID sets the "owner_id" field.
@@ -15251,12 +15301,15 @@ func (m *ShelfMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ShelfMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, shelf.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, shelf.FieldUpdatedAt)
+	}
+	if m.name_key != nil {
+		fields = append(fields, shelf.FieldNameKey)
 	}
 	if m.owner != nil {
 		fields = append(fields, shelf.FieldOwnerID)
@@ -15282,6 +15335,8 @@ func (m *ShelfMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case shelf.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case shelf.FieldNameKey:
+		return m.NameKey()
 	case shelf.FieldOwnerID:
 		return m.OwnerID()
 	case shelf.FieldName:
@@ -15303,6 +15358,8 @@ func (m *ShelfMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldCreatedAt(ctx)
 	case shelf.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case shelf.FieldNameKey:
+		return m.OldNameKey(ctx)
 	case shelf.FieldOwnerID:
 		return m.OldOwnerID(ctx)
 	case shelf.FieldName:
@@ -15333,6 +15390,13 @@ func (m *ShelfMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case shelf.FieldNameKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNameKey(v)
 		return nil
 	case shelf.FieldOwnerID:
 		v, ok := value.(uuid.UUID)
@@ -15392,6 +15456,9 @@ func (m *ShelfMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ShelfMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(shelf.FieldNameKey) {
+		fields = append(fields, shelf.FieldNameKey)
+	}
 	if m.FieldCleared(shelf.FieldOwnerID) {
 		fields = append(fields, shelf.FieldOwnerID)
 	}
@@ -15412,6 +15479,9 @@ func (m *ShelfMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ShelfMutation) ClearField(name string) error {
 	switch name {
+	case shelf.FieldNameKey:
+		m.ClearNameKey()
+		return nil
 	case shelf.FieldOwnerID:
 		m.ClearOwnerID()
 		return nil
@@ -15431,6 +15501,9 @@ func (m *ShelfMutation) ResetField(name string) error {
 		return nil
 	case shelf.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case shelf.FieldNameKey:
+		m.ResetNameKey()
 		return nil
 	case shelf.FieldOwnerID:
 		m.ResetOwnerID()

@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -27,12 +28,9 @@ func bookEPUB(t *testing.T, title, author, language string) []byte {
 </package>`, title, title, author, language)})
 }
 
-type facetsBody struct {
-	Languages []string
-	Authors   []struct {
-		Id   string
-		Name string
-	}
+type authorBody struct {
+	Id   string
+	Name string
 }
 
 func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
@@ -53,18 +51,25 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 	expectStatus(t, api.Patch(readingOf(sketch), machado, map[string]any{"rating": 10}), http.StatusOK)
 	expectStatus(t, api.Patch(readingOf(memorias), capitu, map[string]any{"status": "read"}), http.StatusOK)
 
-	facets := decode[facetsBody](t, api.Get("/documents/facets", machado))
-	if fmt.Sprint(facets.Languages) != "[en pt pt-BR]" {
-		t.Errorf("languages = %v", facets.Languages)
+	if languages := decode[[]string](t, api.Get("/documents/languages", machado)); fmt.Sprint(languages) != "[en pt pt-BR]" {
+		t.Errorf("languages = %v", languages)
 	}
 	authors := map[string]string{}
-	var names []string
-	for _, author := range facets.Authors {
-		authors[author.Name] = author.Id
-		names = append(names, author.Name)
-	}
-	if fmt.Sprint(names) != "[Ada Lovelace José de Alencar Machado de Assis]" {
-		t.Errorf("authors = %v, want those of the documents machado sees", names)
+	for query, want := range map[string]string{
+		"":                  "[Ada Lovelace José de Alencar Machado de Assis] 3",
+		"?limit=1&offset=1": "[José de Alencar] 3",
+		"?q=MACHADO":        "[Machado de Assis] 1",
+		"?q=capitu":         "[] 0",
+	} {
+		listed := decode[page[authorBody]](t, api.Get("/documents/authors"+query, machado))
+		names := []string{}
+		for _, author := range listed.Items {
+			authors[author.Name] = author.Id
+			names = append(names, author.Name)
+		}
+		if got := fmt.Sprint(names, " ", listed.TotalCount); got != want {
+			t.Errorf("authors%s = %s, want %s, among those of the documents machado sees", query, got, want)
+		}
 	}
 
 	shelf := createShelf(t, api, machado, map[string]any{"name": "Brasileiros"})
@@ -101,6 +106,8 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 		{"uncataloged excluded", "?cataloged=true&owner=me", []string{sketch, iracema, dom}},
 		{"combined", "?author_id=" + authors["Machado de Assis"] + "&language=pt-BR&status=none&shelf_id=" + shelf.Id, []string{memorias}},
 		{"nothing passes", "?language=en&status=read", nil},
+		{"these documents", "?id=" + dom + "&id=" + sketch + "&id=" + memorias, []string{memorias, sketch, dom}},
+		{"these documents on a shelf", "?id=" + dom + "&id=" + sketch + "&shelf_id=" + shelf.Id, []string{dom}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -111,6 +118,7 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 	expectStatus(t, api.Get("/documents?author_id=machado", machado), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Get("/documents?status=finished", machado), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Get("/documents?min_rating=11", machado), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Get("/documents?id="+strings.Repeat(dom+"&id=", 100)+dom, machado), http.StatusUnprocessableEntity)
 }
 
 func expectDocuments(t *testing.T, api humatest.TestAPI, user, query string, want []string) {

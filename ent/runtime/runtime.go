@@ -875,8 +875,12 @@ func init() {
 	// entreading.DefaultID holds the default value on creation for the id field.
 	entreading.DefaultID = entreadingDescID.Default.(func() uuid.UUID)
 	shelfMixin := schema.Shelf{}.Mixin()
+	shelfMixinHooks1 := shelfMixin[1].Hooks()
+	shelf.Hooks[0] = shelfMixinHooks1[0]
 	shelfMixinFields0 := shelfMixin[0].Fields()
 	_ = shelfMixinFields0
+	shelfMixinFields1 := shelfMixin[1].Fields()
+	_ = shelfMixinFields1
 	shelfFields := schema.Shelf{}.Fields()
 	_ = shelfFields
 	// shelfDescCreatedAt is the schema descriptor for created_at field.
@@ -889,6 +893,10 @@ func init() {
 	shelf.DefaultUpdatedAt = shelfDescUpdatedAt.Default.(func() time.Time)
 	// shelf.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	shelf.UpdateDefaultUpdatedAt = shelfDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// shelfDescNameKey is the schema descriptor for name_key field.
+	shelfDescNameKey := shelfMixinFields1[0].Descriptor()
+	// shelf.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	shelf.NameKeyValidator = shelfDescNameKey.Validators[0].(func(string) error)
 	// shelfDescName is the schema descriptor for name field.
 	shelfDescName := shelfFields[1].Descriptor()
 	// shelf.NameValidator is a validator for the "name" field. It is called by the builders before save.

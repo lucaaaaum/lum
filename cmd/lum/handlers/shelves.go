@@ -40,9 +40,13 @@ type ShelfDocumentPath struct {
 
 type ListShelvesRequest struct {
 	PageRequest
-	OwnerId    string `query:"owner_id" format:"uuid" doc:"Only the shelves of this user"`
-	Instance   string `query:"instance" enum:"true,false" doc:"Only the instance's shelves (true), or only the users' (false)"`
-	DocumentId string `query:"document_id" format:"uuid" doc:"Only the shelves this document is on"`
+	OwnerId    string   `query:"owner_id" format:"uuid" doc:"Only the shelves of this user"`
+	Instance   string   `query:"instance" enum:"true,false" doc:"Only the instance's shelves (true), or only the users' (false)"`
+	DocumentId string   `query:"document_id" format:"uuid" doc:"Only the shelves this document is on"`
+	Query      string   `query:"q" maxLength:"200" doc:"Only the shelves whose name holds this text, ignoring case, accents and punctuation"`
+	Editable   string   `query:"editable" enum:"true,false" doc:"Only the shelves the user may change (true): their own, and the instance's for the administrator; or only those they may not (false)"`
+	Owner      string   `query:"owner" enum:"me,others" doc:"Only the user's own shelves (me), or only other users' (others); the instance's are neither"`
+	Id         []string `query:"id,explode" format:"uuid" maxItems:"100" doc:"Only these shelves, so a screen can ask about those it shows"`
 }
 
 type CreateShelfRequest struct {
@@ -107,6 +111,10 @@ func (h *ShelvesHandler) ListShelves(ctx context.Context, request *ListShelvesRe
 	filter := shelves.Filter{
 		OwnerId:    optionalId(request.OwnerId),
 		DocumentId: optionalId(request.DocumentId),
+		Query:      request.Query,
+		Editable:   optionalBool(request.Editable, "true"),
+		Owned:      optionalBool(request.Owner, "me"),
+		Ids:        ids(request.Id),
 	}
 	if request.Instance != "" {
 		instance := request.Instance == "true"

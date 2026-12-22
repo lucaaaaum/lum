@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { ChevronLeft, Pencil, Trash2 } from '@lucide/svelte';
+	import { ChevronLeft, ListPlus, Pencil, Trash2 } from '@lucide/svelte';
 	import { ApiError, api } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
@@ -15,6 +15,7 @@
 	} from '#lib/api/queries.js';
 	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
+	import ShelfDocumentPicker from '#lib/components/shelf-document-picker.svelte';
 	import ShelfForm from '#lib/components/shelf-form.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -35,6 +36,7 @@
 	const total = $derived(documents.data?.total_count ?? 0);
 	const pages = $derived(Math.max(1, Math.ceil(total / documentsPerPage)));
 
+	let choosing = $state(false);
 	let editing = $state(false);
 	let deleting = $state(false);
 
@@ -92,6 +94,9 @@
 			</div>
 			{#if shown.can_edit}
 				<div class="flex items-center gap-2">
+					<Button size="sm" onclick={() => (choosing = true)}>
+						<ListPlus />{m.shelf_add_documents()}
+					</Button>
 					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
 						<Pencil />{m.shelf_edit()}
 					</Button>
@@ -107,15 +112,25 @@
 				<Alert.Description>{describe(documents.error, instance)}</Alert.Description>
 			</Alert.Root>
 		{:else if documents.data && total === 0}
-			<p class="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-				{shown.can_edit ? m.shelf_empty_yours() : m.shelf_empty()}
-			</p>
+			<div
+				class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+			>
+				<p>{shown.can_edit ? m.shelf_empty_yours() : m.shelf_empty()}</p>
+				{#if shown.can_edit}
+					<Button variant="outline" size="sm" onclick={() => (choosing = true)}>
+						<ListPlus />{m.shelf_add_documents()}
+					</Button>
+				{/if}
+			</div>
 		{:else if documents.data}
 			<DocumentGrid documents={documents.data.items ?? []} />
 			<Pagination bind:page {pages} />
 		{/if}
 
 		<ShelfForm bind:open={editing} shelf={shown} />
+		{#if shown.can_edit && choosing}
+			<ShelfDocumentPicker bind:open={choosing} shelf={shown} {instance} />
+		{/if}
 
 		<Dialog.Root bind:open={deleting}>
 			<Dialog.Content class="sm:max-w-md">

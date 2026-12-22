@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/svelte-query';
 import { ApiError, api, bodyOf } from './client.js';
+import type { operations } from '#lib/api/schema.js';
 import type { DocumentFilters } from '#lib/document-filters.js';
 
 /** The cache every screen shares. */
@@ -129,14 +130,23 @@ export const coverQuery = (documentId: string) => ({
 	}
 });
 
+export type ShelfFilters = Omit<
+	NonNullable<operations['get-shelves']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
 /**
- * The shelves the user sees, the instance's first, then their own, then the
- * others'; those a document is on, when given.
+ * A page of the shelves the user sees that pass filters: the instance's
+ * first, then their own, then the others', each by name.
  */
-export const shelvesQuery = (documentId?: string) => ({
-	queryKey: ['shelves', 'list', { documentId }],
+export const shelvesQuery = (filters: ShelfFilters = {}, page = 0, perPage = 12) => ({
+	queryKey: ['shelves', 'list', { filters, page, perPage }],
 	queryFn: () =>
-		bodyOf(api.GET('/shelves', { params: { query: { limit: 100, document_id: documentId } } }))
+		bodyOf(
+			api.GET('/shelves', {
+				params: { query: { ...filters, limit: perPage, offset: page * perPage } }
+			})
+		)
 });
 
 /** A shelf the user sees. */
@@ -145,8 +155,45 @@ export const shelfQuery = (shelfId: string) => ({
 	queryFn: () => bodyOf(api.GET('/shelves/{shelf_id}', { params: { path: { shelf_id: shelfId } } }))
 });
 
-/** The languages and authors the documents the user sees offer to filter by. */
-export const facetsQuery = () => ({
-	queryKey: ['documents', 'facets'],
-	queryFn: () => bodyOf(api.GET('/documents/facets'))
+/**
+ * Which of documentIds are on a shelf, so a screen asks only about the
+ * documents it shows. Kept with the lists, so putting a document on a shelf
+ * refreshes it.
+ */
+export const onShelfQuery = (shelfId: string, documentIds: string[]) => ({
+	queryKey: ['documents', 'list', 'on-shelf', shelfId, documentIds],
+	queryFn: async () => {
+		if (documentIds.length === 0) {
+			return new Set<string>();
+		}
+		const found = await bodyOf(
+			api.GET('/documents', {
+				params: { query: { shelf_id: [shelfId], id: documentIds, limit: documentIds.length } }
+			})
+		);
+		return new Set(found.items?.map((document) => document.id));
+	}
+});
+
+/** The languages of the text of the documents the user sees. */
+export const languagesQuery = () => ({
+	queryKey: ['documents', 'languages'],
+	queryFn: () => bodyOf(api.GET('/documents/languages'))
+});
+
+/** The first authors, by sort name, of the documents the user sees whose name holds search. */
+export const authorsQuery = (search: string, perPage = 12) => ({
+	queryKey: ['documents', 'authors', { search, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/authors', {
+				params: { query: { q: search || undefined, limit: perPage } }
+			})
+		)
+});
+
+/** An agent of the catalog. */
+export const agentQuery = (agentId: string) => ({
+	queryKey: ['agents', agentId],
+	queryFn: () => bodyOf(api.GET('/agents/{id}', { params: { path: { id: agentId } } }))
 });

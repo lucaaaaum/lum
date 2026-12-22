@@ -237,7 +237,7 @@
 		}
 	],
 	"shelf_empty": "No documents you can see are on this shelf.",
-	"shelf_empty_yours": "This shelf is empty. Put documents on it from each document’s page.",
+	"shelf_empty_yours": "This shelf is empty.",
 	"shelf_delete_title": "Delete “{name}”?",
 	"shelf_delete_hint": "The shelf goes away, but its documents stay in the library.",
 	"new_shelves_visibility": "Who sees the shelves you create",
@@ -265,5 +265,19 @@
 	"filter_uncataloged": "Not identified",
 	"shelf_unknown": "A shelf",
 	"author_unknown": "An author",
-	"language_undetermined": "Undetermined language"
+	"language_undetermined": "Undetermined language",
+	"done": "Done",
+	"shelf_add_documents": "Choose documents",
+	"shelf_choose_documents": "Documents on “{name}”",
+	"shelf_choose_documents_hint": "Check a document to put it on the shelf, and uncheck it to take it off. Each change is saved at once.",
+	"shelf_choose_scope": "Which documents to show",
+	"shelf_choose_all": "All",
+	"shelf_choose_on_shelf": "On this shelf",
+	"filter_more": "Showing {shown} of {total}. Search to find the others.",
+	"filter_none_found": "Nothing found.",
+	"filter_shelves_search": "Find a shelf",
+	"shelves_search": "Search shelves",
+	"shelves_none_found": "No shelf has that name.",
+	"shelves_find_yours": "Find one of your shelves",
+	"shelves_also_on_more": "and {count} more."
 }
