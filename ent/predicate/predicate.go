@@ -15,6 +15,12 @@ type AgentName func(*sql.Selector)
 // AgentRelation is the predicate function for agentrelation builders.
 type AgentRelation func(*sql.Selector)
 
+// Annotation is the predicate function for annotation builders.
+type Annotation func(*sql.Selector)
+
+// AnnotationCollection is the predicate function for annotationcollection builders.
+type AnnotationCollection func(*sql.Selector)
+
 // Country is the predicate function for country builders.
 type Country func(*sql.Selector)
 
@@ -44,6 +50,15 @@ type ReaderProfile func(*sql.Selector)
 
 // Reading is the predicate function for entreading builders.
 type Reading func(*sql.Selector)
+
+// RemovedDocument is the predicate function for removeddocument builders.
+type RemovedDocument func(*sql.Selector)
+
+// Shelf is the predicate function for shelf builders.
+type Shelf func(*sql.Selector)
+
+// ShelfEntry is the predicate function for shelfentry builders.
+type ShelfEntry func(*sql.Selector)
 
 // SystemSettings is the predicate function for systemsettings builders.
 type SystemSettings func(*sql.Selector)

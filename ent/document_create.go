@@ -6,10 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lum/ent/annotation"
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	entreading "lum/ent/reading"
+	"lum/ent/shelfentry"
 	"lum/ent/user"
 	"lum/internal/domain/sharing"
 	"time"
@@ -186,6 +188,36 @@ func (_c *DocumentCreate) AddReadings(v ...*Reading) *DocumentCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReadingIDs(ids...)
+}
+
+// AddAnnotationIDs adds the "annotations" edge to the Annotation entity by IDs.
+func (_c *DocumentCreate) AddAnnotationIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddAnnotationIDs(ids...)
+	return _c
+}
+
+// AddAnnotations adds the "annotations" edges to the Annotation entity.
+func (_c *DocumentCreate) AddAnnotations(v ...*Annotation) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAnnotationIDs(ids...)
+}
+
+// AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by IDs.
+func (_c *DocumentCreate) AddShelfEntryIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddShelfEntryIDs(ids...)
+	return _c
+}
+
+// AddShelfEntries adds the "shelf_entries" edges to the ShelfEntry entity.
+func (_c *DocumentCreate) AddShelfEntries(v ...*ShelfEntry) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddShelfEntryIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -399,6 +431,38 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AnnotationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationsTable,
+			Columns: []string{document.AnnotationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ShelfEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ShelfEntriesTable,
+			Columns: []string{document.ShelfEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelfentry.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

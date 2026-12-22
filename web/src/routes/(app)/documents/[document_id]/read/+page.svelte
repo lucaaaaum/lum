@@ -2,20 +2,32 @@
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { onDestroy } from 'svelte';
 	import {
-		BookmarkCheck,
+		BookOpenCheck,
+		Bookmark,
 		Check,
 		ChevronLeft,
 		ChevronRight,
+		Highlighter,
 		List,
 		LoaderCircle,
 		Type
 	} from '@lucide/svelte';
+	import {
+		type Annotation,
+		type AnnotationTarget,
+		createAnnotation,
+		deleteAnnotation
+	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
 		documentQuery,
+		meQuery,
+		mySettingsQuery,
+		othersAnnotationsInQuery,
+		ownAnnotationsInQuery,
 		publicSettingsQuery,
 		publicationQuery,
 		queryClient,
@@ -29,11 +41,22 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import SwitchField from '#lib/components/switch-field.svelte';
+	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import { authorsOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import AnnotationList from '#lib/reader/annotation-list.svelte';
+	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import CollectionFilter from '#lib/reader/collection-filter.svelte';
 	import { Book, type Heading } from '#lib/reader/book.js';
-	import { deviceProfile, useProfile } from '#lib/reader/device.svelte.js';
+	import {
+		deviceProfile,
+		othersAnnotations,
+		showOthersAnnotations,
+		useProfile
+	} from '#lib/reader/device.svelte.js';
 	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
 	import ProfileForm from '#lib/reader/profile-form.svelte';
 	import Reader, { type Place } from '#lib/reader/reader.svelte';
@@ -61,7 +84,8 @@
 	// device.
 	const addressed = {
 		unitId: page.url.searchParams.get('unit') ?? undefined,
-		at: Number(page.url.searchParams.get('at') ?? Number.NaN)
+		at: Number(page.url.searchParams.get('at') ?? Number.NaN),
+		cfi: page.url.searchParams.get('cfi') ?? undefined
 	};
 	const start = $derived.by(() => {
 		const saved = reading.data?.position;
@@ -147,11 +171,128 @@
 		)
 	);
 
+	const me = createQuery(meQuery);
+	const mySettings = createQuery(mySettingsQuery);
+	const annotationsShareable = $derived(
+		publicSettings.data?.annotations.visibility === 'user_choice'
+	);
+
+	// The annotations of the chapter shown, or, since a PDF's pages are small
+	// and pass quickly, of the blocks of pages around it.
+	const PAGES_PER_BLOCK = 20;
+	const PAGES_AROUND = 4;
+	const unitsAround = $derived.by(() => {
+		if (!book || !place) {
+			return '';
+		}
+		const span = book.fixed
+			? [
+					Math.floor(Math.max(0, place.index - PAGES_AROUND) / PAGES_PER_BLOCK) * PAGES_PER_BLOCK,
+					Math.ceil((place.index + PAGES_AROUND) / PAGES_PER_BLOCK) * PAGES_PER_BLOCK
+				]
+			: [place.index, place.index + 1];
+		return JSON.stringify(book.readingOrder.slice(...span).map(({ id }) => id));
+	});
+	const unitIds = $derived<string[]>(unitsAround ? JSON.parse(unitsAround) : []);
+	const ownAnnotations = createQuery(() => ({
+		...ownAnnotationsInQuery(documentId, unitIds),
+		placeholderData: keepPreviousData
+	}));
+	const showsOthers = $derived(annotationsShareable && othersAnnotations.shown);
+	const othersNearby = createQuery(() =>
+		othersAnnotationsInQuery(documentId, unitIds, showsOthers)
+	);
+	const annotations = $derived([
+		...(ownAnnotations.data ?? []),
+		...(showsOthers ? (othersNearby.data ?? []) : [])
+	]);
+
+	let focus = $state.raw<Focus | undefined>();
+	let annotationsOpen = $state(false);
+	let collectionIds = $state.raw<string[]>([]);
+	let bookmarksShown = $state.raw<Annotation[]>([]);
+	const formOpen = $derived(
+		focus?.kind === 'passage'
+			? focus.writing
+			: focus?.kind === 'annotation' && focus.annotation.user.id === me.data?.id
+	);
+	let unsaved = $state(false);
+
+	// What the user changed and did not save yet stays open whatever they
+	// select. A form they only opened gives way to a new selection, so a part of
+	// a highlight can be selected right after clicking it.
+	function selected(target?: AnnotationTarget, anchor?: Anchor) {
+		if (unsaved) {
+			return;
+		}
+		if (target && anchor) {
+			focus = { kind: 'passage', anchor, target, selected: true, writing: false };
+		} else if (focus?.kind === 'passage' && focus.selected && !focus.writing) {
+			focus = undefined;
+		}
+	}
+
+	function unfocus() {
+		if (focus?.kind === 'passage') {
+			reader?.unselect();
+		}
+		focus = undefined;
+		unsaved = false;
+		reader?.emphasize(null);
+	}
+
+	function openAnnotations(opened: Annotation[], anchor: Anchor) {
+		if (unsaved) {
+			return;
+		}
+		focus =
+			opened.length === 1
+				? { kind: 'annotation', anchor, annotation: opened[0] }
+				: { kind: 'annotations', anchor, annotations: opened };
+	}
+
+	function openAnnotation({ target }: Annotation) {
+		jumped();
+		reader?.goToPlace(target.unit_id, target.progression, {
+			cfi: target.cfi,
+			text: target.exact
+		});
+		annotationsOpen = false;
+	}
+
+	const toggleBookmark = createMutation(() => ({
+		mutationFn: async () => {
+			if (bookmarksShown.length > 0) {
+				await Promise.all(bookmarksShown.map(({ id }) => deleteAnnotation(documentId, id)));
+			} else if (book && place) {
+				await createAnnotation(documentId, {
+					motivation: 'bookmarking',
+					target: {
+						unit_id: place.unitId,
+						cfi: place.cfi || undefined,
+						exact: place.text || undefined,
+						progression: place.at,
+						total_progression: book.progress(place.index, place.at)
+					}
+				});
+			}
+		},
+		onError: (error: unknown) => (bookmarkFailure = error)
+	}));
+	let bookmarkFailure = $state<unknown>();
+
 	function placed(reached: Place) {
+		// Opening a phone's keyboard moves the page too, which must not close the
+		// form it was opened for.
+		if (!formOpen) {
+			focus = undefined;
+		}
+		bookmarkFailure = undefined;
 		place = reached;
 		const url = new URL(page.url.href);
 		url.searchParams.set('unit', reached.unitId);
 		url.searchParams.set('at', reached.at.toFixed(4));
+		url.searchParams.delete('cfi');
 		replaceState(url, page.state);
 
 		const position = positionOf(reached);
@@ -270,10 +411,12 @@
 
 	function pressed(event: KeyboardEvent) {
 		const target = event.target as HTMLElement | null;
-		if (contentsOpen || target?.closest('input, textarea, [role="dialog"]')) {
+		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
 			return;
 		}
-		if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+		if (event.key === 'Escape') {
+			unfocus();
+		} else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
 			event.preventDefault();
 			reader?.next();
 		} else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
@@ -332,11 +475,95 @@
 			{#if authors}<span class="text-black/60"> · {authors}</span>{/if}
 		</div>
 
+		<Button
+			variant="ghost"
+			size="icon"
+			aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
+			aria-pressed={bookmarksShown.length > 0}
+			disabled={!place || !ownAnnotations.data || toggleBookmark.isPending}
+			onclick={() => toggleBookmark.mutate()}
+		>
+			<Bookmark class={[bookmarksShown.length > 0 && 'fill-current']} />
+		</Button>
+
+		<Sheet.Root bind:open={annotationsOpen}>
+			<Sheet.Trigger>
+				{#snippet child({ props })}
+					<Button {...props} variant="ghost" size="icon" aria-label={m.annotations()}>
+						<Highlighter />
+					</Button>
+				{/snippet}
+			</Sheet.Trigger>
+			<Sheet.Content side="left" class="overflow-y-auto sm:max-w-md">
+				<Sheet.Header>
+					<Sheet.Title>{m.annotations()}</Sheet.Title>
+				</Sheet.Header>
+				{#if book}
+					{@const list = {
+						book,
+						userId: me.data?.id,
+						shareable: annotationsShareable,
+						instance,
+						onopen: openAnnotation
+					}}
+					<Tabs.Root value="highlights" class="px-4 pb-4 text-sm">
+						<Tabs.List class="w-full">
+							<Tabs.Trigger value="highlights">{m.annotations_highlights()}</Tabs.Trigger>
+							<Tabs.Trigger value="bookmarks">{m.bookmarks()}</Tabs.Trigger>
+							{#if annotationsShareable}
+								<Tabs.Trigger value="others">{m.annotations_others()}</Tabs.Trigger>
+							{/if}
+						</Tabs.List>
+						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
+							<CollectionFilter {documentId} bind:chosen={collectionIds} />
+							<div>
+								<AnnotationList
+									{...list}
+									filters={{
+										owner: 'me',
+										motivation: 'highlighting',
+										collection_id: collectionIds.length > 0 ? collectionIds : undefined
+									}}
+									empty={collectionIds.length > 0
+										? m.annotations_none_in_collections()
+										: m.annotations_empty()}
+								/>
+							</div>
+						</Tabs.Content>
+						<Tabs.Content value="bookmarks" class="pt-3">
+							<AnnotationList
+								{...list}
+								filters={{ owner: 'me', motivation: 'bookmarking' }}
+								empty={m.bookmarks_empty()}
+							/>
+						</Tabs.Content>
+						{#if annotationsShareable}
+							<Tabs.Content value="others" class="grid gap-5 pt-3">
+								<SwitchField
+									bind:checked={() => othersAnnotations.shown, showOthersAnnotations}
+									id="others-annotations"
+									label={m.annotations_others_show()}
+									hint={m.annotations_others_show_hint()}
+								/>
+								<div>
+									<AnnotationList
+										{...list}
+										filters={{ owner: 'others' }}
+										empty={m.annotations_others_empty()}
+									/>
+								</div>
+							</Tabs.Content>
+						{/if}
+					</Tabs.Root>
+				{/if}
+			</Sheet.Content>
+		</Sheet.Root>
+
 		<Popover.Root bind:open={readingOpen}>
 			<Popover.Trigger disabled={!reading.data}>
 				{#snippet child({ props })}
 					<Button {...props} variant="ghost" size="icon" aria-label={m.your_reading()}>
-						<BookmarkCheck />
+						<BookOpenCheck />
 					</Button>
 				{/snippet}
 			</Popover.Trigger>
@@ -435,6 +662,8 @@
 				{book}
 				flow={profile.flow.value}
 				wheelPaging={profile.wheel_paging.value}
+				fontSize={profile.font_size.value}
+				lineHeight={profile.line_height.value}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
 				popups={{
@@ -442,12 +671,61 @@
 					links: profile.link_popups.value,
 					externalLinks: profile.external_link_popups.value
 				}}
+				{annotations}
+				userId={me.data?.id}
+				onselect={selected}
+				onannotations={openAnnotations}
+				onbookmarks={(shown) => (bookmarksShown = shown)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
 				onerror={(error) => (failure = error)}
 			/>
+			{#if focus}
+				{#key focus}
+					<AnnotationPopup
+						{documentId}
+						{focus}
+						userId={me.data?.id}
+						shareable={annotationsShareable}
+						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
+						{instance}
+						onwrite={() => {
+							if (focus?.kind === 'passage') {
+								focus = { ...focus, writing: true };
+							}
+						}}
+						onchoose={(annotation) => {
+							if (focus) {
+								reader?.emphasize(null);
+								focus = { kind: 'annotation', anchor: focus.anchor, annotation };
+							}
+						}}
+						onagain={({ target }) => {
+							if (focus) {
+								focus = {
+									kind: 'passage',
+									anchor: focus.anchor,
+									target,
+									selected: false,
+									writing: false
+								};
+							}
+						}}
+						onemphasize={(id) => reader?.emphasize(id)}
+						onchange={(changed) => (unsaved = changed)}
+						onclose={unfocus}
+					/>
+				{/key}
+			{/if}
+			{#if bookmarkFailure}
+				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">
+					<Alert.Root variant="destructive">
+						<Alert.Description>{describe(bookmarkFailure, instance)}</Alert.Description>
+					</Alert.Root>
+				</div>
+			{/if}
 			{#if !place}
 				<div class="absolute inset-0 grid place-items-center bg-[#f8f2e6]" role="status">
 					<span class="flex items-center gap-2 text-sm text-black/60">
@@ -461,7 +739,9 @@
 					role="status"
 				>
 					<p class="min-w-0 flex-1">
-						{m.reading_elsewhere({ place: elsewhere.place, progress: elsewhere.progress })}
+						{tracker?.openedElsewhere
+							? m.reading_stopped_at(elsewhere)
+							: m.reading_elsewhere(elsewhere)}
 					</p>
 					<div class="flex gap-2">
 						<Button size="sm" onclick={goElsewhere}>{m.reading_elsewhere_go()}</Button>

@@ -91,6 +91,34 @@ func (_u *UserSettingsUpdate) SetNillableDefaultReadingVisibility(v *sharing.Vis
 	return _u
 }
 
+// SetDefaultAnnotationVisibility sets the "default_annotation_visibility" field.
+func (_u *UserSettingsUpdate) SetDefaultAnnotationVisibility(v sharing.Visibility) *UserSettingsUpdate {
+	_u.mutation.SetDefaultAnnotationVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultAnnotationVisibility sets the "default_annotation_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultAnnotationVisibility(v *sharing.Visibility) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultAnnotationVisibility(*v)
+	}
+	return _u
+}
+
+// SetDefaultShelfVisibility sets the "default_shelf_visibility" field.
+func (_u *UserSettingsUpdate) SetDefaultShelfVisibility(v sharing.Visibility) *UserSettingsUpdate {
+	_u.mutation.SetDefaultShelfVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultShelfVisibility sets the "default_shelf_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultShelfVisibility(v *sharing.Visibility) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultShelfVisibility(*v)
+	}
+	return _u
+}
+
 // SetResumeAbandonedReadings sets the "resume_abandoned_readings" field.
 func (_u *UserSettingsUpdate) SetResumeAbandonedReadings(v bool) *UserSettingsUpdate {
 	_u.mutation.SetResumeAbandonedReadings(v)
@@ -217,6 +245,16 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultAnnotationVisibility(); ok {
+		if err := usersettings.DefaultAnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_annotation_visibility": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DefaultShelfVisibility(); ok {
+		if err := usersettings.DefaultShelfVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_shelf_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_shelf_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
@@ -259,6 +297,12 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.DefaultReadingVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultAnnotationVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultAnnotationVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultShelfVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultShelfVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
@@ -359,6 +403,34 @@ func (_u *UserSettingsUpdateOne) SetDefaultReadingVisibility(v sharing.Visibilit
 func (_u *UserSettingsUpdateOne) SetNillableDefaultReadingVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetDefaultReadingVisibility(*v)
+	}
+	return _u
+}
+
+// SetDefaultAnnotationVisibility sets the "default_annotation_visibility" field.
+func (_u *UserSettingsUpdateOne) SetDefaultAnnotationVisibility(v sharing.Visibility) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultAnnotationVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultAnnotationVisibility sets the "default_annotation_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultAnnotationVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultAnnotationVisibility(*v)
+	}
+	return _u
+}
+
+// SetDefaultShelfVisibility sets the "default_shelf_visibility" field.
+func (_u *UserSettingsUpdateOne) SetDefaultShelfVisibility(v sharing.Visibility) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultShelfVisibility(v)
+	return _u
+}
+
+// SetNillableDefaultShelfVisibility sets the "default_shelf_visibility" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultShelfVisibility(v *sharing.Visibility) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultShelfVisibility(*v)
 	}
 	return _u
 }
@@ -502,6 +574,16 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DefaultAnnotationVisibility(); ok {
+		if err := usersettings.DefaultAnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_annotation_visibility": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DefaultShelfVisibility(); ok {
+		if err := usersettings.DefaultShelfVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_shelf_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_shelf_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
@@ -561,6 +643,12 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.DefaultReadingVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultAnnotationVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultAnnotationVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DefaultShelfVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultShelfVisibility, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)

@@ -43,7 +43,9 @@ export class Uploads {
 						}
 					})
 				);
-				queryClient.invalidateQueries({ queryKey: ['documents'] });
+				queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+				queryClient.invalidateQueries({ queryKey: ['documents', 'languages'] });
+				queryClient.invalidateQueries({ queryKey: ['documents', 'authors'] });
 			} catch (error) {
 				this.failed.push({
 					...upload,

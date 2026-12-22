@@ -51,9 +51,15 @@ type UserEdges struct {
 	ReaderProfiles []*ReaderProfile `json:"reader_profiles,omitempty"`
 	// Readings holds the value of the readings edge.
 	Readings []*Reading `json:"readings,omitempty"`
+	// Annotations holds the value of the annotations edge.
+	Annotations []*Annotation `json:"annotations,omitempty"`
+	// AnnotationCollections holds the value of the annotation_collections edge.
+	AnnotationCollections []*AnnotationCollection `json:"annotation_collections,omitempty"`
+	// Shelves holds the value of the shelves edge.
+	Shelves []*Shelf `json:"shelves,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [8]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -103,6 +109,33 @@ func (e UserEdges) ReadingsOrErr() ([]*Reading, error) {
 		return e.Readings, nil
 	}
 	return nil, &NotLoadedError{edge: "readings"}
+}
+
+// AnnotationsOrErr returns the Annotations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AnnotationsOrErr() ([]*Annotation, error) {
+	if e.loadedTypes[5] {
+		return e.Annotations, nil
+	}
+	return nil, &NotLoadedError{edge: "annotations"}
+}
+
+// AnnotationCollectionsOrErr returns the AnnotationCollections value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AnnotationCollectionsOrErr() ([]*AnnotationCollection, error) {
+	if e.loadedTypes[6] {
+		return e.AnnotationCollections, nil
+	}
+	return nil, &NotLoadedError{edge: "annotation_collections"}
+}
+
+// ShelvesOrErr returns the Shelves value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ShelvesOrErr() ([]*Shelf, error) {
+	if e.loadedTypes[7] {
+		return e.Shelves, nil
+	}
+	return nil, &NotLoadedError{edge: "shelves"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -209,6 +242,21 @@ func (_m *User) QueryReaderProfiles() *ReaderProfileQuery {
 // QueryReadings queries the "readings" edge of the User entity.
 func (_m *User) QueryReadings() *ReadingQuery {
 	return NewUserClient(_m.config).QueryReadings(_m)
+}
+
+// QueryAnnotations queries the "annotations" edge of the User entity.
+func (_m *User) QueryAnnotations() *AnnotationQuery {
+	return NewUserClient(_m.config).QueryAnnotations(_m)
+}
+
+// QueryAnnotationCollections queries the "annotation_collections" edge of the User entity.
+func (_m *User) QueryAnnotationCollections() *AnnotationCollectionQuery {
+	return NewUserClient(_m.config).QueryAnnotationCollections(_m)
+}
+
+// QueryShelves queries the "shelves" edge of the User entity.
+func (_m *User) QueryShelves() *ShelfQuery {
+	return NewUserClient(_m.config).QueryShelves(_m)
 }
 
 // Update returns a builder for updating this User.

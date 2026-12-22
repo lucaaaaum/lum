@@ -31,6 +31,10 @@ const (
 	FieldProfileVisibility = "profile_visibility"
 	// FieldDefaultReadingVisibility holds the string denoting the default_reading_visibility field in the database.
 	FieldDefaultReadingVisibility = "default_reading_visibility"
+	// FieldDefaultAnnotationVisibility holds the string denoting the default_annotation_visibility field in the database.
+	FieldDefaultAnnotationVisibility = "default_annotation_visibility"
+	// FieldDefaultShelfVisibility holds the string denoting the default_shelf_visibility field in the database.
+	FieldDefaultShelfVisibility = "default_shelf_visibility"
 	// FieldResumeAbandonedReadings holds the string denoting the resume_abandoned_readings field in the database.
 	FieldResumeAbandonedReadings = "resume_abandoned_readings"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
@@ -60,6 +64,8 @@ var Columns = []string{
 	FieldDefaultDocumentDownloadable,
 	FieldProfileVisibility,
 	FieldDefaultReadingVisibility,
+	FieldDefaultAnnotationVisibility,
+	FieldDefaultShelfVisibility,
 	FieldResumeAbandonedReadings,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
@@ -130,6 +136,30 @@ func DefaultReadingVisibilityValidator(drv sharing.Visibility) error {
 	}
 }
 
+const DefaultDefaultAnnotationVisibility sharing.Visibility = "private"
+
+// DefaultAnnotationVisibilityValidator is a validator for the "default_annotation_visibility" field enum values. It is called by the builders before save.
+func DefaultAnnotationVisibilityValidator(dav sharing.Visibility) error {
+	switch dav {
+	case "private", "public":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for default_annotation_visibility field: %q", dav)
+	}
+}
+
+const DefaultDefaultShelfVisibility sharing.Visibility = "private"
+
+// DefaultShelfVisibilityValidator is a validator for the "default_shelf_visibility" field enum values. It is called by the builders before save.
+func DefaultShelfVisibilityValidator(dsv sharing.Visibility) error {
+	switch dsv {
+	case "private", "public":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for default_shelf_visibility field: %q", dsv)
+	}
+}
+
 // OrderOption defines the ordering options for the UserSettings queries.
 type OrderOption func(*sql.Selector)
 
@@ -171,6 +201,16 @@ func ByProfileVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultReadingVisibility orders the results by the default_reading_visibility field.
 func ByDefaultReadingVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultReadingVisibility, opts...).ToFunc()
+}
+
+// ByDefaultAnnotationVisibility orders the results by the default_annotation_visibility field.
+func ByDefaultAnnotationVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultAnnotationVisibility, opts...).ToFunc()
+}
+
+// ByDefaultShelfVisibility orders the results by the default_shelf_visibility field.
+func ByDefaultShelfVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultShelfVisibility, opts...).ToFunc()
 }
 
 // ByResumeAbandonedReadings orders the results by the resume_abandoned_readings field.

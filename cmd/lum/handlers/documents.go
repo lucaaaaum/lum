@@ -24,10 +24,12 @@ import (
 	"lum/ent/document"
 	"lum/ent/file"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/shelves"
 	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/documents"
+	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
 	"lum/internal/infra/documents/metadata"
 )
@@ -87,6 +89,29 @@ type UpdateDocumentRequest struct {
 	}
 }
 
+type ListDocumentsRequest struct {
+	PageRequest
+	Q         string   `query:"q" maxLength:"200" doc:"Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation"`
+	Id        []string `query:"id,explode" format:"uuid" maxItems:"100" doc:"Only these documents, so a screen can ask which of those it shows pass the other filters"`
+	AuthorId  []string `query:"author_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents of a work by one of these authors"`
+	Language  []string `query:"language,explode" maxLength:"35" maxItems:"100" doc:"Only the documents whose text is in one of these languages (BCP 47 tags)"`
+	Status    []string `query:"status,explode" enum:"want_to_read,reading,read,abandoned,none" doc:"Only the documents the user gave one of these reading statuses; none keeps those they gave no status"`
+	MinRating int      `query:"min_rating" minimum:"0" maximum:"10" doc:"Only the documents the user rated at least this, in half stars (1 to 10); 0 leaves the rating alone"`
+	ShelfId   []string `query:"shelf_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents on one of these shelves, among those the user sees"`
+	Format    []string `query:"format,explode" enum:"epub,pdf" doc:"Only the documents in one of these formats"`
+	Owner     string   `query:"owner" enum:"me,others" doc:"Only the user's own documents (me), or only other users' (others)"`
+	Cataloged string   `query:"cataloged" enum:"true,false" doc:"Only the documents linked to an edition of the catalog (true), or only those that are not (false)"`
+}
+
+type LanguagesResponse struct {
+	Body []string
+}
+
+type ListAuthorsRequest struct {
+	PageRequest
+	Q string `query:"q" maxLength:"200" doc:"Only the authors whose name or sort name holds this, ignoring case, accents and punctuation"`
+}
+
 type DocumentPath struct {
 	DocumentId uuid.UUID `path:"document_id" doc:"Unique identifier of the document (UUIDv7)"`
 }
@@ -103,12 +128,17 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "/{document_id}", h.GetDocument)
 	get(read, "/{document_id}/file/download", h.DownloadDocument, downloadResponses)
 	get(read, "", h.GetDocuments, func(o *huma.Operation) {
-		o.Description = "Lists the documents the user may see: their own, and the public ones of other users."
+		o.Description = "Lists the documents the user may see, their own and the public ones of other users, newest first. Every filter given must hold, and a filter repeated with several values holds when any of them does."
 	})
+	get(read, "/languages", h.ListLanguages, describe("Lists the languages of the text of the documents the user sees, as BCP 47 tags (und when undetermined), to filter by."))
+	get(read, "/authors", h.ListAuthors, describe("Lists, a page at a time, the authors of the works of the documents the user sees, by sort name, to filter by."))
 	h.mapPublicationEndpoints(read)
 	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
 		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
 		o.Errors = append(o.Errors, http.StatusForbidden)
+	})
+	del(write, "/{document_id}", h.RemoveDocument, editorOnly("Removes a document from the library, off every shelf and with every reading of it, and deletes its file unless another document has the same one. The annotations every user made on it stay theirs. Only its owner may; other users get 403 for a public document and 404 for a private one."), func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusNoContent
 	})
 }
 
@@ -438,31 +468,16 @@ func encodeExtValue(s string) string {
 	return b.String()
 }
 
-func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
-	viewer, err := currentUser(ctx)
+func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *ListDocumentsRequest) (*PageResponse[*appdocuments.DocumentDto], error) {
+	viewer, client, err := viewerAndClient(ctx)
 	if err != nil {
 		return nil, err
 	}
-	client, err := uow.Client(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	settings, err := system.Current(ctx, client, h.configured)
 	if err != nil {
 		return nil, err
 	}
-	query := client.Document.Query().Where(appdocuments.VisibleTo(viewer.ID))
-	totalCount, err := query.Clone().Count(ctx)
-	if err != nil {
-		return nil, err
-	}
-	documents, err := appdocuments.WithReadingOf(appdocuments.WithManifestationSummary(query), viewer.ID).
-		WithFile().
-		Order(ent.Desc(document.FieldCreatedAt), ent.Desc(document.FieldID)).
-		Offset(request.Offset).
-		Limit(request.Limit).
-		All(ctx)
+	documents, total, err := appdocuments.ListDocuments(ctx, client, viewer, documentFilterOf(request), shelves.VisibleTo(viewer, settings.UserVisibility), request.page())
 	if err != nil {
 		return nil, err
 	}
@@ -472,10 +487,84 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *PageReques
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
-			TotalCount: totalCount,
+			TotalCount: total,
 			Items:      items,
 		},
 	}, nil
+}
+
+var mediaTypes = map[string]string{
+	"epub": "application/epub+zip",
+	"pdf":  "application/pdf",
+}
+
+// documentFilterOf reads the filters of a listing Huma has already checked
+// against their enums and formats.
+func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter {
+	filter := appdocuments.DocumentFilter{
+		Query:     request.Q,
+		Languages: request.Language,
+		Ids:       ids(request.Id),
+		AuthorIds: ids(request.AuthorId),
+		ShelfIds:  ids(request.ShelfId),
+		Owned:     optionalBool(request.Owner, "me"),
+		Cataloged: optionalBool(request.Cataloged, "true"),
+	}
+	for _, status := range request.Status {
+		if status == "none" {
+			filter.Unread = true
+		} else {
+			filter.Statuses = append(filter.Statuses, reading.Status(status))
+		}
+	}
+	if request.MinRating > 0 {
+		filter.MinRating = &request.MinRating
+	}
+	for _, format := range request.Format {
+		filter.MediaTypes = append(filter.MediaTypes, mediaTypes[format])
+	}
+	return filter
+}
+
+func ids(values []string) []uuid.UUID {
+	parsed := make([]uuid.UUID, len(values))
+	for i, value := range values {
+		parsed[i] = uuid.MustParse(value)
+	}
+	return parsed
+}
+
+// optionalBool reads an enum parameter of two values, nil when absent.
+func optionalBool(value, truth string) *bool {
+	if value == "" {
+		return nil
+	}
+	is := value == truth
+	return &is
+}
+
+func (h *DocumentsHandler) ListLanguages(ctx context.Context, _ *struct{}) (*LanguagesResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	languages, err := appdocuments.DocumentLanguages(ctx, client, viewer.ID)
+	if languages == nil {
+		languages = []string{}
+	}
+	return &LanguagesResponse{Body: languages}, err
+}
+
+func (h *DocumentsHandler) ListAuthors(ctx context.Context, request *ListAuthorsRequest) (*PageResponse[appdocuments.AgentSummaryDto], error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	authors, total, err := appdocuments.DocumentAuthors(ctx, client, viewer.ID, request.Q, request.page())
+	if err != nil {
+		return nil, err
+	}
+	return &PageResponse[appdocuments.AgentSummaryDto]{Body: PageBody[appdocuments.AgentSummaryDto]{TotalCount: total, Items: appdocuments.AuthorSummaries(authors)}}, nil
 }
 
 func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDocumentRequest) (*DocumentResponse, error) {
@@ -513,4 +602,19 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 		return nil, err
 	}
 	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
+}
+
+func (h *DocumentsHandler) RemoveDocument(ctx context.Context, request *DocumentPath) (*struct{}, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	if !ownedBy(doc, viewer) {
+		return nil, huma.Error403Forbidden("Only the document's owner may remove it")
+	}
+	return nil, appdocuments.Remove(ctx, client, h.storageService, doc)
 }

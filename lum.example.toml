@@ -46,6 +46,11 @@
 # documents they see: user_choice (each reading decides) or private.
 # visibility = "user_choice"
 
+[annotations]
+# Whether users may see one another's highlights and notes on the documents
+# they see: user_choice (each one decides) or private.
+# visibility = "user_choice"
+
 [library]
 # Where files go: organized (Author/Work/…, moved when the catalog changes),
 # fixed (placed once) or flat (all under uncataloged/).

@@ -49,6 +49,10 @@ func (h *DocumentsHandler) mapPublicationEndpoints(read router) {
 		"One resource of the publication. Stylesheets are rewritten like the units' styles, with url(\"lum:<resource id>\") wherever they referred to a file of the book; fonts the publisher obfuscated are restored.",
 		"*/*",
 	))
+	get(read, "/{document_id}/cover", h.GetCover, contentResponses(
+		"The image on the cover of the document, as its file declares it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet.",
+		"image/*",
+	))
 }
 
 // contentResponses documents what http.ServeContent may answer, which Huma
@@ -91,6 +95,12 @@ func (h *DocumentsHandler) GetPublicationUnit(ctx context.Context, request *GetU
 func (h *DocumentsHandler) GetPublicationResource(ctx context.Context, request *GetResourceRequest) (*ContentResponse, error) {
 	return h.publicationContent(ctx, request.DocumentId, "Resource not found", func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error) {
 		return format.Resource(ctx, file, size, request.ResourceId)
+	})
+}
+
+func (h *DocumentsHandler) GetCover(ctx context.Context, request *GetDocumentRequest) (*ContentResponse, error) {
+	return h.publicationContent(ctx, request.DocumentId, "The document has no cover", func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error) {
+		return format.Cover(ctx, file, size)
 	})
 }
 

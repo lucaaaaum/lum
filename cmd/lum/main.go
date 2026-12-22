@@ -28,6 +28,7 @@ import (
 	"lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
 	"lum/internal/infra/documents/openlibrary"
+	"lum/internal/infra/documents/pdf"
 	"lum/internal/infra/hashing/argon"
 	"lum/web"
 )
@@ -140,7 +141,10 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewReadingsHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewAnnotationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewAnnotationCollectionsHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
 
@@ -174,14 +178,15 @@ func configuredSettings(cfg config.Config) system.Configured {
 	}
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:      cfg.InstanceName,
-			Registration:      cfg.Registration,
-			UserVisibility:    cfg.UserVisibility,
-			DocumentDownload:  cfg.DocumentDownload,
-			ReadingVisibility: cfg.ReadingVisibility,
-			Library:           documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
-			MetadataSources:   cfg.MetadataSources,
-			ReaderFetch:       cfg.ReaderFetch,
+			InstanceName:         cfg.InstanceName,
+			Registration:         cfg.Registration,
+			UserVisibility:       cfg.UserVisibility,
+			DocumentDownload:     cfg.DocumentDownload,
+			ReadingVisibility:    cfg.ReadingVisibility,
+			AnnotationVisibility: cfg.AnnotationVisibility,
+			Library:              documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:      cfg.MetadataSources,
+			ReaderFetch:          cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}
@@ -193,6 +198,7 @@ func configuredSettings(cfg config.Config) system.Configured {
 func publicationFormats() map[string]documents.PublicationFormat {
 	return map[string]documents.PublicationFormat{
 		"application/epub+zip": epub.NewFormat(),
+		"application/pdf":      pdf.NewFormat(),
 	}
 }
 

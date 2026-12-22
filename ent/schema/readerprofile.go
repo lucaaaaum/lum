@@ -39,6 +39,17 @@ func (ReaderProfile) Fields() []ent.Field {
 			GoType(reader.WheelPaging("")).
 			Optional().
 			Nillable(),
+		// A percentage of the System Default's size.
+		field.Int("font_size").
+			Positive().
+			Optional().
+			Nillable(),
+		// A multiple of the font size, as a unitless CSS line-height; below 1
+		// the lines overlap.
+		field.Float("line_height").
+			Min(1).
+			Optional().
+			Nillable(),
 		field.Int("fetch_ahead").
 			NonNegative().
 			Optional().

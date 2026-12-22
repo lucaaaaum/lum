@@ -38,10 +38,7 @@ type FileDto struct {
 // shared File it follows the oldest Document, so it would reveal another
 // user's catalog choices.
 func FromEntity(d *ent.Document, canDownload, readable bool) *DocumentDto {
-	var summary *ManifestationSummaryDto
-	if d.Edges.Manifestation != nil {
-		summary = ManifestationSummaryFromEntity(d.Edges.Manifestation)
-	}
+	summary := manifestationSummaryOf(d)
 	var reading *ReadingSummaryDto
 	if len(d.Edges.Readings) > 0 {
 		reading = ReadingSummaryFromEntity(d.Edges.Readings[0])
@@ -63,5 +60,28 @@ func FromEntity(d *ent.Document, canDownload, readable bool) *DocumentDto {
 		Reading:   reading,
 		CreatedAt: d.CreatedAt,
 		UpdatedAt: d.UpdatedAt,
+	}
+}
+
+func manifestationSummaryOf(d *ent.Document) *ManifestationSummaryDto {
+	if d.Edges.Manifestation == nil {
+		return nil
+	}
+	return ManifestationSummaryFromEntity(d.Edges.Manifestation)
+}
+
+type DocumentSummaryDto struct {
+	Id               uuid.UUID                `json:"id" doc:"Unique identifier of the document (UUIDv7)"`
+	OriginalFilename string                   `json:"original_filename,omitempty" doc:"Name the file was uploaded with; absent when the upload had none"`
+	Manifestation    *ManifestationSummaryDto `json:"manifestation,omitempty" doc:"Summary of the manifestation (edition) the document embodies; absent when uncataloged"`
+}
+
+// DocumentSummaryFromEntity needs the document's Manifestation as
+// WithManifestationSummary loads it.
+func DocumentSummaryFromEntity(d *ent.Document) *DocumentSummaryDto {
+	return &DocumentSummaryDto{
+		Id:               d.ID,
+		OriginalFilename: d.OriginalFilename,
+		Manifestation:    manifestationSummaryOf(d),
 	}
 }

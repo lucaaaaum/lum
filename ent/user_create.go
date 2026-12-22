@@ -6,9 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/shelf"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -198,6 +201,51 @@ func (_c *UserCreate) AddReadings(v ...*Reading) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReadingIDs(ids...)
+}
+
+// AddAnnotationIDs adds the "annotations" edge to the Annotation entity by IDs.
+func (_c *UserCreate) AddAnnotationIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddAnnotationIDs(ids...)
+	return _c
+}
+
+// AddAnnotations adds the "annotations" edges to the Annotation entity.
+func (_c *UserCreate) AddAnnotations(v ...*Annotation) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAnnotationIDs(ids...)
+}
+
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_c *UserCreate) AddAnnotationCollectionIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddAnnotationCollectionIDs(ids...)
+	return _c
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_c *UserCreate) AddAnnotationCollections(v ...*AnnotationCollection) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAnnotationCollectionIDs(ids...)
+}
+
+// AddShelfIDs adds the "shelves" edge to the Shelf entity by IDs.
+func (_c *UserCreate) AddShelfIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddShelfIDs(ids...)
+	return _c
+}
+
+// AddShelves adds the "shelves" edges to the Shelf entity.
+func (_c *UserCreate) AddShelves(v ...*Shelf) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddShelfIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -431,6 +479,54 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AnnotationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AnnotationsTable,
+			Columns: []string{user.AnnotationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AnnotationCollectionsTable,
+			Columns: []string{user.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ShelvesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.ShelvesTable,
+			Columns: []string{user.ShelvesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelf.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

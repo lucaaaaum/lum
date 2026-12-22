@@ -54,13 +54,22 @@
 - [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [x] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Cache of the publication of each File, so a large book is not read whole again each time it opens.
-- [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [x] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [ ] PDF pages' text length, so progress weighs each page by its text.
+- [ ] Reading PDFs pdfcpu's validation rejects, as PDF.js would.
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
 - [x] Decide: author directory from `name` or `sort_name`.
 - [x] Decide: second level from the Work or the Expression.
 - [x] Decide: moving uncataloged files into the library once cataloged.
 - [x] Decide: several authors, no author (anthologies) and omnibus editions.
 - [x] Decide: shape of the storage interface (a path or a domain entity).
+
+### Conversion
+
+- [ ] Native integration with autran, converting PDFs, scanned or not, into EPUBs.
+- [ ] Instance setting to turn conversion off, and the path to the autran program.
+- [ ] Decide: conversion on upload or on request, and whether the EPUB becomes another Document beside the PDF or replaces it.
+- [ ] Decide: autran run as a program lum calls, or linked into lum as a Go library.
 
 ### Two-way sync with the folder
 
@@ -78,6 +87,10 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
+- [x] Cover image of a Document, read from the EPUB's package and served by the API.
+- [ ] Cover image of a PDF, drawn from its first page.
+- [ ] Cover image from the metadata sources, for files that carry none.
+- [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 
@@ -88,22 +101,52 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] Average rating of a book, from the readings other users of the instance made visible.
+- [ ] Ratings from other platforms beside the instance's average.
+- [ ] Decide: average rating per Document, Manifestation or Work.
 - [x] Opening an abandoned book takes it up again (`reading`), as a user setting on by default.
 - [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
-- [ ] Orphan cleanup of Files no longer referenced.
+- [x] Removal of a Document by its owner, told first how many annotations it has and from how many users, private ones aside; everyone's annotations are kept.
+- [x] File deleted with the last Document that has it.
+
+### Shelves
+
+- [x] Shelves: a Document on any number of shelves, a shelf holding any number of Documents.
+- [x] Shelf visibility: `private` (its owner) or `public` (every user of the instance), each user seeing on it only the Documents they see.
+- [x] Default visibility of new shelves (`private`), as a user setting.
+- [x] Instance shelves, defined by the administrator for every user.
+- [x] Decide: who may put Documents on an instance shelf (the administrator).
+- [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator (the administrator alone by default).
+- [x] Decide: whether a shelf holds Documents or catalog records (Documents).
+- [ ] Order of a shelf chosen by its owner, instead of the newest first.
 
 ### Annotations
 
-- [ ] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
-- [ ] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document.
-- [ ] Default visibility of new annotations (`private`), as a user setting.
+- [x] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
+- [x] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document, which the administrator may keep private for everyone (`LUM_ANNOTATION_VISIBILITY`).
+- [x] Default visibility of new annotations (`private`), as a user setting.
 - [ ] Likes and dislikes on public annotations.
 - [ ] Replies on public annotations.
-- [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [x] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [x] Notes shown beside the passage they are on.
+- [ ] Notes shown only when pointing at their passage, as a profile setting.
+- [x] Markdown in notes, drawn without trusting HTML.
+- [ ] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [ ] Highlight colors, including new ones the user creates.
+- [x] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
+- [x] Highlights filtered by group in the annotations panel.
+- [x] Screen of a highlight group, with its passages from every book, each opening the book there.
+- [x] Highlights over one another, even on the very same passage, each with its own group and note.
+- [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
+- [ ] Highlights that run across the pages of a PDF.
+- [ ] Screen with every annotation the user sees, on every book: their own, those of removed Documents included, and the public ones of others, searched by passage and note.
+- [x] Annotations kept when their Document is removed.
+- [ ] Annotations moved by their user from one Document to another, those of a removed Document included, as when a book removed by accident is added again.
 - [ ] Popular highlights: the most highlighted passages of a book.
-- [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [x] Instance setting to turn public annotations off.
+- [ ] Instance setting to turn reactions and popular highlights off.
 - [ ] Instance setting to turn annotations and comments off altogether (on by default).
 - [ ] Limits on annotations and comments (how many per user over a period, and their length), as instance settings with defaults.
 - [ ] Moderation state on public annotations and replies (`published`, `pending`, `hidden`).
@@ -113,6 +156,11 @@
 - [ ] Decide: popular highlights per File or per Manifestation, since positions differ between files of one edition.
 - [ ] Decide: whether private highlights count, anonymously, in popular highlights.
 - [ ] Decide: replies nested or one level deep.
+- [ ] Free annotations not tied to a selected passage: handwriting and drawings with a stylus or a finger (tablets, drawing tablets), and free text, anywhere on the page.
+- [ ] Pen pressure and tilt in handwriting (Pointer Events), and an eraser.
+- [ ] Free annotations anchored to the place in the text where they were made (unit, EPUB CFI and text quote), so they follow the text on any screen.
+- [ ] Decide: how a drawing follows reflowable text whose pages break differently on each screen (anchored to a paragraph and scaled with it, or tied to the profile and page size it was drawn on).
+- [ ] Decide: how drawings are stored (strokes after W3C InkML, or SVG paths) inside a W3C Web Annotation.
 
 ### Fixes
 
@@ -167,6 +215,7 @@
 - [x] Catalog records visible only through a Document the user can see.
 - [x] Sort key column (folded `sort_title` / `sort_name`) as the default order.
 - [x] `?q=` substring search on the match key columns.
+- [x] Document listing filtered by any number of combined filters (author, language, reading status, rating, shelf…).
 - [ ] `?sort=` to choose another order.
 - [ ] Locale-aware collation (UCA / CLDR).
 - [ ] Full-text search (SQLite FTS5).
@@ -178,6 +227,9 @@
 - [ ] Subjects (Thema).
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
+- [ ] Agent biography, portrait, notable works and quotes filled from external sources (Wikidata, Wikipedia, Wikiquote), like the metadata of editions.
+- [ ] Notable works an Agent is known for, kept even when the library holds none of their Documents.
+- [ ] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
 ## Clients
@@ -202,6 +254,21 @@
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
+- [x] Documents screen as a grid of covers.
+- [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
+- [ ] How many books "Continue reading" shows, or none, as a user setting.
+- [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
+- [ ] Instance setting to turn the quotes off, and quotes of the administrator's own choosing.
+- [ ] Decide: where the quotes come from (a collection bundled with lum, from public-domain works and translations, or the instance's own catalog).
+- [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
+- [ ] Grid or list, as a user setting.
+- [x] Filters on the documents screen, any number of them combined.
+- [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
+- [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
+- [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
+- [ ] Keyboard shortcuts across the interface, the reader included.
+- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [ ] Other users' readings on a document's screen paged, instead of the first 100.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
@@ -228,14 +295,22 @@
 - [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
 - [ ] Publisher's styles on or off, as a reader setting.
 - [ ] Fixed-layout EPUBs in the reader.
+- [x] PDF pages drawn by PDF.js inside the sandboxed frame, with their text selectable.
+- [x] PDF pages fitting the screen when turning pages, and its width up to 125% of their size when scrolling.
+- [ ] PDF page zoom, as a profile setting.
+- [ ] Two pages side by side on wide screens, as a profile setting.
+- [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
 - [x] Scrolling mode.
 - [ ] Skeuomorphic 3D scroll (parchment) mode.
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
 - [x] Position and progress always visible.
-- [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [x] Text size and line height, as profile settings.
+- [ ] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
+- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
+- [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.

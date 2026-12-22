@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	"golang.org/x/text/encoding/htmlindex"
@@ -42,6 +43,7 @@ type book struct {
 	deobfuscate map[string]func([]byte)
 	styles      map[string]*styleSheet
 	sizes       map[string][2]int
+	cover       *item
 }
 
 type item struct {
@@ -210,6 +212,7 @@ func (b *book) index(packagePath string, pkg opfPackage) {
 		it.unit = true
 		b.spine = append(b.spine, spineItem{item: it, linear: ref.Linear != "no"})
 	}
+	b.cover = b.coverImage(pkg)
 	b.ncxId = pkg.Spine.Toc
 	b.layout = documents.LayoutReflowable
 	for _, meta := range pkg.Metadata.Metas {
@@ -260,6 +263,37 @@ func resolve(base, ref string) (reference, bool) {
 		return reference{}, false
 	}
 	return reference{path: target, fragment: u.Fragment}, true
+}
+
+// coverImage finds the cover as EPUB 3 declares it (the cover-image
+// property), else as EPUB 2 does (a cover meta naming the item), else as the
+// image the publisher named after it, which many files that declare none do.
+func (b *book) coverImage(pkg opfPackage) *item {
+	for _, entry := range pkg.Manifest {
+		if it := b.items[entry.Id]; it != nil && isImage(it) && slices.Contains(it.properties, "cover-image") {
+			return it
+		}
+	}
+	for _, meta := range pkg.Metadata.Metas {
+		if it := b.items[strings.TrimSpace(meta.Content)]; meta.Name == "cover" && it != nil && isImage(it) {
+			return it
+		}
+	}
+	for _, entry := range pkg.Manifest {
+		it := b.items[entry.Id]
+		if it == nil || !isImage(it) {
+			continue
+		}
+		name := strings.ToLower(path.Base(it.path))
+		if strings.Contains(strings.ToLower(it.id), "cover") || strings.Contains(name, "cover") {
+			return it
+		}
+	}
+	return nil
+}
+
+func isImage(it *item) bool {
+	return strings.HasPrefix(it.mediaType, "image/")
 }
 
 type encryption struct {

@@ -28,6 +28,8 @@ func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 		DefaultDocumentDownloadable: true,
 		ProfileVisibility:           sharing.Private,
 		DefaultReadingVisibility:    sharing.Private,
+		DefaultAnnotationVisibility: sharing.Private,
+		DefaultShelfVisibility:      sharing.Private,
 		ResumeAbandonedReadings:     true,
 	}
 }
@@ -39,6 +41,8 @@ type SettingsChanges struct {
 	DefaultDocumentDownloadable *bool
 	ProfileVisibility           *sharing.Visibility
 	DefaultReadingVisibility    *sharing.Visibility
+	DefaultAnnotationVisibility *sharing.Visibility
+	DefaultShelfVisibility      *sharing.Visibility
 	ResumeAbandonedReadings     *bool
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
@@ -59,6 +63,8 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 			SetNillableProfileVisibility(changes.ProfileVisibility).
 			SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+			SetNillableDefaultAnnotationVisibility(changes.DefaultAnnotationVisibility).
+			SetNillableDefaultShelfVisibility(changes.DefaultShelfVisibility).
 			SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
@@ -72,6 +78,8 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableDefaultDocumentDownloadable(changes.DefaultDocumentDownloadable).
 		SetNillableProfileVisibility(changes.ProfileVisibility).
 		SetNillableDefaultReadingVisibility(changes.DefaultReadingVisibility).
+		SetNillableDefaultAnnotationVisibility(changes.DefaultAnnotationVisibility).
+		SetNillableDefaultShelfVisibility(changes.DefaultShelfVisibility).
 		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).

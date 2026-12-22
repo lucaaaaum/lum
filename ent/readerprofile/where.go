@@ -77,6 +77,16 @@ func Name(v string) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldName, v))
 }
 
+// FontSize applies equality check predicate on the "font_size" field. It's identical to FontSizeEQ.
+func FontSize(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldFontSize, v))
+}
+
+// LineHeight applies equality check predicate on the "line_height" field. It's identical to LineHeightEQ.
+func LineHeight(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLineHeight, v))
+}
+
 // FetchAhead applies equality check predicate on the "fetch_ahead" field. It's identical to FetchAheadEQ.
 func FetchAhead(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFetchAhead, v))
@@ -345,6 +355,106 @@ func WheelPagingIsNil() predicate.ReaderProfile {
 // WheelPagingNotNil applies the NotNil predicate on the "wheel_paging" field.
 func WheelPagingNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldWheelPaging))
+}
+
+// FontSizeEQ applies the EQ predicate on the "font_size" field.
+func FontSizeEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldFontSize, v))
+}
+
+// FontSizeNEQ applies the NEQ predicate on the "font_size" field.
+func FontSizeNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldFontSize, v))
+}
+
+// FontSizeIn applies the In predicate on the "font_size" field.
+func FontSizeIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldFontSize, vs...))
+}
+
+// FontSizeNotIn applies the NotIn predicate on the "font_size" field.
+func FontSizeNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldFontSize, vs...))
+}
+
+// FontSizeGT applies the GT predicate on the "font_size" field.
+func FontSizeGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldFontSize, v))
+}
+
+// FontSizeGTE applies the GTE predicate on the "font_size" field.
+func FontSizeGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldFontSize, v))
+}
+
+// FontSizeLT applies the LT predicate on the "font_size" field.
+func FontSizeLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldFontSize, v))
+}
+
+// FontSizeLTE applies the LTE predicate on the "font_size" field.
+func FontSizeLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldFontSize, v))
+}
+
+// FontSizeIsNil applies the IsNil predicate on the "font_size" field.
+func FontSizeIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldFontSize))
+}
+
+// FontSizeNotNil applies the NotNil predicate on the "font_size" field.
+func FontSizeNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldFontSize))
+}
+
+// LineHeightEQ applies the EQ predicate on the "line_height" field.
+func LineHeightEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLineHeight, v))
+}
+
+// LineHeightNEQ applies the NEQ predicate on the "line_height" field.
+func LineHeightNEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldLineHeight, v))
+}
+
+// LineHeightIn applies the In predicate on the "line_height" field.
+func LineHeightIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldLineHeight, vs...))
+}
+
+// LineHeightNotIn applies the NotIn predicate on the "line_height" field.
+func LineHeightNotIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldLineHeight, vs...))
+}
+
+// LineHeightGT applies the GT predicate on the "line_height" field.
+func LineHeightGT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldLineHeight, v))
+}
+
+// LineHeightGTE applies the GTE predicate on the "line_height" field.
+func LineHeightGTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldLineHeight, v))
+}
+
+// LineHeightLT applies the LT predicate on the "line_height" field.
+func LineHeightLT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldLineHeight, v))
+}
+
+// LineHeightLTE applies the LTE predicate on the "line_height" field.
+func LineHeightLTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldLineHeight, v))
+}
+
+// LineHeightIsNil applies the IsNil predicate on the "line_height" field.
+func LineHeightIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldLineHeight))
+}
+
+// LineHeightNotNil applies the NotNil predicate on the "line_height" field.
+func LineHeightNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldLineHeight))
 }
 
 // FetchAheadEQ applies the EQ predicate on the "fetch_ahead" field.

@@ -1,5 +1,7 @@
 import { QueryClient } from '@tanstack/svelte-query';
 import { ApiError, api, bodyOf } from './client.js';
+import type { operations } from '#lib/api/schema.js';
+import type { DocumentFilters } from '#lib/document-filters.js';
 
 /** The cache every screen shares. */
 export const queryClient = new QueryClient({
@@ -26,13 +28,19 @@ export const meQuery = () => ({
 /** How many documents a page of the list shows. */
 export const documentsPerPage = 20;
 
-/** One page of the documents the user sees, newest first. */
-export const documentsQuery = (page: number) => ({
-	queryKey: ['documents', 'list', page],
+/** One page of the documents the user sees that pass the filters, newest first. */
+export const documentsQuery = (page: number, filters: DocumentFilters = {}) => ({
+	queryKey: ['documents', 'list', { page, filters }],
 	queryFn: () =>
 		bodyOf(
 			api.GET('/documents', {
-				params: { query: { limit: documentsPerPage, offset: page * documentsPerPage } }
+				params: {
+					query: {
+						limit: documentsPerPage,
+						offset: page * documentsPerPage,
+						...filters
+					}
+				}
 			})
 		)
 });
@@ -95,6 +103,239 @@ export const readingsQuery = (documentId: string) => ({
 		bodyOf(
 			api.GET('/documents/{document_id}/readings', {
 				params: { path: { document_id: documentId }, query: { limit: 100 } }
+			})
+		)
+});
+
+/**
+ * The image on a document's cover, or null when it has none. It is fetched
+ * with the token, which an image's own request cannot send, and kept for the
+ * whole session, since a File's cover never changes.
+ */
+export const coverQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId, 'cover'],
+	staleTime: Infinity,
+	queryFn: async () => {
+		const { data, response } = await api.GET('/documents/{document_id}/cover', {
+			params: { path: { document_id: documentId } },
+			parseAs: 'blob'
+		});
+		if (response.status === 404) {
+			return null;
+		}
+		if (!response.ok || !data) {
+			throw new ApiError(response.status);
+		}
+		return data as Blob;
+	}
+});
+
+export type ShelfFilters = Omit<
+	NonNullable<operations['get-shelves']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
+/**
+ * A page of the shelves the user sees that pass filters: the instance's
+ * first, then their own, then the others', each by name.
+ */
+export const shelvesQuery = (filters: ShelfFilters = {}, page = 0, perPage = 12) => ({
+	queryKey: ['shelves', 'list', { filters, page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/shelves', {
+				params: { query: { ...filters, limit: perPage, offset: page * perPage } }
+			})
+		)
+});
+
+/** A shelf the user sees. */
+export const shelfQuery = (shelfId: string) => ({
+	queryKey: ['shelves', 'one', shelfId],
+	queryFn: () => bodyOf(api.GET('/shelves/{shelf_id}', { params: { path: { shelf_id: shelfId } } }))
+});
+
+/**
+ * Which of documentIds are on a shelf, so a screen asks only about the
+ * documents it shows. Kept with the lists, so putting a document on a shelf
+ * refreshes it.
+ */
+export const onShelfQuery = (shelfId: string, documentIds: string[]) => ({
+	queryKey: ['documents', 'list', 'on-shelf', shelfId, documentIds],
+	queryFn: async () => {
+		if (documentIds.length === 0) {
+			return new Set<string>();
+		}
+		const found = await bodyOf(
+			api.GET('/documents', {
+				params: { query: { shelf_id: [shelfId], id: documentIds, limit: documentIds.length } }
+			})
+		);
+		return new Set(found.items?.map((document) => document.id));
+	}
+});
+
+/** The languages of the text of the documents the user sees. */
+export const languagesQuery = () => ({
+	queryKey: ['documents', 'languages'],
+	queryFn: () => bodyOf(api.GET('/documents/languages'))
+});
+
+/** The first authors, by sort name, of the documents the user sees whose name holds search. */
+export const authorsQuery = (search: string, perPage = 12) => ({
+	queryKey: ['documents', 'authors', { search, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/authors', {
+				params: { query: { q: search || undefined, limit: perPage } }
+			})
+		)
+});
+
+/** An agent of the catalog. */
+export const agentQuery = (agentId: string) => ({
+	queryKey: ['agents', agentId],
+	queryFn: () => bodyOf(api.GET('/agents/{id}', { params: { path: { id: agentId } } }))
+});
+
+/** Every query of a document's annotations starts with this key. */
+export const annotationsKey = (documentId: string) => [
+	'documents',
+	'one',
+	documentId,
+	'annotations'
+];
+
+export type AnnotationFilters = Omit<
+	NonNullable<operations['get-documents-by-document-id-annotations']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
+const annotationsPage = (
+	documentId: string,
+	filters: AnnotationFilters,
+	limit: number,
+	offset: number
+) =>
+	bodyOf(
+		api.GET('/documents/{document_id}/annotations', {
+			params: { path: { document_id: documentId }, query: { ...filters, limit, offset } }
+		})
+	);
+
+/** A page of the annotations of a document that pass the filters. */
+export const annotationsQuery = (
+	documentId: string,
+	filters: AnnotationFilters,
+	page = 0,
+	perPage = 20
+) => ({
+	queryKey: [...annotationsKey(documentId), 'list', { filters, page, perPage }],
+	queryFn: () => annotationsPage(documentId, filters, perPage, page * perPage)
+});
+
+/** How many annotations of a document the user sees: their own and others'. */
+export const annotationsSummaryQuery = (documentId: string) => ({
+	queryKey: [...annotationsKey(documentId), 'summary'],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/annotations/summary', {
+				params: { path: { document_id: documentId } }
+			})
+		)
+});
+
+const mostPerRequest = 100;
+
+/**
+ * All of the user's own annotations in the units the reader shows, which only
+ * grow with what one person writes in a chapter or a few pages.
+ */
+export const ownAnnotationsInQuery = (documentId: string, unitIds: string[]) => ({
+	queryKey: [...annotationsKey(documentId), 'own-in', unitIds],
+	enabled: unitIds.length > 0,
+	queryFn: async () => {
+		const filters: AnnotationFilters = { owner: 'me', unit_id: unitIds };
+		const found = await annotationsPage(documentId, filters, mostPerRequest, 0);
+		const items = [...(found.items ?? [])];
+		while (items.length < found.total_count) {
+			const next = await annotationsPage(documentId, filters, mostPerRequest, items.length);
+			if (!next.items?.length) {
+				break;
+			}
+			items.push(...next.items);
+		}
+		return items;
+	}
+});
+
+/**
+ * The latest annotations of other users in the units the reader shows. A
+ * chapter thousands of people annotated shows only these; the panel pages
+ * through them all.
+ */
+export const othersAnnotationsInQuery = (
+	documentId: string,
+	unitIds: string[],
+	enabled: boolean
+) => ({
+	queryKey: [...annotationsKey(documentId), 'others-in', unitIds],
+	enabled: enabled && unitIds.length > 0,
+	queryFn: async () =>
+		(
+			await annotationsPage(
+				documentId,
+				{ owner: 'others', unit_id: unitIds, sort: 'newest' },
+				mostPerRequest,
+				0
+			)
+		).items ?? []
+});
+
+/** Every query of the user's annotation collections, and of what is in them, starts with this key. */
+export const annotationCollectionsKey = ['annotation-collections'];
+
+export type AnnotationCollectionFilters = Omit<
+	NonNullable<operations['get-users-me-annotation-collections']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
+/** A page of the user's annotation collections that pass the filters. */
+export const annotationCollectionsQuery = (
+	filters: AnnotationCollectionFilters = {},
+	page = 0,
+	perPage = 12
+) => ({
+	queryKey: [...annotationCollectionsKey, 'list', { filters, page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections', {
+				params: { query: { ...filters, limit: perPage, offset: page * perPage } }
+			})
+		)
+});
+
+/** One of the user's annotation collections. */
+export const annotationCollectionQuery = (collectionId: string) => ({
+	queryKey: [...annotationCollectionsKey, 'one', collectionId],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections/{collection_id}', {
+				params: { path: { collection_id: collectionId } }
+			})
+		)
+});
+
+/** A page of the passages in a collection, from every document, the last one made first. */
+export const collectedAnnotationsQuery = (collectionId: string, page = 0, perPage = 20) => ({
+	queryKey: [...annotationCollectionsKey, 'one', collectionId, 'annotations', { page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections/{collection_id}/annotations', {
+				params: {
+					path: { collection_id: collectionId },
+					query: { limit: perPage, offset: page * perPage }
+				}
 			})
 		)
 });

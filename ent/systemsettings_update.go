@@ -138,6 +138,26 @@ func (_u *SystemSettingsUpdate) ClearReadingVisibility() *SystemSettingsUpdate {
 	return _u
 }
 
+// SetAnnotationVisibility sets the "annotation_visibility" field.
+func (_u *SystemSettingsUpdate) SetAnnotationVisibility(v sharing.AnnotationVisibility) *SystemSettingsUpdate {
+	_u.mutation.SetAnnotationVisibility(v)
+	return _u
+}
+
+// SetNillableAnnotationVisibility sets the "annotation_visibility" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableAnnotationVisibility(v *sharing.AnnotationVisibility) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetAnnotationVisibility(*v)
+	}
+	return _u
+}
+
+// ClearAnnotationVisibility clears the value of the "annotation_visibility" field.
+func (_u *SystemSettingsUpdate) ClearAnnotationVisibility() *SystemSettingsUpdate {
+	_u.mutation.ClearAnnotationVisibility()
+	return _u
+}
+
 // SetLibraryLayout sets the "library_layout" field.
 func (_u *SystemSettingsUpdate) SetLibraryLayout(v documents.LibraryLayout) *SystemSettingsUpdate {
 	_u.mutation.SetLibraryLayout(v)
@@ -318,6 +338,11 @@ func (_u *SystemSettingsUpdate) check() error {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AnnotationVisibility(); ok {
+		if err := systemsettings.AnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.annotation_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -385,6 +410,12 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.ReadingVisibilityCleared() {
 		_spec.ClearField(systemsettings.FieldReadingVisibility, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.AnnotationVisibility(); ok {
+		_spec.SetField(systemsettings.FieldAnnotationVisibility, field.TypeEnum, value)
+	}
+	if _u.mutation.AnnotationVisibilityCleared() {
+		_spec.ClearField(systemsettings.FieldAnnotationVisibility, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)
@@ -550,6 +581,26 @@ func (_u *SystemSettingsUpdateOne) SetNillableReadingVisibility(v *sharing.Readi
 // ClearReadingVisibility clears the value of the "reading_visibility" field.
 func (_u *SystemSettingsUpdateOne) ClearReadingVisibility() *SystemSettingsUpdateOne {
 	_u.mutation.ClearReadingVisibility()
+	return _u
+}
+
+// SetAnnotationVisibility sets the "annotation_visibility" field.
+func (_u *SystemSettingsUpdateOne) SetAnnotationVisibility(v sharing.AnnotationVisibility) *SystemSettingsUpdateOne {
+	_u.mutation.SetAnnotationVisibility(v)
+	return _u
+}
+
+// SetNillableAnnotationVisibility sets the "annotation_visibility" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableAnnotationVisibility(v *sharing.AnnotationVisibility) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetAnnotationVisibility(*v)
+	}
+	return _u
+}
+
+// ClearAnnotationVisibility clears the value of the "annotation_visibility" field.
+func (_u *SystemSettingsUpdateOne) ClearAnnotationVisibility() *SystemSettingsUpdateOne {
+	_u.mutation.ClearAnnotationVisibility()
 	return _u
 }
 
@@ -746,6 +797,11 @@ func (_u *SystemSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AnnotationVisibility(); ok {
+		if err := systemsettings.AnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.annotation_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -830,6 +886,12 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.ReadingVisibilityCleared() {
 		_spec.ClearField(systemsettings.FieldReadingVisibility, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.AnnotationVisibility(); ok {
+		_spec.SetField(systemsettings.FieldAnnotationVisibility, field.TypeEnum, value)
+	}
+	if _u.mutation.AnnotationVisibilityCleared() {
+		_spec.ClearField(systemsettings.FieldAnnotationVisibility, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)

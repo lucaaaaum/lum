@@ -9,6 +9,8 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
+	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -26,6 +28,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 
 	entreading "lum/ent/reading"
+	"lum/ent/removeddocument"
+	"lum/ent/shelf"
+	"lum/ent/shelfentry"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -95,6 +100,8 @@ func checkColumn(t, c string) error {
 			agent.Table:                     agent.ValidColumn,
 			agentname.Table:                 agentname.ValidColumn,
 			agentrelation.Table:             agentrelation.ValidColumn,
+			annotation.Table:                annotation.ValidColumn,
+			annotationcollection.Table:      annotationcollection.ValidColumn,
 			country.Table:                   country.ValidColumn,
 			document.Table:                  document.ValidColumn,
 			expression.Table:                expression.ValidColumn,
@@ -105,6 +112,9 @@ func checkColumn(t, c string) error {
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
 			readerprofile.Table:             readerprofile.ValidColumn,
 			entreading.Table:                entreading.ValidColumn,
+			removeddocument.Table:           removeddocument.ValidColumn,
+			shelf.Table:                     shelf.ValidColumn,
+			shelfentry.Table:                shelfentry.ValidColumn,
 			systemsettings.Table:            systemsettings.ValidColumn,
 			user.Table:                      user.ValidColumn,
 			userpassword.Table:              userpassword.ValidColumn,

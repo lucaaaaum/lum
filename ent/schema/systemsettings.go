@@ -50,6 +50,10 @@ func (SystemSettings) Fields() []ent.Field {
 			GoType(sharing.ReadingVisibility("")).
 			Optional().
 			Nillable(),
+		field.Enum("annotation_visibility").
+			GoType(sharing.AnnotationVisibility("")).
+			Optional().
+			Nillable(),
 		field.Enum("library_layout").
 			GoType(documents.LibraryLayout("")).
 			Optional().

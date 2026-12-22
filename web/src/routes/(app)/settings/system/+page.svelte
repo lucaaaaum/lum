@@ -45,6 +45,7 @@
 			user_visibility: settings.auth.user_visibility.value,
 			download: settings.documents.download.value,
 			reading_visibility: settings.reading.visibility.value,
+			annotation_visibility: settings.annotations.visibility.value,
 			layout: settings.library.layout.value,
 			template: settings.library.template.value,
 			fetch_ahead: settings.reader.fetch_ahead.value,
@@ -77,6 +78,9 @@
 		}
 		if (draft.reading_visibility !== settings.reading.visibility.value) {
 			changes.reading = { visibility: draft.reading_visibility };
+		}
+		if (draft.annotation_visibility !== settings.annotations.visibility.value) {
+			changes.annotations = { visibility: draft.annotation_visibility };
 		}
 		if (draft.layout !== settings.library.layout.value) {
 			changes.library = { ...changes.library, layout: draft.layout };
@@ -251,6 +255,29 @@
 					]}
 				/>
 				{@render lockedNote(current.reading.visibility.locked)}
+			</section>
+
+			<section class="grid gap-3 border-t pt-6">
+				<h2 class="text-lg font-medium">{m.annotations()}</h2>
+				<ChoiceField
+					bind:value={draft.annotation_visibility}
+					name="annotation-visibility"
+					legend={m.annotation_visibility_policy()}
+					disabled={current.annotations.visibility.locked}
+					options={[
+						{
+							value: 'user_choice',
+							label: m.reading_visibility_user_choice(),
+							hint: m.annotation_visibility_user_choice_hint()
+						},
+						{
+							value: 'private',
+							label: m.reading_visibility_private(),
+							hint: m.annotation_visibility_private_hint()
+						}
+					]}
+				/>
+				{@render lockedNote(current.annotations.visibility.locked)}
 			</section>
 
 			<section class="grid gap-6 border-t pt-6">

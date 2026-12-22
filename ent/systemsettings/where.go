@@ -403,6 +403,46 @@ func ReadingVisibilityNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldReadingVisibility))
 }
 
+// AnnotationVisibilityEQ applies the EQ predicate on the "annotation_visibility" field.
+func AnnotationVisibilityEQ(v sharing.AnnotationVisibility) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldEQ(FieldAnnotationVisibility, vc))
+}
+
+// AnnotationVisibilityNEQ applies the NEQ predicate on the "annotation_visibility" field.
+func AnnotationVisibilityNEQ(v sharing.AnnotationVisibility) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldNEQ(FieldAnnotationVisibility, vc))
+}
+
+// AnnotationVisibilityIn applies the In predicate on the "annotation_visibility" field.
+func AnnotationVisibilityIn(vs ...sharing.AnnotationVisibility) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldIn(FieldAnnotationVisibility, v...))
+}
+
+// AnnotationVisibilityNotIn applies the NotIn predicate on the "annotation_visibility" field.
+func AnnotationVisibilityNotIn(vs ...sharing.AnnotationVisibility) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldNotIn(FieldAnnotationVisibility, v...))
+}
+
+// AnnotationVisibilityIsNil applies the IsNil predicate on the "annotation_visibility" field.
+func AnnotationVisibilityIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldAnnotationVisibility))
+}
+
+// AnnotationVisibilityNotNil applies the NotNil predicate on the "annotation_visibility" field.
+func AnnotationVisibilityNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldAnnotationVisibility))
+}
+
 // LibraryLayoutEQ applies the EQ predicate on the "library_layout" field.
 func LibraryLayoutEQ(v documents.LibraryLayout) predicate.SystemSettings {
 	vc := v

@@ -18,6 +18,8 @@ type UnitDto struct {
 	Linear     bool     `json:"linear" doc:"Whether the unit belongs to the main reading flow; false for parts read only when something links to them, such as notes"`
 	Characters int      `json:"characters" doc:"Characters of text the unit holds, for measuring progress through the publication before every unit is loaded"`
 	Resources  []string `json:"resources" doc:"Identifiers of the resources the unit needs, directly or through its stylesheets"`
+	Width      float64  `json:"width,omitempty" doc:"Width of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit"`
+	Height     float64  `json:"height,omitempty" doc:"Height of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit"`
 }
 
 type HeadingDto struct {
@@ -50,6 +52,8 @@ func FromPublication(p *documentsdomain.Publication) *PublicationDto {
 			Linear:     unit.Linear,
 			Characters: unit.Characters,
 			Resources:  nonNil(unit.Resources),
+			Width:      unit.Width,
+			Height:     unit.Height,
 		}
 	}
 	for i, resource := range p.Resources {

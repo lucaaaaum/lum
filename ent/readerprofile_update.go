@@ -89,6 +89,60 @@ func (_u *ReaderProfileUpdate) ClearWheelPaging() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetFontSize sets the "font_size" field.
+func (_u *ReaderProfileUpdate) SetFontSize(v int) *ReaderProfileUpdate {
+	_u.mutation.ResetFontSize()
+	_u.mutation.SetFontSize(v)
+	return _u
+}
+
+// SetNillableFontSize sets the "font_size" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableFontSize(v *int) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetFontSize(*v)
+	}
+	return _u
+}
+
+// AddFontSize adds value to the "font_size" field.
+func (_u *ReaderProfileUpdate) AddFontSize(v int) *ReaderProfileUpdate {
+	_u.mutation.AddFontSize(v)
+	return _u
+}
+
+// ClearFontSize clears the value of the "font_size" field.
+func (_u *ReaderProfileUpdate) ClearFontSize() *ReaderProfileUpdate {
+	_u.mutation.ClearFontSize()
+	return _u
+}
+
+// SetLineHeight sets the "line_height" field.
+func (_u *ReaderProfileUpdate) SetLineHeight(v float64) *ReaderProfileUpdate {
+	_u.mutation.ResetLineHeight()
+	_u.mutation.SetLineHeight(v)
+	return _u
+}
+
+// SetNillableLineHeight sets the "line_height" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableLineHeight(v *float64) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetLineHeight(*v)
+	}
+	return _u
+}
+
+// AddLineHeight adds value to the "line_height" field.
+func (_u *ReaderProfileUpdate) AddLineHeight(v float64) *ReaderProfileUpdate {
+	_u.mutation.AddLineHeight(v)
+	return _u
+}
+
+// ClearLineHeight clears the value of the "line_height" field.
+func (_u *ReaderProfileUpdate) ClearLineHeight() *ReaderProfileUpdate {
+	_u.mutation.ClearLineHeight()
+	return _u
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (_u *ReaderProfileUpdate) SetFetchAhead(v int) *ReaderProfileUpdate {
 	_u.mutation.ResetFetchAhead()
@@ -261,6 +315,16 @@ func (_u *ReaderProfileUpdate) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.FontSize(); ok {
+		if err := readerprofile.FontSizeValidator(v); err != nil {
+			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LineHeight(); ok {
+		if err := readerprofile.LineHeightValidator(v); err != nil {
+			return &ValidationError{Name: "line_height", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_height": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -306,6 +370,24 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.WheelPagingCleared() {
 		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.FontSize(); ok {
+		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFontSize(); ok {
+		_spec.AddField(readerprofile.FieldFontSize, field.TypeInt, value)
+	}
+	if _u.mutation.FontSizeCleared() {
+		_spec.ClearField(readerprofile.FieldFontSize, field.TypeInt)
+	}
+	if value, ok := _u.mutation.LineHeight(); ok {
+		_spec.SetField(readerprofile.FieldLineHeight, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedLineHeight(); ok {
+		_spec.AddField(readerprofile.FieldLineHeight, field.TypeFloat64, value)
+	}
+	if _u.mutation.LineHeightCleared() {
+		_spec.ClearField(readerprofile.FieldLineHeight, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)
@@ -420,6 +502,60 @@ func (_u *ReaderProfileUpdateOne) SetNillableWheelPaging(v *reader.WheelPaging) 
 // ClearWheelPaging clears the value of the "wheel_paging" field.
 func (_u *ReaderProfileUpdateOne) ClearWheelPaging() *ReaderProfileUpdateOne {
 	_u.mutation.ClearWheelPaging()
+	return _u
+}
+
+// SetFontSize sets the "font_size" field.
+func (_u *ReaderProfileUpdateOne) SetFontSize(v int) *ReaderProfileUpdateOne {
+	_u.mutation.ResetFontSize()
+	_u.mutation.SetFontSize(v)
+	return _u
+}
+
+// SetNillableFontSize sets the "font_size" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableFontSize(v *int) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetFontSize(*v)
+	}
+	return _u
+}
+
+// AddFontSize adds value to the "font_size" field.
+func (_u *ReaderProfileUpdateOne) AddFontSize(v int) *ReaderProfileUpdateOne {
+	_u.mutation.AddFontSize(v)
+	return _u
+}
+
+// ClearFontSize clears the value of the "font_size" field.
+func (_u *ReaderProfileUpdateOne) ClearFontSize() *ReaderProfileUpdateOne {
+	_u.mutation.ClearFontSize()
+	return _u
+}
+
+// SetLineHeight sets the "line_height" field.
+func (_u *ReaderProfileUpdateOne) SetLineHeight(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.ResetLineHeight()
+	_u.mutation.SetLineHeight(v)
+	return _u
+}
+
+// SetNillableLineHeight sets the "line_height" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableLineHeight(v *float64) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetLineHeight(*v)
+	}
+	return _u
+}
+
+// AddLineHeight adds value to the "line_height" field.
+func (_u *ReaderProfileUpdateOne) AddLineHeight(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.AddLineHeight(v)
+	return _u
+}
+
+// ClearLineHeight clears the value of the "line_height" field.
+func (_u *ReaderProfileUpdateOne) ClearLineHeight() *ReaderProfileUpdateOne {
+	_u.mutation.ClearLineHeight()
 	return _u
 }
 
@@ -608,6 +744,16 @@ func (_u *ReaderProfileUpdateOne) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.FontSize(); ok {
+		if err := readerprofile.FontSizeValidator(v); err != nil {
+			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LineHeight(); ok {
+		if err := readerprofile.LineHeightValidator(v); err != nil {
+			return &ValidationError{Name: "line_height", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_height": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -670,6 +816,24 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.WheelPagingCleared() {
 		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.FontSize(); ok {
+		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFontSize(); ok {
+		_spec.AddField(readerprofile.FieldFontSize, field.TypeInt, value)
+	}
+	if _u.mutation.FontSizeCleared() {
+		_spec.ClearField(readerprofile.FieldFontSize, field.TypeInt)
+	}
+	if value, ok := _u.mutation.LineHeight(); ok {
+		_spec.SetField(readerprofile.FieldLineHeight, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedLineHeight(); ok {
+		_spec.AddField(readerprofile.FieldLineHeight, field.TypeFloat64, value)
+	}
+	if _u.mutation.LineHeightCleared() {
+		_spec.ClearField(readerprofile.FieldLineHeight, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)

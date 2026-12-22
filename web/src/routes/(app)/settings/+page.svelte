@@ -38,6 +38,8 @@
 		default_document_downloadable,
 		profile_visibility,
 		default_reading_visibility,
+		default_annotation_visibility,
+		default_shelf_visibility,
 		resume_abandoned_readings,
 		reader_fetch_ahead,
 		reader_fetch_behind
@@ -47,6 +49,8 @@
 			default_document_downloadable,
 			profile_visibility,
 			default_reading_visibility,
+			default_annotation_visibility,
+			default_shelf_visibility,
 			resume_abandoned_readings,
 			reader_fetch_ahead,
 			reader_fetch_behind
@@ -159,6 +163,21 @@
 				/>
 			{/if}
 
+			<h2 class="border-t pt-6 text-lg font-medium">{m.shelves()}</h2>
+			<ChoiceField
+				bind:value={draft.default_shelf_visibility}
+				name="default-shelf-visibility"
+				legend={m.new_shelves_visibility()}
+				options={[
+					{ value: 'private', label: m.visibility_private(), hint: m.shelf_private_hint() },
+					{
+						value: 'public',
+						label: m.visibility_public(),
+						hint: m.shelf_public_hint({ instance })
+					}
+				]}
+			/>
+
 			{#if publicSettings.data}
 				{@const limit = publicSettings.data.reader}
 				<h2 class="border-t pt-6 text-lg font-medium">{m.reading()}</h2>
@@ -185,6 +204,18 @@
 						options={[
 							{ value: 'private', label: m.reading_visibility_private_option() },
 							{ value: 'public', label: m.reading_visibility_public_option() }
+						]}
+					/>
+				{/if}
+				{#if publicSettings.data.annotations.visibility === 'user_choice'}
+					<ChoiceField
+						bind:value={draft.default_annotation_visibility}
+						name="default-annotation-visibility"
+						legend={m.new_annotations_visibility()}
+						description={m.new_annotations_visibility_hint()}
+						options={[
+							{ value: 'private', label: m.reading_visibility_private_option() },
+							{ value: 'public', label: m.annotation_visibility_public_option() }
 						]}
 					/>
 				{/if}

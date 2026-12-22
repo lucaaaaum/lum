@@ -56,9 +56,13 @@ type DocumentEdges struct {
 	Owner *User `json:"owner,omitempty"`
 	// Readings holds the value of the readings edge.
 	Readings []*Reading `json:"readings,omitempty"`
+	// Annotations holds the value of the annotations edge.
+	Annotations []*Annotation `json:"annotations,omitempty"`
+	// ShelfEntries holds the value of the shelf_entries edge.
+	ShelfEntries []*ShelfEntry `json:"shelf_entries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [6]bool
 }
 
 // FileOrErr returns the File value or an error if the edge
@@ -101,6 +105,24 @@ func (e DocumentEdges) ReadingsOrErr() ([]*Reading, error) {
 		return e.Readings, nil
 	}
 	return nil, &NotLoadedError{edge: "readings"}
+}
+
+// AnnotationsOrErr returns the Annotations value or an error if the edge
+// was not loaded in eager-loading.
+func (e DocumentEdges) AnnotationsOrErr() ([]*Annotation, error) {
+	if e.loadedTypes[4] {
+		return e.Annotations, nil
+	}
+	return nil, &NotLoadedError{edge: "annotations"}
+}
+
+// ShelfEntriesOrErr returns the ShelfEntries value or an error if the edge
+// was not loaded in eager-loading.
+func (e DocumentEdges) ShelfEntriesOrErr() ([]*ShelfEntry, error) {
+	if e.loadedTypes[5] {
+		return e.ShelfEntries, nil
+	}
+	return nil, &NotLoadedError{edge: "shelf_entries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -226,6 +248,16 @@ func (_m *Document) QueryOwner() *UserQuery {
 // QueryReadings queries the "readings" edge of the Document entity.
 func (_m *Document) QueryReadings() *ReadingQuery {
 	return NewDocumentClient(_m.config).QueryReadings(_m)
+}
+
+// QueryAnnotations queries the "annotations" edge of the Document entity.
+func (_m *Document) QueryAnnotations() *AnnotationQuery {
+	return NewDocumentClient(_m.config).QueryAnnotations(_m)
+}
+
+// QueryShelfEntries queries the "shelf_entries" edge of the Document entity.
+func (_m *Document) QueryShelfEntries() *ShelfEntryQuery {
+	return NewDocumentClient(_m.config).QueryShelfEntries(_m)
 }
 
 // Update returns a builder for updating this Document.

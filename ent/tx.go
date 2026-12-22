@@ -18,6 +18,10 @@ type Tx struct {
 	AgentName *AgentNameClient
 	// AgentRelation is the client for interacting with the AgentRelation builders.
 	AgentRelation *AgentRelationClient
+	// Annotation is the client for interacting with the Annotation builders.
+	Annotation *AnnotationClient
+	// AnnotationCollection is the client for interacting with the AnnotationCollection builders.
+	AnnotationCollection *AnnotationCollectionClient
 	// Country is the client for interacting with the Country builders.
 	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
@@ -38,6 +42,12 @@ type Tx struct {
 	ReaderProfile *ReaderProfileClient
 	// Reading is the client for interacting with the Reading builders.
 	Reading *ReadingClient
+	// RemovedDocument is the client for interacting with the RemovedDocument builders.
+	RemovedDocument *RemovedDocumentClient
+	// Shelf is the client for interacting with the Shelf builders.
+	Shelf *ShelfClient
+	// ShelfEntry is the client for interacting with the ShelfEntry builders.
+	ShelfEntry *ShelfEntryClient
 	// SystemSettings is the client for interacting with the SystemSettings builders.
 	SystemSettings *SystemSettingsClient
 	// User is the client for interacting with the User builders.
@@ -184,6 +194,8 @@ func (tx *Tx) init() {
 	tx.Agent = NewAgentClient(tx.config)
 	tx.AgentName = NewAgentNameClient(tx.config)
 	tx.AgentRelation = NewAgentRelationClient(tx.config)
+	tx.Annotation = NewAnnotationClient(tx.config)
+	tx.AnnotationCollection = NewAnnotationCollectionClient(tx.config)
 	tx.Country = NewCountryClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.Expression = NewExpressionClient(tx.config)
@@ -194,6 +206,9 @@ func (tx *Tx) init() {
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
 	tx.ReaderProfile = NewReaderProfileClient(tx.config)
 	tx.Reading = NewReadingClient(tx.config)
+	tx.RemovedDocument = NewRemovedDocumentClient(tx.config)
+	tx.Shelf = NewShelfClient(tx.config)
+	tx.ShelfEntry = NewShelfEntryClient(tx.config)
 	tx.SystemSettings = NewSystemSettingsClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserPassword = NewUserPasswordClient(tx.config)

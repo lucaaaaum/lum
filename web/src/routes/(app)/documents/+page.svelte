@@ -1,27 +1,48 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { createQuery } from '@tanstack/svelte-query';
-	import { ChevronLeft, ChevronRight, Lock, Upload } from '@lucide/svelte';
+	import { page as currentPage } from '$app/state';
+	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { Upload } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { documentsPerPage, documentsQuery, serverQuery } from '#lib/api/queries.js';
+	import DocumentFilterBar from '#lib/components/document-filter-bar.svelte';
+	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import DropOverlay from '#lib/components/drop-overlay.svelte';
 	import UploadButton from '#lib/components/upload-button.svelte';
 	import UploadStatus from '#lib/components/upload-status.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
+	import Pagination from '#lib/components/pagination.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { authorsOf, formatDate, formatOf, formatSize, titleOf } from '#lib/documents.js';
-	import ReadingSummary from '#lib/components/reading-summary.svelte';
+	import { type DocumentFilters, filtersFrom, searchOf } from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
 
+	const filters = $derived(filtersFrom(currentPage.url.searchParams));
+	const filtered = $derived(Object.keys(filters).length > 0);
+
 	let page = $state(0);
-	const documents = createQuery(() => documentsQuery(page));
+	const documents = createQuery(() => ({
+		...documentsQuery(page, filters),
+		placeholderData: keepPreviousData
+	}));
 	const total = $derived(documents.data?.total_count ?? 0);
 	const pages = $derived(Math.max(1, Math.ceil(total / documentsPerPage)));
+
+	$effect(() => {
+		searchOf(filters);
+		page = 0;
+	});
+
+	function filter(next: DocumentFilters, replace = false) {
+		goto(resolve('/(app)/documents') + searchOf(next), {
+			replace,
+			reset: false
+		});
+	}
 
 	const uploads = new Uploads(() => instance);
 </script>
@@ -40,10 +61,21 @@
 
 	<UploadStatus {uploads} />
 
+	{#if filtered || total > 0}
+		<DocumentFilterBar {filters} onchange={filter} />
+	{/if}
+
 	{#if documents.error}
 		<Alert.Root variant="destructive">
 			<Alert.Description>{describe(documents.error, instance)}</Alert.Description>
 		</Alert.Root>
+	{:else if documents.data && total === 0 && filtered}
+		<div
+			class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+		>
+			<p class="font-medium text-foreground">{m.filters_nothing()}</p>
+			<Button variant="outline" size="sm" onclick={() => filter({})}>{m.filters_clear()}</Button>
+		</div>
 	{:else if documents.data && total === 0}
 		<div
 			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
@@ -54,51 +86,8 @@
 			<p>{m.upload_formats()}</p>
 		</div>
 	{:else if documents.data}
-		<ul class="divide-y rounded-lg border">
-			{#each documents.data.items ?? [] as document (document.id)}
-				<li>
-					<a
-						href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
-						class="grid gap-1 p-3 transition-colors hover:bg-muted/50 sm:p-4"
-					>
-						<div class="flex items-start justify-between gap-3">
-							<p class="min-w-0 font-medium break-words">{titleOf(document)}</p>
-							<div class="flex shrink-0 items-center gap-1.5">
-								{#if document.visibility === 'private'}
-									<Lock
-										class="size-3.5 text-muted-foreground"
-										aria-label={m.visibility_private()}
-									/>
-								{/if}
-								<Badge variant="secondary">{formatOf(document)}</Badge>
-							</div>
-						</div>
-						{#if authorsOf(document)}
-							<p class="text-sm break-words">{authorsOf(document)}</p>
-						{/if}
-						{#if document.reading}
-							<ReadingSummary reading={document.reading} />
-						{/if}
-						<p class="text-xs text-muted-foreground">
-							{formatSize(document.file.size)} · {m.added_on({
-								date: formatDate(document.created_at)
-							})}
-						</p>
-					</a>
-				</li>
-			{/each}
-		</ul>
+		<DocumentGrid documents={documents.data.items ?? []} />
 
-		{#if pages > 1}
-			<nav class="flex items-center justify-between gap-3 text-sm" aria-label={m.pagination()}>
-				<Button variant="outline" size="sm" disabled={page === 0} onclick={() => page--}>
-					<ChevronLeft />{m.previous()}
-				</Button>
-				<span class="text-muted-foreground">{m.page_of({ page: page + 1, pages })}</span>
-				<Button variant="outline" size="sm" disabled={page + 1 >= pages} onclick={() => page++}>
-					{m.next()}<ChevronRight />
-				</Button>
-			</nav>
-		{/if}
+		<Pagination bind:page {pages} />
 	{/if}
 </div>

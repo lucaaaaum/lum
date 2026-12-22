@@ -26,6 +26,9 @@
 	let behind = 5;
 	let page = 0;
 	let shown = false;
+	/** Where the reader last moved to, which a new layout returns to.
+	 * @type {Target | null} */
+	let resting = null;
 
 	/** @param {Record<string, unknown>} message */
 	function post(message) {
@@ -41,14 +44,35 @@
 			case 'unit':
 				show(message);
 				break;
+			case 'pages':
+				showPages(message);
+				break;
+			case 'page':
+				pageArrived(message.id, message.blob);
+				break;
+			case 'data':
+				dataArrived(message.request, message.bytes);
+				break;
 			case 'settings':
-				keepingPlace(() => applySettings(message.settings));
+				relayout();
+				applySettings(message.settings);
 				break;
 			case 'go':
 				go(message.direction);
 				break;
 			case 'locate':
 				goToTarget(message.target);
+				break;
+			case 'annotations':
+				annotations = message.annotations;
+				paint();
+				break;
+			case 'emphasize':
+				emphasized = message.id;
+				paint();
+				break;
+			case 'unselect':
+				window.getSelection()?.removeAllRanges();
 				break;
 			case 'summarize': {
 				const source = message.markup
@@ -65,7 +89,7 @@
 	});
 
 	/**
-	 * @param {{markup: string, mediaType: string, styles: Record<string, string>,
+	 * @param {{id: string, markup: string, mediaType: string, styles: Record<string, string>,
 	 *   files: Record<string, Blob>, settings: Settings, target: Target}} message
 	 */
 	async function show(message) {
@@ -77,6 +101,10 @@
 		requested.clear();
 		waiting.clear();
 		wordNodes = null;
+		shownUnit = message.id;
+		shownText = null;
+		resting = null;
+		ranges.clear();
 		for (const [id, blob] of Object.entries(message.files)) {
 			urls.set(id, URL.createObjectURL(blob));
 		}
@@ -123,11 +151,13 @@
 		for (const style of body.querySelectorAll('style')) {
 			style.textContent = withUrls(style.textContent ?? '');
 		}
+		freeFontSizes();
 		observe();
 
 		await document.fonts.ready;
 		shown = true;
 		goToTarget(message.target);
+		paint();
 	}
 
 	/**
@@ -163,6 +193,62 @@
 		});
 	}
 
+	/** CSS pixels in each absolute unit of length. */
+	const PIXELS = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 };
+	/** The ratio of each absolute size to medium, from CSS Fonts Level 4. */
+	const NAMED_SIZES = {
+		'xx-small': 3 / 5,
+		'x-small': 3 / 4,
+		small: 8 / 9,
+		medium: 1,
+		large: 6 / 5,
+		'x-large': 3 / 2,
+		'xx-large': 2,
+		'xxx-large': 3
+	};
+
+	// Many books give their text a size in pixels or points, which would never
+	// follow the size the reader chose. Each becomes the same share of that
+	// size as it was of the browser's usual 16 pixels.
+	function freeFontSizes() {
+		for (const style of document.querySelectorAll('style[data-lum-book], body style')) {
+			const { sheet } = /** @type {HTMLStyleElement} */ (style);
+			if (sheet) {
+				freeRules(sheet.cssRules);
+			}
+		}
+		for (const element of document.body.querySelectorAll('[style]')) {
+			if (element instanceof HTMLElement) {
+				freeFontSize(element.style);
+			}
+		}
+		freeFontSize(document.body.style);
+	}
+
+	/** @param {CSSRuleList} rules */
+	function freeRules(rules) {
+		for (const rule of rules) {
+			if (rule instanceof CSSStyleRule) {
+				freeFontSize(rule.style);
+			}
+			if ('cssRules' in rule) {
+				freeRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
+			}
+		}
+	}
+
+	/** @param {CSSStyleDeclaration} style */
+	function freeFontSize(style) {
+		const size = style.fontSize.toLowerCase();
+		const [, number, unit] = /^([\d.]+)(px|pt|pc|in|cm|mm|q)$/.exec(size) ?? [];
+		const share = unit
+			? (Number(number) * PIXELS[/** @type {keyof PIXELS} */ (unit)]) / 16
+			: NAMED_SIZES[/** @type {keyof NAMED_SIZES} */ (size)];
+		if (share !== undefined) {
+			style.setProperty('font-size', `${share}rem`, style.getPropertyPriority('font-size'));
+		}
+	}
+
 	/**
 	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
 	 * @param {Settings} settings
@@ -177,13 +263,23 @@
 		observe();
 	}
 
-	/** @param {() => void} change */
-	function keepingPlace(change) {
-		const place = shown ? { at: position().at, ...anchor() } : { at: 0 };
-		change();
-		if (shown) {
-			requestAnimationFrame(() => goToTarget(place));
+	let relaying = false;
+
+	// Returns to the place the reader was at once the text is laid out again.
+	// By the time a resize is known the text has already moved, so the place is
+	// the one kept, never the one on screen; and it stays kept until the reader
+	// moves, so growing the text and shrinking it back never drifts.
+	function relayout() {
+		if (!shown || relaying) {
+			return;
 		}
+		relaying = true;
+		const place = resting ?? here();
+		requestAnimationFrame(() => {
+			relaying = false;
+			goToTarget(place);
+			resting = place;
+		});
 	}
 
 	// Images come as they get close to the screen: up to `ahead` pages
@@ -295,10 +391,13 @@
 	}
 
 	function position() {
+		if (fixed) {
+			return pagePosition();
+		}
 		const s = scroller();
 		if (flow === 'paged') {
-			const pages = pageCount();
-			return { at: page / pages, end: (page + 1) / pages, left: pages - page - 1, passed: page };
+			const count = pageCount();
+			return { at: page / count, end: (page + 1) / count, left: count - page - 1, passed: page };
 		}
 		const height = Math.max(s.scrollHeight, 1);
 		const screen = window.innerHeight;
@@ -310,8 +409,24 @@
 		};
 	}
 
+	/** @returns {Target} */
+	function here() {
+		if (fixed) {
+			const { unit, at } = pagePosition();
+			return { unit, at };
+		}
+		return { at: position().at, ...anchor() };
+	}
+
 	function report() {
+		if (!relaying) {
+			resting = here();
+		}
 		post({ type: 'position', ...position(), ...anchor() });
+		reportMarks();
+		if (selected) {
+			selectionSettles();
+		}
 	}
 
 	// The place on screen is also kept as an EPUB CFI from the document's root
@@ -321,6 +436,9 @@
 
 	/** @returns {{cfi?: string, text?: string}} */
 	function anchor() {
+		if (fixed) {
+			return {};
+		}
 		const point = firstVisible();
 		return point ? { cfi: cfiOf(point), text: quoteFrom(point) } : {};
 	}
@@ -562,10 +680,14 @@
 	}
 
 	/**
-	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string}} Target
+	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string} | {unit: string, at?: number}} Target
 	 * @param {Target} target
 	 */
 	function goToTarget(target) {
+		if (fixed) {
+			goToPage(target);
+			return;
+		}
 		const s = scroller();
 		if (flow === 'paged') {
 			s.scrollTop = 0;
@@ -590,7 +712,7 @@
 
 	/** @param {{cfi?: string, text?: string}} target */
 	function goToAnchor({ cfi, text }) {
-		const point = (cfi ? pointOfCfi(cfi) : null) ?? (text ? pointOfText(text) : null);
+		const point = (cfi ? pointOfCfi(endsOfCfi(cfi)[0]) : null) ?? (text ? pointOfText(text) : null);
 		return point !== null && goToPoint(point);
 	}
 
@@ -620,9 +742,11 @@
 	function go(direction) {
 		const s = scroller();
 		if (flow === 'paged') {
-			const target = page + (direction === 'next' ? 1 : -1);
-			if (target < 0 || target >= pageCount()) {
+			const target = (fixed ? current : page) + (direction === 'next' ? 1 : -1);
+			if (target < 0 || target >= (fixed ? pages.length : pageCount())) {
 				post({ type: 'edge', direction });
+			} else if (fixed) {
+				turnToPage(target);
 			} else {
 				turnTo(target);
 			}
@@ -660,6 +784,16 @@
 		if (!shown) {
 			return;
 		}
+		if (fixed) {
+			if (flow === 'scrolled') {
+				noteEdge();
+				whenSettled(() => {
+					refreshPages();
+					report();
+				});
+			}
+			return;
+		}
 		if (flow === 'paged') {
 			const left = page * window.innerWidth;
 			if (scroller().scrollLeft !== left) {
@@ -672,10 +806,7 @@
 	});
 
 	window.addEventListener('resize', () => {
-		if (shown) {
-			const place = { at: position().at, ...anchor() };
-			whenSettled(() => goToTarget(place));
-		}
+		relayout();
 	});
 
 	const NEXT_KEYS = ['ArrowRight', 'PageDown', ' '];
@@ -804,8 +935,20 @@
 			follow(link);
 			return;
 		}
-		const selection = window.getSelection();
-		if (flow !== 'paged' || (selection && !selection.isCollapsed)) {
+		if (selecting()) {
+			return;
+		}
+		const found = annotationsAt(event.clientX, event.clientY);
+		if (found.length > 0) {
+			const range = ranges.get(found[0].id);
+			post({
+				type: 'annotation',
+				ids: found.map(({ id }) => id),
+				rect: range ? linesOnScreen(range) : null
+			});
+			return;
+		}
+		if (flow !== 'paged') {
 			return;
 		}
 		const x = event.clientX / window.innerWidth;
@@ -839,7 +982,7 @@
 		{ passive: true }
 	);
 	document.addEventListener('touchend', (event) => {
-		if (flow !== 'paged') {
+		if (flow !== 'paged' || selecting()) {
 			return;
 		}
 		const dx = event.changedTouches[0].clientX - touch.x;
@@ -1156,6 +1299,947 @@
 	/** @param {RichNode} node @returns {boolean} */
 	function hasText(node) {
 		return typeof node === 'string' ? node.trim() !== '' : node.children.some(hasText);
+	}
+
+	// Fixed layouts, such as a PDF's pages: every page of the book is laid out
+	// at once, at the size the publication gives it, so the reader can scroll
+	// through the whole book and the pages never move when one arrives. Pages
+	// are asked for as they come close to the screen, up to `ahead` screens
+	// forward and `behind` back, as images are, and drawn only within a screen
+	// of it, since a drawn page holds far more memory than its file.
+	const PDF = 'application/pdf';
+	const PAGE_STYLE = `
+.lum-page { position: relative; overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
+.lum-page > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none; z-index: 0; mix-blend-mode: multiply;
+	--min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: color-mix(in srgb, AccentColor, transparent 50%); color: transparent; }
+.textLayer br::selection { background: transparent; }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }`;
+
+	/**
+	 * @typedef {{id: string, mediaType: string, element: HTMLElement, blob: Blob | null,
+	 *   requested: boolean, drawnWidth: number, drawing: object | null, text: FlatText | null}} FixedPage
+	 */
+
+	let fixed = false;
+	/** @type {FixedPage[]} */
+	let pages = [];
+	let current = 0;
+	/** @type {Promise<any> | null} */
+	let pdfjs = null;
+
+	/**
+	 * @param {{pages: {id: string, mediaType: string, width: number, height: number}[],
+	 *   settings: Settings, target: Target, library?: Blob, worker?: Blob}} message
+	 */
+	function showPages(message) {
+		fixed = true;
+		if (message.library && message.worker) {
+			loadPdfjs(message.library, message.worker);
+		}
+		const style = document.createElement('style');
+		style.textContent = PAGE_STYLE;
+		document.head.append(style);
+		applySettings(message.settings);
+		const container = document.createElement('div');
+		container.className = 'lum-pages';
+		pages = message.pages.map((page) => {
+			const element = document.createElement('div');
+			element.className = 'lum-page';
+			element.style.setProperty('--width', String(page.width || 816));
+			element.style.setProperty('--height', String(page.height || 1056));
+			container.append(element);
+			return { ...page, element, blob: null, requested: false, drawnWidth: 0, drawing: null, text: null };
+		});
+		document.body.replaceChildren(container);
+		shown = true;
+		goToTarget(message.target);
+	}
+
+	// PDF.js comes from the interface, which bundles it, as blobs of this
+	// frame's own origin, since a frame of an opaque origin may not run a
+	// module from another one. Nor may it start a worker, even from its own
+	// blobs, so PDF.js parses here: importing its worker first makes it use
+	// that instead of a Worker. The frame runs apart from the interface's
+	// page, which never waits for it.
+	/**
+	 * @param {Blob} library
+	 * @param {Blob} worker
+	 */
+	function loadPdfjs(library, worker) {
+		pdfjs ??= import(URL.createObjectURL(worker)).then(() => import(URL.createObjectURL(library)));
+	}
+
+	/** @param {Target} target */
+	function goToPage(target) {
+		const index =
+			target === 'start'
+				? 0
+				: target === 'end'
+					? pages.length - 1
+					: 'unit' in target
+						? Math.max(0, pages.findIndex((page) => page.id === target.unit))
+						: current;
+		const at = typeof target === 'object' && 'at' in target ? (target.at ?? 0) : 0;
+		if (flow === 'paged') {
+			turnToPage(index);
+			return;
+		}
+		const s = scroller();
+		if (target === 'end') {
+			s.scrollTop = s.scrollHeight;
+		} else {
+			const box = boundsOf(index);
+			s.scrollTop = box.top + at * box.height;
+		}
+		refreshPages();
+		report();
+	}
+
+	/** @param {number} index */
+	function turnToPage(index) {
+		current = Math.min(Math.max(index, 0), pages.length - 1);
+		pages.forEach((page, i) => page.element.classList.toggle('lum-current', i === current));
+		refreshPages();
+		report();
+	}
+
+	/** Where a page lies in the document, measured from its top. */
+	/** @param {number} index */
+	function boundsOf(index) {
+		const rect = pages[index].element.getBoundingClientRect();
+		return { top: rect.top + scroller().scrollTop, height: Math.max(rect.height, 1) };
+	}
+
+	// Asks for the pages near the screen, draws those closest to it, and lets
+	// the others go. Pages are asked for and drawn from the one on screen
+	// outwards, forward first, so the page the reader waits for never queues
+	// behind the ones fetched ahead.
+	function refreshPages() {
+		const near = nearbyPages();
+		/** @type {string[]} */
+		const needed = [];
+		pages.forEach((page, i) => {
+			if (i < near.fetch[0] || i > near.fetch[1]) {
+				release(page);
+				page.blob = null;
+				page.requested = false;
+			} else if (i < near.draw[0] || i > near.draw[1]) {
+				release(page);
+			}
+		});
+		for (const i of outwards(near.focus, near.fetch)) {
+			const page = pages[i];
+			if (!page.blob && !page.requested) {
+				page.requested = true;
+				needed.push(page.id);
+			}
+			if (i >= near.draw[0] && i <= near.draw[1] && page.blob && page.drawnWidth !== page.element.clientWidth) {
+				draw(page);
+			}
+		}
+		if (needed.length > 0) {
+			post({ type: 'need-pages', ids: needed });
+		}
+	}
+
+	/** The ranges of pages to fetch and to draw, as first and last indexes, and the page on screen. */
+	function nearbyPages() {
+		if (flow === 'paged') {
+			return {
+				focus: current,
+				fetch: [current - behind, current + ahead],
+				draw: [current - 1, current + 1]
+			};
+		}
+		const s = scroller();
+		const screen = window.innerHeight;
+		/** @param {number} top @param {number} bottom */
+		const within = (top, bottom) => [pageAt(top), pageAt(bottom)];
+		return {
+			focus: pageAt(s.scrollTop),
+			fetch: within(s.scrollTop - behind * screen, s.scrollTop + (ahead + 1) * screen),
+			draw: within(s.scrollTop - screen, s.scrollTop + 2 * screen)
+		};
+	}
+
+	/**
+	 * The indexes of a range, from focus outwards: focus, the next, the one
+	 * before, and so on.
+	 * @param {number} focus
+	 * @param {number[]} range
+	 */
+	function outwards(focus, [first, last]) {
+		const from = Math.max(first, 0);
+		const to = Math.min(last, pages.length - 1);
+		const indexes = [];
+		for (let distance = 0; focus + distance <= to || focus - distance >= from; distance++) {
+			if (focus + distance >= from && focus + distance <= to) {
+				indexes.push(focus + distance);
+			}
+			if (distance > 0 && focus - distance >= from && focus - distance <= to) {
+				indexes.push(focus - distance);
+			}
+		}
+		return indexes;
+	}
+
+	/** The page at a height of the document, the nearest one past either end. */
+	/** @param {number} y */
+	function pageAt(y) {
+		const index = firstIndex(pages.length, (i) => {
+			const box = boundsOf(i);
+			return box.top + box.height > y;
+		});
+		return Math.min(index, pages.length - 1);
+	}
+
+	/** @param {FixedPage} page */
+	async function draw(page) {
+		const width = page.element.clientWidth;
+		const blob = page.blob;
+		if (!pdfjs || !blob || width === 0 || page.mediaType !== PDF) {
+			return;
+		}
+		const drawing = {};
+		page.drawing = drawing;
+		page.drawnWidth = width;
+		/** @type {any} */
+		let task = null;
+		try {
+			const lib = await pdfjs;
+			task = lib.getDocument({
+				data: new Uint8Array(await blob.arrayBuffer()),
+				enableXfa: false,
+				useSystemFonts: false,
+				BinaryDataFactory: InterfaceFiles,
+				wasmUrl: 'lum:/',
+				standardFontDataUrl: 'lum:/',
+				cMapUrl: 'lum:/'
+			});
+			const pdfPage = await (await task.promise).getPage(1);
+			const viewport = pdfPage.getViewport({ scale: width / pdfPage.getViewport({ scale: 1 }).width });
+			const ratio = window.devicePixelRatio || 1;
+			const canvas = document.createElement('canvas');
+			canvas.width = Math.floor(viewport.width * ratio);
+			canvas.height = Math.floor(viewport.height * ratio);
+			await pdfPage.render({ canvas, viewport, transform: [ratio, 0, 0, ratio, 0, 0] }).promise;
+			const text = document.createElement('div');
+			text.className = 'textLayer';
+			await new lib.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: text, viewport }).render();
+			if (page.drawing !== drawing) {
+				canvas.width = 0;
+				return;
+			}
+			page.element.style.setProperty('--total-scale-factor', String(viewport.scale));
+			release(page);
+			page.drawing = drawing;
+			page.drawnWidth = width;
+			page.element.replaceChildren(canvas, text);
+			page.text = flatten(text);
+			paint();
+		} catch {
+			// A page PDF.js cannot draw stays blank; the others still show.
+		} finally {
+			task?.destroy();
+		}
+	}
+
+	// PDF.js asks for the files it needs (image decoders, fonts a PDF names
+	// without embedding, CMaps) through this class, which asks the interface
+	// for them instead of fetching their URLs.
+	/** @type {Map<number, (bytes: Uint8Array | undefined) => void>} */
+	const waitingData = new Map();
+	let dataRequests = 0;
+
+	class InterfaceFiles {
+		/** @param {{kind: string, filename: string}} file */
+		fetch({ kind, filename }) {
+			const request = ++dataRequests;
+			return new Promise((resolve, reject) => {
+				waitingData.set(request, (bytes) =>
+					bytes ? resolve(bytes) : reject(new Error(`No ${kind} named ${filename}`))
+				);
+				post({ type: 'need-data', request, kind, filename });
+			});
+		}
+	}
+
+	/**
+	 * @param {number} request
+	 * @param {Uint8Array | undefined} bytes
+	 */
+	function dataArrived(request, bytes) {
+		waitingData.get(request)?.(bytes);
+		waitingData.delete(request);
+	}
+
+	/** @param {FixedPage} page */
+	function release(page) {
+		for (const canvas of page.element.querySelectorAll('canvas')) {
+			canvas.width = 0;
+		}
+		page.element.replaceChildren();
+		page.text = null;
+		for (const { id, unit } of annotations) {
+			if (unit === page.id) {
+				ranges.delete(id);
+			}
+		}
+		page.drawing = null;
+		page.drawnWidth = 0;
+	}
+
+	/**
+	 * @param {string} id
+	 * @param {Blob | undefined} blob
+	 */
+	function pageArrived(id, blob) {
+		const page = pages.find((page) => page.id === id);
+		if (page && page.requested && blob) {
+			page.blob = blob;
+			refreshPages();
+		}
+	}
+
+	// The place is the page at the top of the screen, and how far into it the
+	// screen starts and ends; at the bottom of the book, the last page.
+	function pagePosition() {
+		if (flow === 'paged') {
+			return { unit: pages[current]?.id, at: 0, end: 1, left: pages.length - current - 1, passed: current };
+		}
+		const s = scroller();
+		const bottom = s.scrollTop + window.innerHeight;
+		const index = bottom >= s.scrollHeight - 1 ? pages.length - 1 : pageAt(s.scrollTop);
+		const box = boundsOf(index);
+		/** @param {number} y */
+		const share = (y) => Math.min(1, Math.max(0, (y - box.top) / box.height));
+		return { unit: pages[index]?.id, at: share(s.scrollTop), end: share(bottom), left: 0, passed: 0 };
+	}
+
+	// Highlights are painted with the CSS Custom Highlight API, which colors
+	// ranges of text without adding elements to the book: an element would
+	// shift the numbers every EPUB CFI counts. The notes on them are drawn by
+	// the interface, beside the frame, so nothing a user wrote enters the
+	// book's document; the frame tells it where on the screen each one goes.
+
+	/**
+	 * What the interface tells the frame of an annotation: marked ones have
+	 * their place on the screen reported, and color is their collection's, in
+	 * hexadecimal, or empty.
+	 * @typedef {{id: string, unit: string, bookmark: boolean, own: boolean, marked: boolean,
+	 *   color: string, cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
+	 */
+
+	/** @type {Annotation[]} */
+	let annotations = [];
+	/** Where each annotation is, or null for one whose passage cannot be found.
+	 * @type {Map<string, Range | null>} */
+	const ranges = new Map();
+	/** @type {string | null} */
+	let emphasized = null;
+	let shownUnit = '';
+
+	/**
+	 * The text under an element as a reader sees it, with its runs of white
+	 * space collapsed and a space between lines and blocks, and the place of
+	 * each of its characters.
+	 * @typedef {{text: string, nodes: Text[], offsets: number[]}} FlatText
+	 */
+
+	/** @type {FlatText | null} */
+	let shownText = null;
+
+	/** @param {Element} root @returns {FlatText} */
+	function flatten(root) {
+		/** @type {Text[]} */
+		const nodes = [];
+		/** @type {number[]} */
+		const offsets = [];
+		let text = '';
+		let gap = false;
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (node.nodeType === Node.ELEMENT_NODE) {
+				const name = /** @type {Element} */ (node).localName;
+				gap ||= name === 'br' || BLOCKS.has(name);
+				continue;
+			}
+			if (node.parentElement?.localName === 'style') {
+				continue;
+			}
+			const { data } = /** @type {Text} */ (node);
+			for (let i = 0; i < data.length; i++) {
+				if (/\s/.test(data[i])) {
+					gap = true;
+					continue;
+				}
+				if (gap && text) {
+					text += ' ';
+					nodes.push(/** @type {Text} */ (node));
+					offsets.push(i);
+				}
+				gap = false;
+				text += data[i];
+				nodes.push(/** @type {Text} */ (node));
+				offsets.push(i);
+			}
+		}
+		return { text, nodes, offsets };
+	}
+
+	/** The text of a unit on screen, or null while it is not drawn. */
+	/** @param {string} unit */
+	function textOfUnit(unit) {
+		if (fixed) {
+			return pages.find((page) => page.id === unit)?.text ?? null;
+		}
+		if (unit !== shownUnit) {
+			return null;
+		}
+		return (shownText ??= flatten(document.body));
+	}
+
+	/**
+	 * The characters of flat a range covers, as first and past-the-last
+	 * indexes, without the spaces around them.
+	 * @param {FlatText} flat
+	 * @param {Range} range
+	 */
+	function covered({ text, nodes, offsets }, range) {
+		let start = firstIndex(text.length, (i) => range.comparePoint(nodes[i], offsets[i]) >= 0);
+		let end = firstIndex(text.length, (i) => range.comparePoint(nodes[i], offsets[i] + 1) > 0);
+		while (start < end && text[start] === ' ') start++;
+		while (end > start && text[end - 1] === ' ') end--;
+		return { start, end };
+	}
+
+	/**
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function rangeOf({ nodes, offsets }, start, end) {
+		const range = document.createRange();
+		range.setStart(nodes[start], offsets[start]);
+		range.setEnd(nodes[end - 1], offsets[end - 1] + 1);
+		return range;
+	}
+
+	function paint() {
+		for (const annotation of annotations) {
+			if (!ranges.has(annotation.id)) {
+				const flat = textOfUnit(annotation.unit);
+				if (flat) {
+					ranges.set(annotation.id, find(annotation, flat));
+				}
+			}
+		}
+		/** @type {Map<string, Range[]>} */
+		const painted = new Map();
+		for (const [unit, spans] of spansByUnit()) {
+			const flat = textOfUnit(unit);
+			if (flat) {
+				fill(spans, flat, painted);
+				underline(spans, flat, painted);
+			}
+		}
+		const emphasis = emphasized === null ? null : ranges.get(emphasized);
+		if (emphasis) {
+			painted.set('lum-emphasized', [emphasis]);
+		}
+		register(painted);
+		reportMarks();
+	}
+
+	/**
+	 * A highlight and the characters of its unit it covers.
+	 * @typedef {{annotation: Annotation, start: number, end: number}} Span
+	 */
+
+	/** The highlights found in each unit drawn, by where they start, the longest first. */
+	function spansByUnit() {
+		/** @type {Map<string, Span[]>} */
+		const units = new Map();
+		for (const annotation of annotations) {
+			const range = ranges.get(annotation.id);
+			const flat = range && !annotation.bookmark ? textOfUnit(annotation.unit) : null;
+			if (!range || !flat) {
+				continue;
+			}
+			const { start, end } = covered(flat, range);
+			if (start < end) {
+				const spans = units.get(annotation.unit) ?? [];
+				spans.push({ annotation, start, end });
+				units.set(annotation.unit, spans);
+			}
+		}
+		for (const spans of units.values()) {
+			spans.sort((a, b) => a.start - b.start || b.end - a.end);
+		}
+		return units;
+	}
+
+	/**
+	 * Fills each stretch of text with the color of the highlight on top there.
+	 * Filling with all of them would mix their colors into one that is none of
+	 * theirs, and darken the text's background with every highlight added.
+	 * @param {Span[]} spans
+	 * @param {FlatText} flat
+	 * @param {Map<string, Range[]>} painted
+	 */
+	function fill(spans, flat, painted) {
+		const edges = [...new Set(spans.flatMap(({ start, end }) => [start, end]))].sort((a, b) => a - b);
+		let next = 0;
+		/** @type {Span[]} */
+		let here = [];
+		for (let i = 0; i < edges.length - 1; i++) {
+			here = here.filter(({ end }) => end > edges[i]);
+			while (next < spans.length && spans[next].start === edges[i]) here.push(spans[next++]);
+			if (here.length > 0) {
+				const top = here.reduce((top, span) => (above(span.annotation, top.annotation) < 0 ? span : top));
+				add(painted, fillOf(top.annotation), stretchOf(flat, edges[i], edges[i + 1]));
+			}
+		}
+	}
+
+	/**
+	 * The range of a stretch that may start or end at a space, unlike a whole
+	 * highlight. A space is kept at the place of the character after it, which
+	 * belongs to the next stretch.
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function stretchOf(flat, start, end) {
+		const { text, nodes, offsets } = flat;
+		const range = rangeOf(flat, start, end);
+		if (text[start] === ' ') {
+			range.setStart(nodes[start - 1], offsets[start - 1] + 1);
+		}
+		if (text[end - 1] === ' ') {
+			range.setEnd(nodes[end], offsets[end]);
+		}
+		return range;
+	}
+
+	/**
+	 * Which of two highlights lies on top: the shorter, which the other would
+	 * hide, then the user's own, then the last one made, as ids grow with time.
+	 * @param {Annotation} a
+	 * @param {Annotation} b
+	 */
+	function above(a, b) {
+		return a.exact.length - b.exact.length || Number(b.own) - Number(a.own) || (a.id < b.id ? 1 : -1);
+	}
+
+	/**
+	 * @param {Map<string, Range[]>} painted
+	 * @param {string} name
+	 * @param {Range} range
+	 */
+	function add(painted, name, range) {
+		painted.set(name, [...(painted.get(name) ?? []), range]);
+	}
+
+	/** @param {Annotation} annotation */
+	function fillOf({ own, color }) {
+		if (!own) {
+			return 'lum-others';
+		}
+		if (!COLOR.test(color)) {
+			return 'lum-own';
+		}
+		const name = `lum-collection-${color.slice(1)}`;
+		style(name, `background-color: ${color}59`);
+		return name;
+	}
+
+	const COLOR = /^#[0-9a-f]{6}$/;
+	const UNGROUPED = '#d9a400';
+	const OTHERS = '#4a90c2';
+	/** As many lines as fit between two lines of text. */
+	const LINES = 3;
+
+	/**
+	 * Underlines every highlight that overlaps another, from its start to its
+	 * end and each on a line of its own, so all of them can be told apart.
+	 * @param {Span[]} spans
+	 * @param {FlatText} flat
+	 * @param {Map<string, Range[]>} painted
+	 */
+	function underline(spans, flat, painted) {
+		/** @typedef {Span & {line: number, overlaps: boolean}} Placed */
+		/** @type {Placed[]} */
+		const placed = [];
+		/** @type {Placed[]} */
+		let here = [];
+		for (const span of spans) {
+			here = here.filter(({ end }) => end > span.start);
+			const taken = new Set(here.map(({ line }) => line));
+			let line = 0;
+			while (taken.has(line)) line++;
+			for (const other of here) {
+				other.overlaps = true;
+			}
+			const added = { ...span, line, overlaps: here.length > 0 };
+			here.push(added);
+			placed.push(added);
+		}
+		for (const { annotation, start, end, line, overlaps } of placed) {
+			if (overlaps && line < LINES) {
+				add(painted, lineOf(annotation, line), rangeOf(flat, start, end));
+			}
+		}
+	}
+
+	/**
+	 * @param {Annotation} annotation
+	 * @param {number} line
+	 */
+	function lineOf({ own, color }, line) {
+		const shown = own ? (COLOR.test(color) ? color : UNGROUPED) : OTHERS;
+		const name = `lum-line-${line}-${shown.slice(1)}`;
+		style(
+			name,
+			`text-decoration: underline 0.1em ${shown}; text-underline-offset: ${(0.12 + line * 0.15).toFixed(2)}em`
+		);
+		return name;
+	}
+
+	// Each color is a highlight of its own, whose rule is written when the
+	// first annotation that needs it arrives.
+	const highlightStyles = new CSSStyleSheet();
+	document.adoptedStyleSheets = [highlightStyles];
+	/** @type {Set<string>} */
+	const styled = new Set();
+
+	/**
+	 * @param {string} name
+	 * @param {string} declarations
+	 */
+	function style(name, declarations) {
+		if (!styled.has(name)) {
+			styled.add(name);
+			highlightStyles.insertRule(`::highlight(${name}) { ${declarations}; }`);
+		}
+	}
+
+	/** @param {Map<string, Range[]>} painted */
+	function register(painted) {
+		if (!('highlights' in CSS)) {
+			return;
+		}
+		CSS.highlights.clear();
+		for (const [name, found] of painted) {
+			const highlight = new Highlight(...found);
+			highlight.priority = name === 'lum-emphasized' ? 1 : 0;
+			CSS.highlights.set(name, highlight);
+		}
+	}
+
+	/**
+	 * Where an annotation is: at its CFI when the passage there still reads
+	 * the same, else where its text is found.
+	 * @param {Annotation} annotation
+	 * @param {FlatText} flat
+	 */
+	function find(annotation, flat) {
+		if (annotation.bookmark) {
+			const point =
+				(annotation.cfi ? pointOfCfi(annotation.cfi) : null) ??
+				(annotation.exact && !fixed ? pointOfText(annotation.exact) : null);
+			return point && rangeAt(point);
+		}
+		const byCfi = annotation.cfi ? rangeOfCfi(annotation.cfi) : null;
+		if (byCfi) {
+			const { start, end } = covered(flat, byCfi);
+			if (flat.text.slice(start, end) === annotation.exact) {
+				return byCfi;
+			}
+		}
+		return rangeOfQuote(annotation, flat);
+	}
+
+	/** @param {Point} point */
+	function rangeAt({ node, offset }) {
+		const range = document.createRange();
+		range.setStart(node, offset);
+		range.setEnd(node, Math.min(offset + 1, node.data.length));
+		return range;
+	}
+
+	/** @param {string} cfi */
+	function rangeOfCfi(cfi) {
+		const [from, to] = endsOfCfi(cfi);
+		const start = pointOfCfi(from);
+		// The end is found through the last character of the passage, since
+		// the end of a run of text is no character of it.
+		const last = pointOfCfi(to.replace(/:(\d+)$/, (_, offset) => `:${Math.max(0, offset - 1)}`));
+		if (!start || !last) {
+			return null;
+		}
+		const range = document.createRange();
+		range.setStart(start.node, start.offset);
+		range.setEnd(last.node, last.offset + 1);
+		return range;
+	}
+
+	/**
+	 * The two ends of a CFI range, "parent,start,end", or the same point twice
+	 * for a CFI of a single place.
+	 * @param {string} cfi
+	 */
+	function endsOfCfi(cfi) {
+		const [parent, start = '', end = start] = cfi.match(/(?:\^.|[^,^])+/g) ?? [''];
+		return [parent + start, parent + end];
+	}
+
+	/**
+	 * @param {Point} start
+	 * @param {Point} end
+	 */
+	function cfiOfRange(start, end) {
+		const steps = [start, end].map(
+			(point) => cfiOf(point).match(/\/\d+(?:\[(?:\^.|[^\]^])*\])?(?::\d+)?/g) ?? []
+		);
+		const limit = Math.min(steps[0].length, steps[1].length) - 1;
+		let shared = 0;
+		while (shared < limit && steps[0][shared] === steps[1][shared]) shared++;
+		return [
+			steps[0].slice(0, shared).join(''),
+			steps[0].slice(shared).join(''),
+			steps[1].slice(shared).join('')
+		].join(',');
+	}
+
+	/**
+	 * Where a passage is, as a W3C TextQuoteSelector finds it: of the places
+	 * that read like it, the one whose surroundings read most like its own.
+	 * @param {Annotation} annotation
+	 * @param {FlatText} flat
+	 */
+	function rangeOfQuote({ exact, prefix, suffix }, flat) {
+		let best = -1;
+		let bestScore = -1;
+		for (let at = flat.text.indexOf(exact); exact && at >= 0; at = flat.text.indexOf(exact, at + 1)) {
+			let score = 0;
+			while (score < prefix.length && flat.text[at - 1 - score] === prefix[prefix.length - 1 - score]) score++;
+			for (let i = 0; i < suffix.length && flat.text[at + exact.length + i] === suffix[i]; i++) score++;
+			if (score > bestScore) {
+				best = at;
+				bestScore = score;
+			}
+		}
+		return best < 0 ? null : rangeOf(flat, best, best + exact.length);
+	}
+
+	/** Tells the interface where the marked annotations on screen are, and the edge of the page beside each. */
+	function reportMarks() {
+		if (!shown) {
+			return;
+		}
+		const marks = [];
+		for (const annotation of annotations) {
+			if (!annotation.marked) {
+				continue;
+			}
+			const range = ranges.get(annotation.id);
+			const rect = range && hasPageOnScreen(annotation.unit) ? firstOnScreen(range) : null;
+			if (rect || (annotation.bookmark && !range && placeOnScreen(annotation))) {
+				marks.push({ id: annotation.id, top: rect?.top ?? 0, edge: edgeOf(annotation.unit) });
+			}
+		}
+		post({ type: 'marks', marks });
+	}
+
+	// When turning pages, the pages of a fixed layout lie over one another and
+	// only one shows.
+	/** @param {string} unit */
+	function hasPageOnScreen(unit) {
+		return !fixed || flow === 'scrolled' || pages[current]?.id === unit;
+	}
+
+	/** @param {Range} range */
+	function firstOnScreen(range) {
+		return rectsOnScreen(range)[0] ?? null;
+	}
+
+	/** @param {Range} range */
+	function rectsOnScreen(range) {
+		return [...range.getClientRects()].filter(
+			(rect) =>
+				rect.width > 0 &&
+				rect.right > 0 &&
+				rect.left < window.innerWidth &&
+				rect.bottom > 0 &&
+				rect.top < window.innerHeight
+		);
+	}
+
+	/**
+	 * The lines of a passage on screen, starting where the first does, so what
+	 * opens over the passage goes under or above it and leaves it in sight.
+	 * @param {Range} range
+	 */
+	function linesOnScreen(range) {
+		const rects = rectsOnScreen(range);
+		if (rects.length === 0) {
+			return null;
+		}
+		return {
+			left: rects[0].left,
+			top: Math.min(...rects.map((rect) => rect.top)),
+			right: rects[0].right,
+			bottom: Math.max(...rects.map((rect) => rect.bottom))
+		};
+	}
+
+	/** Whether a place without text, such as a page of images, is on screen. */
+	/** @param {Annotation} annotation */
+	function placeOnScreen({ unit, at }) {
+		const place = position();
+		const here = 'unit' in place ? place.unit : shownUnit;
+		return unit === here && at >= place.at - 1e-4 && (at < place.end - 1e-4 || place.end >= 1);
+	}
+
+	/** @param {string} unit */
+	function edgeOf(unit) {
+		const page = fixed ? pages.find((page) => page.id === unit) : null;
+		return page ? page.element.getBoundingClientRect().right : window.innerWidth;
+	}
+
+	/**
+	 * The highlights at a point of the screen, the one on top first.
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	function annotationsAt(x, y) {
+		return annotations
+			.filter(({ id, unit, bookmark }) => {
+				const range = ranges.get(id);
+				return (
+					range &&
+					!bookmark &&
+					hasPageOnScreen(unit) &&
+					rectsOnScreen(range).some(
+						(rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+					)
+				);
+			})
+			.sort(above);
+	}
+
+	// A selection is reported once it settles: after the mouse button is
+	// released, or when a finger's handles or the keyboard rest.
+	const SELECTION_DELAY = 250;
+	const CONTEXT_LENGTH = 32;
+	let selected = false;
+	let dragging = false;
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let selectionTimer;
+
+	function selecting() {
+		return window.getSelection()?.isCollapsed === false;
+	}
+
+	document.addEventListener('selectionchange', selectionSettles);
+	document.addEventListener('pointerdown', (event) => {
+		dragging = event.pointerType === 'mouse';
+	});
+	for (const end of ['pointerup', 'pointercancel']) {
+		window.addEventListener(end, () => {
+			dragging = false;
+			selectionSettles();
+		});
+	}
+
+	function selectionSettles() {
+		clearTimeout(selectionTimer);
+		selectionTimer = setTimeout(reportSelection, SELECTION_DELAY);
+	}
+
+	function reportSelection() {
+		if (dragging) {
+			return;
+		}
+		const passage = shown ? selectedPassage() : null;
+		if (passage) {
+			selected = true;
+			post({ type: 'selected', ...passage });
+		} else if (selected) {
+			selected = selecting();
+			post({ type: 'unselected' });
+		}
+	}
+
+	/** The passage selected, or null when none is on screen. */
+	function selectedPassage() {
+		const selection = window.getSelection();
+		if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+			return null;
+		}
+		const range = selection.getRangeAt(0);
+		const unit = fixed ? pageSelected(range) : shownUnit;
+		const flat = unit === null ? null : textOfUnit(unit);
+		if (unit === null || !flat) {
+			return null;
+		}
+		const { start, end } = covered(flat, range);
+		if (start >= end) {
+			return null;
+		}
+		const passage = rangeOf(flat, start, end);
+		const rect = linesOnScreen(passage);
+		if (!rect) {
+			return null;
+		}
+		return {
+			unit,
+			rect,
+			at: fixed ? shareOfPage(unit, passage) : start / flat.text.length,
+			cfi: fixed
+				? ''
+				: cfiOfRange(
+						{ node: flat.nodes[start], offset: flat.offsets[start] },
+						{ node: flat.nodes[end - 1], offset: flat.offsets[end - 1] + 1 }
+					),
+			exact: flat.text.slice(start, end),
+			prefix: flat.text.slice(Math.max(0, start - CONTEXT_LENGTH), start),
+			suffix: flat.text.slice(end, end + CONTEXT_LENGTH)
+		};
+	}
+
+	/**
+	 * The first page a selection holds text of. A selection that runs into
+	 * the next page keeps only its part on this one, since an annotation
+	 * belongs to one unit.
+	 * @param {Range} range
+	 */
+	function pageSelected(range) {
+		const page = pages.find((page) => {
+			if (!page.text || !hasPageOnScreen(page.id) || !range.intersectsNode(page.element)) {
+				return false;
+			}
+			const { start, end } = covered(page.text, range);
+			return start < end;
+		});
+		return page?.id ?? null;
+	}
+
+	/**
+	 * @param {string} unit
+	 * @param {Range} range
+	 */
+	function shareOfPage(unit, range) {
+		const page = pages.find((page) => page.id === unit);
+		const box = page?.element.getBoundingClientRect();
+		const top = range.getBoundingClientRect().top;
+		return box ? Math.min(1, Math.max(0, (top - box.top) / Math.max(box.height, 1))) : 0;
 	}
 
 	post({ type: 'ready' });

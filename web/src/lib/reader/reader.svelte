@@ -22,19 +22,30 @@
 	import { onMount } from 'svelte';
 	import type { Book } from './book.js';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import type { Annotation, AnnotationTarget } from '#lib/annotations.js';
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
+	import { fontFamily, textSizeOf } from './typography.js';
+	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
+	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
 	let {
 		book,
 		flow,
 		wheelPaging,
+		fontSize,
+		lineHeight,
 		ahead,
 		behind,
 		popups,
+		annotations,
+		userId,
 		start,
 		title,
+		onselect,
+		onannotations,
+		onbookmarks,
 		onplace,
 		onjump,
 		onerror
@@ -43,60 +54,131 @@
 		flow: Flow;
 		/** Which page turning the wheel down shows while turning pages. */
 		wheelPaging: WheelPaging;
+		/** The size of a reflowable book's text, as a percentage of the default. */
+		fontSize: number;
+		/** The height of its lines, as a multiple of its size. */
+		lineHeight: number;
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
 		/** Which links show a popup when pointed at. */
 		popups: { notes: boolean; links: boolean; externalLinks: boolean };
+		/** The annotations of the units near the one shown. */
+		annotations: Annotation[];
+		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
+		/** Called with the passage the user selected and where it is, and without them once none is. */
+		onselect: (target?: AnnotationTarget, anchor?: Anchor) => void;
+		/**
+		 * Called when the user opens an annotation from its note, or those a
+		 * click on the text falls on, the one on top first.
+		 */
+		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
+		/** Called with the bookmarks on screen. */
+		onbookmarks: (bookmarks: Annotation[]) => void;
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
-	// The size and colors of the first profile, after the research in
-	// ARCHITECTURE.md: the system's serif typeface, lines of at most 60
-	// characters, line height 1.5, dark text on a slightly warm background.
-	const fontFamily = 'ui-serif, serif';
-	const fontSize = '1.125rem';
+	// After the research in ARCHITECTURE.md: the system's serif typeface, lines
+	// of at most 60 characters, dark text on a slightly warm background.
+	const textSize = $derived(`${textSizeOf(fontSize)}rem`);
 	const gap = '3rem';
 	const background = '#f8f2e6';
 	const foreground = '#221e19';
 
+	// Translucent, so a PDF's page shows through its text layer.
+	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
+::highlight(lum-others) { background-color: rgb(74 144 194 / 0.25); }
+::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`;
+
 	let frame: HTMLIFrameElement | undefined = $state();
-	let ready = false;
+	/** The space beside a page that holds a note comfortably, in pixels. */
+	const noteRoom = 200;
+	const hasNotes = $derived(
+		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
+	);
+	let columnWidth = $state(0);
+	let areaWidth = $state(0);
+	let areaHeight = $state(0);
+	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
 
 	const frameScript = new URL('/reader-frame.js', window.location.origin).href;
-	const document = `<!doctype html>
+	const document = $derived(`<!doctype html>
 <html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}${book.fixed ? " blob: 'wasm-unsafe-eval'" : ''}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
 <style>@layer publisher, reader;</style>
 <style id="lum-reader"></style>
 <script src="${frameScript}"><\/script>
-</head><body></body></html>`;
+</head><body></body></html>`);
+
+	// The book's text sets what a rem is inside the frame, and larger text must
+	// not widen the margins, which would leave it less room.
+	function unscaled(rem: number): string {
+		return `${((rem * 100) / fontSize).toFixed(4)}rem`;
+	}
 
 	function readerStyles(flow: Flow): string {
+		const gap = unscaled(3);
+		const edge = unscaled(2);
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: 2rem calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
-				: `:root { padding: 2rem calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
+				: `:root { padding: ${edge} calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
 		return `@layer reader {
-:root { font-size: ${fontSize}; background: ${background}; color: ${foreground}; }
+:root { font-size: ${textSize}; background: ${background}; color: ${foreground}; }
 body { margin: 0; }
-:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: 1.5 !important; }
+:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: ${lineHeight} !important; }
 body * { hyphens: auto; }
-img, svg, video { max-width: 100%; max-height: calc(100vh - 4rem); height: auto; object-fit: contain; break-inside: avoid; }
+img, svg, video { max-width: 100%; max-height: calc(100vh - 2 * ${edge}); height: auto; object-fit: contain; break-inside: avoid; }
 a { color: inherit; }
+${highlightColors}
+${layout}
+}`;
+	}
+
+	// A fixed page fits the screen when turning pages, and the screen's width
+	// when scrolling, though never past 125% of its size, as PDF.js's automatic
+	// zoom does, so a wide screen does not blow a small page up.
+	//
+	// While there are notes to show, a page without room for them on its right
+	// moves left by what it lacks, when the space on both sides is enough.
+	function fixedStyles(flow: Flow, besideNotes: boolean): string {
+		const room = `calc((100vw - ${
+			flow === 'paged'
+				? 'min(100vw - 2rem, (100vh - 2rem) * var(--width) / var(--height))'
+				: 'min(100vw - 2rem, var(--width) * 1.25px)'
+		}) / 2)`;
+		const shift = besideNotes
+			? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
+			: '';
+		const layout =
+			flow === 'paged'
+				? `:root { height: 100vh; overflow: hidden; }
+.lum-pages { display: grid; height: 100vh; place-items: center; }
+.lum-page { grid-area: 1 / 1; visibility: hidden; width: min(calc(100vw - 2rem), calc((100vh - 2rem) * var(--width) / var(--height))); }
+.lum-page.lum-current { visibility: visible; }`
+				: `:root { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }
+.lum-pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem; }
+.lum-page { width: min(100%, calc(var(--width) * 1.25px)); }`;
+		return `@layer reader {
+:root { background: ${background}; color: ${foreground}; }
+body { margin: 0; }
+.lum-page { aspect-ratio: var(--width) / var(--height); background: white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+${shift}
+${highlightColors}
 ${layout}
 }`;
 	}
 
 	function settings() {
-		return { flow, wheelPaging, ahead, behind, css: readerStyles(flow) };
+		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
+		return { flow, wheelPaging, ahead, behind, css };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -119,7 +201,9 @@ ${layout}
 		try {
 			const prepared = await book.prepare(unit);
 			current = index;
-			whenReady(() => post({ type: 'unit', ...prepared, settings: settings(), target }));
+			whenReady(() =>
+				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
+			);
 		} catch (error) {
 			onerror(error);
 		}
@@ -144,7 +228,10 @@ ${layout}
 		if (index < 0) {
 			return;
 		}
-		if (index === current) {
+		if (book.fixed) {
+			const at = typeof target === 'object' && 'at' in target ? target.at : 0;
+			whenReady(() => post({ type: 'locate', target: { unit: unitId, at } }));
+		} else if (index === current) {
 			post({ type: 'locate', target });
 		} else {
 			show(index, target);
@@ -154,6 +241,97 @@ ${layout}
 	/** Returns to a place the reader was at, as the frame reported it. */
 	export function goToPlace(unitId: string, at: number, anchor: TextAnchor = {}) {
 		open(unitId, { at, ...anchor });
+	}
+
+	/** Takes back the selection, once the passage was dealt with. */
+	export function unselect() {
+		post({ type: 'unselect' });
+	}
+
+	/** Makes an annotation's passage stand out, or none with null. */
+	export function emphasize(annotationId: string | null) {
+		post({ type: 'emphasize', id: annotationId });
+	}
+
+	// Only what finds the passages goes to the frame, never what users wrote.
+	$effect(() => {
+		const sent = annotations.map(({ id, motivation, body, user, target, collection }) => ({
+			id,
+			unit: target.unit_id,
+			bookmark: motivation === 'bookmarking',
+			own: user.id === userId,
+			color: collection?.color ?? '',
+			marked: motivation === 'bookmarking' || !!body,
+			cfi: target.cfi ?? '',
+			exact: target.exact ?? '',
+			prefix: target.prefix ?? '',
+			suffix: target.suffix ?? '',
+			at: target.progression
+		}));
+		if (ready) {
+			post({ type: 'annotations', annotations: sent });
+		}
+	});
+
+	type Mark = { id: string; top: number; edge: number };
+	let marks = $state.raw<Mark[]>([]);
+
+	const marked = $derived(
+		marks.flatMap((mark) => {
+			const annotation = annotations.find(({ id }) => id === mark.id);
+			return annotation ? [{ annotation, ...mark }] : [];
+		})
+	);
+	const bookmarks = $derived(
+		marked.flatMap(({ annotation }) =>
+			annotation.motivation === 'bookmarking' ? [annotation] : []
+		)
+	);
+	$effect(() => onbookmarks(bookmarks));
+
+	// The frame measures from its own edge, which moves as the area around it
+	// changes width.
+	const besideColumn = $derived((areaWidth - columnWidth) / 2);
+	const columnShift = $derived(
+		hasNotes && !book.fixed && 2 * besideColumn >= noteRoom
+			? Math.max(0, noteRoom - besideColumn)
+			: 0
+	);
+	const frameLeft = $derived(besideColumn - columnShift);
+	const notes = $derived<PlacedNote[]>(
+		marked
+			.filter(({ annotation }) => annotation.motivation !== 'bookmarking')
+			.map(({ annotation, top, edge }) => ({ annotation, top, edge: frameLeft + edge }))
+	);
+
+	function marksOf(value: unknown): Mark[] {
+		return (Array.isArray(value) ? value : []).filter(
+			(mark) =>
+				typeof mark?.id === 'string' &&
+				typeof mark.top === 'number' &&
+				typeof mark.edge === 'number'
+		);
+	}
+
+	function targetOf(message: Record<string, unknown>): AnnotationTarget | undefined {
+		const { unit, at, cfi, exact, prefix, suffix } = message;
+		const index = typeof unit === 'string' ? book.indexOf(unit) : -1;
+		if (
+			index < 0 ||
+			typeof at !== 'number' ||
+			![cfi, exact, prefix, suffix].every((value) => typeof value === 'string')
+		) {
+			return undefined;
+		}
+		return {
+			unit_id: unit as string,
+			cfi: cfi as string,
+			exact: exact as string,
+			prefix: prefix as string,
+			suffix: suffix as string,
+			progression: at,
+			total_progression: book.progress(index, at)
+		};
 	}
 
 	function prefetch(index: number | undefined) {
@@ -183,6 +361,29 @@ ${layout}
 			case 'summary':
 				summarized(message);
 				break;
+			case 'marks':
+				marks = marksOf(message.marks);
+				break;
+			case 'selected': {
+				const target = targetOf(message);
+				const anchor = anchorOf(message.rect);
+				if (target && anchor) {
+					onselect(target, anchor);
+				}
+				break;
+			}
+			case 'unselected':
+				onselect();
+				break;
+			case 'annotation': {
+				const ids: unknown[] = Array.isArray(message.ids) ? message.ids : [];
+				const opened = ids.flatMap((id) => annotations.find((each) => each.id === id) ?? []);
+				const anchor = anchorOf(message.rect);
+				if (opened.length > 0 && anchor) {
+					onannotations(opened, anchor);
+				}
+				break;
+			}
 			case 'ready':
 				ready = true;
 				queued?.();
@@ -190,6 +391,9 @@ ${layout}
 				break;
 			case 'position': {
 				previews.close();
+				if (book.fixed) {
+					current = book.indexOf(message.unit);
+				}
 				const unit = book.readingOrder[current];
 				if (!unit) {
 					break;
@@ -202,6 +406,9 @@ ${layout}
 					cfi: message.cfi,
 					text: message.text
 				});
+				if (book.fixed) {
+					break;
+				}
 				if (message.left < ahead) {
 					prefetch(book.neighbor(current, 1));
 				}
@@ -212,6 +419,9 @@ ${layout}
 			}
 			case 'edge': {
 				previews.close();
+				if (book.fixed) {
+					break;
+				}
 				const step = message.direction === 'next' ? 1 : -1;
 				const index = book.neighbor(current, step);
 				if (index !== undefined) {
@@ -226,6 +436,19 @@ ${layout}
 						.then((blob) => post({ type: 'resource', id, blob }))
 						.catch(() => post({ type: 'resource', id }));
 				}
+				break;
+			case 'need-pages':
+				for (const id of message.ids as string[]) {
+					book
+						.page(id)
+						.then((blob) => post({ type: 'page', id, blob }))
+						.catch(() => post({ type: 'page', id }));
+				}
+				break;
+			case 'need-data':
+				pdfjsFile(message.kind, message.filename)
+					.catch(() => undefined)
+					.then((bytes) => post({ type: 'data', request: message.request, bytes }));
 				break;
 			case 'navigate':
 				previews.close();
@@ -394,7 +617,29 @@ ${layout}
 		}
 	}
 
+	async function showPages() {
+		const pages = book.readingOrder.map((unit) => ({
+			id: unit.id,
+			mediaType: unit.media_type,
+			width: unit.width ?? 0,
+			height: unit.height ?? 0
+		}));
+		const known = start.unitId !== undefined && book.indexOf(start.unitId) >= 0;
+		const target = known ? { unit: start.unitId, at: start.at ?? 0 } : 'start';
+		try {
+			const pdf = pages.some((page) => page.mediaType === 'application/pdf');
+			const scripts = pdf ? await pdfjsScripts() : {};
+			whenReady(() => post({ type: 'pages', pages, settings: settings(), target, ...scripts }));
+		} catch (error) {
+			onerror(error);
+		}
+	}
+
 	onMount(() => {
+		if (book.fixed) {
+			showPages();
+			return;
+		}
 		const index = start.unitId ? book.indexOf(start.unitId) : -1;
 		const first = index >= 0 ? index : (book.neighbor(-1, 1) ?? 0);
 		show(
@@ -409,7 +654,8 @@ ${layout}
 	// out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind]);
+		const text = book.fixed ? hasNotes : [fontSize, lineHeight];
+		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -422,19 +668,35 @@ ${layout}
 <svelte:window onmessage={received} />
 
 <div
-	class="mx-auto h-full w-full"
-	style:max-width="calc(60ch + {gap})"
-	style:font-family={fontFamily}
-	style:font-size={fontSize}
+	class="relative h-full w-full overflow-hidden"
+	bind:clientWidth={areaWidth}
+	bind:clientHeight={areaHeight}
 >
-	<iframe
-		bind:this={frame}
-		{title}
-		sandbox="allow-scripts"
-		srcdoc={document}
-		class="block h-full w-full border-0"
-		style:background
-	></iframe>
+	<div
+		class="mx-auto h-full w-full"
+		bind:clientWidth={columnWidth}
+		style:translate="{-columnShift}px"
+		style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
+		style:font-family={fontFamily}
+		style:font-size={textSize}
+	>
+		<iframe
+			bind:this={frame}
+			{title}
+			sandbox="allow-scripts"
+			srcdoc={document}
+			class="block h-full w-full border-0"
+			style:background
+		></iframe>
+	</div>
+	<MarginNotes
+		{notes}
+		width={areaWidth}
+		height={areaHeight}
+		{userId}
+		onopen={(annotation, anchor) => onannotations([annotation], anchor)}
+		onemphasize={emphasize}
+	/>
 </div>
 
 {#each previews.entries as entry, level (entry.key)}

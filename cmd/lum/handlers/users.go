@@ -55,6 +55,8 @@ type UpdateSettingsRequest struct {
 		DefaultDocumentDownloadable *bool               `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
 		ProfileVisibility           *sharing.Visibility `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
 		DefaultReadingVisibility    *sharing.Visibility `json:"default_reading_visibility,omitempty" enum:"private,public" doc:"Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (the reading.visibility setting is user_choice)"`
+		DefaultAnnotationVisibility *sharing.Visibility `json:"default_annotation_visibility,omitempty" enum:"private,public" doc:"Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)"`
+		DefaultShelfVisibility      *sharing.Visibility `json:"default_shelf_visibility,omitempty" enum:"private,public" doc:"Visibility a new shelf gets when its creation does not choose one: private (the user alone) or public (every user who sees the account)"`
 		ResumeAbandonedReadings     *bool               `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
 		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
@@ -196,6 +198,8 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
 		ProfileVisibility:           request.Body.ProfileVisibility,
 		DefaultReadingVisibility:    request.Body.DefaultReadingVisibility,
+		DefaultAnnotationVisibility: request.Body.DefaultAnnotationVisibility,
+		DefaultShelfVisibility:      request.Body.DefaultShelfVisibility,
 		ResumeAbandonedReadings:     request.Body.ResumeAbandonedReadings,
 		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
 		ReaderFetchBehind:           request.Body.ReaderFetchBehind,

@@ -14,6 +14,9 @@
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
+	import DocumentCover from '#lib/components/document-cover.svelte';
+	import DocumentRemoval from '#lib/components/document-removal.svelte';
+	import DocumentShelves from '#lib/components/document-shelves.svelte';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
@@ -125,14 +128,17 @@
 		</Alert.Root>
 	{:else if document.data}
 		{@const shown = document.data}
-		<header class="grid gap-1">
-			<h1 class="text-2xl font-semibold break-words">{titleOf(shown)}</h1>
-			{#if shown.manifestation?.subtitle}
-				<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
-			{/if}
-			{#if authorsOf(shown)}
-				<p class="break-words">{authorsOf(shown)}</p>
-			{/if}
+		<header class="flex items-end gap-4 sm:gap-6">
+			<DocumentCover document={shown} class="w-28 shrink-0 sm:w-36" />
+			<div class="grid min-w-0 gap-1">
+				<h1 class="text-2xl font-semibold break-words">{titleOf(shown)}</h1>
+				{#if shown.manifestation?.subtitle}
+					<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
+				{/if}
+				{#if authorsOf(shown)}
+					<p class="break-words">{authorsOf(shown)}</p>
+				{/if}
+			</div>
 		</header>
 
 		<div class="flex flex-wrap items-center gap-3">
@@ -199,6 +205,8 @@
 				{/if}
 			</section>
 		{/if}
+		<DocumentShelves documentId={shown.id} {instance} />
+
 		{#if readings.data?.items?.length}
 			<section class="grid gap-3 border-t pt-6" aria-labelledby="other-readers">
 				<h2 id="other-readers" class="text-lg font-medium">{m.other_readers()}</h2>
@@ -288,6 +296,10 @@
 			</form>
 		{:else if shown.description}
 			<p class="border-t pt-6 break-words whitespace-pre-line">{shown.description}</p>
+		{/if}
+
+		{#if owned}
+			<DocumentRemoval document={shown} {instance} />
 		{/if}
 	{/if}
 </div>

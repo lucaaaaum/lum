@@ -50,18 +50,24 @@ func (Direction) Values() []string {
 	return []string{string(DirectionLeftToRight), string(DirectionRightToLeft), string(DirectionAuto)}
 }
 
-// Unit is one part of the reading order: an EPUB spine item, and later a PDF
-// page or a section of a text file. Linear is false for parts read only when
-// something links to them, such as footnotes gathered in a unit of their own.
-// Characters counts the text it holds, so the reader can tell how much of the
-// book is left before it has loaded every unit. Resources lists what the unit
-// needs, directly or through its stylesheets.
+// Unit is one part of the reading order: an EPUB spine item or a PDF page,
+// and later a section of a text file. Linear is false for parts read only
+// when something links to them, such as footnotes gathered in a unit of
+// their own. Characters counts the text it holds, so the reader can tell how
+// much of the book is left before it has loaded every unit; it is zero when
+// the format cannot tell, and the reader then counts every unit alike.
+// Resources lists what the unit needs, directly or through its stylesheets.
+// Width and Height are the size of a fixed-layout unit's page in CSS pixels,
+// zero for a reflowable one, so the reader can lay out every page of the book
+// before it fetches any.
 type Unit struct {
 	Id         string
 	MediaType  string
 	Linear     bool
 	Characters int
 	Resources  []string
+	Width      float64
+	Height     float64
 }
 
 // Heading is an entry of the table of contents. It points to a unit, and to a
@@ -112,13 +118,17 @@ type Content struct {
 // comes out safe to show inside the instance's own pages: scripts and event
 // handlers removed, references to other files replaced by the identifiers of
 // the publication's units and resources, and the publisher's styles kept
-// below the reader's settings. Unit and Resource fail with ErrNotInPublication
-// for an identifier the publication does not have, and every method fails
-// with ErrUnreadable when the file cannot be read as its format.
+// below the reader's settings. Cover answers the image the publication shows
+// on its cover, read without going through its units, so a library can show
+// many covers at once. Unit and Resource fail with ErrNotInPublication for an
+// identifier the publication does not have, and Cover when it has no cover;
+// every method fails with ErrUnreadable when the file cannot be read as its
+// format.
 type PublicationFormat interface {
 	Publication(ctx context.Context, r io.ReaderAt, size int64) (*Publication, error)
 	Unit(ctx context.Context, r io.ReaderAt, size int64, id string) (*Content, error)
 	Resource(ctx context.Context, r io.ReaderAt, size int64, id string) (*Content, error)
+	Cover(ctx context.Context, r io.ReaderAt, size int64) (*Content, error)
 }
 
 var (
