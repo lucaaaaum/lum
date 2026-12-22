@@ -211,17 +211,24 @@
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
-	const writing = $derived(
+	const formOpen = $derived(
 		focus?.kind === 'passage'
 			? focus.writing
 			: focus?.kind === 'annotation' && focus.annotation.user.id === me.data?.id
 	);
+	let unsaved = $state(false);
 
-	// A note being written stays open whatever happens to the selection or the
-	// page behind it.
+	// What the user changed and did not save yet stays open whatever they
+	// select. A form they only opened gives way to a new selection, so a part of
+	// a highlight can be selected right after clicking it.
 	function selected(target?: AnnotationTarget, anchor?: Anchor) {
-		if (!writing) {
-			focus = target && anchor ? { kind: 'passage', anchor, target, writing: false } : undefined;
+		if (unsaved) {
+			return;
+		}
+		if (target && anchor) {
+			focus = { kind: 'passage', anchor, target, selected: true, writing: false };
+		} else if (focus?.kind === 'passage' && focus.selected && !focus.writing) {
+			focus = undefined;
 		}
 	}
 
@@ -230,6 +237,18 @@
 			reader?.unselect();
 		}
 		focus = undefined;
+		unsaved = false;
+		reader?.emphasize(null);
+	}
+
+	function openAnnotations(opened: Annotation[], anchor: Anchor) {
+		if (unsaved) {
+			return;
+		}
+		focus =
+			opened.length === 1
+				? { kind: 'annotation', anchor, annotation: opened[0] }
+				: { kind: 'annotations', anchor, annotations: opened };
 	}
 
 	function openAnnotation({ target }: Annotation) {
@@ -263,7 +282,9 @@
 	let bookmarkFailure = $state<unknown>();
 
 	function placed(reached: Place) {
-		if (!writing) {
+		// Opening a phone's keyboard moves the page too, which must not close the
+		// form it was opened for.
+		if (!formOpen) {
 			focus = undefined;
 		}
 		bookmarkFailure = undefined;
@@ -651,7 +672,7 @@
 				{annotations}
 				userId={me.data?.id}
 				onselect={selected}
-				onannotation={(annotation, anchor) => (focus = { kind: 'annotation', annotation, anchor })}
+				onannotations={openAnnotations}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
@@ -673,6 +694,25 @@
 								focus = { ...focus, writing: true };
 							}
 						}}
+						onchoose={(annotation) => {
+							if (focus) {
+								reader?.emphasize(null);
+								focus = { kind: 'annotation', anchor: focus.anchor, annotation };
+							}
+						}}
+						onagain={({ target }) => {
+							if (focus) {
+								focus = {
+									kind: 'passage',
+									anchor: focus.anchor,
+									target,
+									selected: false,
+									writing: false
+								};
+							}
+						}}
+						onemphasize={(id) => reader?.emphasize(id)}
+						onchange={(changed) => (unsaved = changed)}
 						onclose={unfocus}
 					/>
 				{/key}

@@ -228,3 +228,22 @@ func TestAnnotationCollectionEnumTagsMatchTheirValues(t *testing.T) {
 		}
 	}
 }
+
+func TestHighlightsMayOverlap(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	doc := upload(t, api, machado, nil)
+	phrases := createCollection(t, api, machado, "Frases", "#4a90c2")
+	review := createCollection(t, api, machado, "A revisar", "#d0021b")
+
+	inside := highlight("chapter-1", 0.1, map[string]any{"body": "inside"})
+	inside["target"].(map[string]any)["exact"] = "cigana oblíqua"
+	inside["target"].(map[string]any)["cfi"] = "/4/2,/1:22,/1:36"
+	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "first", "collection_id": phrases.Id}))
+	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "second", "collection_id": review.Id}))
+	annotate(t, api, doc.Id, machado, inside)
+
+	if got := bodiesOf(decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id), machado))); !reflect.DeepEqual(got, []string{"first", "second", "inside"}) {
+		t.Errorf("annotations = %q, want the passage in both collections and the part of it", got)
+	}
+}

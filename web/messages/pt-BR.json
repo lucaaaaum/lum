@@ -351,5 +351,8 @@
 	"color_purple": "Roxo",
 	"color_blue": "Azul",
 	"color_teal": "Turquesa",
-	"color_green": "Verde"
+	"color_green": "Verde",
+	"annotations_here": "Há mais de uma marcação aqui. Qual delas?",
+	"annotation_highlight_again": "Marcar este trecho de novo",
+	"collection_none": "Sem grupo"
 }

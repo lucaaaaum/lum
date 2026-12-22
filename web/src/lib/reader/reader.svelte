@@ -41,7 +41,7 @@
 		start,
 		title,
 		onselect,
-		onannotation,
+		onannotations,
 		onbookmarks,
 		onplace,
 		onjump,
@@ -63,8 +63,11 @@
 		title: string;
 		/** Called with the passage the user selected and where it is, and without them once none is. */
 		onselect: (target?: AnnotationTarget, anchor?: Anchor) => void;
-		/** Called when the user opens an annotation, from its passage or its note. */
-		onannotation: (annotation: Annotation, anchor: Anchor) => void;
+		/**
+		 * Called when the user opens an annotation from its note, or those a
+		 * click on the text falls on, the one on top first.
+		 */
+		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
 		onplace: (place: Place) => void;
@@ -232,6 +235,11 @@ ${layout}
 		post({ type: 'unselect' });
 	}
 
+	/** Makes an annotation's passage stand out, or none with null. */
+	export function emphasize(annotationId: string | null) {
+		post({ type: 'emphasize', id: annotationId });
+	}
+
 	// Only what finds the passages goes to the frame, never what users wrote.
 	$effect(() => {
 		const sent = annotations.map(({ id, motivation, body, user, target, collection }) => ({
@@ -355,10 +363,11 @@ ${layout}
 				onselect();
 				break;
 			case 'annotation': {
-				const annotation = annotations.find(({ id }) => id === message.id);
+				const ids: unknown[] = Array.isArray(message.ids) ? message.ids : [];
+				const opened = ids.flatMap((id) => annotations.find((each) => each.id === id) ?? []);
 				const anchor = anchorOf(message.rect);
-				if (annotation && anchor) {
-					onannotation(annotation, anchor);
+				if (opened.length > 0 && anchor) {
+					onannotations(opened, anchor);
 				}
 				break;
 			}
@@ -671,8 +680,8 @@ ${layout}
 		width={areaWidth}
 		height={areaHeight}
 		{userId}
-		onopen={onannotation}
-		onemphasize={(id) => post({ type: 'emphasize', id })}
+		onopen={(annotation, anchor) => onannotations([annotation], anchor)}
+		onemphasize={emphasize}
 	/>
 </div>
 

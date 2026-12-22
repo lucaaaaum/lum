@@ -137,7 +137,7 @@
 - [x] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
 - [x] Highlights filtered by group in the annotations panel.
 - [x] Screen of a highlight group, with its passages from every book, each opening the book there.
-- [ ] A highlight in more than one group.
+- [x] Highlights over one another, even on the very same passage, each with its own group and note.
 - [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
 - [ ] Highlights that run across the pages of a PDF.
 - [ ] Screen with the user's annotations on every book, searched by passage and note.

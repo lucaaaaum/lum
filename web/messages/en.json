@@ -351,5 +351,8 @@
 	"color_purple": "Purple",
 	"color_blue": "Blue",
 	"color_teal": "Teal",
-	"color_green": "Green"
+	"color_green": "Green",
+	"annotations_here": "More than one highlight here. Which one?",
+	"annotation_highlight_again": "Highlight this passage again",
+	"collection_none": "No group"
 }
