@@ -323,7 +323,7 @@
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
 - [x] Position and progress always visible.
 - [x] Text size and line height, as profile settings.
-- [ ] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [x] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
 - [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
@@ -348,7 +348,7 @@
 - [ ] How long the reader rests at a chapter's edge before rolling opens the next one (half a second by default), as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
-- [ ] Warm night theme.
+- [x] Warm night theme, as a palette of the reader.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.

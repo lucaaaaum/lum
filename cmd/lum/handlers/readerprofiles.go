@@ -42,6 +42,18 @@ type CreateReaderProfileRequest struct {
 		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size; left out, the profile takes the default, 100"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height); left out, the profile takes the default, 1.5"`
+		Typeface           *reader.Typeface    `json:"typeface,omitempty" enum:"serif,sans_serif,literata,atkinson_hyperlegible,open_dyslexic,publisher" doc:"Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose; left out, the profile takes the default, the system's serif"`
+		LineLength         *int                `json:"line_length,omitempty" minimum:"1" doc:"Longest line of a column, in characters (CSS ch); left out, the profile takes the default, 60"`
+		LetterSpacing      *float64            `json:"letter_spacing,omitempty" minimum:"0" doc:"Space added between letters, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0"`
+		WordSpacing        *float64            `json:"word_spacing,omitempty" minimum:"0" doc:"Space added between words, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0"`
+		ParagraphSpacing   *float64            `json:"paragraph_spacing,omitempty" minimum:"0" doc:"Space after each paragraph, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0"`
+		MarginInline       *int                `json:"margin_inline,omitempty" minimum:"0" doc:"Space on each side of a column, in CSS pixels, so two columns are twice as far apart; left out, the profile takes the default, 24"`
+		MarginBlock        *int                `json:"margin_block,omitempty" minimum:"0" doc:"Space above and below the text, in CSS pixels; left out, the profile takes the default, 32"`
+		TextAlign          *reader.TextAlign   `json:"text_align,omitempty" enum:"start,justify" doc:"How lines are aligned: at their start, or justified, which always hyphenates; left out, the profile takes the default, start"`
+		Hyphenation        *bool               `json:"hyphenation,omitempty" doc:"Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; left out, the profile takes the default, off"`
+		Palette            *reader.Palette     `json:"palette,omitempty" enum:"paper,white,sepia,night,custom" doc:"Colors of the text and the page: a ready pair, or custom, which takes text_color and background_color; left out, the profile takes the default, paper"`
+		TextColor          *string             `json:"text_color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"Color of the text in the custom palette, an sRGB color in CSS hexadecimal notation, such as #221e19; left out, the profile takes the default, #221e19"`
+		BackgroundColor    *string             `json:"background_color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6; left out, the profile takes the default, #f8f2e6"`
 		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
 		FetchBehind        *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
 		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on"`
@@ -59,12 +71,24 @@ type UpdateReaderProfileRequest struct {
 		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height)"`
+		Typeface           *reader.Typeface    `json:"typeface,omitempty" enum:"serif,sans_serif,literata,atkinson_hyperlegible,open_dyslexic,publisher" doc:"Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose"`
+		LineLength         *int                `json:"line_length,omitempty" minimum:"1" doc:"Longest line of a column, in characters (CSS ch)"`
+		LetterSpacing      *float64            `json:"letter_spacing,omitempty" minimum:"0" doc:"Space added between letters, as a multiple of the size of the text; 0 leaves the book's own"`
+		WordSpacing        *float64            `json:"word_spacing,omitempty" minimum:"0" doc:"Space added between words, as a multiple of the size of the text; 0 leaves the book's own"`
+		ParagraphSpacing   *float64            `json:"paragraph_spacing,omitempty" minimum:"0" doc:"Space after each paragraph, as a multiple of the size of the text; 0 leaves the book's own"`
+		MarginInline       *int                `json:"margin_inline,omitempty" minimum:"0" doc:"Space on each side of a column, in CSS pixels, so two columns are twice as far apart"`
+		MarginBlock        *int                `json:"margin_block,omitempty" minimum:"0" doc:"Space above and below the text, in CSS pixels"`
+		TextAlign          *reader.TextAlign   `json:"text_align,omitempty" enum:"start,justify" doc:"How lines are aligned: at their start, or justified, which always hyphenates"`
+		Hyphenation        *bool               `json:"hyphenation,omitempty" doc:"Whether words are hyphenated at the end of lines aligned at their start; justified lines always are"`
+		Palette            *reader.Palette     `json:"palette,omitempty" enum:"paper,white,sepia,night,custom" doc:"Colors of the text and the page: a ready pair, or custom, which takes text_color and background_color"`
+		TextColor          *string             `json:"text_color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"Color of the text in the custom palette, an sRGB color in CSS hexadecimal notation, such as #221e19"`
+		BackgroundColor    *string             `json:"background_color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6"`
 		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422"`
 		FetchBehind        *int                `json:"fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown. More than the instance allows answers 422"`
 		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup"`
 		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads"`
 		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads"`
-		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,column_count,font_size,line_height,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
+		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,column_count,font_size,line_height,typeface,line_length,letter_spacing,word_spacing,paragraph_spacing,margin_inline,margin_block,text_align,hyphenation,palette,text_color,background_color,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
 	}
 }
 
@@ -149,6 +173,18 @@ func (h *ReaderProfilesHandler) CreateProfile(ctx context.Context, request *Crea
 		ColumnCount:        request.Body.ColumnCount,
 		FontSize:           request.Body.FontSize,
 		LineHeight:         request.Body.LineHeight,
+		Typeface:           request.Body.Typeface,
+		LineLength:         request.Body.LineLength,
+		LetterSpacing:      request.Body.LetterSpacing,
+		WordSpacing:        request.Body.WordSpacing,
+		ParagraphSpacing:   request.Body.ParagraphSpacing,
+		MarginInline:       request.Body.MarginInline,
+		MarginBlock:        request.Body.MarginBlock,
+		TextAlign:          request.Body.TextAlign,
+		Hyphenation:        request.Body.Hyphenation,
+		Palette:            request.Body.Palette,
+		TextColor:          request.Body.TextColor,
+		BackgroundColor:    request.Body.BackgroundColor,
 		FetchAhead:         request.Body.FetchAhead,
 		FetchBehind:        request.Body.FetchBehind,
 		NotePopups:         request.Body.NotePopups,
@@ -209,6 +245,18 @@ func (h *ReaderProfilesHandler) UpdateProfile(ctx context.Context, request *Upda
 		ColumnCount:        request.Body.ColumnCount,
 		FontSize:           request.Body.FontSize,
 		LineHeight:         request.Body.LineHeight,
+		Typeface:           request.Body.Typeface,
+		LineLength:         request.Body.LineLength,
+		LetterSpacing:      request.Body.LetterSpacing,
+		WordSpacing:        request.Body.WordSpacing,
+		ParagraphSpacing:   request.Body.ParagraphSpacing,
+		MarginInline:       request.Body.MarginInline,
+		MarginBlock:        request.Body.MarginBlock,
+		TextAlign:          request.Body.TextAlign,
+		Hyphenation:        request.Body.Hyphenation,
+		Palette:            request.Body.Palette,
+		TextColor:          request.Body.TextColor,
+		BackgroundColor:    request.Body.BackgroundColor,
 		FetchAhead:         request.Body.FetchAhead,
 		FetchBehind:        request.Body.FetchBehind,
 		NotePopups:         request.Body.NotePopups,

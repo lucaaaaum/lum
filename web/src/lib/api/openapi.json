@@ -830,6 +830,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "background_color": {
+            "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6; left out, the profile takes the default, #f8f2e6",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
           "column_count": {
             "description": "How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2",
             "format": "int64",
@@ -867,15 +872,43 @@
             "minimum": 1,
             "type": "integer"
           },
+          "hyphenation": {
+            "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; left out, the profile takes the default, off",
+            "type": "boolean"
+          },
+          "letter_spacing": {
+            "description": "Space added between letters, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
           "line_height": {
             "description": "Distance between the lines of text, as a multiple of its size (CSS line-height); left out, the profile takes the default, 1.5",
             "format": "double",
             "minimum": 1,
             "type": "number"
           },
+          "line_length": {
+            "description": "Longest line of a column, in characters (CSS ch); left out, the profile takes the default, 60",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "link_popups": {
             "description": "Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on",
             "type": "boolean"
+          },
+          "margin_block": {
+            "description": "Space above and below the text, in CSS pixels; left out, the profile takes the default, 32",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "margin_inline": {
+            "description": "Space on each side of a column, in CSS pixels, so two columns are twice as far apart; left out, the profile takes the default, 24",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "name": {
             "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
@@ -887,6 +920,48 @@
             "description": "Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on",
             "type": "boolean"
           },
+          "palette": {
+            "description": "Colors of the text and the page: a ready pair, or custom, which takes text_color and background_color; left out, the profile takes the default, paper",
+            "enum": [
+              "paper",
+              "white",
+              "sepia",
+              "night",
+              "custom"
+            ],
+            "type": "string"
+          },
+          "paragraph_spacing": {
+            "description": "Space after each paragraph, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
+          "text_align": {
+            "description": "How lines are aligned: at their start, or justified, which always hyphenates; left out, the profile takes the default, start",
+            "enum": [
+              "start",
+              "justify"
+            ],
+            "type": "string"
+          },
+          "text_color": {
+            "description": "Color of the text in the custom palette, an sRGB color in CSS hexadecimal notation, such as #221e19; left out, the profile takes the default, #221e19",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
+          "typeface": {
+            "description": "Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose; left out, the profile takes the default, the system's serif",
+            "enum": [
+              "serif",
+              "sans_serif",
+              "literata",
+              "atkinson_hyperlegible",
+              "open_dyslexic",
+              "publisher"
+            ],
+            "type": "string"
+          },
           "wheel_paging": {
             "description": "Which page turning the mouse wheel down shows while the reader turns pages; left out, the profile takes the default, the next one",
             "enum": [
@@ -895,6 +970,12 @@
               "off"
             ],
             "type": "string"
+          },
+          "word_spacing": {
+            "description": "Space added between words, as a multiple of the size of the text; 0 leaves the book's own; left out, the profile takes the default, 0",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -2433,6 +2514,24 @@
         ],
         "type": "object"
       },
+      "ProfileColorDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
       "ProfileColumnCountDto": {
         "additionalProperties": false,
         "properties": {
@@ -2465,6 +2564,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "background_color": {
+            "$ref": "#/components/schemas/ProfileColorDto",
+            "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6"
+          },
           "column_count": {
             "$ref": "#/components/schemas/ProfileColumnCountDto",
             "description": "How many columns of text a page shows at most, while the reader turns pages; a screen too narrow for them shows fewer, and a fixed layout, such as a PDF, ignores it"
@@ -2489,17 +2592,37 @@
             "$ref": "#/components/schemas/ProfileFontSizeDto",
             "description": "Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"
           },
+          "hyphenation": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; a fixed layout, such as a PDF, ignores it"
+          },
           "id": {
             "description": "Unique identifier of the profile (UUIDv7)",
             "type": "string"
+          },
+          "letter_spacing": {
+            "$ref": "#/components/schemas/ProfileSpacingDto",
+            "description": "Space added between letters, as a multiple of the size of the text; 0 leaves the book's own; a fixed layout, such as a PDF, ignores it"
           },
           "line_height": {
             "$ref": "#/components/schemas/ProfileLineHeightDto",
             "description": "Distance between the lines of text, as a multiple of its size (CSS line-height); a fixed layout, such as a PDF, ignores it"
           },
+          "line_length": {
+            "$ref": "#/components/schemas/ProfileLineLengthDto",
+            "description": "Longest line of a column, in characters (CSS ch); a fixed layout, such as a PDF, ignores it"
+          },
           "link_popups": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
             "description": "Whether pointing at a link to another part of the book previews where it leads in a popup"
+          },
+          "margin_block": {
+            "$ref": "#/components/schemas/ProfileMarginDto",
+            "description": "Space above and below the text, in CSS pixels; a fixed layout, such as a PDF, ignores it"
+          },
+          "margin_inline": {
+            "$ref": "#/components/schemas/ProfileMarginDto",
+            "description": "Space on each side of a column, in CSS pixels, so two columns are twice as far apart; a fixed layout, such as a PDF, ignores it"
           },
           "name": {
             "description": "Name the user gave the profile, such as the device it is for",
@@ -2509,9 +2632,33 @@
             "$ref": "#/components/schemas/ProfileSwitchDto",
             "description": "Whether pointing at a footnote reference shows the note in a popup"
           },
+          "palette": {
+            "$ref": "#/components/schemas/ProfilePaletteDto",
+            "description": "Colors of the text and the page: a ready pair, or custom, which takes text_color and background_color"
+          },
+          "paragraph_spacing": {
+            "$ref": "#/components/schemas/ProfileSpacingDto",
+            "description": "Space after each paragraph, as a multiple of the size of the text; 0 leaves the book's own; a fixed layout, such as a PDF, ignores it"
+          },
+          "text_align": {
+            "$ref": "#/components/schemas/ProfileTextAlignDto",
+            "description": "How lines are aligned: at their start, or justified, which always hyphenates; a fixed layout, such as a PDF, ignores it"
+          },
+          "text_color": {
+            "$ref": "#/components/schemas/ProfileColorDto",
+            "description": "Color of the text in the custom palette, an sRGB color in CSS hexadecimal notation, such as #221e19"
+          },
+          "typeface": {
+            "$ref": "#/components/schemas/ProfileTypefaceDto",
+            "description": "Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose; a fixed layout, such as a PDF, ignores it"
+          },
           "wheel_paging": {
             "$ref": "#/components/schemas/ProfileWheelPagingDto",
             "description": "Which page turning the mouse wheel down shows while the reader turns pages: the next one, the previous one, or none; scrolling leaves the wheel to the browser"
+          },
+          "word_spacing": {
+            "$ref": "#/components/schemas/ProfileSpacingDto",
+            "description": "Space added between words, as a multiple of the size of the text; 0 leaves the book's own; a fixed layout, such as a PDF, ignores it"
           }
         },
         "required": [
@@ -2522,6 +2669,18 @@
           "column_count",
           "font_size",
           "line_height",
+          "typeface",
+          "line_length",
+          "letter_spacing",
+          "word_spacing",
+          "paragraph_spacing",
+          "margin_inline",
+          "margin_block",
+          "text_align",
+          "hyphenation",
+          "palette",
+          "text_color",
+          "background_color",
           "fetch_ahead",
           "fetch_behind",
           "note_popups",
@@ -2589,6 +2748,44 @@
         ],
         "type": "object"
       },
+      "ProfileLineLengthDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileMarginDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
       "ProfilePagesDto": {
         "additionalProperties": false,
         "properties": {
@@ -2608,6 +2805,49 @@
         ],
         "type": "object"
       },
+      "ProfilePaletteDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "paper",
+              "white",
+              "sepia",
+              "night",
+              "custom"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileSpacingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
       "ProfileSwitchDto": {
         "additionalProperties": false,
         "properties": {
@@ -2617,6 +2857,27 @@
           },
           "value": {
             "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileTextAlignDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "start",
+              "justify"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -2645,6 +2906,31 @@
           "language",
           "text",
           "credit"
+        ],
+        "type": "object"
+      },
+      "ProfileTypefaceDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "serif",
+              "sans_serif",
+              "literata",
+              "atkinson_hyperlegible",
+              "open_dyslexic",
+              "publisher"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
         ],
         "type": "object"
       },
@@ -3928,6 +4214,11 @@
             "readOnly": true,
             "type": "string"
           },
+          "background_color": {
+            "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
           "column_count": {
             "description": "How many columns of text a page shows at most, while the reader turns pages",
             "format": "int64",
@@ -3965,15 +4256,43 @@
             "minimum": 1,
             "type": "integer"
           },
+          "hyphenation": {
+            "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are",
+            "type": "boolean"
+          },
+          "letter_spacing": {
+            "description": "Space added between letters, as a multiple of the size of the text; 0 leaves the book's own",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
           "line_height": {
             "description": "Distance between the lines of text, as a multiple of its size (CSS line-height)",
             "format": "double",
             "minimum": 1,
             "type": "number"
           },
+          "line_length": {
+            "description": "Longest line of a column, in characters (CSS ch)",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "link_popups": {
             "description": "Whether pointing at a link to another part of the book previews where it leads",
             "type": "boolean"
+          },
+          "margin_block": {
+            "description": "Space above and below the text, in CSS pixels",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "margin_inline": {
+            "description": "Space on each side of a column, in CSS pixels, so two columns are twice as far apart",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "name": {
             "description": "Name of the profile, such as the device it is for; unique among the user's profiles",
@@ -3985,6 +4304,23 @@
             "description": "Whether pointing at a footnote reference shows the note in a popup",
             "type": "boolean"
           },
+          "palette": {
+            "description": "Colors of the text and the page: a ready pair, or custom, which takes text_color and background_color",
+            "enum": [
+              "paper",
+              "white",
+              "sepia",
+              "night",
+              "custom"
+            ],
+            "type": "string"
+          },
+          "paragraph_spacing": {
+            "description": "Space after each paragraph, as a multiple of the size of the text; 0 leaves the book's own",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
           "restore": {
             "description": "Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored",
             "items": {
@@ -3994,6 +4330,18 @@
                 "column_count",
                 "font_size",
                 "line_height",
+                "typeface",
+                "line_length",
+                "letter_spacing",
+                "word_spacing",
+                "paragraph_spacing",
+                "margin_inline",
+                "margin_block",
+                "text_align",
+                "hyphenation",
+                "palette",
+                "text_color",
+                "background_color",
                 "fetch_ahead",
                 "fetch_behind",
                 "note_popups",
@@ -4007,6 +4355,31 @@
               "null"
             ]
           },
+          "text_align": {
+            "description": "How lines are aligned: at their start, or justified, which always hyphenates",
+            "enum": [
+              "start",
+              "justify"
+            ],
+            "type": "string"
+          },
+          "text_color": {
+            "description": "Color of the text in the custom palette, an sRGB color in CSS hexadecimal notation, such as #221e19",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
+          "typeface": {
+            "description": "Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose",
+            "enum": [
+              "serif",
+              "sans_serif",
+              "literata",
+              "atkinson_hyperlegible",
+              "open_dyslexic",
+              "publisher"
+            ],
+            "type": "string"
+          },
           "wheel_paging": {
             "description": "Which page turning the mouse wheel down shows while the reader turns pages",
             "enum": [
@@ -4015,6 +4388,12 @@
               "off"
             ],
             "type": "string"
+          },
+          "word_spacing": {
+            "description": "Space added between words, as a multiple of the size of the text; 0 leaves the book's own",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
           }
         },
         "type": "object"

@@ -35,6 +35,30 @@ const (
 	FieldFontSize = "font_size"
 	// FieldLineHeight holds the string denoting the line_height field in the database.
 	FieldLineHeight = "line_height"
+	// FieldTypeface holds the string denoting the typeface field in the database.
+	FieldTypeface = "typeface"
+	// FieldLineLength holds the string denoting the line_length field in the database.
+	FieldLineLength = "line_length"
+	// FieldLetterSpacing holds the string denoting the letter_spacing field in the database.
+	FieldLetterSpacing = "letter_spacing"
+	// FieldWordSpacing holds the string denoting the word_spacing field in the database.
+	FieldWordSpacing = "word_spacing"
+	// FieldParagraphSpacing holds the string denoting the paragraph_spacing field in the database.
+	FieldParagraphSpacing = "paragraph_spacing"
+	// FieldMarginInline holds the string denoting the margin_inline field in the database.
+	FieldMarginInline = "margin_inline"
+	// FieldMarginBlock holds the string denoting the margin_block field in the database.
+	FieldMarginBlock = "margin_block"
+	// FieldTextAlign holds the string denoting the text_align field in the database.
+	FieldTextAlign = "text_align"
+	// FieldHyphenation holds the string denoting the hyphenation field in the database.
+	FieldHyphenation = "hyphenation"
+	// FieldPalette holds the string denoting the palette field in the database.
+	FieldPalette = "palette"
+	// FieldTextColor holds the string denoting the text_color field in the database.
+	FieldTextColor = "text_color"
+	// FieldBackgroundColor holds the string denoting the background_color field in the database.
+	FieldBackgroundColor = "background_color"
 	// FieldFetchAhead holds the string denoting the fetch_ahead field in the database.
 	FieldFetchAhead = "fetch_ahead"
 	// FieldFetchBehind holds the string denoting the fetch_behind field in the database.
@@ -70,6 +94,18 @@ var Columns = []string{
 	FieldColumnCount,
 	FieldFontSize,
 	FieldLineHeight,
+	FieldTypeface,
+	FieldLineLength,
+	FieldLetterSpacing,
+	FieldWordSpacing,
+	FieldParagraphSpacing,
+	FieldMarginInline,
+	FieldMarginBlock,
+	FieldTextAlign,
+	FieldHyphenation,
+	FieldPalette,
+	FieldTextColor,
+	FieldBackgroundColor,
 	FieldFetchAhead,
 	FieldFetchBehind,
 	FieldNotePopups,
@@ -102,6 +138,22 @@ var (
 	FontSizeValidator func(int) error
 	// LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
 	LineHeightValidator func(float64) error
+	// LineLengthValidator is a validator for the "line_length" field. It is called by the builders before save.
+	LineLengthValidator func(int) error
+	// LetterSpacingValidator is a validator for the "letter_spacing" field. It is called by the builders before save.
+	LetterSpacingValidator func(float64) error
+	// WordSpacingValidator is a validator for the "word_spacing" field. It is called by the builders before save.
+	WordSpacingValidator func(float64) error
+	// ParagraphSpacingValidator is a validator for the "paragraph_spacing" field. It is called by the builders before save.
+	ParagraphSpacingValidator func(float64) error
+	// MarginInlineValidator is a validator for the "margin_inline" field. It is called by the builders before save.
+	MarginInlineValidator func(int) error
+	// MarginBlockValidator is a validator for the "margin_block" field. It is called by the builders before save.
+	MarginBlockValidator func(int) error
+	// TextColorValidator is a validator for the "text_color" field. It is called by the builders before save.
+	TextColorValidator func(string) error
+	// BackgroundColorValidator is a validator for the "background_color" field. It is called by the builders before save.
+	BackgroundColorValidator func(string) error
 	// FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	FetchAheadValidator func(int) error
 	// FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
@@ -127,6 +179,36 @@ func WheelPagingValidator(wp reader.WheelPaging) error {
 		return nil
 	default:
 		return fmt.Errorf("readerprofile: invalid enum value for wheel_paging field: %q", wp)
+	}
+}
+
+// TypefaceValidator is a validator for the "typeface" field enum values. It is called by the builders before save.
+func TypefaceValidator(t reader.Typeface) error {
+	switch t {
+	case "serif", "sans_serif", "literata", "atkinson_hyperlegible", "open_dyslexic", "publisher":
+		return nil
+	default:
+		return fmt.Errorf("readerprofile: invalid enum value for typeface field: %q", t)
+	}
+}
+
+// TextAlignValidator is a validator for the "text_align" field enum values. It is called by the builders before save.
+func TextAlignValidator(ta reader.TextAlign) error {
+	switch ta {
+	case "start", "justify":
+		return nil
+	default:
+		return fmt.Errorf("readerprofile: invalid enum value for text_align field: %q", ta)
+	}
+}
+
+// PaletteValidator is a validator for the "palette" field enum values. It is called by the builders before save.
+func PaletteValidator(pa reader.Palette) error {
+	switch pa {
+	case "paper", "white", "sepia", "night", "custom":
+		return nil
+	default:
+		return fmt.Errorf("readerprofile: invalid enum value for palette field: %q", pa)
 	}
 }
 
@@ -181,6 +263,66 @@ func ByFontSize(opts ...sql.OrderTermOption) OrderOption {
 // ByLineHeight orders the results by the line_height field.
 func ByLineHeight(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLineHeight, opts...).ToFunc()
+}
+
+// ByTypeface orders the results by the typeface field.
+func ByTypeface(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTypeface, opts...).ToFunc()
+}
+
+// ByLineLength orders the results by the line_length field.
+func ByLineLength(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLineLength, opts...).ToFunc()
+}
+
+// ByLetterSpacing orders the results by the letter_spacing field.
+func ByLetterSpacing(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLetterSpacing, opts...).ToFunc()
+}
+
+// ByWordSpacing orders the results by the word_spacing field.
+func ByWordSpacing(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWordSpacing, opts...).ToFunc()
+}
+
+// ByParagraphSpacing orders the results by the paragraph_spacing field.
+func ByParagraphSpacing(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldParagraphSpacing, opts...).ToFunc()
+}
+
+// ByMarginInline orders the results by the margin_inline field.
+func ByMarginInline(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMarginInline, opts...).ToFunc()
+}
+
+// ByMarginBlock orders the results by the margin_block field.
+func ByMarginBlock(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMarginBlock, opts...).ToFunc()
+}
+
+// ByTextAlign orders the results by the text_align field.
+func ByTextAlign(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTextAlign, opts...).ToFunc()
+}
+
+// ByHyphenation orders the results by the hyphenation field.
+func ByHyphenation(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHyphenation, opts...).ToFunc()
+}
+
+// ByPalette orders the results by the palette field.
+func ByPalette(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPalette, opts...).ToFunc()
+}
+
+// ByTextColor orders the results by the text_color field.
+func ByTextColor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTextColor, opts...).ToFunc()
+}
+
+// ByBackgroundColor orders the results by the background_color field.
+func ByBackgroundColor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBackgroundColor, opts...).ToFunc()
 }
 
 // ByFetchAhead orders the results by the fetch_ahead field.

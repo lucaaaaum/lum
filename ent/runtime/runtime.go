@@ -1262,12 +1262,72 @@ func init() {
 	readerprofileDescLineHeight := readerprofileFields[6].Descriptor()
 	// readerprofile.LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
 	readerprofile.LineHeightValidator = readerprofileDescLineHeight.Validators[0].(func(float64) error)
+	// readerprofileDescLineLength is the schema descriptor for line_length field.
+	readerprofileDescLineLength := readerprofileFields[8].Descriptor()
+	// readerprofile.LineLengthValidator is a validator for the "line_length" field. It is called by the builders before save.
+	readerprofile.LineLengthValidator = readerprofileDescLineLength.Validators[0].(func(int) error)
+	// readerprofileDescLetterSpacing is the schema descriptor for letter_spacing field.
+	readerprofileDescLetterSpacing := readerprofileFields[9].Descriptor()
+	// readerprofile.LetterSpacingValidator is a validator for the "letter_spacing" field. It is called by the builders before save.
+	readerprofile.LetterSpacingValidator = readerprofileDescLetterSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescWordSpacing is the schema descriptor for word_spacing field.
+	readerprofileDescWordSpacing := readerprofileFields[10].Descriptor()
+	// readerprofile.WordSpacingValidator is a validator for the "word_spacing" field. It is called by the builders before save.
+	readerprofile.WordSpacingValidator = readerprofileDescWordSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescParagraphSpacing is the schema descriptor for paragraph_spacing field.
+	readerprofileDescParagraphSpacing := readerprofileFields[11].Descriptor()
+	// readerprofile.ParagraphSpacingValidator is a validator for the "paragraph_spacing" field. It is called by the builders before save.
+	readerprofile.ParagraphSpacingValidator = readerprofileDescParagraphSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescMarginInline is the schema descriptor for margin_inline field.
+	readerprofileDescMarginInline := readerprofileFields[12].Descriptor()
+	// readerprofile.MarginInlineValidator is a validator for the "margin_inline" field. It is called by the builders before save.
+	readerprofile.MarginInlineValidator = readerprofileDescMarginInline.Validators[0].(func(int) error)
+	// readerprofileDescMarginBlock is the schema descriptor for margin_block field.
+	readerprofileDescMarginBlock := readerprofileFields[13].Descriptor()
+	// readerprofile.MarginBlockValidator is a validator for the "margin_block" field. It is called by the builders before save.
+	readerprofile.MarginBlockValidator = readerprofileDescMarginBlock.Validators[0].(func(int) error)
+	// readerprofileDescTextColor is the schema descriptor for text_color field.
+	readerprofileDescTextColor := readerprofileFields[17].Descriptor()
+	// readerprofile.TextColorValidator is a validator for the "text_color" field. It is called by the builders before save.
+	readerprofile.TextColorValidator = func() func(string) error {
+		validators := readerprofileDescTextColor.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(text_color string) error {
+			for _, fn := range fns {
+				if err := fn(text_color); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// readerprofileDescBackgroundColor is the schema descriptor for background_color field.
+	readerprofileDescBackgroundColor := readerprofileFields[18].Descriptor()
+	// readerprofile.BackgroundColorValidator is a validator for the "background_color" field. It is called by the builders before save.
+	readerprofile.BackgroundColorValidator = func() func(string) error {
+		validators := readerprofileDescBackgroundColor.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(background_color string) error {
+			for _, fn := range fns {
+				if err := fn(background_color); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// readerprofileDescFetchAhead is the schema descriptor for fetch_ahead field.
-	readerprofileDescFetchAhead := readerprofileFields[7].Descriptor()
+	readerprofileDescFetchAhead := readerprofileFields[19].Descriptor()
 	// readerprofile.FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	readerprofile.FetchAheadValidator = readerprofileDescFetchAhead.Validators[0].(func(int) error)
 	// readerprofileDescFetchBehind is the schema descriptor for fetch_behind field.
-	readerprofileDescFetchBehind := readerprofileFields[8].Descriptor()
+	readerprofileDescFetchBehind := readerprofileFields[20].Descriptor()
 	// readerprofile.FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
 	readerprofile.FetchBehindValidator = readerprofileDescFetchBehind.Validators[0].(func(int) error)
 	// readerprofileDescID is the schema descriptor for id field.

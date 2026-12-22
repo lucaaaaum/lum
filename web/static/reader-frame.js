@@ -54,6 +54,9 @@
 			case 'data':
 				dataArrived(message.request, message.bytes);
 				break;
+			case 'typeface':
+				addTypeface(message.faces);
+				break;
 			case 'settings':
 				relayout();
 				applySettings(message.settings);
@@ -88,6 +91,22 @@
 				break;
 		}
 	});
+
+	/** @type {Promise<unknown>} */
+	let typefacesLoaded = Promise.resolve();
+
+	// The frame can fetch nothing, so a typeface lum brings arrives as its
+	// files; the text is laid out again once they load, since it changes size.
+	/** @param {{family: string, bytes: ArrayBuffer, descriptors: FontFaceDescriptors}[]} faces */
+	function addTypeface(faces) {
+		const loads = faces.map(async ({ family, bytes, descriptors }) =>
+			document.fonts.add(await new FontFace(family, bytes, descriptors).load())
+		);
+		typefacesLoaded = Promise.allSettled([typefacesLoaded, ...loads]).then(() => {
+			countedPages = 0;
+			relayout();
+		});
+	}
 
 	/**
 	 * @param {{id: string, markup: string, mediaType: string, styles: Record<string, string>,
@@ -152,10 +171,10 @@
 		for (const style of body.querySelectorAll('style')) {
 			style.textContent = withUrls(style.textContent ?? '');
 		}
-		freeFontSizes();
+		freeStyles();
 		observe();
 
-		await document.fonts.ready;
+		await Promise.all([document.fonts.ready, typefacesLoaded]);
 		countedPages = 0;
 		shown = true;
 		goToTarget(message.target);
@@ -209,10 +228,9 @@
 		'xxx-large': 3
 	};
 
-	// Many books give their text a size in pixels or points, which would never
-	// follow the size the reader chose. Each becomes the same share of that
-	// size as it was of the browser's usual 16 pixels.
-	function freeFontSizes() {
+	// Many books give their text a size in pixels or points, or justify it, and
+	// it would never follow what the reader chose.
+	function freeStyles() {
 		for (const style of document.querySelectorAll('style[data-lum-book], body style')) {
 			const { sheet } = /** @type {HTMLStyleElement} */ (style);
 			if (sheet) {
@@ -221,17 +239,17 @@
 		}
 		for (const element of document.body.querySelectorAll('[style]')) {
 			if (element instanceof HTMLElement) {
-				freeFontSize(element.style);
+				freeStyle(element.style);
 			}
 		}
-		freeFontSize(document.body.style);
+		freeStyle(document.body.style);
 	}
 
 	/** @param {CSSRuleList} rules */
 	function freeRules(rules) {
 		for (const rule of rules) {
 			if (rule instanceof CSSStyleRule) {
-				freeFontSize(rule.style);
+				freeStyle(rule.style);
 			}
 			if ('cssRules' in rule) {
 				freeRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
@@ -239,6 +257,14 @@
 		}
 	}
 
+	/** @param {CSSStyleDeclaration} style */
+	function freeStyle(style) {
+		freeFontSize(style);
+		freeAlignment(style);
+	}
+
+	// Each absolute size becomes the same share of the reader's as it was of the
+	// browser's usual 16 pixels.
 	/** @param {CSSStyleDeclaration} style */
 	function freeFontSize(style) {
 		const size = style.fontSize.toLowerCase();
@@ -248,6 +274,19 @@
 			: NAMED_SIZES[/** @type {keyof NAMED_SIZES} */ (size)];
 		if (share !== undefined) {
 			style.setProperty('font-size', `${share}rem`, style.getPropertyPriority('font-size'));
+		}
+	}
+
+	// Text the book centers or aligns at the end, such as a title or a
+	// signature, stays there; the rest follows the reader's alignment.
+	/** @param {CSSStyleDeclaration} style */
+	function freeAlignment(style) {
+		if (['justify', 'left', 'start'].includes(style.textAlign)) {
+			style.setProperty(
+				'text-align',
+				'var(--lum-text-align)',
+				style.getPropertyPriority('text-align')
+			);
 		}
 	}
 

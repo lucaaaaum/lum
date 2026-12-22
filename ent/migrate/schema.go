@@ -712,6 +712,18 @@ var (
 		{Name: "column_count", Type: field.TypeInt, Nullable: true},
 		{Name: "font_size", Type: field.TypeInt, Nullable: true},
 		{Name: "line_height", Type: field.TypeFloat64, Nullable: true},
+		{Name: "typeface", Type: field.TypeEnum, Nullable: true, Enums: []string{"serif", "sans_serif", "literata", "atkinson_hyperlegible", "open_dyslexic", "publisher"}},
+		{Name: "line_length", Type: field.TypeInt, Nullable: true},
+		{Name: "letter_spacing", Type: field.TypeFloat64, Nullable: true},
+		{Name: "word_spacing", Type: field.TypeFloat64, Nullable: true},
+		{Name: "paragraph_spacing", Type: field.TypeFloat64, Nullable: true},
+		{Name: "margin_inline", Type: field.TypeInt, Nullable: true},
+		{Name: "margin_block", Type: field.TypeInt, Nullable: true},
+		{Name: "text_align", Type: field.TypeEnum, Nullable: true, Enums: []string{"start", "justify"}},
+		{Name: "hyphenation", Type: field.TypeBool, Nullable: true},
+		{Name: "palette", Type: field.TypeEnum, Nullable: true, Enums: []string{"paper", "white", "sepia", "night", "custom"}},
+		{Name: "text_color", Type: field.TypeString, Nullable: true, Size: 7},
+		{Name: "background_color", Type: field.TypeString, Nullable: true, Size: 7},
 		{Name: "fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "note_popups", Type: field.TypeBool, Nullable: true},
@@ -727,7 +739,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_profiles_users_reader_profiles",
-				Columns:    []*schema.Column{ReaderProfilesColumns[14]},
+				Columns:    []*schema.Column{ReaderProfilesColumns[26]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -736,7 +748,7 @@ var (
 			{
 				Name:    "readerprofile_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderProfilesColumns[14], ReaderProfilesColumns[3]},
+				Columns: []*schema.Column{ReaderProfilesColumns[26], ReaderProfilesColumns[3]},
 			},
 		},
 	}

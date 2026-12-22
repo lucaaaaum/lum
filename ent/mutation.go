@@ -19500,6 +19500,24 @@ type ReaderProfileMutation struct {
 	addfont_size         *int
 	line_height          *float64
 	addline_height       *float64
+	typeface             *reader.Typeface
+	line_length          *int
+	addline_length       *int
+	letter_spacing       *float64
+	addletter_spacing    *float64
+	word_spacing         *float64
+	addword_spacing      *float64
+	paragraph_spacing    *float64
+	addparagraph_spacing *float64
+	margin_inline        *int
+	addmargin_inline     *int
+	margin_block         *int
+	addmargin_block      *int
+	text_align           *reader.TextAlign
+	hyphenation          *bool
+	palette              *reader.Palette
+	text_color           *string
+	background_color     *string
 	fetch_ahead          *int
 	addfetch_ahead       *int
 	fetch_behind         *int
@@ -20071,6 +20089,720 @@ func (m *ReaderProfileMutation) ResetLineHeight() {
 	delete(m.clearedFields, readerprofile.FieldLineHeight)
 }
 
+// SetTypeface sets the "typeface" field.
+func (m *ReaderProfileMutation) SetTypeface(r reader.Typeface) {
+	m.typeface = &r
+}
+
+// Typeface returns the value of the "typeface" field in the mutation.
+func (m *ReaderProfileMutation) Typeface() (r reader.Typeface, exists bool) {
+	v := m.typeface
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTypeface returns the old "typeface" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldTypeface(ctx context.Context) (v *reader.Typeface, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTypeface is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTypeface requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTypeface: %w", err)
+	}
+	return oldValue.Typeface, nil
+}
+
+// ClearTypeface clears the value of the "typeface" field.
+func (m *ReaderProfileMutation) ClearTypeface() {
+	m.typeface = nil
+	m.clearedFields[readerprofile.FieldTypeface] = struct{}{}
+}
+
+// TypefaceCleared returns if the "typeface" field was cleared in this mutation.
+func (m *ReaderProfileMutation) TypefaceCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldTypeface]
+	return ok
+}
+
+// ResetTypeface resets all changes to the "typeface" field.
+func (m *ReaderProfileMutation) ResetTypeface() {
+	m.typeface = nil
+	delete(m.clearedFields, readerprofile.FieldTypeface)
+}
+
+// SetLineLength sets the "line_length" field.
+func (m *ReaderProfileMutation) SetLineLength(i int) {
+	m.line_length = &i
+	m.addline_length = nil
+}
+
+// LineLength returns the value of the "line_length" field in the mutation.
+func (m *ReaderProfileMutation) LineLength() (r int, exists bool) {
+	v := m.line_length
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLineLength returns the old "line_length" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldLineLength(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLineLength is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLineLength requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLineLength: %w", err)
+	}
+	return oldValue.LineLength, nil
+}
+
+// AddLineLength adds i to the "line_length" field.
+func (m *ReaderProfileMutation) AddLineLength(i int) {
+	if m.addline_length != nil {
+		*m.addline_length += i
+	} else {
+		m.addline_length = &i
+	}
+}
+
+// AddedLineLength returns the value that was added to the "line_length" field in this mutation.
+func (m *ReaderProfileMutation) AddedLineLength() (r int, exists bool) {
+	v := m.addline_length
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLineLength clears the value of the "line_length" field.
+func (m *ReaderProfileMutation) ClearLineLength() {
+	m.line_length = nil
+	m.addline_length = nil
+	m.clearedFields[readerprofile.FieldLineLength] = struct{}{}
+}
+
+// LineLengthCleared returns if the "line_length" field was cleared in this mutation.
+func (m *ReaderProfileMutation) LineLengthCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldLineLength]
+	return ok
+}
+
+// ResetLineLength resets all changes to the "line_length" field.
+func (m *ReaderProfileMutation) ResetLineLength() {
+	m.line_length = nil
+	m.addline_length = nil
+	delete(m.clearedFields, readerprofile.FieldLineLength)
+}
+
+// SetLetterSpacing sets the "letter_spacing" field.
+func (m *ReaderProfileMutation) SetLetterSpacing(f float64) {
+	m.letter_spacing = &f
+	m.addletter_spacing = nil
+}
+
+// LetterSpacing returns the value of the "letter_spacing" field in the mutation.
+func (m *ReaderProfileMutation) LetterSpacing() (r float64, exists bool) {
+	v := m.letter_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLetterSpacing returns the old "letter_spacing" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldLetterSpacing(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLetterSpacing is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLetterSpacing requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLetterSpacing: %w", err)
+	}
+	return oldValue.LetterSpacing, nil
+}
+
+// AddLetterSpacing adds f to the "letter_spacing" field.
+func (m *ReaderProfileMutation) AddLetterSpacing(f float64) {
+	if m.addletter_spacing != nil {
+		*m.addletter_spacing += f
+	} else {
+		m.addletter_spacing = &f
+	}
+}
+
+// AddedLetterSpacing returns the value that was added to the "letter_spacing" field in this mutation.
+func (m *ReaderProfileMutation) AddedLetterSpacing() (r float64, exists bool) {
+	v := m.addletter_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLetterSpacing clears the value of the "letter_spacing" field.
+func (m *ReaderProfileMutation) ClearLetterSpacing() {
+	m.letter_spacing = nil
+	m.addletter_spacing = nil
+	m.clearedFields[readerprofile.FieldLetterSpacing] = struct{}{}
+}
+
+// LetterSpacingCleared returns if the "letter_spacing" field was cleared in this mutation.
+func (m *ReaderProfileMutation) LetterSpacingCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldLetterSpacing]
+	return ok
+}
+
+// ResetLetterSpacing resets all changes to the "letter_spacing" field.
+func (m *ReaderProfileMutation) ResetLetterSpacing() {
+	m.letter_spacing = nil
+	m.addletter_spacing = nil
+	delete(m.clearedFields, readerprofile.FieldLetterSpacing)
+}
+
+// SetWordSpacing sets the "word_spacing" field.
+func (m *ReaderProfileMutation) SetWordSpacing(f float64) {
+	m.word_spacing = &f
+	m.addword_spacing = nil
+}
+
+// WordSpacing returns the value of the "word_spacing" field in the mutation.
+func (m *ReaderProfileMutation) WordSpacing() (r float64, exists bool) {
+	v := m.word_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWordSpacing returns the old "word_spacing" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldWordSpacing(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWordSpacing is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWordSpacing requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWordSpacing: %w", err)
+	}
+	return oldValue.WordSpacing, nil
+}
+
+// AddWordSpacing adds f to the "word_spacing" field.
+func (m *ReaderProfileMutation) AddWordSpacing(f float64) {
+	if m.addword_spacing != nil {
+		*m.addword_spacing += f
+	} else {
+		m.addword_spacing = &f
+	}
+}
+
+// AddedWordSpacing returns the value that was added to the "word_spacing" field in this mutation.
+func (m *ReaderProfileMutation) AddedWordSpacing() (r float64, exists bool) {
+	v := m.addword_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearWordSpacing clears the value of the "word_spacing" field.
+func (m *ReaderProfileMutation) ClearWordSpacing() {
+	m.word_spacing = nil
+	m.addword_spacing = nil
+	m.clearedFields[readerprofile.FieldWordSpacing] = struct{}{}
+}
+
+// WordSpacingCleared returns if the "word_spacing" field was cleared in this mutation.
+func (m *ReaderProfileMutation) WordSpacingCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldWordSpacing]
+	return ok
+}
+
+// ResetWordSpacing resets all changes to the "word_spacing" field.
+func (m *ReaderProfileMutation) ResetWordSpacing() {
+	m.word_spacing = nil
+	m.addword_spacing = nil
+	delete(m.clearedFields, readerprofile.FieldWordSpacing)
+}
+
+// SetParagraphSpacing sets the "paragraph_spacing" field.
+func (m *ReaderProfileMutation) SetParagraphSpacing(f float64) {
+	m.paragraph_spacing = &f
+	m.addparagraph_spacing = nil
+}
+
+// ParagraphSpacing returns the value of the "paragraph_spacing" field in the mutation.
+func (m *ReaderProfileMutation) ParagraphSpacing() (r float64, exists bool) {
+	v := m.paragraph_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParagraphSpacing returns the old "paragraph_spacing" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldParagraphSpacing(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParagraphSpacing is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParagraphSpacing requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParagraphSpacing: %w", err)
+	}
+	return oldValue.ParagraphSpacing, nil
+}
+
+// AddParagraphSpacing adds f to the "paragraph_spacing" field.
+func (m *ReaderProfileMutation) AddParagraphSpacing(f float64) {
+	if m.addparagraph_spacing != nil {
+		*m.addparagraph_spacing += f
+	} else {
+		m.addparagraph_spacing = &f
+	}
+}
+
+// AddedParagraphSpacing returns the value that was added to the "paragraph_spacing" field in this mutation.
+func (m *ReaderProfileMutation) AddedParagraphSpacing() (r float64, exists bool) {
+	v := m.addparagraph_spacing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearParagraphSpacing clears the value of the "paragraph_spacing" field.
+func (m *ReaderProfileMutation) ClearParagraphSpacing() {
+	m.paragraph_spacing = nil
+	m.addparagraph_spacing = nil
+	m.clearedFields[readerprofile.FieldParagraphSpacing] = struct{}{}
+}
+
+// ParagraphSpacingCleared returns if the "paragraph_spacing" field was cleared in this mutation.
+func (m *ReaderProfileMutation) ParagraphSpacingCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldParagraphSpacing]
+	return ok
+}
+
+// ResetParagraphSpacing resets all changes to the "paragraph_spacing" field.
+func (m *ReaderProfileMutation) ResetParagraphSpacing() {
+	m.paragraph_spacing = nil
+	m.addparagraph_spacing = nil
+	delete(m.clearedFields, readerprofile.FieldParagraphSpacing)
+}
+
+// SetMarginInline sets the "margin_inline" field.
+func (m *ReaderProfileMutation) SetMarginInline(i int) {
+	m.margin_inline = &i
+	m.addmargin_inline = nil
+}
+
+// MarginInline returns the value of the "margin_inline" field in the mutation.
+func (m *ReaderProfileMutation) MarginInline() (r int, exists bool) {
+	v := m.margin_inline
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMarginInline returns the old "margin_inline" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldMarginInline(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMarginInline is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMarginInline requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMarginInline: %w", err)
+	}
+	return oldValue.MarginInline, nil
+}
+
+// AddMarginInline adds i to the "margin_inline" field.
+func (m *ReaderProfileMutation) AddMarginInline(i int) {
+	if m.addmargin_inline != nil {
+		*m.addmargin_inline += i
+	} else {
+		m.addmargin_inline = &i
+	}
+}
+
+// AddedMarginInline returns the value that was added to the "margin_inline" field in this mutation.
+func (m *ReaderProfileMutation) AddedMarginInline() (r int, exists bool) {
+	v := m.addmargin_inline
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMarginInline clears the value of the "margin_inline" field.
+func (m *ReaderProfileMutation) ClearMarginInline() {
+	m.margin_inline = nil
+	m.addmargin_inline = nil
+	m.clearedFields[readerprofile.FieldMarginInline] = struct{}{}
+}
+
+// MarginInlineCleared returns if the "margin_inline" field was cleared in this mutation.
+func (m *ReaderProfileMutation) MarginInlineCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldMarginInline]
+	return ok
+}
+
+// ResetMarginInline resets all changes to the "margin_inline" field.
+func (m *ReaderProfileMutation) ResetMarginInline() {
+	m.margin_inline = nil
+	m.addmargin_inline = nil
+	delete(m.clearedFields, readerprofile.FieldMarginInline)
+}
+
+// SetMarginBlock sets the "margin_block" field.
+func (m *ReaderProfileMutation) SetMarginBlock(i int) {
+	m.margin_block = &i
+	m.addmargin_block = nil
+}
+
+// MarginBlock returns the value of the "margin_block" field in the mutation.
+func (m *ReaderProfileMutation) MarginBlock() (r int, exists bool) {
+	v := m.margin_block
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMarginBlock returns the old "margin_block" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldMarginBlock(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMarginBlock is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMarginBlock requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMarginBlock: %w", err)
+	}
+	return oldValue.MarginBlock, nil
+}
+
+// AddMarginBlock adds i to the "margin_block" field.
+func (m *ReaderProfileMutation) AddMarginBlock(i int) {
+	if m.addmargin_block != nil {
+		*m.addmargin_block += i
+	} else {
+		m.addmargin_block = &i
+	}
+}
+
+// AddedMarginBlock returns the value that was added to the "margin_block" field in this mutation.
+func (m *ReaderProfileMutation) AddedMarginBlock() (r int, exists bool) {
+	v := m.addmargin_block
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMarginBlock clears the value of the "margin_block" field.
+func (m *ReaderProfileMutation) ClearMarginBlock() {
+	m.margin_block = nil
+	m.addmargin_block = nil
+	m.clearedFields[readerprofile.FieldMarginBlock] = struct{}{}
+}
+
+// MarginBlockCleared returns if the "margin_block" field was cleared in this mutation.
+func (m *ReaderProfileMutation) MarginBlockCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldMarginBlock]
+	return ok
+}
+
+// ResetMarginBlock resets all changes to the "margin_block" field.
+func (m *ReaderProfileMutation) ResetMarginBlock() {
+	m.margin_block = nil
+	m.addmargin_block = nil
+	delete(m.clearedFields, readerprofile.FieldMarginBlock)
+}
+
+// SetTextAlign sets the "text_align" field.
+func (m *ReaderProfileMutation) SetTextAlign(ra reader.TextAlign) {
+	m.text_align = &ra
+}
+
+// TextAlign returns the value of the "text_align" field in the mutation.
+func (m *ReaderProfileMutation) TextAlign() (r reader.TextAlign, exists bool) {
+	v := m.text_align
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTextAlign returns the old "text_align" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldTextAlign(ctx context.Context) (v *reader.TextAlign, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTextAlign is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTextAlign requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTextAlign: %w", err)
+	}
+	return oldValue.TextAlign, nil
+}
+
+// ClearTextAlign clears the value of the "text_align" field.
+func (m *ReaderProfileMutation) ClearTextAlign() {
+	m.text_align = nil
+	m.clearedFields[readerprofile.FieldTextAlign] = struct{}{}
+}
+
+// TextAlignCleared returns if the "text_align" field was cleared in this mutation.
+func (m *ReaderProfileMutation) TextAlignCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldTextAlign]
+	return ok
+}
+
+// ResetTextAlign resets all changes to the "text_align" field.
+func (m *ReaderProfileMutation) ResetTextAlign() {
+	m.text_align = nil
+	delete(m.clearedFields, readerprofile.FieldTextAlign)
+}
+
+// SetHyphenation sets the "hyphenation" field.
+func (m *ReaderProfileMutation) SetHyphenation(b bool) {
+	m.hyphenation = &b
+}
+
+// Hyphenation returns the value of the "hyphenation" field in the mutation.
+func (m *ReaderProfileMutation) Hyphenation() (r bool, exists bool) {
+	v := m.hyphenation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHyphenation returns the old "hyphenation" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldHyphenation(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHyphenation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHyphenation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHyphenation: %w", err)
+	}
+	return oldValue.Hyphenation, nil
+}
+
+// ClearHyphenation clears the value of the "hyphenation" field.
+func (m *ReaderProfileMutation) ClearHyphenation() {
+	m.hyphenation = nil
+	m.clearedFields[readerprofile.FieldHyphenation] = struct{}{}
+}
+
+// HyphenationCleared returns if the "hyphenation" field was cleared in this mutation.
+func (m *ReaderProfileMutation) HyphenationCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldHyphenation]
+	return ok
+}
+
+// ResetHyphenation resets all changes to the "hyphenation" field.
+func (m *ReaderProfileMutation) ResetHyphenation() {
+	m.hyphenation = nil
+	delete(m.clearedFields, readerprofile.FieldHyphenation)
+}
+
+// SetPalette sets the "palette" field.
+func (m *ReaderProfileMutation) SetPalette(r reader.Palette) {
+	m.palette = &r
+}
+
+// Palette returns the value of the "palette" field in the mutation.
+func (m *ReaderProfileMutation) Palette() (r reader.Palette, exists bool) {
+	v := m.palette
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPalette returns the old "palette" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldPalette(ctx context.Context) (v *reader.Palette, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPalette is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPalette requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPalette: %w", err)
+	}
+	return oldValue.Palette, nil
+}
+
+// ClearPalette clears the value of the "palette" field.
+func (m *ReaderProfileMutation) ClearPalette() {
+	m.palette = nil
+	m.clearedFields[readerprofile.FieldPalette] = struct{}{}
+}
+
+// PaletteCleared returns if the "palette" field was cleared in this mutation.
+func (m *ReaderProfileMutation) PaletteCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldPalette]
+	return ok
+}
+
+// ResetPalette resets all changes to the "palette" field.
+func (m *ReaderProfileMutation) ResetPalette() {
+	m.palette = nil
+	delete(m.clearedFields, readerprofile.FieldPalette)
+}
+
+// SetTextColor sets the "text_color" field.
+func (m *ReaderProfileMutation) SetTextColor(s string) {
+	m.text_color = &s
+}
+
+// TextColor returns the value of the "text_color" field in the mutation.
+func (m *ReaderProfileMutation) TextColor() (r string, exists bool) {
+	v := m.text_color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTextColor returns the old "text_color" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldTextColor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTextColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTextColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTextColor: %w", err)
+	}
+	return oldValue.TextColor, nil
+}
+
+// ClearTextColor clears the value of the "text_color" field.
+func (m *ReaderProfileMutation) ClearTextColor() {
+	m.text_color = nil
+	m.clearedFields[readerprofile.FieldTextColor] = struct{}{}
+}
+
+// TextColorCleared returns if the "text_color" field was cleared in this mutation.
+func (m *ReaderProfileMutation) TextColorCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldTextColor]
+	return ok
+}
+
+// ResetTextColor resets all changes to the "text_color" field.
+func (m *ReaderProfileMutation) ResetTextColor() {
+	m.text_color = nil
+	delete(m.clearedFields, readerprofile.FieldTextColor)
+}
+
+// SetBackgroundColor sets the "background_color" field.
+func (m *ReaderProfileMutation) SetBackgroundColor(s string) {
+	m.background_color = &s
+}
+
+// BackgroundColor returns the value of the "background_color" field in the mutation.
+func (m *ReaderProfileMutation) BackgroundColor() (r string, exists bool) {
+	v := m.background_color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBackgroundColor returns the old "background_color" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldBackgroundColor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBackgroundColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBackgroundColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBackgroundColor: %w", err)
+	}
+	return oldValue.BackgroundColor, nil
+}
+
+// ClearBackgroundColor clears the value of the "background_color" field.
+func (m *ReaderProfileMutation) ClearBackgroundColor() {
+	m.background_color = nil
+	m.clearedFields[readerprofile.FieldBackgroundColor] = struct{}{}
+}
+
+// BackgroundColorCleared returns if the "background_color" field was cleared in this mutation.
+func (m *ReaderProfileMutation) BackgroundColorCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldBackgroundColor]
+	return ok
+}
+
+// ResetBackgroundColor resets all changes to the "background_color" field.
+func (m *ReaderProfileMutation) ResetBackgroundColor() {
+	m.background_color = nil
+	delete(m.clearedFields, readerprofile.FieldBackgroundColor)
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (m *ReaderProfileMutation) SetFetchAhead(i int) {
 	m.fetch_ahead = &i
@@ -20419,7 +21151,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 26)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -20446,6 +21178,42 @@ func (m *ReaderProfileMutation) Fields() []string {
 	}
 	if m.line_height != nil {
 		fields = append(fields, readerprofile.FieldLineHeight)
+	}
+	if m.typeface != nil {
+		fields = append(fields, readerprofile.FieldTypeface)
+	}
+	if m.line_length != nil {
+		fields = append(fields, readerprofile.FieldLineLength)
+	}
+	if m.letter_spacing != nil {
+		fields = append(fields, readerprofile.FieldLetterSpacing)
+	}
+	if m.word_spacing != nil {
+		fields = append(fields, readerprofile.FieldWordSpacing)
+	}
+	if m.paragraph_spacing != nil {
+		fields = append(fields, readerprofile.FieldParagraphSpacing)
+	}
+	if m.margin_inline != nil {
+		fields = append(fields, readerprofile.FieldMarginInline)
+	}
+	if m.margin_block != nil {
+		fields = append(fields, readerprofile.FieldMarginBlock)
+	}
+	if m.text_align != nil {
+		fields = append(fields, readerprofile.FieldTextAlign)
+	}
+	if m.hyphenation != nil {
+		fields = append(fields, readerprofile.FieldHyphenation)
+	}
+	if m.palette != nil {
+		fields = append(fields, readerprofile.FieldPalette)
+	}
+	if m.text_color != nil {
+		fields = append(fields, readerprofile.FieldTextColor)
+	}
+	if m.background_color != nil {
+		fields = append(fields, readerprofile.FieldBackgroundColor)
 	}
 	if m.fetch_ahead != nil {
 		fields = append(fields, readerprofile.FieldFetchAhead)
@@ -20488,6 +21256,30 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.FontSize()
 	case readerprofile.FieldLineHeight:
 		return m.LineHeight()
+	case readerprofile.FieldTypeface:
+		return m.Typeface()
+	case readerprofile.FieldLineLength:
+		return m.LineLength()
+	case readerprofile.FieldLetterSpacing:
+		return m.LetterSpacing()
+	case readerprofile.FieldWordSpacing:
+		return m.WordSpacing()
+	case readerprofile.FieldParagraphSpacing:
+		return m.ParagraphSpacing()
+	case readerprofile.FieldMarginInline:
+		return m.MarginInline()
+	case readerprofile.FieldMarginBlock:
+		return m.MarginBlock()
+	case readerprofile.FieldTextAlign:
+		return m.TextAlign()
+	case readerprofile.FieldHyphenation:
+		return m.Hyphenation()
+	case readerprofile.FieldPalette:
+		return m.Palette()
+	case readerprofile.FieldTextColor:
+		return m.TextColor()
+	case readerprofile.FieldBackgroundColor:
+		return m.BackgroundColor()
 	case readerprofile.FieldFetchAhead:
 		return m.FetchAhead()
 	case readerprofile.FieldFetchBehind:
@@ -20525,6 +21317,30 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFontSize(ctx)
 	case readerprofile.FieldLineHeight:
 		return m.OldLineHeight(ctx)
+	case readerprofile.FieldTypeface:
+		return m.OldTypeface(ctx)
+	case readerprofile.FieldLineLength:
+		return m.OldLineLength(ctx)
+	case readerprofile.FieldLetterSpacing:
+		return m.OldLetterSpacing(ctx)
+	case readerprofile.FieldWordSpacing:
+		return m.OldWordSpacing(ctx)
+	case readerprofile.FieldParagraphSpacing:
+		return m.OldParagraphSpacing(ctx)
+	case readerprofile.FieldMarginInline:
+		return m.OldMarginInline(ctx)
+	case readerprofile.FieldMarginBlock:
+		return m.OldMarginBlock(ctx)
+	case readerprofile.FieldTextAlign:
+		return m.OldTextAlign(ctx)
+	case readerprofile.FieldHyphenation:
+		return m.OldHyphenation(ctx)
+	case readerprofile.FieldPalette:
+		return m.OldPalette(ctx)
+	case readerprofile.FieldTextColor:
+		return m.OldTextColor(ctx)
+	case readerprofile.FieldBackgroundColor:
+		return m.OldBackgroundColor(ctx)
 	case readerprofile.FieldFetchAhead:
 		return m.OldFetchAhead(ctx)
 	case readerprofile.FieldFetchBehind:
@@ -20607,6 +21423,90 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLineHeight(v)
 		return nil
+	case readerprofile.FieldTypeface:
+		v, ok := value.(reader.Typeface)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTypeface(v)
+		return nil
+	case readerprofile.FieldLineLength:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLineLength(v)
+		return nil
+	case readerprofile.FieldLetterSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLetterSpacing(v)
+		return nil
+	case readerprofile.FieldWordSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWordSpacing(v)
+		return nil
+	case readerprofile.FieldParagraphSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParagraphSpacing(v)
+		return nil
+	case readerprofile.FieldMarginInline:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMarginInline(v)
+		return nil
+	case readerprofile.FieldMarginBlock:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMarginBlock(v)
+		return nil
+	case readerprofile.FieldTextAlign:
+		v, ok := value.(reader.TextAlign)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTextAlign(v)
+		return nil
+	case readerprofile.FieldHyphenation:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHyphenation(v)
+		return nil
+	case readerprofile.FieldPalette:
+		v, ok := value.(reader.Palette)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPalette(v)
+		return nil
+	case readerprofile.FieldTextColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTextColor(v)
+		return nil
+	case readerprofile.FieldBackgroundColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBackgroundColor(v)
+		return nil
 	case readerprofile.FieldFetchAhead:
 		v, ok := value.(int)
 		if !ok {
@@ -20659,6 +21559,24 @@ func (m *ReaderProfileMutation) AddedFields() []string {
 	if m.addline_height != nil {
 		fields = append(fields, readerprofile.FieldLineHeight)
 	}
+	if m.addline_length != nil {
+		fields = append(fields, readerprofile.FieldLineLength)
+	}
+	if m.addletter_spacing != nil {
+		fields = append(fields, readerprofile.FieldLetterSpacing)
+	}
+	if m.addword_spacing != nil {
+		fields = append(fields, readerprofile.FieldWordSpacing)
+	}
+	if m.addparagraph_spacing != nil {
+		fields = append(fields, readerprofile.FieldParagraphSpacing)
+	}
+	if m.addmargin_inline != nil {
+		fields = append(fields, readerprofile.FieldMarginInline)
+	}
+	if m.addmargin_block != nil {
+		fields = append(fields, readerprofile.FieldMarginBlock)
+	}
 	if m.addfetch_ahead != nil {
 		fields = append(fields, readerprofile.FieldFetchAhead)
 	}
@@ -20679,6 +21597,18 @@ func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedFontSize()
 	case readerprofile.FieldLineHeight:
 		return m.AddedLineHeight()
+	case readerprofile.FieldLineLength:
+		return m.AddedLineLength()
+	case readerprofile.FieldLetterSpacing:
+		return m.AddedLetterSpacing()
+	case readerprofile.FieldWordSpacing:
+		return m.AddedWordSpacing()
+	case readerprofile.FieldParagraphSpacing:
+		return m.AddedParagraphSpacing()
+	case readerprofile.FieldMarginInline:
+		return m.AddedMarginInline()
+	case readerprofile.FieldMarginBlock:
+		return m.AddedMarginBlock()
 	case readerprofile.FieldFetchAhead:
 		return m.AddedFetchAhead()
 	case readerprofile.FieldFetchBehind:
@@ -20712,6 +21642,48 @@ func (m *ReaderProfileMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddLineHeight(v)
+		return nil
+	case readerprofile.FieldLineLength:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLineLength(v)
+		return nil
+	case readerprofile.FieldLetterSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLetterSpacing(v)
+		return nil
+	case readerprofile.FieldWordSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWordSpacing(v)
+		return nil
+	case readerprofile.FieldParagraphSpacing:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddParagraphSpacing(v)
+		return nil
+	case readerprofile.FieldMarginInline:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMarginInline(v)
+		return nil
+	case readerprofile.FieldMarginBlock:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMarginBlock(v)
 		return nil
 	case readerprofile.FieldFetchAhead:
 		v, ok := value.(int)
@@ -20749,6 +21721,42 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(readerprofile.FieldLineHeight) {
 		fields = append(fields, readerprofile.FieldLineHeight)
+	}
+	if m.FieldCleared(readerprofile.FieldTypeface) {
+		fields = append(fields, readerprofile.FieldTypeface)
+	}
+	if m.FieldCleared(readerprofile.FieldLineLength) {
+		fields = append(fields, readerprofile.FieldLineLength)
+	}
+	if m.FieldCleared(readerprofile.FieldLetterSpacing) {
+		fields = append(fields, readerprofile.FieldLetterSpacing)
+	}
+	if m.FieldCleared(readerprofile.FieldWordSpacing) {
+		fields = append(fields, readerprofile.FieldWordSpacing)
+	}
+	if m.FieldCleared(readerprofile.FieldParagraphSpacing) {
+		fields = append(fields, readerprofile.FieldParagraphSpacing)
+	}
+	if m.FieldCleared(readerprofile.FieldMarginInline) {
+		fields = append(fields, readerprofile.FieldMarginInline)
+	}
+	if m.FieldCleared(readerprofile.FieldMarginBlock) {
+		fields = append(fields, readerprofile.FieldMarginBlock)
+	}
+	if m.FieldCleared(readerprofile.FieldTextAlign) {
+		fields = append(fields, readerprofile.FieldTextAlign)
+	}
+	if m.FieldCleared(readerprofile.FieldHyphenation) {
+		fields = append(fields, readerprofile.FieldHyphenation)
+	}
+	if m.FieldCleared(readerprofile.FieldPalette) {
+		fields = append(fields, readerprofile.FieldPalette)
+	}
+	if m.FieldCleared(readerprofile.FieldTextColor) {
+		fields = append(fields, readerprofile.FieldTextColor)
+	}
+	if m.FieldCleared(readerprofile.FieldBackgroundColor) {
+		fields = append(fields, readerprofile.FieldBackgroundColor)
 	}
 	if m.FieldCleared(readerprofile.FieldFetchAhead) {
 		fields = append(fields, readerprofile.FieldFetchAhead)
@@ -20793,6 +21801,42 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldLineHeight:
 		m.ClearLineHeight()
+		return nil
+	case readerprofile.FieldTypeface:
+		m.ClearTypeface()
+		return nil
+	case readerprofile.FieldLineLength:
+		m.ClearLineLength()
+		return nil
+	case readerprofile.FieldLetterSpacing:
+		m.ClearLetterSpacing()
+		return nil
+	case readerprofile.FieldWordSpacing:
+		m.ClearWordSpacing()
+		return nil
+	case readerprofile.FieldParagraphSpacing:
+		m.ClearParagraphSpacing()
+		return nil
+	case readerprofile.FieldMarginInline:
+		m.ClearMarginInline()
+		return nil
+	case readerprofile.FieldMarginBlock:
+		m.ClearMarginBlock()
+		return nil
+	case readerprofile.FieldTextAlign:
+		m.ClearTextAlign()
+		return nil
+	case readerprofile.FieldHyphenation:
+		m.ClearHyphenation()
+		return nil
+	case readerprofile.FieldPalette:
+		m.ClearPalette()
+		return nil
+	case readerprofile.FieldTextColor:
+		m.ClearTextColor()
+		return nil
+	case readerprofile.FieldBackgroundColor:
+		m.ClearBackgroundColor()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ClearFetchAhead()
@@ -20843,6 +21887,42 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldLineHeight:
 		m.ResetLineHeight()
+		return nil
+	case readerprofile.FieldTypeface:
+		m.ResetTypeface()
+		return nil
+	case readerprofile.FieldLineLength:
+		m.ResetLineLength()
+		return nil
+	case readerprofile.FieldLetterSpacing:
+		m.ResetLetterSpacing()
+		return nil
+	case readerprofile.FieldWordSpacing:
+		m.ResetWordSpacing()
+		return nil
+	case readerprofile.FieldParagraphSpacing:
+		m.ResetParagraphSpacing()
+		return nil
+	case readerprofile.FieldMarginInline:
+		m.ResetMarginInline()
+		return nil
+	case readerprofile.FieldMarginBlock:
+		m.ResetMarginBlock()
+		return nil
+	case readerprofile.FieldTextAlign:
+		m.ResetTextAlign()
+		return nil
+	case readerprofile.FieldHyphenation:
+		m.ResetHyphenation()
+		return nil
+	case readerprofile.FieldPalette:
+		m.ResetPalette()
+		return nil
+	case readerprofile.FieldTextColor:
+		m.ResetTextColor()
+		return nil
+	case readerprofile.FieldBackgroundColor:
+		m.ResetBackgroundColor()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ResetFetchAhead()

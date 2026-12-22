@@ -170,6 +170,288 @@ func (_u *ReaderProfileUpdate) ClearLineHeight() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetTypeface sets the "typeface" field.
+func (_u *ReaderProfileUpdate) SetTypeface(v reader.Typeface) *ReaderProfileUpdate {
+	_u.mutation.SetTypeface(v)
+	return _u
+}
+
+// SetNillableTypeface sets the "typeface" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableTypeface(v *reader.Typeface) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetTypeface(*v)
+	}
+	return _u
+}
+
+// ClearTypeface clears the value of the "typeface" field.
+func (_u *ReaderProfileUpdate) ClearTypeface() *ReaderProfileUpdate {
+	_u.mutation.ClearTypeface()
+	return _u
+}
+
+// SetLineLength sets the "line_length" field.
+func (_u *ReaderProfileUpdate) SetLineLength(v int) *ReaderProfileUpdate {
+	_u.mutation.ResetLineLength()
+	_u.mutation.SetLineLength(v)
+	return _u
+}
+
+// SetNillableLineLength sets the "line_length" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableLineLength(v *int) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetLineLength(*v)
+	}
+	return _u
+}
+
+// AddLineLength adds value to the "line_length" field.
+func (_u *ReaderProfileUpdate) AddLineLength(v int) *ReaderProfileUpdate {
+	_u.mutation.AddLineLength(v)
+	return _u
+}
+
+// ClearLineLength clears the value of the "line_length" field.
+func (_u *ReaderProfileUpdate) ClearLineLength() *ReaderProfileUpdate {
+	_u.mutation.ClearLineLength()
+	return _u
+}
+
+// SetLetterSpacing sets the "letter_spacing" field.
+func (_u *ReaderProfileUpdate) SetLetterSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.ResetLetterSpacing()
+	_u.mutation.SetLetterSpacing(v)
+	return _u
+}
+
+// SetNillableLetterSpacing sets the "letter_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableLetterSpacing(v *float64) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetLetterSpacing(*v)
+	}
+	return _u
+}
+
+// AddLetterSpacing adds value to the "letter_spacing" field.
+func (_u *ReaderProfileUpdate) AddLetterSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.AddLetterSpacing(v)
+	return _u
+}
+
+// ClearLetterSpacing clears the value of the "letter_spacing" field.
+func (_u *ReaderProfileUpdate) ClearLetterSpacing() *ReaderProfileUpdate {
+	_u.mutation.ClearLetterSpacing()
+	return _u
+}
+
+// SetWordSpacing sets the "word_spacing" field.
+func (_u *ReaderProfileUpdate) SetWordSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.ResetWordSpacing()
+	_u.mutation.SetWordSpacing(v)
+	return _u
+}
+
+// SetNillableWordSpacing sets the "word_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableWordSpacing(v *float64) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetWordSpacing(*v)
+	}
+	return _u
+}
+
+// AddWordSpacing adds value to the "word_spacing" field.
+func (_u *ReaderProfileUpdate) AddWordSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.AddWordSpacing(v)
+	return _u
+}
+
+// ClearWordSpacing clears the value of the "word_spacing" field.
+func (_u *ReaderProfileUpdate) ClearWordSpacing() *ReaderProfileUpdate {
+	_u.mutation.ClearWordSpacing()
+	return _u
+}
+
+// SetParagraphSpacing sets the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdate) SetParagraphSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.ResetParagraphSpacing()
+	_u.mutation.SetParagraphSpacing(v)
+	return _u
+}
+
+// SetNillableParagraphSpacing sets the "paragraph_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableParagraphSpacing(v *float64) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetParagraphSpacing(*v)
+	}
+	return _u
+}
+
+// AddParagraphSpacing adds value to the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdate) AddParagraphSpacing(v float64) *ReaderProfileUpdate {
+	_u.mutation.AddParagraphSpacing(v)
+	return _u
+}
+
+// ClearParagraphSpacing clears the value of the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdate) ClearParagraphSpacing() *ReaderProfileUpdate {
+	_u.mutation.ClearParagraphSpacing()
+	return _u
+}
+
+// SetMarginInline sets the "margin_inline" field.
+func (_u *ReaderProfileUpdate) SetMarginInline(v int) *ReaderProfileUpdate {
+	_u.mutation.ResetMarginInline()
+	_u.mutation.SetMarginInline(v)
+	return _u
+}
+
+// SetNillableMarginInline sets the "margin_inline" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableMarginInline(v *int) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetMarginInline(*v)
+	}
+	return _u
+}
+
+// AddMarginInline adds value to the "margin_inline" field.
+func (_u *ReaderProfileUpdate) AddMarginInline(v int) *ReaderProfileUpdate {
+	_u.mutation.AddMarginInline(v)
+	return _u
+}
+
+// ClearMarginInline clears the value of the "margin_inline" field.
+func (_u *ReaderProfileUpdate) ClearMarginInline() *ReaderProfileUpdate {
+	_u.mutation.ClearMarginInline()
+	return _u
+}
+
+// SetMarginBlock sets the "margin_block" field.
+func (_u *ReaderProfileUpdate) SetMarginBlock(v int) *ReaderProfileUpdate {
+	_u.mutation.ResetMarginBlock()
+	_u.mutation.SetMarginBlock(v)
+	return _u
+}
+
+// SetNillableMarginBlock sets the "margin_block" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableMarginBlock(v *int) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetMarginBlock(*v)
+	}
+	return _u
+}
+
+// AddMarginBlock adds value to the "margin_block" field.
+func (_u *ReaderProfileUpdate) AddMarginBlock(v int) *ReaderProfileUpdate {
+	_u.mutation.AddMarginBlock(v)
+	return _u
+}
+
+// ClearMarginBlock clears the value of the "margin_block" field.
+func (_u *ReaderProfileUpdate) ClearMarginBlock() *ReaderProfileUpdate {
+	_u.mutation.ClearMarginBlock()
+	return _u
+}
+
+// SetTextAlign sets the "text_align" field.
+func (_u *ReaderProfileUpdate) SetTextAlign(v reader.TextAlign) *ReaderProfileUpdate {
+	_u.mutation.SetTextAlign(v)
+	return _u
+}
+
+// SetNillableTextAlign sets the "text_align" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableTextAlign(v *reader.TextAlign) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetTextAlign(*v)
+	}
+	return _u
+}
+
+// ClearTextAlign clears the value of the "text_align" field.
+func (_u *ReaderProfileUpdate) ClearTextAlign() *ReaderProfileUpdate {
+	_u.mutation.ClearTextAlign()
+	return _u
+}
+
+// SetHyphenation sets the "hyphenation" field.
+func (_u *ReaderProfileUpdate) SetHyphenation(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetHyphenation(v)
+	return _u
+}
+
+// SetNillableHyphenation sets the "hyphenation" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableHyphenation(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetHyphenation(*v)
+	}
+	return _u
+}
+
+// ClearHyphenation clears the value of the "hyphenation" field.
+func (_u *ReaderProfileUpdate) ClearHyphenation() *ReaderProfileUpdate {
+	_u.mutation.ClearHyphenation()
+	return _u
+}
+
+// SetPalette sets the "palette" field.
+func (_u *ReaderProfileUpdate) SetPalette(v reader.Palette) *ReaderProfileUpdate {
+	_u.mutation.SetPalette(v)
+	return _u
+}
+
+// SetNillablePalette sets the "palette" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillablePalette(v *reader.Palette) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetPalette(*v)
+	}
+	return _u
+}
+
+// ClearPalette clears the value of the "palette" field.
+func (_u *ReaderProfileUpdate) ClearPalette() *ReaderProfileUpdate {
+	_u.mutation.ClearPalette()
+	return _u
+}
+
+// SetTextColor sets the "text_color" field.
+func (_u *ReaderProfileUpdate) SetTextColor(v string) *ReaderProfileUpdate {
+	_u.mutation.SetTextColor(v)
+	return _u
+}
+
+// SetNillableTextColor sets the "text_color" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableTextColor(v *string) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetTextColor(*v)
+	}
+	return _u
+}
+
+// ClearTextColor clears the value of the "text_color" field.
+func (_u *ReaderProfileUpdate) ClearTextColor() *ReaderProfileUpdate {
+	_u.mutation.ClearTextColor()
+	return _u
+}
+
+// SetBackgroundColor sets the "background_color" field.
+func (_u *ReaderProfileUpdate) SetBackgroundColor(v string) *ReaderProfileUpdate {
+	_u.mutation.SetBackgroundColor(v)
+	return _u
+}
+
+// SetNillableBackgroundColor sets the "background_color" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableBackgroundColor(v *string) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetBackgroundColor(*v)
+	}
+	return _u
+}
+
+// ClearBackgroundColor clears the value of the "background_color" field.
+func (_u *ReaderProfileUpdate) ClearBackgroundColor() *ReaderProfileUpdate {
+	_u.mutation.ClearBackgroundColor()
+	return _u
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (_u *ReaderProfileUpdate) SetFetchAhead(v int) *ReaderProfileUpdate {
 	_u.mutation.ResetFetchAhead()
@@ -357,6 +639,61 @@ func (_u *ReaderProfileUpdate) check() error {
 			return &ValidationError{Name: "line_height", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_height": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Typeface(); ok {
+		if err := readerprofile.TypefaceValidator(v); err != nil {
+			return &ValidationError{Name: "typeface", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.typeface": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LineLength(); ok {
+		if err := readerprofile.LineLengthValidator(v); err != nil {
+			return &ValidationError{Name: "line_length", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_length": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LetterSpacing(); ok {
+		if err := readerprofile.LetterSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "letter_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.letter_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WordSpacing(); ok {
+		if err := readerprofile.WordSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "word_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.word_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ParagraphSpacing(); ok {
+		if err := readerprofile.ParagraphSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "paragraph_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.paragraph_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MarginInline(); ok {
+		if err := readerprofile.MarginInlineValidator(v); err != nil {
+			return &ValidationError{Name: "margin_inline", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.margin_inline": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MarginBlock(); ok {
+		if err := readerprofile.MarginBlockValidator(v); err != nil {
+			return &ValidationError{Name: "margin_block", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.margin_block": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TextAlign(); ok {
+		if err := readerprofile.TextAlignValidator(v); err != nil {
+			return &ValidationError{Name: "text_align", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.text_align": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Palette(); ok {
+		if err := readerprofile.PaletteValidator(v); err != nil {
+			return &ValidationError{Name: "palette", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.palette": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TextColor(); ok {
+		if err := readerprofile.TextColorValidator(v); err != nil {
+			return &ValidationError{Name: "text_color", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.text_color": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BackgroundColor(); ok {
+		if err := readerprofile.BackgroundColorValidator(v); err != nil {
+			return &ValidationError{Name: "background_color", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.background_color": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -429,6 +766,96 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.LineHeightCleared() {
 		_spec.ClearField(readerprofile.FieldLineHeight, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.Typeface(); ok {
+		_spec.SetField(readerprofile.FieldTypeface, field.TypeEnum, value)
+	}
+	if _u.mutation.TypefaceCleared() {
+		_spec.ClearField(readerprofile.FieldTypeface, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.LineLength(); ok {
+		_spec.SetField(readerprofile.FieldLineLength, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLineLength(); ok {
+		_spec.AddField(readerprofile.FieldLineLength, field.TypeInt, value)
+	}
+	if _u.mutation.LineLengthCleared() {
+		_spec.ClearField(readerprofile.FieldLineLength, field.TypeInt)
+	}
+	if value, ok := _u.mutation.LetterSpacing(); ok {
+		_spec.SetField(readerprofile.FieldLetterSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedLetterSpacing(); ok {
+		_spec.AddField(readerprofile.FieldLetterSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.LetterSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldLetterSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.WordSpacing(); ok {
+		_spec.SetField(readerprofile.FieldWordSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWordSpacing(); ok {
+		_spec.AddField(readerprofile.FieldWordSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.WordSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldWordSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.ParagraphSpacing(); ok {
+		_spec.SetField(readerprofile.FieldParagraphSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedParagraphSpacing(); ok {
+		_spec.AddField(readerprofile.FieldParagraphSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.ParagraphSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldParagraphSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.MarginInline(); ok {
+		_spec.SetField(readerprofile.FieldMarginInline, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMarginInline(); ok {
+		_spec.AddField(readerprofile.FieldMarginInline, field.TypeInt, value)
+	}
+	if _u.mutation.MarginInlineCleared() {
+		_spec.ClearField(readerprofile.FieldMarginInline, field.TypeInt)
+	}
+	if value, ok := _u.mutation.MarginBlock(); ok {
+		_spec.SetField(readerprofile.FieldMarginBlock, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMarginBlock(); ok {
+		_spec.AddField(readerprofile.FieldMarginBlock, field.TypeInt, value)
+	}
+	if _u.mutation.MarginBlockCleared() {
+		_spec.ClearField(readerprofile.FieldMarginBlock, field.TypeInt)
+	}
+	if value, ok := _u.mutation.TextAlign(); ok {
+		_spec.SetField(readerprofile.FieldTextAlign, field.TypeEnum, value)
+	}
+	if _u.mutation.TextAlignCleared() {
+		_spec.ClearField(readerprofile.FieldTextAlign, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Hyphenation(); ok {
+		_spec.SetField(readerprofile.FieldHyphenation, field.TypeBool, value)
+	}
+	if _u.mutation.HyphenationCleared() {
+		_spec.ClearField(readerprofile.FieldHyphenation, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Palette(); ok {
+		_spec.SetField(readerprofile.FieldPalette, field.TypeEnum, value)
+	}
+	if _u.mutation.PaletteCleared() {
+		_spec.ClearField(readerprofile.FieldPalette, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.TextColor(); ok {
+		_spec.SetField(readerprofile.FieldTextColor, field.TypeString, value)
+	}
+	if _u.mutation.TextColorCleared() {
+		_spec.ClearField(readerprofile.FieldTextColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.BackgroundColor(); ok {
+		_spec.SetField(readerprofile.FieldBackgroundColor, field.TypeString, value)
+	}
+	if _u.mutation.BackgroundColorCleared() {
+		_spec.ClearField(readerprofile.FieldBackgroundColor, field.TypeString)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)
@@ -624,6 +1051,288 @@ func (_u *ReaderProfileUpdateOne) AddLineHeight(v float64) *ReaderProfileUpdateO
 // ClearLineHeight clears the value of the "line_height" field.
 func (_u *ReaderProfileUpdateOne) ClearLineHeight() *ReaderProfileUpdateOne {
 	_u.mutation.ClearLineHeight()
+	return _u
+}
+
+// SetTypeface sets the "typeface" field.
+func (_u *ReaderProfileUpdateOne) SetTypeface(v reader.Typeface) *ReaderProfileUpdateOne {
+	_u.mutation.SetTypeface(v)
+	return _u
+}
+
+// SetNillableTypeface sets the "typeface" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableTypeface(v *reader.Typeface) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetTypeface(*v)
+	}
+	return _u
+}
+
+// ClearTypeface clears the value of the "typeface" field.
+func (_u *ReaderProfileUpdateOne) ClearTypeface() *ReaderProfileUpdateOne {
+	_u.mutation.ClearTypeface()
+	return _u
+}
+
+// SetLineLength sets the "line_length" field.
+func (_u *ReaderProfileUpdateOne) SetLineLength(v int) *ReaderProfileUpdateOne {
+	_u.mutation.ResetLineLength()
+	_u.mutation.SetLineLength(v)
+	return _u
+}
+
+// SetNillableLineLength sets the "line_length" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableLineLength(v *int) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetLineLength(*v)
+	}
+	return _u
+}
+
+// AddLineLength adds value to the "line_length" field.
+func (_u *ReaderProfileUpdateOne) AddLineLength(v int) *ReaderProfileUpdateOne {
+	_u.mutation.AddLineLength(v)
+	return _u
+}
+
+// ClearLineLength clears the value of the "line_length" field.
+func (_u *ReaderProfileUpdateOne) ClearLineLength() *ReaderProfileUpdateOne {
+	_u.mutation.ClearLineLength()
+	return _u
+}
+
+// SetLetterSpacing sets the "letter_spacing" field.
+func (_u *ReaderProfileUpdateOne) SetLetterSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.ResetLetterSpacing()
+	_u.mutation.SetLetterSpacing(v)
+	return _u
+}
+
+// SetNillableLetterSpacing sets the "letter_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableLetterSpacing(v *float64) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetLetterSpacing(*v)
+	}
+	return _u
+}
+
+// AddLetterSpacing adds value to the "letter_spacing" field.
+func (_u *ReaderProfileUpdateOne) AddLetterSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.AddLetterSpacing(v)
+	return _u
+}
+
+// ClearLetterSpacing clears the value of the "letter_spacing" field.
+func (_u *ReaderProfileUpdateOne) ClearLetterSpacing() *ReaderProfileUpdateOne {
+	_u.mutation.ClearLetterSpacing()
+	return _u
+}
+
+// SetWordSpacing sets the "word_spacing" field.
+func (_u *ReaderProfileUpdateOne) SetWordSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.ResetWordSpacing()
+	_u.mutation.SetWordSpacing(v)
+	return _u
+}
+
+// SetNillableWordSpacing sets the "word_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableWordSpacing(v *float64) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetWordSpacing(*v)
+	}
+	return _u
+}
+
+// AddWordSpacing adds value to the "word_spacing" field.
+func (_u *ReaderProfileUpdateOne) AddWordSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.AddWordSpacing(v)
+	return _u
+}
+
+// ClearWordSpacing clears the value of the "word_spacing" field.
+func (_u *ReaderProfileUpdateOne) ClearWordSpacing() *ReaderProfileUpdateOne {
+	_u.mutation.ClearWordSpacing()
+	return _u
+}
+
+// SetParagraphSpacing sets the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdateOne) SetParagraphSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.ResetParagraphSpacing()
+	_u.mutation.SetParagraphSpacing(v)
+	return _u
+}
+
+// SetNillableParagraphSpacing sets the "paragraph_spacing" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableParagraphSpacing(v *float64) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetParagraphSpacing(*v)
+	}
+	return _u
+}
+
+// AddParagraphSpacing adds value to the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdateOne) AddParagraphSpacing(v float64) *ReaderProfileUpdateOne {
+	_u.mutation.AddParagraphSpacing(v)
+	return _u
+}
+
+// ClearParagraphSpacing clears the value of the "paragraph_spacing" field.
+func (_u *ReaderProfileUpdateOne) ClearParagraphSpacing() *ReaderProfileUpdateOne {
+	_u.mutation.ClearParagraphSpacing()
+	return _u
+}
+
+// SetMarginInline sets the "margin_inline" field.
+func (_u *ReaderProfileUpdateOne) SetMarginInline(v int) *ReaderProfileUpdateOne {
+	_u.mutation.ResetMarginInline()
+	_u.mutation.SetMarginInline(v)
+	return _u
+}
+
+// SetNillableMarginInline sets the "margin_inline" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableMarginInline(v *int) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetMarginInline(*v)
+	}
+	return _u
+}
+
+// AddMarginInline adds value to the "margin_inline" field.
+func (_u *ReaderProfileUpdateOne) AddMarginInline(v int) *ReaderProfileUpdateOne {
+	_u.mutation.AddMarginInline(v)
+	return _u
+}
+
+// ClearMarginInline clears the value of the "margin_inline" field.
+func (_u *ReaderProfileUpdateOne) ClearMarginInline() *ReaderProfileUpdateOne {
+	_u.mutation.ClearMarginInline()
+	return _u
+}
+
+// SetMarginBlock sets the "margin_block" field.
+func (_u *ReaderProfileUpdateOne) SetMarginBlock(v int) *ReaderProfileUpdateOne {
+	_u.mutation.ResetMarginBlock()
+	_u.mutation.SetMarginBlock(v)
+	return _u
+}
+
+// SetNillableMarginBlock sets the "margin_block" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableMarginBlock(v *int) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetMarginBlock(*v)
+	}
+	return _u
+}
+
+// AddMarginBlock adds value to the "margin_block" field.
+func (_u *ReaderProfileUpdateOne) AddMarginBlock(v int) *ReaderProfileUpdateOne {
+	_u.mutation.AddMarginBlock(v)
+	return _u
+}
+
+// ClearMarginBlock clears the value of the "margin_block" field.
+func (_u *ReaderProfileUpdateOne) ClearMarginBlock() *ReaderProfileUpdateOne {
+	_u.mutation.ClearMarginBlock()
+	return _u
+}
+
+// SetTextAlign sets the "text_align" field.
+func (_u *ReaderProfileUpdateOne) SetTextAlign(v reader.TextAlign) *ReaderProfileUpdateOne {
+	_u.mutation.SetTextAlign(v)
+	return _u
+}
+
+// SetNillableTextAlign sets the "text_align" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableTextAlign(v *reader.TextAlign) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetTextAlign(*v)
+	}
+	return _u
+}
+
+// ClearTextAlign clears the value of the "text_align" field.
+func (_u *ReaderProfileUpdateOne) ClearTextAlign() *ReaderProfileUpdateOne {
+	_u.mutation.ClearTextAlign()
+	return _u
+}
+
+// SetHyphenation sets the "hyphenation" field.
+func (_u *ReaderProfileUpdateOne) SetHyphenation(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetHyphenation(v)
+	return _u
+}
+
+// SetNillableHyphenation sets the "hyphenation" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableHyphenation(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetHyphenation(*v)
+	}
+	return _u
+}
+
+// ClearHyphenation clears the value of the "hyphenation" field.
+func (_u *ReaderProfileUpdateOne) ClearHyphenation() *ReaderProfileUpdateOne {
+	_u.mutation.ClearHyphenation()
+	return _u
+}
+
+// SetPalette sets the "palette" field.
+func (_u *ReaderProfileUpdateOne) SetPalette(v reader.Palette) *ReaderProfileUpdateOne {
+	_u.mutation.SetPalette(v)
+	return _u
+}
+
+// SetNillablePalette sets the "palette" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillablePalette(v *reader.Palette) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetPalette(*v)
+	}
+	return _u
+}
+
+// ClearPalette clears the value of the "palette" field.
+func (_u *ReaderProfileUpdateOne) ClearPalette() *ReaderProfileUpdateOne {
+	_u.mutation.ClearPalette()
+	return _u
+}
+
+// SetTextColor sets the "text_color" field.
+func (_u *ReaderProfileUpdateOne) SetTextColor(v string) *ReaderProfileUpdateOne {
+	_u.mutation.SetTextColor(v)
+	return _u
+}
+
+// SetNillableTextColor sets the "text_color" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableTextColor(v *string) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetTextColor(*v)
+	}
+	return _u
+}
+
+// ClearTextColor clears the value of the "text_color" field.
+func (_u *ReaderProfileUpdateOne) ClearTextColor() *ReaderProfileUpdateOne {
+	_u.mutation.ClearTextColor()
+	return _u
+}
+
+// SetBackgroundColor sets the "background_color" field.
+func (_u *ReaderProfileUpdateOne) SetBackgroundColor(v string) *ReaderProfileUpdateOne {
+	_u.mutation.SetBackgroundColor(v)
+	return _u
+}
+
+// SetNillableBackgroundColor sets the "background_color" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableBackgroundColor(v *string) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetBackgroundColor(*v)
+	}
+	return _u
+}
+
+// ClearBackgroundColor clears the value of the "background_color" field.
+func (_u *ReaderProfileUpdateOne) ClearBackgroundColor() *ReaderProfileUpdateOne {
+	_u.mutation.ClearBackgroundColor()
 	return _u
 }
 
@@ -827,6 +1536,61 @@ func (_u *ReaderProfileUpdateOne) check() error {
 			return &ValidationError{Name: "line_height", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_height": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Typeface(); ok {
+		if err := readerprofile.TypefaceValidator(v); err != nil {
+			return &ValidationError{Name: "typeface", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.typeface": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LineLength(); ok {
+		if err := readerprofile.LineLengthValidator(v); err != nil {
+			return &ValidationError{Name: "line_length", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_length": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LetterSpacing(); ok {
+		if err := readerprofile.LetterSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "letter_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.letter_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WordSpacing(); ok {
+		if err := readerprofile.WordSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "word_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.word_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ParagraphSpacing(); ok {
+		if err := readerprofile.ParagraphSpacingValidator(v); err != nil {
+			return &ValidationError{Name: "paragraph_spacing", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.paragraph_spacing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MarginInline(); ok {
+		if err := readerprofile.MarginInlineValidator(v); err != nil {
+			return &ValidationError{Name: "margin_inline", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.margin_inline": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MarginBlock(); ok {
+		if err := readerprofile.MarginBlockValidator(v); err != nil {
+			return &ValidationError{Name: "margin_block", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.margin_block": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TextAlign(); ok {
+		if err := readerprofile.TextAlignValidator(v); err != nil {
+			return &ValidationError{Name: "text_align", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.text_align": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Palette(); ok {
+		if err := readerprofile.PaletteValidator(v); err != nil {
+			return &ValidationError{Name: "palette", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.palette": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TextColor(); ok {
+		if err := readerprofile.TextColorValidator(v); err != nil {
+			return &ValidationError{Name: "text_color", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.text_color": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BackgroundColor(); ok {
+		if err := readerprofile.BackgroundColorValidator(v); err != nil {
+			return &ValidationError{Name: "background_color", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.background_color": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -916,6 +1680,96 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.LineHeightCleared() {
 		_spec.ClearField(readerprofile.FieldLineHeight, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.Typeface(); ok {
+		_spec.SetField(readerprofile.FieldTypeface, field.TypeEnum, value)
+	}
+	if _u.mutation.TypefaceCleared() {
+		_spec.ClearField(readerprofile.FieldTypeface, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.LineLength(); ok {
+		_spec.SetField(readerprofile.FieldLineLength, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLineLength(); ok {
+		_spec.AddField(readerprofile.FieldLineLength, field.TypeInt, value)
+	}
+	if _u.mutation.LineLengthCleared() {
+		_spec.ClearField(readerprofile.FieldLineLength, field.TypeInt)
+	}
+	if value, ok := _u.mutation.LetterSpacing(); ok {
+		_spec.SetField(readerprofile.FieldLetterSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedLetterSpacing(); ok {
+		_spec.AddField(readerprofile.FieldLetterSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.LetterSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldLetterSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.WordSpacing(); ok {
+		_spec.SetField(readerprofile.FieldWordSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWordSpacing(); ok {
+		_spec.AddField(readerprofile.FieldWordSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.WordSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldWordSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.ParagraphSpacing(); ok {
+		_spec.SetField(readerprofile.FieldParagraphSpacing, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedParagraphSpacing(); ok {
+		_spec.AddField(readerprofile.FieldParagraphSpacing, field.TypeFloat64, value)
+	}
+	if _u.mutation.ParagraphSpacingCleared() {
+		_spec.ClearField(readerprofile.FieldParagraphSpacing, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.MarginInline(); ok {
+		_spec.SetField(readerprofile.FieldMarginInline, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMarginInline(); ok {
+		_spec.AddField(readerprofile.FieldMarginInline, field.TypeInt, value)
+	}
+	if _u.mutation.MarginInlineCleared() {
+		_spec.ClearField(readerprofile.FieldMarginInline, field.TypeInt)
+	}
+	if value, ok := _u.mutation.MarginBlock(); ok {
+		_spec.SetField(readerprofile.FieldMarginBlock, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMarginBlock(); ok {
+		_spec.AddField(readerprofile.FieldMarginBlock, field.TypeInt, value)
+	}
+	if _u.mutation.MarginBlockCleared() {
+		_spec.ClearField(readerprofile.FieldMarginBlock, field.TypeInt)
+	}
+	if value, ok := _u.mutation.TextAlign(); ok {
+		_spec.SetField(readerprofile.FieldTextAlign, field.TypeEnum, value)
+	}
+	if _u.mutation.TextAlignCleared() {
+		_spec.ClearField(readerprofile.FieldTextAlign, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Hyphenation(); ok {
+		_spec.SetField(readerprofile.FieldHyphenation, field.TypeBool, value)
+	}
+	if _u.mutation.HyphenationCleared() {
+		_spec.ClearField(readerprofile.FieldHyphenation, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Palette(); ok {
+		_spec.SetField(readerprofile.FieldPalette, field.TypeEnum, value)
+	}
+	if _u.mutation.PaletteCleared() {
+		_spec.ClearField(readerprofile.FieldPalette, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.TextColor(); ok {
+		_spec.SetField(readerprofile.FieldTextColor, field.TypeString, value)
+	}
+	if _u.mutation.TextColorCleared() {
+		_spec.ClearField(readerprofile.FieldTextColor, field.TypeString)
+	}
+	if value, ok := _u.mutation.BackgroundColor(); ok {
+		_spec.SetField(readerprofile.FieldBackgroundColor, field.TypeString, value)
+	}
+	if _u.mutation.BackgroundColorCleared() {
+		_spec.ClearField(readerprofile.FieldBackgroundColor, field.TypeString)
 	}
 	if value, ok := _u.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)
