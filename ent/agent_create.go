@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
+	"lum/ent/agentprofile"
 	"lum/ent/agentrelation"
 	"lum/ent/country"
 	"lum/ent/expressioncontribution"
@@ -359,6 +361,40 @@ func (_c *AgentCreate) AddIncomingRelations(v ...*AgentRelation) *AgentCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddIncomingRelationIDs(ids...)
+}
+
+// AddIdentifierIDs adds the "identifiers" edge to the AgentIdentifier entity by IDs.
+func (_c *AgentCreate) AddIdentifierIDs(ids ...uuid.UUID) *AgentCreate {
+	_c.mutation.AddIdentifierIDs(ids...)
+	return _c
+}
+
+// AddIdentifiers adds the "identifiers" edges to the AgentIdentifier entity.
+func (_c *AgentCreate) AddIdentifiers(v ...*AgentIdentifier) *AgentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddIdentifierIDs(ids...)
+}
+
+// SetProfileID sets the "profile" edge to the AgentProfile entity by ID.
+func (_c *AgentCreate) SetProfileID(id uuid.UUID) *AgentCreate {
+	_c.mutation.SetProfileID(id)
+	return _c
+}
+
+// SetNillableProfileID sets the "profile" edge to the AgentProfile entity by ID if the given value is not nil.
+func (_c *AgentCreate) SetNillableProfileID(id *uuid.UUID) *AgentCreate {
+	if id != nil {
+		_c = _c.SetProfileID(*id)
+	}
+	return _c
+}
+
+// SetProfile sets the "profile" edge to the AgentProfile entity.
+func (_c *AgentCreate) SetProfile(v *AgentProfile) *AgentCreate {
+	return _c.SetProfileID(v.ID)
 }
 
 // AddNationalityIDs adds the "nationalities" edge to the Country entity by IDs.
@@ -729,6 +765,38 @@ func (_c *AgentCreate) createSpec() (*Agent, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentrelation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.IdentifiersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   agent.ProfileTable,
+			Columns: []string{agent.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

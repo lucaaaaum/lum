@@ -12,7 +12,11 @@ import (
 	"lum/ent/migrate"
 
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
+	"lum/ent/agentportrait"
+	"lum/ent/agentprofile"
+	"lum/ent/agentprofiletext"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
@@ -51,8 +55,16 @@ type Client struct {
 	Schema *migrate.Schema
 	// Agent is the client for interacting with the Agent builders.
 	Agent *AgentClient
+	// AgentIdentifier is the client for interacting with the AgentIdentifier builders.
+	AgentIdentifier *AgentIdentifierClient
 	// AgentName is the client for interacting with the AgentName builders.
 	AgentName *AgentNameClient
+	// AgentPortrait is the client for interacting with the AgentPortrait builders.
+	AgentPortrait *AgentPortraitClient
+	// AgentProfile is the client for interacting with the AgentProfile builders.
+	AgentProfile *AgentProfileClient
+	// AgentProfileText is the client for interacting with the AgentProfileText builders.
+	AgentProfileText *AgentProfileTextClient
 	// AgentRelation is the client for interacting with the AgentRelation builders.
 	AgentRelation *AgentRelationClient
 	// Annotation is the client for interacting with the Annotation builders.
@@ -111,7 +123,11 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.Agent = NewAgentClient(c.config)
+	c.AgentIdentifier = NewAgentIdentifierClient(c.config)
 	c.AgentName = NewAgentNameClient(c.config)
+	c.AgentPortrait = NewAgentPortraitClient(c.config)
+	c.AgentProfile = NewAgentProfileClient(c.config)
+	c.AgentProfileText = NewAgentProfileTextClient(c.config)
 	c.AgentRelation = NewAgentRelationClient(c.config)
 	c.Annotation = NewAnnotationClient(c.config)
 	c.AnnotationCollection = NewAnnotationCollectionClient(c.config)
@@ -228,7 +244,11 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ctx:                       ctx,
 		config:                    cfg,
 		Agent:                     NewAgentClient(cfg),
+		AgentIdentifier:           NewAgentIdentifierClient(cfg),
 		AgentName:                 NewAgentNameClient(cfg),
+		AgentPortrait:             NewAgentPortraitClient(cfg),
+		AgentProfile:              NewAgentProfileClient(cfg),
+		AgentProfileText:          NewAgentProfileTextClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
 		Annotation:                NewAnnotationClient(cfg),
 		AnnotationCollection:      NewAnnotationCollectionClient(cfg),
@@ -272,7 +292,11 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ctx:                       ctx,
 		config:                    cfg,
 		Agent:                     NewAgentClient(cfg),
+		AgentIdentifier:           NewAgentIdentifierClient(cfg),
 		AgentName:                 NewAgentNameClient(cfg),
+		AgentPortrait:             NewAgentPortraitClient(cfg),
+		AgentProfile:              NewAgentProfileClient(cfg),
+		AgentProfileText:          NewAgentProfileTextClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
 		Annotation:                NewAnnotationClient(cfg),
 		AnnotationCollection:      NewAnnotationCollectionClient(cfg),
@@ -325,7 +349,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
+		c.Agent, c.AgentIdentifier, c.AgentName, c.AgentPortrait, c.AgentProfile,
+		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
 		c.Invitation, c.Manifestation, c.ManifestationContribution,
 		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.RemovedDocument,
@@ -340,7 +365,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
+		c.Agent, c.AgentIdentifier, c.AgentName, c.AgentPortrait, c.AgentProfile,
+		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
 		c.Invitation, c.Manifestation, c.ManifestationContribution,
 		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.RemovedDocument,
@@ -356,8 +382,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *AgentMutation:
 		return c.Agent.mutate(ctx, m)
+	case *AgentIdentifierMutation:
+		return c.AgentIdentifier.mutate(ctx, m)
 	case *AgentNameMutation:
 		return c.AgentName.mutate(ctx, m)
+	case *AgentPortraitMutation:
+		return c.AgentPortrait.mutate(ctx, m)
+	case *AgentProfileMutation:
+		return c.AgentProfile.mutate(ctx, m)
+	case *AgentProfileTextMutation:
+		return c.AgentProfileText.mutate(ctx, m)
 	case *AgentRelationMutation:
 		return c.AgentRelation.mutate(ctx, m)
 	case *AnnotationMutation:
@@ -613,6 +647,38 @@ func (c *AgentClient) QueryIncomingRelations(_m *Agent) *AgentRelationQuery {
 	return query
 }
 
+// QueryIdentifiers queries the identifiers edge of a Agent.
+func (c *AgentClient) QueryIdentifiers(_m *Agent) *AgentIdentifierQuery {
+	query := (&AgentIdentifierClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(agentidentifier.Table, agentidentifier.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.IdentifiersTable, agent.IdentifiersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProfile queries the profile edge of a Agent.
+func (c *AgentClient) QueryProfile(_m *Agent) *AgentProfileQuery {
+	query := (&AgentProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, id),
+			sqlgraph.To(agentprofile.Table, agentprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, agent.ProfileTable, agent.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryNationalities queries the nationalities edge of a Agent.
 func (c *AgentClient) QueryNationalities(_m *Agent) *CountryQuery {
 	query := (&CountryClient{config: c.config}).Query()
@@ -700,6 +766,155 @@ func (c *AgentClient) mutate(ctx context.Context, m *AgentMutation) (Value, erro
 		return (&AgentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Agent mutation op: %q", m.Op())
+	}
+}
+
+// AgentIdentifierClient is a client for the AgentIdentifier schema.
+type AgentIdentifierClient struct {
+	config
+}
+
+// NewAgentIdentifierClient returns a client for the AgentIdentifier from the given config.
+func NewAgentIdentifierClient(c config) *AgentIdentifierClient {
+	return &AgentIdentifierClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentidentifier.Hooks(f(g(h())))`.
+func (c *AgentIdentifierClient) Use(hooks ...Hook) {
+	c.hooks.AgentIdentifier = append(c.hooks.AgentIdentifier, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentidentifier.Intercept(f(g(h())))`.
+func (c *AgentIdentifierClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentIdentifier = append(c.inters.AgentIdentifier, interceptors...)
+}
+
+// Create returns a builder for creating a AgentIdentifier entity.
+func (c *AgentIdentifierClient) Create() *AgentIdentifierCreate {
+	mutation := newAgentIdentifierMutation(c.config, OpCreate)
+	return &AgentIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentIdentifier entities.
+func (c *AgentIdentifierClient) CreateBulk(builders ...*AgentIdentifierCreate) *AgentIdentifierCreateBulk {
+	return &AgentIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentIdentifierClient) MapCreateBulk(slice any, setFunc func(*AgentIdentifierCreate, int)) *AgentIdentifierCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentIdentifierCreateBulk{err: fmt.Errorf("calling to AgentIdentifierClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentIdentifierCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentIdentifierCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentIdentifier.
+func (c *AgentIdentifierClient) Update() *AgentIdentifierUpdate {
+	mutation := newAgentIdentifierMutation(c.config, OpUpdate)
+	return &AgentIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentIdentifierClient) UpdateOne(_m *AgentIdentifier) *AgentIdentifierUpdateOne {
+	mutation := newAgentIdentifierMutation(c.config, OpUpdateOne, withAgentIdentifier(_m))
+	return &AgentIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentIdentifierClient) UpdateOneID(id uuid.UUID) *AgentIdentifierUpdateOne {
+	mutation := newAgentIdentifierMutation(c.config, OpUpdateOne, withAgentIdentifierID(id))
+	return &AgentIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentIdentifier.
+func (c *AgentIdentifierClient) Delete() *AgentIdentifierDelete {
+	mutation := newAgentIdentifierMutation(c.config, OpDelete)
+	return &AgentIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentIdentifierClient) DeleteOne(_m *AgentIdentifier) *AgentIdentifierDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentIdentifierClient) DeleteOneID(id uuid.UUID) *AgentIdentifierDeleteOne {
+	builder := c.Delete().Where(agentidentifier.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentIdentifierDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentIdentifier.
+func (c *AgentIdentifierClient) Query() *AgentIdentifierQuery {
+	return &AgentIdentifierQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentIdentifier},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentIdentifier entity by its id.
+func (c *AgentIdentifierClient) Get(ctx context.Context, id uuid.UUID) (*AgentIdentifier, error) {
+	return c.Query().Where(agentidentifier.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentIdentifierClient) GetX(ctx context.Context, id uuid.UUID) *AgentIdentifier {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a AgentIdentifier.
+func (c *AgentIdentifierClient) QueryAgent(_m *AgentIdentifier) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentidentifier.Table, agentidentifier.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentidentifier.AgentTable, agentidentifier.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentIdentifierClient) Hooks() []Hook {
+	return c.hooks.AgentIdentifier
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentIdentifierClient) Interceptors() []Interceptor {
+	return c.inters.AgentIdentifier
+}
+
+func (c *AgentIdentifierClient) mutate(ctx context.Context, m *AgentIdentifierMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentIdentifierCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentIdentifierUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentIdentifierUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentIdentifierDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentIdentifier mutation op: %q", m.Op())
 	}
 }
 
@@ -850,6 +1065,485 @@ func (c *AgentNameClient) mutate(ctx context.Context, m *AgentNameMutation) (Val
 		return (&AgentNameDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AgentName mutation op: %q", m.Op())
+	}
+}
+
+// AgentPortraitClient is a client for the AgentPortrait schema.
+type AgentPortraitClient struct {
+	config
+}
+
+// NewAgentPortraitClient returns a client for the AgentPortrait from the given config.
+func NewAgentPortraitClient(c config) *AgentPortraitClient {
+	return &AgentPortraitClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentportrait.Hooks(f(g(h())))`.
+func (c *AgentPortraitClient) Use(hooks ...Hook) {
+	c.hooks.AgentPortrait = append(c.hooks.AgentPortrait, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentportrait.Intercept(f(g(h())))`.
+func (c *AgentPortraitClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentPortrait = append(c.inters.AgentPortrait, interceptors...)
+}
+
+// Create returns a builder for creating a AgentPortrait entity.
+func (c *AgentPortraitClient) Create() *AgentPortraitCreate {
+	mutation := newAgentPortraitMutation(c.config, OpCreate)
+	return &AgentPortraitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentPortrait entities.
+func (c *AgentPortraitClient) CreateBulk(builders ...*AgentPortraitCreate) *AgentPortraitCreateBulk {
+	return &AgentPortraitCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentPortraitClient) MapCreateBulk(slice any, setFunc func(*AgentPortraitCreate, int)) *AgentPortraitCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentPortraitCreateBulk{err: fmt.Errorf("calling to AgentPortraitClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentPortraitCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentPortraitCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentPortrait.
+func (c *AgentPortraitClient) Update() *AgentPortraitUpdate {
+	mutation := newAgentPortraitMutation(c.config, OpUpdate)
+	return &AgentPortraitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentPortraitClient) UpdateOne(_m *AgentPortrait) *AgentPortraitUpdateOne {
+	mutation := newAgentPortraitMutation(c.config, OpUpdateOne, withAgentPortrait(_m))
+	return &AgentPortraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentPortraitClient) UpdateOneID(id uuid.UUID) *AgentPortraitUpdateOne {
+	mutation := newAgentPortraitMutation(c.config, OpUpdateOne, withAgentPortraitID(id))
+	return &AgentPortraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentPortrait.
+func (c *AgentPortraitClient) Delete() *AgentPortraitDelete {
+	mutation := newAgentPortraitMutation(c.config, OpDelete)
+	return &AgentPortraitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentPortraitClient) DeleteOne(_m *AgentPortrait) *AgentPortraitDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentPortraitClient) DeleteOneID(id uuid.UUID) *AgentPortraitDeleteOne {
+	builder := c.Delete().Where(agentportrait.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentPortraitDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentPortrait.
+func (c *AgentPortraitClient) Query() *AgentPortraitQuery {
+	return &AgentPortraitQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentPortrait},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentPortrait entity by its id.
+func (c *AgentPortraitClient) Get(ctx context.Context, id uuid.UUID) (*AgentPortrait, error) {
+	return c.Query().Where(agentportrait.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentPortraitClient) GetX(ctx context.Context, id uuid.UUID) *AgentPortrait {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProfile queries the profile edge of a AgentPortrait.
+func (c *AgentPortraitClient) QueryProfile(_m *AgentPortrait) *AgentProfileQuery {
+	query := (&AgentProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentportrait.Table, agentportrait.FieldID, id),
+			sqlgraph.To(agentprofile.Table, agentprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, agentportrait.ProfileTable, agentportrait.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentPortraitClient) Hooks() []Hook {
+	return c.hooks.AgentPortrait
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentPortraitClient) Interceptors() []Interceptor {
+	return c.inters.AgentPortrait
+}
+
+func (c *AgentPortraitClient) mutate(ctx context.Context, m *AgentPortraitMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentPortraitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentPortraitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentPortraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentPortraitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentPortrait mutation op: %q", m.Op())
+	}
+}
+
+// AgentProfileClient is a client for the AgentProfile schema.
+type AgentProfileClient struct {
+	config
+}
+
+// NewAgentProfileClient returns a client for the AgentProfile from the given config.
+func NewAgentProfileClient(c config) *AgentProfileClient {
+	return &AgentProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentprofile.Hooks(f(g(h())))`.
+func (c *AgentProfileClient) Use(hooks ...Hook) {
+	c.hooks.AgentProfile = append(c.hooks.AgentProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentprofile.Intercept(f(g(h())))`.
+func (c *AgentProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentProfile = append(c.inters.AgentProfile, interceptors...)
+}
+
+// Create returns a builder for creating a AgentProfile entity.
+func (c *AgentProfileClient) Create() *AgentProfileCreate {
+	mutation := newAgentProfileMutation(c.config, OpCreate)
+	return &AgentProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentProfile entities.
+func (c *AgentProfileClient) CreateBulk(builders ...*AgentProfileCreate) *AgentProfileCreateBulk {
+	return &AgentProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentProfileClient) MapCreateBulk(slice any, setFunc func(*AgentProfileCreate, int)) *AgentProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentProfileCreateBulk{err: fmt.Errorf("calling to AgentProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentProfile.
+func (c *AgentProfileClient) Update() *AgentProfileUpdate {
+	mutation := newAgentProfileMutation(c.config, OpUpdate)
+	return &AgentProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentProfileClient) UpdateOne(_m *AgentProfile) *AgentProfileUpdateOne {
+	mutation := newAgentProfileMutation(c.config, OpUpdateOne, withAgentProfile(_m))
+	return &AgentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentProfileClient) UpdateOneID(id uuid.UUID) *AgentProfileUpdateOne {
+	mutation := newAgentProfileMutation(c.config, OpUpdateOne, withAgentProfileID(id))
+	return &AgentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentProfile.
+func (c *AgentProfileClient) Delete() *AgentProfileDelete {
+	mutation := newAgentProfileMutation(c.config, OpDelete)
+	return &AgentProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentProfileClient) DeleteOne(_m *AgentProfile) *AgentProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentProfileClient) DeleteOneID(id uuid.UUID) *AgentProfileDeleteOne {
+	builder := c.Delete().Where(agentprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentProfile.
+func (c *AgentProfileClient) Query() *AgentProfileQuery {
+	return &AgentProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentProfile entity by its id.
+func (c *AgentProfileClient) Get(ctx context.Context, id uuid.UUID) (*AgentProfile, error) {
+	return c.Query().Where(agentprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentProfileClient) GetX(ctx context.Context, id uuid.UUID) *AgentProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAgent queries the agent edge of a AgentProfile.
+func (c *AgentProfileClient) QueryAgent(_m *AgentProfile) *AgentQuery {
+	query := (&AgentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentprofile.Table, agentprofile.FieldID, id),
+			sqlgraph.To(agent.Table, agent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, agentprofile.AgentTable, agentprofile.AgentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTexts queries the texts edge of a AgentProfile.
+func (c *AgentProfileClient) QueryTexts(_m *AgentProfile) *AgentProfileTextQuery {
+	query := (&AgentProfileTextClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentprofile.Table, agentprofile.FieldID, id),
+			sqlgraph.To(agentprofiletext.Table, agentprofiletext.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agentprofile.TextsTable, agentprofile.TextsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPortrait queries the portrait edge of a AgentProfile.
+func (c *AgentProfileClient) QueryPortrait(_m *AgentProfile) *AgentPortraitQuery {
+	query := (&AgentPortraitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentprofile.Table, agentprofile.FieldID, id),
+			sqlgraph.To(agentportrait.Table, agentportrait.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, agentprofile.PortraitTable, agentprofile.PortraitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentProfileClient) Hooks() []Hook {
+	return c.hooks.AgentProfile
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentProfileClient) Interceptors() []Interceptor {
+	return c.inters.AgentProfile
+}
+
+func (c *AgentProfileClient) mutate(ctx context.Context, m *AgentProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentProfile mutation op: %q", m.Op())
+	}
+}
+
+// AgentProfileTextClient is a client for the AgentProfileText schema.
+type AgentProfileTextClient struct {
+	config
+}
+
+// NewAgentProfileTextClient returns a client for the AgentProfileText from the given config.
+func NewAgentProfileTextClient(c config) *AgentProfileTextClient {
+	return &AgentProfileTextClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `agentprofiletext.Hooks(f(g(h())))`.
+func (c *AgentProfileTextClient) Use(hooks ...Hook) {
+	c.hooks.AgentProfileText = append(c.hooks.AgentProfileText, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `agentprofiletext.Intercept(f(g(h())))`.
+func (c *AgentProfileTextClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AgentProfileText = append(c.inters.AgentProfileText, interceptors...)
+}
+
+// Create returns a builder for creating a AgentProfileText entity.
+func (c *AgentProfileTextClient) Create() *AgentProfileTextCreate {
+	mutation := newAgentProfileTextMutation(c.config, OpCreate)
+	return &AgentProfileTextCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AgentProfileText entities.
+func (c *AgentProfileTextClient) CreateBulk(builders ...*AgentProfileTextCreate) *AgentProfileTextCreateBulk {
+	return &AgentProfileTextCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AgentProfileTextClient) MapCreateBulk(slice any, setFunc func(*AgentProfileTextCreate, int)) *AgentProfileTextCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AgentProfileTextCreateBulk{err: fmt.Errorf("calling to AgentProfileTextClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AgentProfileTextCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AgentProfileTextCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AgentProfileText.
+func (c *AgentProfileTextClient) Update() *AgentProfileTextUpdate {
+	mutation := newAgentProfileTextMutation(c.config, OpUpdate)
+	return &AgentProfileTextUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AgentProfileTextClient) UpdateOne(_m *AgentProfileText) *AgentProfileTextUpdateOne {
+	mutation := newAgentProfileTextMutation(c.config, OpUpdateOne, withAgentProfileText(_m))
+	return &AgentProfileTextUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AgentProfileTextClient) UpdateOneID(id uuid.UUID) *AgentProfileTextUpdateOne {
+	mutation := newAgentProfileTextMutation(c.config, OpUpdateOne, withAgentProfileTextID(id))
+	return &AgentProfileTextUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AgentProfileText.
+func (c *AgentProfileTextClient) Delete() *AgentProfileTextDelete {
+	mutation := newAgentProfileTextMutation(c.config, OpDelete)
+	return &AgentProfileTextDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AgentProfileTextClient) DeleteOne(_m *AgentProfileText) *AgentProfileTextDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AgentProfileTextClient) DeleteOneID(id uuid.UUID) *AgentProfileTextDeleteOne {
+	builder := c.Delete().Where(agentprofiletext.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AgentProfileTextDeleteOne{builder}
+}
+
+// Query returns a query builder for AgentProfileText.
+func (c *AgentProfileTextClient) Query() *AgentProfileTextQuery {
+	return &AgentProfileTextQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAgentProfileText},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AgentProfileText entity by its id.
+func (c *AgentProfileTextClient) Get(ctx context.Context, id uuid.UUID) (*AgentProfileText, error) {
+	return c.Query().Where(agentprofiletext.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AgentProfileTextClient) GetX(ctx context.Context, id uuid.UUID) *AgentProfileText {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProfile queries the profile edge of a AgentProfileText.
+func (c *AgentProfileTextClient) QueryProfile(_m *AgentProfileText) *AgentProfileQuery {
+	query := (&AgentProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentprofiletext.Table, agentprofiletext.FieldID, id),
+			sqlgraph.To(agentprofile.Table, agentprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentprofiletext.ProfileTable, agentprofiletext.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AgentProfileTextClient) Hooks() []Hook {
+	return c.hooks.AgentProfileText
+}
+
+// Interceptors returns the client interceptors.
+func (c *AgentProfileTextClient) Interceptors() []Interceptor {
+	return c.inters.AgentProfileText
+}
+
+func (c *AgentProfileTextClient) mutate(ctx context.Context, m *AgentProfileTextMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AgentProfileTextCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AgentProfileTextUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AgentProfileTextUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AgentProfileTextDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AgentProfileText mutation op: %q", m.Op())
 	}
 }
 
@@ -4899,14 +5593,16 @@ func (c *WorkContributionClient) mutate(ctx context.Context, m *WorkContribution
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
+		Agent, AgentIdentifier, AgentName, AgentPortrait, AgentProfile,
+		AgentProfileText, AgentRelation, Annotation, AnnotationCollection, Country,
 		Document, Expression, ExpressionContribution, File, Invitation, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
 		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,
 		UserSettings, Work, WorkContribution []ent.Hook
 	}
 	inters struct {
-		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
+		Agent, AgentIdentifier, AgentName, AgentPortrait, AgentProfile,
+		AgentProfileText, AgentRelation, Annotation, AnnotationCollection, Country,
 		Document, Expression, ExpressionContribution, File, Invitation, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
 		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,

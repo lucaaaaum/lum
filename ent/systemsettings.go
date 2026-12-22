@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"lum/ent/systemsettings"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"strings"
@@ -44,6 +45,8 @@ type SystemSettings struct {
 	LibraryTemplate *string `json:"library_template,omitempty"`
 	// MetadataSources holds the value of the "metadata_sources" field.
 	MetadataSources []documents.MetadataSourceName `json:"metadata_sources,omitempty"`
+	// AgentSources holds the value of the "agent_sources" field.
+	AgentSources []catalog.AgentSourceName `json:"agent_sources,omitempty"`
 	// ReaderFetchAhead holds the value of the "reader_fetch_ahead" field.
 	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
 	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
@@ -56,7 +59,7 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case systemsettings.FieldMetadataSources:
+		case systemsettings.FieldMetadataSources, systemsettings.FieldAgentSources:
 			values[i] = new([]byte)
 		case systemsettings.FieldReaderFetchAhead, systemsettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
@@ -163,6 +166,14 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field metadata_sources: %w", err)
 				}
 			}
+		case systemsettings.FieldAgentSources:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field agent_sources", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AgentSources); err != nil {
+					return fmt.Errorf("unmarshal field agent_sources: %w", err)
+				}
+			}
 		case systemsettings.FieldReaderFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field reader_fetch_ahead", values[i])
@@ -261,6 +272,9 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("metadata_sources=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MetadataSources))
+	builder.WriteString(", ")
+	builder.WriteString("agent_sources=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AgentSources))
 	builder.WriteString(", ")
 	if v := _m.ReaderFetchAhead; v != nil {
 		builder.WriteString("reader_fetch_ahead=")

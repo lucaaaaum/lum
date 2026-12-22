@@ -5,6 +5,7 @@ package ent
 import (
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentprofile"
 	"lum/ent/country"
 	"strings"
 	"time"
@@ -73,6 +74,10 @@ type AgentEdges struct {
 	OutgoingRelations []*AgentRelation `json:"outgoing_relations,omitempty"`
 	// IncomingRelations holds the value of the incoming_relations edge.
 	IncomingRelations []*AgentRelation `json:"incoming_relations,omitempty"`
+	// Identifiers holds the value of the identifiers edge.
+	Identifiers []*AgentIdentifier `json:"identifiers,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *AgentProfile `json:"profile,omitempty"`
 	// Nationalities holds the value of the nationalities edge.
 	Nationalities []*Country `json:"nationalities,omitempty"`
 	// ResidenceCountries holds the value of the residence_countries edge.
@@ -83,7 +88,7 @@ type AgentEdges struct {
 	EndCountry *Country `json:"end_country,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [10]bool
+	loadedTypes [12]bool
 }
 
 // WorkContributionsOrErr returns the WorkContributions value or an error if the edge
@@ -140,10 +145,30 @@ func (e AgentEdges) IncomingRelationsOrErr() ([]*AgentRelation, error) {
 	return nil, &NotLoadedError{edge: "incoming_relations"}
 }
 
+// IdentifiersOrErr returns the Identifiers value or an error if the edge
+// was not loaded in eager-loading.
+func (e AgentEdges) IdentifiersOrErr() ([]*AgentIdentifier, error) {
+	if e.loadedTypes[6] {
+		return e.Identifiers, nil
+	}
+	return nil, &NotLoadedError{edge: "identifiers"}
+}
+
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AgentEdges) ProfileOrErr() (*AgentProfile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[7] {
+		return nil, &NotFoundError{label: agentprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
 // NationalitiesOrErr returns the Nationalities value or an error if the edge
 // was not loaded in eager-loading.
 func (e AgentEdges) NationalitiesOrErr() ([]*Country, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[8] {
 		return e.Nationalities, nil
 	}
 	return nil, &NotLoadedError{edge: "nationalities"}
@@ -152,7 +177,7 @@ func (e AgentEdges) NationalitiesOrErr() ([]*Country, error) {
 // ResidenceCountriesOrErr returns the ResidenceCountries value or an error if the edge
 // was not loaded in eager-loading.
 func (e AgentEdges) ResidenceCountriesOrErr() ([]*Country, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[9] {
 		return e.ResidenceCountries, nil
 	}
 	return nil, &NotLoadedError{edge: "residence_countries"}
@@ -163,7 +188,7 @@ func (e AgentEdges) ResidenceCountriesOrErr() ([]*Country, error) {
 func (e AgentEdges) BeginCountryOrErr() (*Country, error) {
 	if e.BeginCountry != nil {
 		return e.BeginCountry, nil
-	} else if e.loadedTypes[8] {
+	} else if e.loadedTypes[10] {
 		return nil, &NotFoundError{label: country.Label}
 	}
 	return nil, &NotLoadedError{edge: "begin_country"}
@@ -174,7 +199,7 @@ func (e AgentEdges) BeginCountryOrErr() (*Country, error) {
 func (e AgentEdges) EndCountryOrErr() (*Country, error) {
 	if e.EndCountry != nil {
 		return e.EndCountry, nil
-	} else if e.loadedTypes[9] {
+	} else if e.loadedTypes[11] {
 		return nil, &NotFoundError{label: country.Label}
 	}
 	return nil, &NotLoadedError{edge: "end_country"}
@@ -361,6 +386,16 @@ func (_m *Agent) QueryOutgoingRelations() *AgentRelationQuery {
 // QueryIncomingRelations queries the "incoming_relations" edge of the Agent entity.
 func (_m *Agent) QueryIncomingRelations() *AgentRelationQuery {
 	return NewAgentClient(_m.config).QueryIncomingRelations(_m)
+}
+
+// QueryIdentifiers queries the "identifiers" edge of the Agent entity.
+func (_m *Agent) QueryIdentifiers() *AgentIdentifierQuery {
+	return NewAgentClient(_m.config).QueryIdentifiers(_m)
+}
+
+// QueryProfile queries the "profile" edge of the Agent entity.
+func (_m *Agent) QueryProfile() *AgentProfileQuery {
+	return NewAgentClient(_m.config).QueryProfile(_m)
 }
 
 // QueryNationalities queries the "nationalities" edge of the Agent entity.

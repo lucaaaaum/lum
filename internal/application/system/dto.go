@@ -2,6 +2,7 @@ package system
 
 import (
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -46,7 +47,8 @@ type LibrarySettingsDto struct {
 }
 
 type MetadataSettingsDto struct {
-	Sources MetadataSourcesSettingDto `json:"sources" doc:"External catalogs that fill in what a file leaves out, in order of preference; none turns lookups off"`
+	Sources      MetadataSourcesSettingDto `json:"sources" doc:"External catalogs that fill in what a file leaves out, in order of preference; none turns lookups off"`
+	AgentSources AgentSourcesSettingDto    `json:"agent_sources" doc:"External sources of agents' portraits, biographies and quotes, in order of preference; none turns their lookups off"`
 }
 
 type ReaderSettingsDto struct {
@@ -99,11 +101,20 @@ type MetadataSourcesSettingDto struct {
 	Locked bool                           `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
+type AgentSourcesSettingDto struct {
+	Value  []catalog.AgentSourceName `json:"value" enum:"openlibrary,wikimedia"`
+	Locked bool                      `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
 func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 	locked := configured.Locked
 	sources := settings.MetadataSources
 	if sources == nil {
 		sources = []documents.MetadataSourceName{}
+	}
+	agentSources := settings.AgentSources
+	if agentSources == nil {
+		agentSources = []catalog.AgentSourceName{}
 	}
 	return &SystemSettingsDto{
 		Instance: InstanceSettingsDto{
@@ -127,7 +138,8 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 			Template: TextSettingDto{Value: settings.Library.Template.String(), Locked: locked[KeyLibraryTemplate]},
 		},
 		Metadata: MetadataSettingsDto{
-			Sources: MetadataSourcesSettingDto{Value: sources, Locked: locked[KeyMetadataSources]},
+			Sources:      MetadataSourcesSettingDto{Value: sources, Locked: locked[KeyMetadataSources]},
+			AgentSources: AgentSourcesSettingDto{Value: agentSources, Locked: locked[KeyAgentSources]},
 		},
 		Reader: ReaderSettingsDto{
 			FetchAhead:  PagesSettingDto{Value: settings.ReaderFetch.Ahead, Locked: locked[KeyReaderFetchAhead]},
@@ -202,7 +214,8 @@ type SystemSettingsChangesDto struct {
 		Template *string                  `json:"template,omitempty" maxLength:"1000" doc:"Where the layout places a cataloged file, with fields such as {author} and {title}"`
 	} `json:"library,omitempty"`
 	Metadata *struct {
-		Sources *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
+		Sources      *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
+		AgentSources *[]catalog.AgentSourceName      `json:"agent_sources,omitempty" enum:"openlibrary,wikimedia" doc:"External sources of agents' portraits, biographies and quotes, in order of preference; an empty list turns their lookups off"`
 	} `json:"metadata,omitempty"`
 	Reader *struct {
 		FetchAhead  *int `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`

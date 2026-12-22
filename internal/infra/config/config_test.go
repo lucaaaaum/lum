@@ -15,6 +15,7 @@ import (
 	"charm.land/log/v2"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -36,6 +37,7 @@ func TestLoadDefaults(t *testing.T) {
 		LogLevel:             defaultLogLevel,
 		MaxUploadSize:        defaultMaxUploadSize,
 		MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceOpenLibrary, catalog.AgentSourceWikimedia},
 		Registration:         auth.RegistrationClosed,
 		UserVisibility:       auth.UserVisibilityUserChoice,
 		DocumentDownload:     sharing.DownloadOwnerChoice,
@@ -73,24 +75,25 @@ func TestLoadOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, err := Load(env(map[string]string{
-		"LUM_INSTANCE_NAME":         " Biblioteca Municipal ",
-		"LUM_ADDR":                  "127.0.0.1:9000",
-		"LUM_DB_PATH":               "/var/lib/lum/lum.db",
-		"LUM_DATA_DIR":              "/var/lib/lum/data",
-		"LUM_JWT_SECRET":            testSecret,
-		"LUM_JWT_TTL":               "90m",
-		"LUM_LOG_LEVEL":             "DEBUG",
-		"LUM_MAX_UPLOAD_SIZE":       "1048576",
-		"LUM_METADATA_SOURCES":      " OpenLibrary , openlibrary",
-		"LUM_REGISTRATION":          "Open",
-		"LUM_USER_VISIBILITY":       "public",
-		"LUM_DOCUMENT_DOWNLOAD":     "Forbidden",
-		"LUM_READING_VISIBILITY":    "Private",
-		"LUM_ANNOTATION_VISIBILITY": "Private",
-		"LUM_LIBRARY_LAYOUT":        "Fixed",
-		"LUM_LIBRARY_TEMPLATE":      "{author}/{year} - {title}",
-		"LUM_READER_FETCH_AHEAD":    " 20 ",
-		"LUM_READER_FETCH_BEHIND":   "0",
+		"LUM_INSTANCE_NAME":          " Biblioteca Municipal ",
+		"LUM_ADDR":                   "127.0.0.1:9000",
+		"LUM_DB_PATH":                "/var/lib/lum/lum.db",
+		"LUM_DATA_DIR":               "/var/lib/lum/data",
+		"LUM_JWT_SECRET":             testSecret,
+		"LUM_JWT_TTL":                "90m",
+		"LUM_LOG_LEVEL":              "DEBUG",
+		"LUM_MAX_UPLOAD_SIZE":        "1048576",
+		"LUM_METADATA_SOURCES":       " OpenLibrary , openlibrary",
+		"LUM_METADATA_AGENT_SOURCES": "none",
+		"LUM_REGISTRATION":           "Open",
+		"LUM_USER_VISIBILITY":        "public",
+		"LUM_DOCUMENT_DOWNLOAD":      "Forbidden",
+		"LUM_READING_VISIBILITY":     "Private",
+		"LUM_ANNOTATION_VISIBILITY":  "Private",
+		"LUM_LIBRARY_LAYOUT":         "Fixed",
+		"LUM_LIBRARY_TEMPLATE":       "{author}/{year} - {title}",
+		"LUM_READER_FETCH_AHEAD":     " 20 ",
+		"LUM_READER_FETCH_BEHIND":    "0",
 	}), files(nil))
 	if err != nil {
 		t.Fatalf("load: %v", err)
@@ -105,6 +108,7 @@ func TestLoadOverrides(t *testing.T) {
 		LogLevel:             log.DebugLevel,
 		MaxUploadSize:        1 << 20,
 		MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		AgentSources:         []catalog.AgentSourceName{},
 		Registration:         auth.RegistrationOpen,
 		UserVisibility:       auth.UserVisibilityPublic,
 		DocumentDownload:     sharing.DownloadForbidden,
@@ -219,6 +223,11 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 			want: "LUM_METADATA_SOURCES: unknown source \"goodreads\"",
 		},
 		{
+			name: "unknown agent source",
+			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_METADATA_AGENT_SOURCES": "wikimedia,goodreads"},
+			want: "LUM_METADATA_AGENT_SOURCES: unknown source \"goodreads\"",
+		},
+		{
 			name: "unknown registration",
 			vars: map[string]string{"LUM_JWT_SECRET": testSecret, "LUM_REGISTRATION": "invite"},
 			want: "LUM_REGISTRATION: unknown value \"invite\"",
@@ -323,6 +332,7 @@ template = "{author}/{year} - {title}"
 
 [metadata]
 sources = ["openlibrary"]
+agent_sources = ["wikimedia"]
 
 [reader]
 fetch_ahead = 30
@@ -352,6 +362,7 @@ func TestLoadFromFile(t *testing.T) {
 		LogLevel:             log.DebugLevel,
 		MaxUploadSize:        1 << 20,
 		MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+		AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
 		Registration:         auth.RegistrationOpen,
 		UserVisibility:       auth.UserVisibilityPublic,
 		DocumentDownload:     sharing.DownloadForbidden,

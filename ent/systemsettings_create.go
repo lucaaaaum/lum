@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/systemsettings"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"time"
@@ -167,6 +168,12 @@ func (_c *SystemSettingsCreate) SetNillableLibraryTemplate(v *string) *SystemSet
 // SetMetadataSources sets the "metadata_sources" field.
 func (_c *SystemSettingsCreate) SetMetadataSources(v []documents.MetadataSourceName) *SystemSettingsCreate {
 	_c.mutation.SetMetadataSources(v)
+	return _c
+}
+
+// SetAgentSources sets the "agent_sources" field.
+func (_c *SystemSettingsCreate) SetAgentSources(v []catalog.AgentSourceName) *SystemSettingsCreate {
+	_c.mutation.SetAgentSources(v)
 	return _c
 }
 
@@ -397,6 +404,10 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.MetadataSources(); ok {
 		_spec.SetField(systemsettings.FieldMetadataSources, field.TypeJSON, value)
 		_node.MetadataSources = value
+	}
+	if value, ok := _c.mutation.AgentSources(); ok {
+		_spec.SetField(systemsettings.FieldAgentSources, field.TypeJSON, value)
+		_node.AgentSources = value
 	}
 	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)

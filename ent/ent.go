@@ -7,7 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
+	"lum/ent/agentportrait"
+	"lum/ent/agentprofile"
+	"lum/ent/agentprofiletext"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
@@ -99,7 +103,11 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			agent.Table:                     agent.ValidColumn,
+			agentidentifier.Table:           agentidentifier.ValidColumn,
 			agentname.Table:                 agentname.ValidColumn,
+			agentportrait.Table:             agentportrait.ValidColumn,
+			agentprofile.Table:              agentprofile.ValidColumn,
+			agentprofiletext.Table:          agentprofiletext.ValidColumn,
 			agentrelation.Table:             agentrelation.ValidColumn,
 			annotation.Table:                annotation.ValidColumn,
 			annotationcollection.Table:      annotationcollection.ValidColumn,

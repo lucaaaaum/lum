@@ -28,6 +28,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{PublicationDto{}, "Direction", documentsdomain.Direction("").Values()},
 		{ResourceDto{}, "Loading", documentsdomain.Loading("").Values()},
 		{ReadingDto{}, "Status", reading.Status("").Values()},
+		{AgentIdentifierDto{}, "Scheme", catalog.AgentIdentifierScheme("").Values()},
 		{ReadingDto{}, "Visibility", sharing.Visibility("").Values()},
 		{ReadingSummaryDto{}, "Status", reading.Status("").Values()},
 	}
