@@ -1,0 +1,259 @@
+<script lang="ts">
+	import { createQuery } from '@tanstack/svelte-query';
+	import { ListFilter, Search, X } from '@lucide/svelte';
+	import { facetsQuery, shelvesQuery } from '#lib/api/queries.js';
+	import RatingStars from '#lib/components/rating-stars.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import {
+		type DocumentFilters,
+		type FormatFilter,
+		type StatusFilter,
+		chipsOf,
+		languageName,
+		toggled
+	} from '#lib/document-filters.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { statusLabel } from '#lib/readings.js';
+
+	let {
+		filters,
+		onchange
+	}: {
+		filters: DocumentFilters;
+		/** replace is true while the user types, so each key is no step of history. */
+		onchange: (filters: DocumentFilters, replace?: boolean) => void;
+	} = $props();
+
+	let open = $state(false);
+	const facets = createQuery(() => ({ ...facetsQuery(), enabled: open || chipsNeedNames() }));
+	const shelves = createQuery(() => ({ ...shelvesQuery(), enabled: open || chipsNeedNames() }));
+
+	function chipsNeedNames() {
+		return (filters.author_id?.length ?? 0) > 0 || (filters.shelf_id?.length ?? 0) > 0;
+	}
+
+	const names = $derived({
+		authors: new Map(facets.data?.authors?.map((author) => [author.id, author.name]) ?? []),
+		shelves: new Map(shelves.data?.items?.map((shelf) => [shelf.id, shelf.name]) ?? [])
+	});
+	const chips = $derived(chipsOf(filters, names));
+
+	let typed = $state('');
+	let typing: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		if (filters.q !== (typed.trim() || undefined) && typing === undefined) {
+			typed = filters.q ?? '';
+		}
+	});
+
+	function search(value: string) {
+		typed = value;
+		clearTimeout(typing);
+		typing = setTimeout(() => {
+			typing = undefined;
+			onchange({ ...filters, q: value.trim() || undefined }, true);
+		}, 300);
+	}
+
+	function set(change: Partial<DocumentFilters>) {
+		onchange({ ...filters, ...change });
+	}
+
+	const statuses: StatusFilter[] = ['want_to_read', 'reading', 'read', 'abandoned', 'none'];
+	const formats: FormatFilter[] = ['epub', 'pdf'];
+
+	let authorSearch = $state('');
+	const authors = $derived(
+		(facets.data?.authors ?? []).filter((author) =>
+			author.name.toLocaleLowerCase().includes(authorSearch.trim().toLocaleLowerCase())
+		)
+	);
+</script>
+
+<div class="grid gap-3">
+	<div class="flex items-center gap-2">
+		<div class="relative flex-1">
+			<Search
+				class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+				aria-hidden="true"
+			/>
+			<Input
+				type="search"
+				class="pl-8"
+				placeholder={m.filter_search()}
+				aria-label={m.filter_search()}
+				value={typed}
+				oninput={(event) => search(event.currentTarget.value)}
+				maxlength={200}
+			/>
+		</div>
+		<Button variant="outline" onclick={() => (open = true)}>
+			<ListFilter />{m.filters()}
+			{#if chips.length > 0}
+				<Badge class="ml-0.5 h-5 min-w-5 px-1 tabular-nums">{chips.length}</Badge>
+			{/if}
+		</Button>
+	</div>
+
+	{#if chips.length > 0}
+		<ul class="flex flex-wrap items-center gap-1.5" aria-label={m.filters_active()}>
+			{#each chips as chip (chip.key)}
+				<li>
+					<Badge variant="secondary" class="gap-1 pr-1">
+						{chip.label}
+						<button
+							type="button"
+							class="rounded-full p-0.5 hover:bg-foreground/10"
+							aria-label={m.filter_remove({ filter: chip.label })}
+							onclick={() => onchange(chip.without)}
+						>
+							<X class="size-3" aria-hidden="true" />
+						</button>
+					</Badge>
+				</li>
+			{/each}
+			<li>
+				<Button variant="ghost" size="sm" onclick={() => onchange({ q: filters.q })}>
+					{m.filters_clear()}
+				</Button>
+			</li>
+		</ul>
+	{/if}
+</div>
+
+{#snippet toggle(pressed: boolean, label: string, onclick: () => void)}
+	<Button
+		variant={pressed ? 'default' : 'outline'}
+		size="sm"
+		aria-pressed={pressed}
+		{onclick}
+		class="font-normal"
+	>
+		{label}
+	</Button>
+{/snippet}
+
+<Sheet.Root bind:open>
+	<Sheet.Content class="w-full overflow-y-auto sm:max-w-md">
+		<Sheet.Header>
+			<Sheet.Title>{m.filters()}</Sheet.Title>
+			<Sheet.Description>{m.filters_hint()}</Sheet.Description>
+		</Sheet.Header>
+		<div class="grid gap-6 px-4 pb-4">
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.reading_status()}</legend>
+				<div class="flex flex-wrap gap-1.5">
+					{#each statuses as status (status)}
+						{@render toggle(
+							filters.status?.includes(status) ?? false,
+							status === 'none' ? m.filter_status_none() : statusLabel(status),
+							() => set({ status: toggled(filters.status, status) })
+						)}
+					{/each}
+				</div>
+			</fieldset>
+
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.filter_min_rating()}</legend>
+				<div class="flex items-center gap-3">
+					<RatingStars
+						value={filters.min_rating}
+						onchange={(rating) => set({ min_rating: rating })}
+					/>
+					{#if filters.min_rating}
+						<Button variant="ghost" size="sm" onclick={() => set({ min_rating: undefined })}>
+							{m.filter_any()}
+						</Button>
+					{/if}
+				</div>
+			</fieldset>
+
+			{#if shelves.data?.items?.length}
+				<fieldset class="grid gap-2">
+					<legend class="mb-2 text-sm font-medium">{m.shelves()}</legend>
+					<div class="flex flex-wrap gap-1.5">
+						{#each shelves.data.items as shelf (shelf.id)}
+							{@render toggle(filters.shelf_id?.includes(shelf.id) ?? false, shelf.name, () =>
+								set({ shelf_id: toggled(filters.shelf_id, shelf.id) })
+							)}
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
+
+			{#if facets.data?.authors?.length}
+				<fieldset class="grid gap-2">
+					<legend class="mb-2 text-sm font-medium">{m.filter_authors()}</legend>
+					{#if facets.data.authors.length > 8}
+						<Input
+							type="search"
+							placeholder={m.filter_authors_search()}
+							aria-label={m.filter_authors_search()}
+							bind:value={authorSearch}
+						/>
+					{/if}
+					<div class="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+						{#each authors as author (author.id)}
+							{@render toggle(filters.author_id?.includes(author.id) ?? false, author.name, () =>
+								set({ author_id: toggled(filters.author_id, author.id) })
+							)}
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
+
+			{#if facets.data?.languages?.length}
+				<fieldset class="grid gap-2">
+					<legend class="mb-2 text-sm font-medium">{m.filter_languages()}</legend>
+					<div class="flex flex-wrap gap-1.5">
+						{#each facets.data.languages as language (language)}
+							{@render toggle(
+								filters.language?.includes(language) ?? false,
+								languageName(language),
+								() => set({ language: toggled(filters.language, language) })
+							)}
+						{/each}
+					</div>
+				</fieldset>
+			{/if}
+
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.filter_format()}</legend>
+				<div class="flex flex-wrap gap-1.5">
+					{#each formats as format (format)}
+						{@render toggle(filters.format?.includes(format) ?? false, format.toUpperCase(), () =>
+							set({ format: toggled(filters.format, format) })
+						)}
+					{/each}
+				</div>
+			</fieldset>
+
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.filter_owner()}</legend>
+				<div class="flex flex-wrap gap-1.5">
+					{@render toggle(!filters.owner, m.filter_any(), () => set({ owner: undefined }))}
+					{@render toggle(filters.owner === 'me', m.filter_owner_me(), () => set({ owner: 'me' }))}
+					{@render toggle(filters.owner === 'others', m.filter_owner_others(), () =>
+						set({ owner: 'others' })
+					)}
+				</div>
+			</fieldset>
+
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.filter_catalog()}</legend>
+				<div class="flex flex-wrap gap-1.5">
+					{@render toggle(!filters.cataloged, m.filter_any(), () => set({ cataloged: undefined }))}
+					{@render toggle(filters.cataloged === 'true', m.filter_cataloged(), () =>
+						set({ cataloged: 'true' })
+					)}
+					{@render toggle(filters.cataloged === 'false', m.filter_uncataloged(), () =>
+						set({ cataloged: 'false' })
+					)}
+				</div>
+			</fieldset>
+		</div>
+	</Sheet.Content>
+</Sheet.Root>

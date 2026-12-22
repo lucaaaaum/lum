@@ -43,7 +43,8 @@ export class Uploads {
 						}
 					})
 				);
-				queryClient.invalidateQueries({ queryKey: ['documents'] });
+				queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+				queryClient.invalidateQueries({ queryKey: ['documents', 'facets'] });
 			} catch (error) {
 				this.failed.push({
 					...upload,

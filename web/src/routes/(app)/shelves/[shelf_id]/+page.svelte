@@ -29,7 +29,7 @@
 	const shelf = createQuery(() => shelfQuery(shelfId));
 	let page = $state(0);
 	const documents = createQuery(() => ({
-		...documentsQuery(page, shelfId),
+		...documentsQuery(page, { shelf_id: [shelfId] }),
 		enabled: shelf.isSuccess
 	}));
 	const total = $derived(documents.data?.total_count ?? 0);
