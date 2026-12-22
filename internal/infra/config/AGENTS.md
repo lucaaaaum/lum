@@ -1,15 +1,3 @@
----
-paths:
-  - "internal/infra/config/**/*"
-  - "internal/application/system/**/*"
-  - "cmd/lum/main.go"
-  - "lum.example.toml"
-  - ".env.example"
-  - "nix/modules/**/*"
-  - "ent/schema/systemsettings.go"
-  - "ent/schema/usersettings.go"
----
-
 # Configuration
 
 The API reads its settings from a TOML file and from environment variables, through `config.Load()` in `internal/infra/config`, with precedence default < file < environment. The file is the one `LUM_CONFIG_FILE` names (an error if it is missing), else the first that exists of `./lum.toml`, `$XDG_CONFIG_HOME/lum/lum.toml`, `~/.config/lum/lum.toml` and `/etc/lum/lum.toml`; without one, lum runs on defaults and the environment. Only that one file is read, never several merged. Its keys are grouped in tables by subject (`lum.example.toml` lists them all), an unknown key or a value of the wrong TOML type is an error, an empty `metadata.sources` turns lookups off, and relative paths in it are read against the file's own directory, while those in the environment stay relative to the working directory. A secret set in the environment, in either form, replaces both forms in the file.

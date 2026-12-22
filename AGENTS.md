@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go: an HTTP API built with [Huma v2](https://huma.rocks) on `net/http`, persisted with [Ent](https://entgo.io) on SQLite, with background jobs on River and a SvelteKit web interface in `web/` that the same binary serves. The full list of endpoints and of what the tests cover is in `.claude/rules/api-surface.md`.
+lum is a multi-user library manager written in Go: an HTTP API built with [Huma v2](https://huma.rocks) on `net/http`, persisted with [Ent](https://entgo.io) on SQLite, with background jobs on River and a SvelteKit web interface in `web/` that the same binary serves. The full list of endpoints and of what the tests cover is in `cmd/lum/AGENTS.md`.
 
 Every behavior a user could reasonably want another way is configurable, but ships with a default good enough that an ordinary user never has to touch it. When a behavior is decided, pick that default first, and add the setting that changes it to the roadmap when it is not built at once.
 
@@ -14,30 +14,30 @@ Design every feature for the largest library in the world: millions of Documents
 
 After every code change, reread ARCHITECTURE.md and ROADMAP.md and bring them in line with the code:
 
-- Update ARCHITECTURE.md wherever the change adds, alters or removes something it describes, and update this file, or the rule or skill under `.claude/` that holds it, when the change affects a convention.
+- Update ARCHITECTURE.md wherever the change adds, alters or removes something it describes, and update this file, or the nested `AGENTS.md` or skill that holds it, when the change affects a convention.
 - When the change ships a roadmap item, check it (`- [x]`) instead of removing it. Remove an entry only when it is dropped for good and will never be implemented.
 
 ## Where the conventions live
 
-This file holds what applies to every change. The rest lives under `.claude/`, so an agent reads it only when it works on the code it concerns. Each rule names the paths that load it; read the file directly when the work concerns its subject before touching a matching file.
+This file holds what applies to every change. The rest lives in an `AGENTS.md` inside the directory it concerns, and in skills under `.agents/skills/`, so an agent reads it only when it works there. Agents that load nested `AGENTS.md` files on their own will find them as they open files; if yours does not, read the one for a directory before changing anything under it.
 
 | File | What it holds |
 |---|---|
-| `.claude/rules/api-surface.md` | Every endpoint of the API and what the unit tests cover. |
-| `.claude/rules/source-layout.md` | Which package goes in `internal/domain`, `internal/application` and `internal/infra`. |
-| `.claude/rules/unit-of-work.md` | Transactions, route helpers, authentication, visibility answers and error mapping in handlers. |
-| `.claude/rules/configuration.md` | Settings: file, environment, precedence, locking, the table of every variable, and how to add one. |
-| `.claude/rules/nix.md` | The flake's shells and packages, the NixOS module and its VM test. |
-| `.claude/rules/web.md` | The web interface: SPA, API client, queries, reader, annotations, Markdown, imports, messages, routes. |
-| `.claude/rules/ent-schema.md` | What to edit under `ent/`, schema conventions, hooks, dates and times, deletion rules. |
-| `.claude/rules/domain-model.md` | The FRBR / LRM catalog: Work, Expression, Manifestation, Document, File, Agents, roles and cataloging. |
-| `.claude/rules/documents.md` | Uploads, storage, library layout, downloads, publications, EPUB and PDF, readings, annotations, metadata and external sources. |
-| `.claude/rules/users-auth.md` | Accounts, settings, usernames and names, credentials and password hashing. |
-| `.claude/rules/standards.md` | Every international standard lum follows or plans to, by subject. |
-| `.claude/skills/change-schema/SKILL.md` | The steps after changing `ent/schema/` or `go.mod`: generate, vendor, migrate. |
-| `.claude/skills/release/SKILL.md` | Branches, versions, CI and the release workflow. |
+| `cmd/lum/AGENTS.md` | Every endpoint of the API and what the unit tests cover; the unit of work: transactions, route helpers, authentication, visibility answers and error mapping in handlers. |
+| `internal/AGENTS.md` | Which package goes in `internal/domain`, `internal/application` and `internal/infra`. |
+| `internal/domain/AGENTS.md` | The FRBR / LRM catalog (Work, Expression, Manifestation, Document, File, Agents, roles, cataloging) and every international standard lum follows or plans to. |
+| `internal/application/documents/AGENTS.md` | Uploads, storage, library layout, downloads, publications, EPUB and PDF, readings, annotations, metadata and external sources. |
+| `internal/application/users/AGENTS.md` | Accounts, settings, usernames and names, credentials and password hashing. |
+| `internal/infra/config/AGENTS.md` | Settings: file, environment, precedence, locking, the table of every variable, and how to add one. |
+| `ent/AGENTS.md` | What to edit under `ent/`, schema conventions, hooks, dates and times, deletion rules. |
+| `web/AGENTS.md` | The web interface: SPA, API client, queries, reader, annotations, Markdown, imports, messages, routes. |
+| `nix/AGENTS.md` | The flake's shells and packages, the NixOS module and its VM test. |
+| `.agents/skills/change-schema/SKILL.md` | The steps after changing `ent/schema/` or `go.mod`: generate, vendor, migrate. |
+| `.agents/skills/release/SKILL.md` | Branches, versions, CI and the release workflow. |
 
-**Project rule: prefer international standards over ad-hoc designs.** Before modeling a field, an identifier, a vocabulary or an API behavior, check whether a standard in `.claude/rules/standards.md` already covers it, and follow it. Store the standard's codes and values (not localized labels) and let the frontend translate them. When adopting a new standard, add it to that list.
+The skills follow the open [Agent Skills](https://agentskills.io) format. `.claude/skills/` only links to them, for Claude Code, which does not read `.agents/skills/`; `.gemini/settings.json` only tells Gemini CLI to read `AGENTS.md`. Keep every instruction in the neutral files.
+
+**Project rule: prefer international standards over ad-hoc designs.** Before modeling a field, an identifier, a vocabulary or an API behavior, check whether a standard in `internal/domain/AGENTS.md` already covers it, and follow it. Store the standard's codes and values (not localized labels) and let the frontend translate them. When adopting a new standard, add it to that list.
 
 ## Architecture
 
@@ -53,14 +53,14 @@ This is a **Domain-Driven Design** codebase, and **the domain knows nothing of p
 - **Domain contracts**: `internal/domain` holds the interfaces the domain depends on and pure domain rules; `internal/infra` holds their concrete adapters. Third-party SDK types never cross into the domain or the application.
 - **API layer (Huma)**: never return or accept Ent structs. Each entity has one DTO plus one constructor from the entity, in its `internal/application/<context>` package (`documents.DocumentDto` / `documents.FromEntity(*ent.Document)`), reused by every endpoint. Each resource has one response type wrapping it (`DocumentResponse{Body *documents.DocumentDto}`), and each operation has its own input struct, because create and update accept different fields. DTO fields carry `doc:` (and `enum:` for Ent enums) tags, since they define the OpenAPI contract. A record embedded in another's DTO uses a summary type (`documents.AgentSummaryDto`, `WorkSummaryDto`, `ManifestationSummaryDto`…) rather than the full DTO, and each DTO constructor documents the edges it reads, which the query loading it (`withManifestationDetails`…) must load. An `enum:` tag listing values the domain also declares is checked against its `Values()` by a test, so the two cannot drift.
 
-`internal/` holds exactly three top-level directories, one per DDD layer (`domain`, `application`, `infra`). Never create another directory directly under `internal/`; `.claude/rules/source-layout.md` says what goes in each.
+`internal/` holds exactly three top-level directories, one per DDD layer (`domain`, `application`, `infra`). Never create another directory directly under `internal/`; `internal/AGENTS.md` says what goes in each.
 
 ## Environment and commands
 
-The dev environment is a Nix flake loaded through direnv (`use flake`); `.claude/rules/nix.md` describes its shells and packages.
+The dev environment is a Nix flake loaded through direnv (`use flake`); `nix/AGENTS.md` describes its shells and packages.
 
 ```bash
-go run ./cmd/lum                  # start the API (needs LUM_JWT_SECRET, see `.claude/rules/configuration.md`)
+go run ./cmd/lum                  # start the API (needs LUM_JWT_SECRET, see `internal/infra/config/AGENTS.md`)
 go build ./...
 go vet ./...
 go test ./...
@@ -84,7 +84,7 @@ Tests use the standard library only (table-driven, no assertion library) and liv
 
 ### Branches
 
-Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`. Never bump a version by hand: the branch name is the version. The `release` skill has the whole flow.
+Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`. Never bump a version by hand: the branch name is the version. The `release` skill (`.agents/skills/release/SKILL.md`) has the whole flow.
 
 ## Code style
 

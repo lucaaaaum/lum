@@ -1,18 +1,3 @@
----
-paths:
-  - "internal/application/documents/**/*"
-  - "internal/application/annotations/**/*"
-  - "internal/application/shelves/**/*"
-  - "internal/domain/documents/**/*"
-  - "internal/domain/annotations/**/*"
-  - "internal/domain/reading/**/*"
-  - "internal/domain/sharing/**/*"
-  - "internal/infra/documents/**/*"
-  - "cmd/lum/handlers/**/*"
-  - "cmd/lum/workers/**/*"
-  - "ent/schema/**/*"
----
-
 # Documents and storage
 
 - `POST /documents` takes a multipart form with `file` (required), `description` and `visibility` (optional). The media type is detected from the bytes with `github.com/gabriel-vasile/mimetype`, never from the declared `Content-Type` or the extension; only EPUB and PDF are accepted, anything else is `415`. Bodies over `LUM_MAX_UPLOAD_SIZE` are rejected by the `limitBody` middleware, because Huma never applies `MaxBodyBytes` to multipart forms.

@@ -1,9 +1,3 @@
----
-paths:
-  - "cmd/**/*"
-  - "internal/**/*"
----
-
 # Source layout
 
 `internal/` holds exactly three top-level directories, one per DDD layer. Never create another directory directly under `internal/`. Put every new package under one of the three, as a subpackage:

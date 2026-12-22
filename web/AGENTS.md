@@ -1,8 +1,3 @@
----
-paths:
-  - "web/**/*"
----
-
 # Web interface
 
 `web/` holds the interface: SvelteKit with Svelte 5 runes, TypeScript, Tailwind CSS and [shadcn-svelte](https://shadcn-svelte.com) components.

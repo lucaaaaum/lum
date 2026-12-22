@@ -1,14 +1,3 @@
----
-paths:
-  - "internal/application/users/**/*"
-  - "internal/domain/auth/**/*"
-  - "internal/domain/hashing/**/*"
-  - "internal/infra/auth/**/*"
-  - "internal/infra/hashing/**/*"
-  - "cmd/lum/handlers/**/*"
-  - "ent/schema/user*.go"
----
-
 # Users and authentication
 
 - `User` is the account: `username` (login), `name` (real name) and `bio`. Keep it lean. `role` (`auth.Role`) is `admin` or `member`: the first account of an instance is the administrator, whatever the `auth.registration` setting says, and `users.Register` counts accounts in the write unit so two first registrations cannot both win. Preferences belong to `UserSettings` (1:1, cascaded), not to `User`: today `default_document_visibility`, `default_document_downloadable`, `default_shelf_visibility`, `default_annotation_visibility`, `profile_visibility` (which applies only while the `auth.user_visibility` setting is `user_choice`) and `reader_fetch_ahead` / `reader_fetch_behind` (NULL until the user chooses; `users.SettingsFromEntity` answers them bounded by the instance limit, through `documents.ReaderFetch.Within`). A user without a row has every default (`users.Settings`), and `users.UpdateSettings` creates it on first change. There is no email for now.

@@ -109,7 +109,7 @@ We use nix flakes to provide dependencies across developers. The dev shell bring
 
 Settings for local runs go in a `.env` file at the repository root: copy `.env.example` and fill in `LUM_JWT_SECRET` (`openssl rand -base64 32` makes a good one). It is gitignored, and direnv loads it (see below).
 
-[ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is laid out. [AGENTS.md](AGENTS.md) holds the conventions every change follows, and the rest of them, with the domain model and the standards lum follows, live in `.claude/rules/` (each loaded when an agent works on the files it concerns) and `.claude/skills/` (the steps for changing the schema and for releases).
+[ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is laid out. [AGENTS.md](AGENTS.md) holds the conventions every change follows and says where the rest live: in an `AGENTS.md` inside the directory each concerns (the domain model and the standards lum follows in `internal/domain/AGENTS.md`), and in [Agent Skills](https://agentskills.io) under `.agents/skills/` (the steps for changing the schema and for releases). They are plain Markdown, for any coding agent.
 
 ### Using direnv
 
