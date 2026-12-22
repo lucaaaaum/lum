@@ -31,9 +31,10 @@
 	/>
 	<div class="grid min-w-0 content-start gap-1">
 		<p class="font-medium break-words">
-			{agent.name}{#if lifespan}<span class="font-normal text-muted-foreground">
-					({lifespan})
-				</span>{/if}
+			{agent.name}
+			{#if lifespan}
+				<span class="font-normal text-muted-foreground">({lifespan})</span>
+			{/if}
 		</p>
 		{#if biography}
 			<p class="text-xs leading-relaxed text-muted-foreground">
