@@ -112,13 +112,17 @@ type Content struct {
 // comes out safe to show inside the instance's own pages: scripts and event
 // handlers removed, references to other files replaced by the identifiers of
 // the publication's units and resources, and the publisher's styles kept
-// below the reader's settings. Unit and Resource fail with ErrNotInPublication
-// for an identifier the publication does not have, and every method fails
-// with ErrUnreadable when the file cannot be read as its format.
+// below the reader's settings. Cover answers the image the publication shows
+// on its cover, read without going through its units, so a library can show
+// many covers at once. Unit and Resource fail with ErrNotInPublication for an
+// identifier the publication does not have, and Cover when it has no cover;
+// every method fails with ErrUnreadable when the file cannot be read as its
+// format.
 type PublicationFormat interface {
 	Publication(ctx context.Context, r io.ReaderAt, size int64) (*Publication, error)
 	Unit(ctx context.Context, r io.ReaderAt, size int64, id string) (*Content, error)
 	Resource(ctx context.Context, r io.ReaderAt, size int64, id string) (*Content, error)
+	Cover(ctx context.Context, r io.ReaderAt, size int64) (*Content, error)
 }
 
 var (

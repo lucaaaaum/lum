@@ -131,6 +131,17 @@ func (Format) Resource(ctx context.Context, r io.ReaderAt, size int64, id string
 	return b.content(it, contentType(it.mediaType))
 }
 
+func (Format) Cover(ctx context.Context, r io.ReaderAt, size int64) (*documents.Content, error) {
+	b, err := open(r, size)
+	if err != nil {
+		return nil, err
+	}
+	if b.cover == nil {
+		return nil, documents.ErrNotInPublication
+	}
+	return b.content(b.cover, contentType(b.cover.mediaType))
+}
+
 func (b *book) content(it *item, mediaType string) (*documents.Content, error) {
 	switch {
 	case it.mediaType == "text/css":

@@ -85,7 +85,9 @@
 
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
-- [ ] Cover image of a Document, read from the EPUB's package, else from the metadata sources, served by the API.
+- [x] Cover image of a Document, read from the EPUB's package and served by the API.
+- [ ] Cover image from the metadata sources, for files that carry none.
+- [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 

@@ -3798,6 +3798,80 @@
         ]
       }
     },
+    "/documents/{document_id}/cover": {
+      "get": {
+        "description": "The image on the cover of the document, as its file declares it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet. Supports conditional requests (RFC 9110).",
+        "operationId": "get-documents-by-document-id-cover",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The content"
+          },
+          "304": {
+            "description": "The cached copy, whose ETag the request sent, is current"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents by document ID cover",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/documents/{document_id}/file/download": {
       "get": {
         "description": "Downloads the whole file of a document, named after its catalog data. Supports range and conditional requests (RFC 9110). Users other than the owner get 403 when the documents.download setting, or the owner under owner_choice, forbids it.",
