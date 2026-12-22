@@ -22,9 +22,13 @@
 	type Settings = components['schemas']['SystemSettingsDto'];
 	type Changes = components['schemas']['SystemSettingsChangesDto'];
 	type Source = components['schemas']['MetadataSourcesSettingDto']['value'] & {};
+	type AgentSource = components['schemas']['AgentSourcesSettingDto']['value'] & {};
 
 	const sources: { value: Source[number]; label: string; hint: string }[] = [
 		{ value: 'openlibrary', label: 'Open Library', hint: m.source_openlibrary_hint() }
+	];
+	const agentSources: { value: AgentSource[number]; label: string; hint: string }[] = [
+		{ value: 'wikimedia', label: 'Wikimedia', hint: m.source_wikimedia_hint() }
 	];
 
 	const server = createQuery(serverQuery);
@@ -55,6 +59,12 @@
 					value,
 					settings.metadata.sources.value?.includes(value) ?? false
 				])
+			),
+			agent_sources: Object.fromEntries(
+				agentSources.map(({ value }) => [
+					value,
+					settings.metadata.agent_sources.value?.includes(value) ?? false
+				])
 			)
 		};
 	}
@@ -64,6 +74,9 @@
 	function changesFrom(draft: ReturnType<typeof draftFrom>, settings: Settings): Changes {
 		const changes: Changes = {};
 		const chosenSources = sources.map(({ value }) => value).filter((value) => draft.sources[value]);
+		const chosenAgentSources = agentSources
+			.map(({ value }) => value)
+			.filter((value) => draft.agent_sources[value]);
 		if (draft.name !== settings.instance.name.value) {
 			changes.instance = { name: draft.name };
 		}
@@ -96,6 +109,9 @@
 		}
 		if (chosenSources.join() !== (settings.metadata.sources.value ?? []).join()) {
 			changes.metadata = { sources: chosenSources };
+		}
+		if (chosenAgentSources.join() !== (settings.metadata.agent_sources.value ?? []).join()) {
+			changes.metadata = { ...changes.metadata, agent_sources: chosenAgentSources };
 		}
 		return changes;
 	}
@@ -337,6 +353,23 @@
 					/>
 				{/each}
 				{@render lockedNote(current.metadata.sources.locked)}
+			</section>
+
+			<section class="grid gap-3 border-t pt-6">
+				<div class="grid gap-1">
+					<h2 class="text-lg font-medium">{m.agent_sources()}</h2>
+					<p class="text-sm text-muted-foreground">{m.agent_sources_description()}</p>
+				</div>
+				{#each agentSources as source (source.value)}
+					<SwitchField
+						bind:checked={draft.agent_sources[source.value]}
+						id="agent-source-{source.value}"
+						label={source.label}
+						hint={source.hint}
+						disabled={current.metadata.agent_sources.locked}
+					/>
+				{/each}
+				{@render lockedNote(current.metadata.agent_sources.locked)}
 			</section>
 
 			<section class="grid gap-6 border-t pt-6">

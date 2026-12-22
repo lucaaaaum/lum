@@ -390,5 +390,22 @@
 	"reader_line_height": "Espaço entre linhas",
 	"reader_text_sample": "Uma noite destas, vindo da cidade para o Engenho Novo, encontrei no trem da Central um rapaz aqui do bairro, que eu conheço de vista e de chapéu.",
 	"decrease": "Diminuir: {label}",
-	"increase": "Aumentar: {label}"
+	"increase": "Aumentar: {label}",
+	"source_wikimedia_hint": "Wikidata, Wikipedia, Wikiquote e Wikimedia Commons. Recebe o nome e os anos de cada autor na primeira vez que alguém o abre.",
+	"agent_sources": "Perfis de autores",
+	"agent_sources_description": "De onde vêm os retratos, as biografias e as citações dos autores.",
+	"agent_not_found": "Este autor não existe, ou você não pode vê-lo.",
+	"agent_profile_pending": "Procurando retrato e biografia…",
+	"agent_profile_not_found": "Nenhuma fonte conhece este autor ainda.",
+	"agent_profile_off": "A busca de autores está desligada neste servidor.",
+	"agent_biography": "Biografia",
+	"agent_quote": "Citação",
+	"agent_portrait": "Retrato de {name}",
+	"agent_portrait_credit": "Retrato: {creator}",
+	"agent_source": "Fonte",
+	"agent_documents": "Documentos deste autor",
+	"agent_works": "Obras",
+	"agent_no_works": "Nenhuma obra deste autor na sua biblioteca.",
+	"agent_other_names": "Outros nomes",
+	"agent_open_profile": "Abrir o perfil de {name}"
 }

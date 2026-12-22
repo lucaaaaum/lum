@@ -390,5 +390,22 @@
 	"reader_line_height": "Space between lines",
 	"reader_text_sample": "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.",
 	"decrease": "Decrease: {label}",
-	"increase": "Increase: {label}"
+	"increase": "Increase: {label}",
+	"source_wikimedia_hint": "Wikidata, Wikipedia, Wikiquote and Wikimedia Commons. Sends the name and years of each author the first time someone opens them.",
+	"agent_sources": "Author profiles",
+	"agent_sources_description": "Where the portraits, biographies and quotes of authors come from.",
+	"agent_not_found": "This author doesn’t exist, or you can’t see them.",
+	"agent_profile_pending": "Looking for a portrait and a biography…",
+	"agent_profile_not_found": "No source knows this author yet.",
+	"agent_profile_off": "Looking authors up is turned off on this server.",
+	"agent_biography": "Biography",
+	"agent_quote": "Quote",
+	"agent_portrait": "Portrait of {name}",
+	"agent_portrait_credit": "Portrait: {creator}",
+	"agent_source": "Source",
+	"agent_documents": "Documents by this author",
+	"agent_works": "Works",
+	"agent_no_works": "No works by this author in your library.",
+	"agent_other_names": "Other names",
+	"agent_open_profile": "Open the profile of {name}"
 }
