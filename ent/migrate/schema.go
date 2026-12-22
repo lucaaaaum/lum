@@ -431,6 +431,40 @@ var (
 		Columns:    FilesColumns,
 		PrimaryKey: []*schema.Column{FilesColumns[0]},
 	}
+	// InvitationsColumns holds the columns for the "invitations" table.
+	InvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "label", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "max_uses", Type: field.TypeInt, Nullable: true},
+		{Name: "use_count", Type: field.TypeInt, Default: 0},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "creator_id", Type: field.TypeUUID},
+	}
+	// InvitationsTable holds the schema information for the "invitations" table.
+	InvitationsTable = &schema.Table{
+		Name:       "invitations",
+		Columns:    InvitationsColumns,
+		PrimaryKey: []*schema.Column{InvitationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "invitations_users_invitations",
+				Columns:    []*schema.Column{InvitationsColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "invitation_creator_id",
+				Unique:  false,
+				Columns: []*schema.Column{InvitationsColumns[9]},
+			},
+		},
+	}
 	// ManifestationsColumns holds the columns for the "manifestations" table.
 	ManifestationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -727,7 +761,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "instance_name", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "open"}},
+		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "admin_invitations", "invitations", "open"}},
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
 		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
@@ -753,12 +787,28 @@ var (
 		{Name: "name", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "bio", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
+		{Name: "invitation_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
 		Name:       "users",
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "users_invitations_users",
+				Columns:    []*schema.Column{UsersColumns[7]},
+				RefColumns: []*schema.Column{InvitationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "user_invitation_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[7]},
+			},
+		},
 	}
 	// UserPasswordsColumns holds the columns for the "user_passwords" table.
 	UserPasswordsColumns = []*schema.Column{
@@ -1010,6 +1060,7 @@ var (
 		ExpressionsTable,
 		ExpressionContributionsTable,
 		FilesTable,
+		InvitationsTable,
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
@@ -1060,6 +1111,11 @@ func init() {
 	ExpressionsTable.ForeignKeys[0].RefTable = WorksTable
 	ExpressionContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ExpressionContributionsTable.ForeignKeys[1].RefTable = ExpressionsTable
+	InvitationsTable.ForeignKeys[0].RefTable = UsersTable
+	InvitationsTable.Annotation = &entsql.Annotation{}
+	InvitationsTable.Annotation.Checks = map[string]string{
+		"invitation_within_max_uses": "max_uses IS NULL OR use_count <= max_uses",
+	}
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
@@ -1073,6 +1129,7 @@ func init() {
 	}
 	ShelfEntriesTable.ForeignKeys[0].RefTable = DocumentsTable
 	ShelfEntriesTable.ForeignKeys[1].RefTable = ShelvesTable
+	UsersTable.ForeignKeys[0].RefTable = InvitationsTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable

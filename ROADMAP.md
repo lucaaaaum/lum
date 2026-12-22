@@ -179,7 +179,13 @@
 - [x] User settings entity, with the default visibility of new Documents (`private`) and of the profile.
 - [x] `GET /users/me` and `GET` / `PATCH /users/me/settings`.
 - [x] Instance settings editable by the admin through the API (`/system/settings`), locked where the configuration file or the environment sets them.
-- [ ] Invitation links.
+- [x] Invitation links, with optional expiry and limit of uses, revocable by their creator and the administrator.
+- [x] `LUM_REGISTRATION` `admin_invitations` and `invitations`: registration through the administrator's links or any user's.
+- [x] Screens for the user's own links and for every valid link of the instance.
+- [x] Screen for the administrator to create accounts.
+- [ ] Setting for how many invalid invitation links a client may present, and in how long.
+- [ ] Trusted reverse proxies, so limits count each client by the address the proxy forwards.
+- [ ] Show the administrator which accounts each invitation link created.
 - [ ] Admin endpoints to change roles and delete accounts.
 - [ ] Revoke tokens on logout and password change.
 

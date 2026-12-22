@@ -178,12 +178,25 @@
 								hint: m.registration_closed_hint()
 							},
 							{
+								value: 'admin_invitations',
+								label: m.registration_admin_invitations_label(),
+								hint: m.registration_admin_invitations_hint()
+							},
+							{
+								value: 'invitations',
+								label: m.registration_invitations_label(),
+								hint: m.registration_invitations_hint()
+							},
+							{
 								value: 'open',
 								label: m.registration_open_label(),
 								hint: m.registration_open_hint()
 							}
 						]}
 					/>
+					{#if draft.registration !== current.auth.registration.value}
+						<p class="text-sm text-muted-foreground">{m.registration_links_note()}</p>
+					{/if}
 					{@render lockedNote(current.auth.registration.locked)}
 				</div>
 				<div class="grid gap-2">
