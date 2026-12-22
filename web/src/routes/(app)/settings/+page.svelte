@@ -161,6 +161,21 @@
 				/>
 			{/if}
 
+			<h2 class="border-t pt-6 text-lg font-medium">{m.shelves()}</h2>
+			<ChoiceField
+				bind:value={draft.default_shelf_visibility}
+				name="default-shelf-visibility"
+				legend={m.new_shelves_visibility()}
+				options={[
+					{ value: 'private', label: m.visibility_private(), hint: m.shelf_private_hint() },
+					{
+						value: 'public',
+						label: m.visibility_public(),
+						hint: m.shelf_public_hint({ instance })
+					}
+				]}
+			/>
+
 			{#if publicSettings.data}
 				{@const limit = publicSettings.data.reader}
 				<h2 class="border-t pt-6 text-lg font-medium">{m.reading()}</h2>

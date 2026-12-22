@@ -207,5 +207,39 @@
 	"reading_visibility_user_choice": "Cada usuário escolhe",
 	"reading_visibility_user_choice_hint": "Cada leitura é privada até que quem lê a mostre para quem vê o documento.",
 	"reading_visibility_private": "Ninguém",
-	"reading_visibility_private_hint": "Cada leitura fica só com quem lê. As escolhas dos usuários ficam guardadas para depois."
+	"reading_visibility_private_hint": "Cada leitura fica só com quem lê. As escolhas dos usuários ficam guardadas para depois.",
+	"shelves": "Estantes",
+	"shelves_instance": "De {instance}",
+	"shelves_mine": "Suas",
+	"shelves_others": "De outras pessoas",
+	"shelves_empty": "Nenhuma estante ainda",
+	"shelves_empty_hint": "Estantes reúnem documentos, como “Para ler na viagem” ou “Clube do livro”. Um documento pode estar em quantas você quiser.",
+	"shelves_none_yours": "Você ainda não tem estantes. Crie uma para pôr este documento nela.",
+	"shelves_also_on": "Também em",
+	"shelf_new": "Nova estante",
+	"shelf_edit": "Editar estante",
+	"shelf_create": "Criar estante",
+	"shelf_name": "Nome",
+	"shelf_instance": "Estante do servidor todo",
+	"shelf_instance_hint": "Todos os usuários de {instance} a veem, e só você põe documentos nela.",
+	"shelf_private_hint": "Só você.",
+	"shelf_public_hint": "Todos em {instance} que veem sua conta. Cada um vê só os documentos que já podia ver.",
+	"shelf_not_yours": "Só quem é dono da estante pode mudá-la.",
+	"shelf_not_found": "Esta estante não existe, ou você não pode vê-la.",
+	"shelf_document_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} documento",
+				"countPlural=other": "{count} documentos"
+			}
+		}
+	],
+	"shelf_empty": "Nenhum documento que você possa ver está nesta estante.",
+	"shelf_empty_yours": "Esta estante está vazia. Ponha documentos nela pela página de cada documento.",
+	"shelf_delete_title": "Apagar “{name}”?",
+	"shelf_delete_hint": "A estante some, mas os documentos continuam na biblioteca.",
+	"new_shelves_visibility": "Quem vê as estantes que você cria",
+	"shelf_no_documents": "Vazia"
 }

@@ -244,7 +244,7 @@
 - [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
 - [ ] Grid or list, as a user setting.
 - [ ] Filters on the documents screen, any number of them combined.
-- [ ] Shelves in the interface: creating them, putting Documents on them and browsing them.
+- [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
