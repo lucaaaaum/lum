@@ -11,6 +11,7 @@ import (
 
 	"lum/ent"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -29,6 +30,7 @@ const (
 	KeyLibraryLayout        Key = "library.layout"
 	KeyLibraryTemplate      Key = "library.template"
 	KeyMetadataSources      Key = "metadata.sources"
+	KeyAgentSources         Key = "metadata.agent_sources"
 	KeyReaderFetchAhead     Key = "reader.fetch_ahead"
 	KeyReaderFetchBehind    Key = "reader.fetch_behind"
 )
@@ -44,6 +46,7 @@ var Keys = []Key{
 	KeyLibraryLayout,
 	KeyLibraryTemplate,
 	KeyMetadataSources,
+	KeyAgentSources,
 	KeyReaderFetchAhead,
 	KeyReaderFetchBehind,
 }
@@ -64,6 +67,9 @@ type Settings struct {
 	// MetadataSources are the external catalogs cataloging asks, in order of
 	// preference; none turns lookups off.
 	MetadataSources []documents.MetadataSourceName
+	// AgentSources are the external sources of agents' portraits,
+	// biographies and quotes, in order of preference; none turns them off.
+	AgentSources []catalog.AgentSourceName
 	// ReaderFetch is how many pages the reader may fetch beyond the one
 	// shown; each user may fetch less.
 	ReaderFetch documents.ReaderFetch
@@ -116,6 +122,9 @@ func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	if saved.MetadataSources != nil && !locked[KeyMetadataSources] {
 		settings.MetadataSources = saved.MetadataSources
 	}
+	if saved.AgentSources != nil && !locked[KeyAgentSources] {
+		settings.AgentSources = saved.AgentSources
+	}
 	return settings
 }
 
@@ -137,6 +146,7 @@ type Changes struct {
 	LibraryLayout        *documents.LibraryLayout
 	LibraryTemplate      *documents.PathTemplate
 	MetadataSources      *[]documents.MetadataSourceName
+	AgentSources         *[]catalog.AgentSourceName
 	ReaderFetchAhead     *int
 	ReaderFetchBehind    *int
 }
@@ -172,6 +182,13 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			return Settings{}, err
 		}
 	}
+	var agentSources []catalog.AgentSourceName
+	if changes.AgentSources != nil {
+		var err error
+		if agentSources, err = distinctSources(*changes.AgentSources); err != nil {
+			return Settings{}, err
+		}
+	}
 	var template *string
 	if changes.LibraryTemplate != nil {
 		source := changes.LibraryTemplate.String()
@@ -197,6 +214,9 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 		if sources != nil {
 			update.SetMetadataSources(sources)
 		}
+		if agentSources != nil {
+			update.SetAgentSources(agentSources)
+		}
 		err = update.Exec(ctx)
 	} else {
 		create := client.SystemSettings.Create().
@@ -213,6 +233,9 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
 		if sources != nil {
 			create.SetMetadataSources(sources)
+		}
+		if agentSources != nil {
+			create.SetAgentSources(agentSources)
 		}
 		err = create.Exec(ctx)
 	}
@@ -233,6 +256,7 @@ func lockedBy(configured Configured, changes Changes) []Key {
 		KeyLibraryLayout:        changes.LibraryLayout != nil,
 		KeyLibraryTemplate:      changes.LibraryTemplate != nil,
 		KeyMetadataSources:      changes.MetadataSources != nil,
+		KeyAgentSources:         changes.AgentSources != nil,
 		KeyReaderFetchAhead:     changes.ReaderFetchAhead != nil,
 		KeyReaderFetchBehind:    changes.ReaderFetchBehind != nil,
 	}
@@ -248,8 +272,11 @@ func lockedBy(configured Configured, changes Changes) []Key {
 // distinctSources keeps the first mention of each source, in order, and
 // returns an empty, not nil, list when there is none, since an empty list
 // turns lookups off while nil would leave them to the configuration.
-func distinctSources(names []documents.MetadataSourceName) ([]documents.MetadataSourceName, error) {
-	sources := []documents.MetadataSourceName{}
+func distinctSources[Name interface {
+	~string
+	Values() []string
+}](names []Name) ([]Name, error) {
+	sources := []Name{}
 	for _, name := range names {
 		if !slices.Contains(name.Values(), string(name)) {
 			return nil, fmt.Errorf("%w: %q", ErrUnknownMetadataSource, name)

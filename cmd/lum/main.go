@@ -21,8 +21,10 @@ import (
 	_ "lum/ent/runtime"
 	"lum/internal/application/system"
 	"lum/internal/application/uow"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/infra/auth/jwt"
+	"lum/internal/infra/catalog/wikimedia"
 	"lum/internal/infra/config"
 	"lum/internal/infra/database"
 	"lum/internal/infra/documents/epub"
@@ -115,13 +117,13 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		return fmt.Errorf("failed to read the system settings: %w", err)
 	}
 
-	log.Info("Starting the job queue...", "metadata_sources", settings.MetadataSources, "library_layout", settings.Library.Layout, "library_template", settings.Library.Template)
+	log.Info("Starting the job queue...", "metadata_sources", settings.MetadataSources, "agent_sources", settings.AgentSources, "library_layout", settings.Library.Layout, "library_template", settings.Library.Template)
 	jobsPool, err := database.Open(cfg.DBPath)
 	if err != nil {
 		return fmt.Errorf("failed to open the job queue's database connection: %w", err)
 	}
 	defer jobsPool.Close()
-	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), filesystemStorageService, configured)
+	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), agentSources(), filesystemStorageService, configured)
 	if err != nil {
 		return err
 	}
@@ -139,7 +141,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
-	handlers.NewCatalogHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewReadingsHandler(unitOfWorkManager, configured).MapEndpoints(api)
@@ -186,14 +188,13 @@ func configuredSettings(cfg config.Config) system.Configured {
 			AnnotationVisibility: cfg.AnnotationVisibility,
 			Library:              documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
 			MetadataSources:      cfg.MetadataSources,
+			AgentSources:         cfg.AgentSources,
 			ReaderFetch:          cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}
 }
 
-// metadataSources builds every source lum knows; the settings in force pick
-// which ones a lookup asks.
 // publicationFormats lists, by media type, the formats lum's reader shows.
 func publicationFormats() map[string]documents.PublicationFormat {
 	return map[string]documents.PublicationFormat{
@@ -202,18 +203,38 @@ func publicationFormats() map[string]documents.PublicationFormat {
 	}
 }
 
+// metadataSources builds every source lum knows; the settings in force pick
+// which ones a lookup asks.
 func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
 	return map[documents.MetadataSourceName]documents.MetadataSource{
 		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
 	}
 }
 
+// agentSources builds every source of agents' profiles lum knows; the
+// settings in force pick which ones a lookup asks.
+func agentSources() map[catalog.AgentSourceName]catalog.AgentSource {
+	return map[catalog.AgentSourceName]catalog.AgentSource{
+		catalog.AgentSourceWikimedia: wikimedia.New(wikimedia.DefaultEndpoints(), &http.Client{Timeout: sourceTimeout}, userAgent()),
+	}
+}
+
+// userAgent identifies lum to the sources it asks, as Wikimedia's policy
+// asks, with where to learn what it is.
+func userAgent() string {
+	return "lum/" + buildVersion() + " (https://github.com/lucaaaaum/lum)"
+}
+
+// profileLanguages are the languages whose biographies and quotes lum keeps:
+// those the interface is translated to.
+var profileLanguages = []string{"en", "pt"}
+
 // startJobs runs the library arrangement and the metadata lookups. River runs
 // on a pool of its own with a single connection, as its SQLite driver advises:
 // River's internal work runs in parallel, which SQLite only serializes, and
 // the API's pool keeps serving requests meanwhile. The jobs outlive ctx, so
 // that stopping lum lets the running ones finish instead of cancelling them.
-func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
+func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, profiles map[catalog.AgentSourceName]catalog.AgentSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
@@ -222,6 +243,9 @@ func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager
 	}
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewMetadataLookupWorker(unitOfWorkManager, sources, storage, configured)); err != nil {
 		return nil, fmt.Errorf("failed to register the metadata lookup worker: %w", err)
+	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewAgentProfileLookupWorker(unitOfWorkManager, profiles, configured, profileLanguages)); err != nil {
+		return nil, fmt.Errorf("failed to register the agent profile lookup worker: %w", err)
 	}
 	queues := map[string]river.QueueConfig{
 		workers.QueueLibrary:  {MaxWorkers: 1},

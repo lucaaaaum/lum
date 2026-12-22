@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema/field"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -67,6 +68,11 @@ func (SystemSettings) Fields() []ent.Field {
 		// turns lookups off, while NULL leaves the choice to the
 		// configuration.
 		field.JSON("metadata_sources", []documents.MetadataSourceName{}).
+			Optional(),
+		// The sources of agents' profiles, in order of preference; an empty
+		// list turns their lookups off, while NULL leaves the choice to the
+		// configuration.
+		field.JSON("agent_sources", []catalog.AgentSourceName{}).
 			Optional(),
 		// How many pages the reader may fetch beyond the one shown; each user
 		// may fetch less.

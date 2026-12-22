@@ -16,6 +16,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -39,6 +40,9 @@ type Config struct {
 	// MetadataSources are the external catalogs cataloging may query, in order
 	// of preference.
 	MetadataSources []documents.MetadataSourceName
+	// AgentSources are the external sources of agents' profiles, in order of
+	// preference.
+	AgentSources []catalog.AgentSourceName
 	// Registration says who may create an account once the administrator's
 	// exists.
 	Registration auth.Registration
@@ -73,6 +77,7 @@ const (
 	envLogLevel             = "LUM_LOG_LEVEL"
 	envMaxUploadSize        = "LUM_MAX_UPLOAD_SIZE"
 	envMetadataSources      = "LUM_METADATA_SOURCES"
+	envAgentSources         = "LUM_METADATA_AGENT_SOURCES"
 	envRegistration         = "LUM_REGISTRATION"
 	envUserVisibility       = "LUM_USER_VISIBILITY"
 	envDocumentDownload     = "LUM_DOCUMENT_DOWNLOAD"
@@ -112,6 +117,8 @@ const (
 const noMetadataSources = "none"
 
 var defaultMetadataSources = []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary}
+
+var defaultAgentSources = []catalog.AgentSourceName{catalog.AgentSourceWikimedia}
 
 type kind int
 
@@ -199,7 +206,11 @@ var settings = []setting{
 		return err
 	}},
 	{env: envMetadataSources, key: "metadata.sources", kind: list, apply: func(cfg *Config, name, v string) (err error) {
-		cfg.MetadataSources, err = parseMetadataSources(name, v)
+		cfg.MetadataSources, err = parseSources[documents.MetadataSourceName](name, v)
+		return err
+	}},
+	{env: envAgentSources, key: "metadata.agent_sources", kind: list, apply: func(cfg *Config, name, v string) (err error) {
+		cfg.AgentSources, err = parseSources[catalog.AgentSourceName](name, v)
 		return err
 	}},
 }
@@ -235,6 +246,7 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		LogLevel:             defaultLogLevel,
 		MaxUploadSize:        defaultMaxUploadSize,
 		MetadataSources:      defaultMetadataSources,
+		AgentSources:         defaultAgentSources,
 		Registration:         defaultRegistration,
 		UserVisibility:       defaultUserVisibility,
 		DocumentDownload:     defaultDocumentDownload,
@@ -528,13 +540,18 @@ func parseReaderFetchPages(name, v string) (int, error) {
 	return pages, nil
 }
 
-func parseMetadataSources(name, v string) ([]documents.MetadataSourceName, error) {
+// parseSources reads a list of sources, each one of the names the type
+// declares, or the word that turns them off.
+func parseSources[Name interface {
+	~string
+	Values() []string
+}](name, v string) ([]Name, error) {
 	if strings.TrimSpace(v) == noMetadataSources {
-		return []documents.MetadataSourceName{}, nil
+		return []Name{}, nil
 	}
-	var sources []documents.MetadataSourceName
+	var sources []Name
 	for text := range strings.SplitSeq(v, ",") {
-		source := documents.MetadataSourceName(strings.ToLower(strings.TrimSpace(text)))
+		source := Name(strings.ToLower(strings.TrimSpace(text)))
 		if !slices.Contains(source.Values(), string(source)) {
 			return nil, fmt.Errorf("%s: unknown source %q; use %s, or %q to turn lookups off", name, source, strings.Join(source.Values(), ", "), noMetadataSources)
 		}

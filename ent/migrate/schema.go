@@ -119,6 +119,98 @@ var (
 			},
 		},
 	}
+	// AgentPortraitsColumns holds the columns for the "agent_portraits" table.
+	AgentPortraitsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "creator", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "license", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "license_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "source_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "source_name", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "media_type", Type: field.TypeString, Size: 100},
+		{Name: "content", Type: field.TypeBytes, Size: 4194304},
+		{Name: "sha256", Type: field.TypeString, Size: 64},
+		{Name: "width", Type: field.TypeInt},
+		{Name: "height", Type: field.TypeInt},
+		{Name: "profile_id", Type: field.TypeUUID, Unique: true},
+	}
+	// AgentPortraitsTable holds the schema information for the "agent_portraits" table.
+	AgentPortraitsTable = &schema.Table{
+		Name:       "agent_portraits",
+		Columns:    AgentPortraitsColumns,
+		PrimaryKey: []*schema.Column{AgentPortraitsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_portraits_agent_profiles_portrait",
+				Columns:    []*schema.Column{AgentPortraitsColumns[13]},
+				RefColumns: []*schema.Column{AgentProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// AgentProfilesColumns holds the columns for the "agent_profiles" table.
+	AgentProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "source", Type: field.TypeEnum, Nullable: true, Enums: []string{"wikimedia"}},
+		{Name: "identifier", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "looked_up_at", Type: field.TypeTime},
+		{Name: "agent_id", Type: field.TypeUUID, Unique: true},
+	}
+	// AgentProfilesTable holds the schema information for the "agent_profiles" table.
+	AgentProfilesTable = &schema.Table{
+		Name:       "agent_profiles",
+		Columns:    AgentProfilesColumns,
+		PrimaryKey: []*schema.Column{AgentProfilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_profiles_agents_profile",
+				Columns:    []*schema.Column{AgentProfilesColumns[7]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// AgentProfileTextsColumns holds the columns for the "agent_profile_texts" table.
+	AgentProfileTextsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "creator", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "license", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "license_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "source_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "source_name", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"biography", "quote"}},
+		{Name: "language", Type: field.TypeString, Size: 35},
+		{Name: "text", Type: field.TypeString, Size: 8000},
+		{Name: "profile_id", Type: field.TypeUUID},
+	}
+	// AgentProfileTextsTable holds the schema information for the "agent_profile_texts" table.
+	AgentProfileTextsTable = &schema.Table{
+		Name:       "agent_profile_texts",
+		Columns:    AgentProfileTextsColumns,
+		PrimaryKey: []*schema.Column{AgentProfileTextsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_profile_texts_agent_profiles_texts",
+				Columns:    []*schema.Column{AgentProfileTextsColumns[11]},
+				RefColumns: []*schema.Column{AgentProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agentprofiletext_profile_id_kind_language",
+				Unique:  true,
+				Columns: []*schema.Column{AgentProfileTextsColumns[11], AgentProfileTextsColumns[8], AgentProfileTextsColumns[9]},
+			},
+		},
+	}
 	// AgentRelationsColumns holds the columns for the "agent_relations" table.
 	AgentRelationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -735,6 +827,7 @@ var (
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
 		{Name: "library_template", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "metadata_sources", Type: field.TypeJSON, Nullable: true},
+		{Name: "agent_sources", Type: field.TypeJSON, Nullable: true},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 	}
@@ -1002,6 +1095,9 @@ var (
 	Tables = []*schema.Table{
 		AgentsTable,
 		AgentNamesTable,
+		AgentPortraitsTable,
+		AgentProfilesTable,
+		AgentProfileTextsTable,
 		AgentRelationsTable,
 		AnnotationsTable,
 		AnnotationCollectionsTable,
@@ -1035,6 +1131,9 @@ func init() {
 	AgentsTable.ForeignKeys[0].RefTable = CountriesTable
 	AgentsTable.ForeignKeys[1].RefTable = CountriesTable
 	AgentNamesTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentPortraitsTable.ForeignKeys[0].RefTable = AgentProfilesTable
+	AgentProfilesTable.ForeignKeys[0].RefTable = AgentsTable
+	AgentProfileTextsTable.ForeignKeys[0].RefTable = AgentProfilesTable
 	AgentRelationsTable.ForeignKeys[0].RefTable = AgentsTable
 	AgentRelationsTable.ForeignKeys[1].RefTable = AgentsTable
 	AgentRelationsTable.Annotation = &entsql.Annotation{}

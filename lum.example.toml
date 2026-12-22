@@ -61,6 +61,9 @@
 [metadata]
 # External catalogs that fill in metadata, in order of preference; [] turns lookups off.
 # sources = ["openlibrary"]
+# Sources of authors' portraits, biographies and quotes, in order of
+# preference; [] turns lookups off.
+# agent_sources = ["wikimedia"]
 
 [reader]
 # How many pages the reader fetches beyond the one shown (a page is a screen

@@ -568,6 +568,16 @@ func MetadataSourcesNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldMetadataSources))
 }
 
+// AgentSourcesIsNil applies the IsNil predicate on the "agent_sources" field.
+func AgentSourcesIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldAgentSources))
+}
+
+// AgentSourcesNotNil applies the NotNil predicate on the "agent_sources" field.
+func AgentSourcesNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldAgentSources))
+}
+
 // ReaderFetchAheadEQ applies the EQ predicate on the "reader_fetch_ahead" field.
 func ReaderFetchAheadEQ(v int) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldReaderFetchAhead, v))

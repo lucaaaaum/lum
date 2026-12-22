@@ -40,6 +40,8 @@ const (
 	FieldLibraryTemplate = "library_template"
 	// FieldMetadataSources holds the string denoting the metadata_sources field in the database.
 	FieldMetadataSources = "metadata_sources"
+	// FieldAgentSources holds the string denoting the agent_sources field in the database.
+	FieldAgentSources = "agent_sources"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
@@ -62,6 +64,7 @@ var Columns = []string{
 	FieldLibraryLayout,
 	FieldLibraryTemplate,
 	FieldMetadataSources,
+	FieldAgentSources,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
 }

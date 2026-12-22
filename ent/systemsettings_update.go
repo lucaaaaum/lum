@@ -9,6 +9,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/systemsettings"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"time"
@@ -213,6 +214,24 @@ func (_u *SystemSettingsUpdate) AppendMetadataSources(v []documents.MetadataSour
 // ClearMetadataSources clears the value of the "metadata_sources" field.
 func (_u *SystemSettingsUpdate) ClearMetadataSources() *SystemSettingsUpdate {
 	_u.mutation.ClearMetadataSources()
+	return _u
+}
+
+// SetAgentSources sets the "agent_sources" field.
+func (_u *SystemSettingsUpdate) SetAgentSources(v []catalog.AgentSourceName) *SystemSettingsUpdate {
+	_u.mutation.SetAgentSources(v)
+	return _u
+}
+
+// AppendAgentSources appends value to the "agent_sources" field.
+func (_u *SystemSettingsUpdate) AppendAgentSources(v []catalog.AgentSourceName) *SystemSettingsUpdate {
+	_u.mutation.AppendAgentSources(v)
+	return _u
+}
+
+// ClearAgentSources clears the value of the "agent_sources" field.
+func (_u *SystemSettingsUpdate) ClearAgentSources() *SystemSettingsUpdate {
+	_u.mutation.ClearAgentSources()
 	return _u
 }
 
@@ -440,6 +459,17 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _u.mutation.MetadataSourcesCleared() {
 		_spec.ClearField(systemsettings.FieldMetadataSources, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.AgentSources(); ok {
+		_spec.SetField(systemsettings.FieldAgentSources, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAgentSources(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, systemsettings.FieldAgentSources, value)
+		})
+	}
+	if _u.mutation.AgentSourcesCleared() {
+		_spec.ClearField(systemsettings.FieldAgentSources, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)
 	}
@@ -659,6 +689,24 @@ func (_u *SystemSettingsUpdateOne) AppendMetadataSources(v []documents.MetadataS
 // ClearMetadataSources clears the value of the "metadata_sources" field.
 func (_u *SystemSettingsUpdateOne) ClearMetadataSources() *SystemSettingsUpdateOne {
 	_u.mutation.ClearMetadataSources()
+	return _u
+}
+
+// SetAgentSources sets the "agent_sources" field.
+func (_u *SystemSettingsUpdateOne) SetAgentSources(v []catalog.AgentSourceName) *SystemSettingsUpdateOne {
+	_u.mutation.SetAgentSources(v)
+	return _u
+}
+
+// AppendAgentSources appends value to the "agent_sources" field.
+func (_u *SystemSettingsUpdateOne) AppendAgentSources(v []catalog.AgentSourceName) *SystemSettingsUpdateOne {
+	_u.mutation.AppendAgentSources(v)
+	return _u
+}
+
+// ClearAgentSources clears the value of the "agent_sources" field.
+func (_u *SystemSettingsUpdateOne) ClearAgentSources() *SystemSettingsUpdateOne {
+	_u.mutation.ClearAgentSources()
 	return _u
 }
 
@@ -915,6 +963,17 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.MetadataSourcesCleared() {
 		_spec.ClearField(systemsettings.FieldMetadataSources, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.AgentSources(); ok {
+		_spec.SetField(systemsettings.FieldAgentSources, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAgentSources(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, systemsettings.FieldAgentSources, value)
+		})
+	}
+	if _u.mutation.AgentSourcesCleared() {
+		_spec.ClearField(systemsettings.FieldAgentSources, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(systemsettings.FieldReaderFetchAhead, field.TypeInt, value)

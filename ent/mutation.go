@@ -8,6 +8,9 @@ import (
 	"fmt"
 	"lum/ent/agent"
 	"lum/ent/agentname"
+	"lum/ent/agentportrait"
+	"lum/ent/agentprofile"
+	"lum/ent/agentprofiletext"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
@@ -58,6 +61,9 @@ const (
 	// Node types.
 	TypeAgent                     = "Agent"
 	TypeAgentName                 = "AgentName"
+	TypeAgentPortrait             = "AgentPortrait"
+	TypeAgentProfile              = "AgentProfile"
+	TypeAgentProfileText          = "AgentProfileText"
 	TypeAgentRelation             = "AgentRelation"
 	TypeAnnotation                = "Annotation"
 	TypeAnnotationCollection      = "AnnotationCollection"
@@ -124,6 +130,8 @@ type AgentMutation struct {
 	incoming_relations                 map[uuid.UUID]struct{}
 	removedincoming_relations          map[uuid.UUID]struct{}
 	clearedincoming_relations          bool
+	profile                            *uuid.UUID
+	clearedprofile                     bool
 	nationalities                      map[string]struct{}
 	removednationalities               map[string]struct{}
 	clearednationalities               bool
@@ -1390,6 +1398,45 @@ func (m *AgentMutation) ResetIncomingRelations() {
 	m.removedincoming_relations = nil
 }
 
+// SetProfileID sets the "profile" edge to the AgentProfile entity by id.
+func (m *AgentMutation) SetProfileID(id uuid.UUID) {
+	m.profile = &id
+}
+
+// ClearProfile clears the "profile" edge to the AgentProfile entity.
+func (m *AgentMutation) ClearProfile() {
+	m.clearedprofile = true
+}
+
+// ProfileCleared reports if the "profile" edge to the AgentProfile entity was cleared.
+func (m *AgentMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileID returns the "profile" edge ID in the mutation.
+func (m *AgentMutation) ProfileID() (id uuid.UUID, exists bool) {
+	if m.profile != nil {
+		return *m.profile, true
+	}
+	return
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *AgentMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *AgentMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
 // AddNationalityIDs adds the "nationalities" edge to the Country entity by ids.
 func (m *AgentMutation) AddNationalityIDs(ids ...string) {
 	if m.nationalities == nil {
@@ -2065,7 +2112,7 @@ func (m *AgentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AgentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.work_contributions != nil {
 		edges = append(edges, agent.EdgeWorkContributions)
 	}
@@ -2083,6 +2130,9 @@ func (m *AgentMutation) AddedEdges() []string {
 	}
 	if m.incoming_relations != nil {
 		edges = append(edges, agent.EdgeIncomingRelations)
+	}
+	if m.profile != nil {
+		edges = append(edges, agent.EdgeProfile)
 	}
 	if m.nationalities != nil {
 		edges = append(edges, agent.EdgeNationalities)
@@ -2139,6 +2189,10 @@ func (m *AgentMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case agent.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
 	case agent.EdgeNationalities:
 		ids := make([]ent.Value, 0, len(m.nationalities))
 		for id := range m.nationalities {
@@ -2165,7 +2219,7 @@ func (m *AgentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AgentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.removedwork_contributions != nil {
 		edges = append(edges, agent.EdgeWorkContributions)
 	}
@@ -2251,7 +2305,7 @@ func (m *AgentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AgentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 11)
 	if m.clearedwork_contributions {
 		edges = append(edges, agent.EdgeWorkContributions)
 	}
@@ -2269,6 +2323,9 @@ func (m *AgentMutation) ClearedEdges() []string {
 	}
 	if m.clearedincoming_relations {
 		edges = append(edges, agent.EdgeIncomingRelations)
+	}
+	if m.clearedprofile {
+		edges = append(edges, agent.EdgeProfile)
 	}
 	if m.clearednationalities {
 		edges = append(edges, agent.EdgeNationalities)
@@ -2301,6 +2358,8 @@ func (m *AgentMutation) EdgeCleared(name string) bool {
 		return m.clearedoutgoing_relations
 	case agent.EdgeIncomingRelations:
 		return m.clearedincoming_relations
+	case agent.EdgeProfile:
+		return m.clearedprofile
 	case agent.EdgeNationalities:
 		return m.clearednationalities
 	case agent.EdgeResidenceCountries:
@@ -2317,6 +2376,9 @@ func (m *AgentMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *AgentMutation) ClearEdge(name string) error {
 	switch name {
+	case agent.EdgeProfile:
+		m.ClearProfile()
+		return nil
 	case agent.EdgeBeginCountry:
 		m.ClearBeginCountry()
 		return nil
@@ -2348,6 +2410,9 @@ func (m *AgentMutation) ResetEdge(name string) error {
 		return nil
 	case agent.EdgeIncomingRelations:
 		m.ResetIncomingRelations()
+		return nil
+	case agent.EdgeProfile:
+		m.ResetProfile()
 		return nil
 	case agent.EdgeNationalities:
 		m.ResetNationalities()
@@ -3133,6 +3198,3145 @@ func (m *AgentNameMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AgentName edge %s", name)
+}
+
+// AgentPortraitMutation represents an operation that mutates the AgentPortrait nodes in the graph.
+type AgentPortraitMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	creator        *string
+	license        *string
+	license_url    *string
+	source_url     *string
+	source_name    *string
+	media_type     *string
+	content        *[]byte
+	sha256         *string
+	width          *int
+	addwidth       *int
+	height         *int
+	addheight      *int
+	clearedFields  map[string]struct{}
+	profile        *uuid.UUID
+	clearedprofile bool
+	done           bool
+	oldValue       func(context.Context) (*AgentPortrait, error)
+	predicates     []predicate.AgentPortrait
+}
+
+var _ ent.Mutation = (*AgentPortraitMutation)(nil)
+
+// agentportraitOption allows management of the mutation configuration using functional options.
+type agentportraitOption func(*AgentPortraitMutation)
+
+// newAgentPortraitMutation creates new mutation for the AgentPortrait entity.
+func newAgentPortraitMutation(c config, op Op, opts ...agentportraitOption) *AgentPortraitMutation {
+	m := &AgentPortraitMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAgentPortrait,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAgentPortraitID sets the ID field of the mutation.
+func withAgentPortraitID(id uuid.UUID) agentportraitOption {
+	return func(m *AgentPortraitMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AgentPortrait
+		)
+		m.oldValue = func(ctx context.Context) (*AgentPortrait, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AgentPortrait.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAgentPortrait sets the old AgentPortrait of the mutation.
+func withAgentPortrait(node *AgentPortrait) agentportraitOption {
+	return func(m *AgentPortraitMutation) {
+		m.oldValue = func(context.Context) (*AgentPortrait, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AgentPortraitMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AgentPortraitMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AgentPortrait entities.
+func (m *AgentPortraitMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AgentPortraitMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AgentPortraitMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AgentPortrait.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AgentPortraitMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AgentPortraitMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AgentPortraitMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AgentPortraitMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AgentPortraitMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AgentPortraitMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreator sets the "creator" field.
+func (m *AgentPortraitMutation) SetCreator(s string) {
+	m.creator = &s
+}
+
+// Creator returns the value of the "creator" field in the mutation.
+func (m *AgentPortraitMutation) Creator() (r string, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreator returns the old "creator" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldCreator(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreator is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreator requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreator: %w", err)
+	}
+	return oldValue.Creator, nil
+}
+
+// ClearCreator clears the value of the "creator" field.
+func (m *AgentPortraitMutation) ClearCreator() {
+	m.creator = nil
+	m.clearedFields[agentportrait.FieldCreator] = struct{}{}
+}
+
+// CreatorCleared returns if the "creator" field was cleared in this mutation.
+func (m *AgentPortraitMutation) CreatorCleared() bool {
+	_, ok := m.clearedFields[agentportrait.FieldCreator]
+	return ok
+}
+
+// ResetCreator resets all changes to the "creator" field.
+func (m *AgentPortraitMutation) ResetCreator() {
+	m.creator = nil
+	delete(m.clearedFields, agentportrait.FieldCreator)
+}
+
+// SetLicense sets the "license" field.
+func (m *AgentPortraitMutation) SetLicense(s string) {
+	m.license = &s
+}
+
+// License returns the value of the "license" field in the mutation.
+func (m *AgentPortraitMutation) License() (r string, exists bool) {
+	v := m.license
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicense returns the old "license" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldLicense(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicense is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicense requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicense: %w", err)
+	}
+	return oldValue.License, nil
+}
+
+// ClearLicense clears the value of the "license" field.
+func (m *AgentPortraitMutation) ClearLicense() {
+	m.license = nil
+	m.clearedFields[agentportrait.FieldLicense] = struct{}{}
+}
+
+// LicenseCleared returns if the "license" field was cleared in this mutation.
+func (m *AgentPortraitMutation) LicenseCleared() bool {
+	_, ok := m.clearedFields[agentportrait.FieldLicense]
+	return ok
+}
+
+// ResetLicense resets all changes to the "license" field.
+func (m *AgentPortraitMutation) ResetLicense() {
+	m.license = nil
+	delete(m.clearedFields, agentportrait.FieldLicense)
+}
+
+// SetLicenseURL sets the "license_url" field.
+func (m *AgentPortraitMutation) SetLicenseURL(s string) {
+	m.license_url = &s
+}
+
+// LicenseURL returns the value of the "license_url" field in the mutation.
+func (m *AgentPortraitMutation) LicenseURL() (r string, exists bool) {
+	v := m.license_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicenseURL returns the old "license_url" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldLicenseURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicenseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicenseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicenseURL: %w", err)
+	}
+	return oldValue.LicenseURL, nil
+}
+
+// ClearLicenseURL clears the value of the "license_url" field.
+func (m *AgentPortraitMutation) ClearLicenseURL() {
+	m.license_url = nil
+	m.clearedFields[agentportrait.FieldLicenseURL] = struct{}{}
+}
+
+// LicenseURLCleared returns if the "license_url" field was cleared in this mutation.
+func (m *AgentPortraitMutation) LicenseURLCleared() bool {
+	_, ok := m.clearedFields[agentportrait.FieldLicenseURL]
+	return ok
+}
+
+// ResetLicenseURL resets all changes to the "license_url" field.
+func (m *AgentPortraitMutation) ResetLicenseURL() {
+	m.license_url = nil
+	delete(m.clearedFields, agentportrait.FieldLicenseURL)
+}
+
+// SetSourceURL sets the "source_url" field.
+func (m *AgentPortraitMutation) SetSourceURL(s string) {
+	m.source_url = &s
+}
+
+// SourceURL returns the value of the "source_url" field in the mutation.
+func (m *AgentPortraitMutation) SourceURL() (r string, exists bool) {
+	v := m.source_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceURL returns the old "source_url" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldSourceURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceURL: %w", err)
+	}
+	return oldValue.SourceURL, nil
+}
+
+// ClearSourceURL clears the value of the "source_url" field.
+func (m *AgentPortraitMutation) ClearSourceURL() {
+	m.source_url = nil
+	m.clearedFields[agentportrait.FieldSourceURL] = struct{}{}
+}
+
+// SourceURLCleared returns if the "source_url" field was cleared in this mutation.
+func (m *AgentPortraitMutation) SourceURLCleared() bool {
+	_, ok := m.clearedFields[agentportrait.FieldSourceURL]
+	return ok
+}
+
+// ResetSourceURL resets all changes to the "source_url" field.
+func (m *AgentPortraitMutation) ResetSourceURL() {
+	m.source_url = nil
+	delete(m.clearedFields, agentportrait.FieldSourceURL)
+}
+
+// SetSourceName sets the "source_name" field.
+func (m *AgentPortraitMutation) SetSourceName(s string) {
+	m.source_name = &s
+}
+
+// SourceName returns the value of the "source_name" field in the mutation.
+func (m *AgentPortraitMutation) SourceName() (r string, exists bool) {
+	v := m.source_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceName returns the old "source_name" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldSourceName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceName: %w", err)
+	}
+	return oldValue.SourceName, nil
+}
+
+// ClearSourceName clears the value of the "source_name" field.
+func (m *AgentPortraitMutation) ClearSourceName() {
+	m.source_name = nil
+	m.clearedFields[agentportrait.FieldSourceName] = struct{}{}
+}
+
+// SourceNameCleared returns if the "source_name" field was cleared in this mutation.
+func (m *AgentPortraitMutation) SourceNameCleared() bool {
+	_, ok := m.clearedFields[agentportrait.FieldSourceName]
+	return ok
+}
+
+// ResetSourceName resets all changes to the "source_name" field.
+func (m *AgentPortraitMutation) ResetSourceName() {
+	m.source_name = nil
+	delete(m.clearedFields, agentportrait.FieldSourceName)
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *AgentPortraitMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *AgentPortraitMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *AgentPortraitMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetMediaType sets the "media_type" field.
+func (m *AgentPortraitMutation) SetMediaType(s string) {
+	m.media_type = &s
+}
+
+// MediaType returns the value of the "media_type" field in the mutation.
+func (m *AgentPortraitMutation) MediaType() (r string, exists bool) {
+	v := m.media_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMediaType returns the old "media_type" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldMediaType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMediaType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMediaType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMediaType: %w", err)
+	}
+	return oldValue.MediaType, nil
+}
+
+// ResetMediaType resets all changes to the "media_type" field.
+func (m *AgentPortraitMutation) ResetMediaType() {
+	m.media_type = nil
+}
+
+// SetContent sets the "content" field.
+func (m *AgentPortraitMutation) SetContent(b []byte) {
+	m.content = &b
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *AgentPortraitMutation) Content() (r []byte, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldContent(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *AgentPortraitMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetSha256 sets the "sha256" field.
+func (m *AgentPortraitMutation) SetSha256(s string) {
+	m.sha256 = &s
+}
+
+// Sha256 returns the value of the "sha256" field in the mutation.
+func (m *AgentPortraitMutation) Sha256() (r string, exists bool) {
+	v := m.sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSha256 returns the old "sha256" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSha256: %w", err)
+	}
+	return oldValue.Sha256, nil
+}
+
+// ResetSha256 resets all changes to the "sha256" field.
+func (m *AgentPortraitMutation) ResetSha256() {
+	m.sha256 = nil
+}
+
+// SetWidth sets the "width" field.
+func (m *AgentPortraitMutation) SetWidth(i int) {
+	m.width = &i
+	m.addwidth = nil
+}
+
+// Width returns the value of the "width" field in the mutation.
+func (m *AgentPortraitMutation) Width() (r int, exists bool) {
+	v := m.width
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidth returns the old "width" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldWidth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidth: %w", err)
+	}
+	return oldValue.Width, nil
+}
+
+// AddWidth adds i to the "width" field.
+func (m *AgentPortraitMutation) AddWidth(i int) {
+	if m.addwidth != nil {
+		*m.addwidth += i
+	} else {
+		m.addwidth = &i
+	}
+}
+
+// AddedWidth returns the value that was added to the "width" field in this mutation.
+func (m *AgentPortraitMutation) AddedWidth() (r int, exists bool) {
+	v := m.addwidth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWidth resets all changes to the "width" field.
+func (m *AgentPortraitMutation) ResetWidth() {
+	m.width = nil
+	m.addwidth = nil
+}
+
+// SetHeight sets the "height" field.
+func (m *AgentPortraitMutation) SetHeight(i int) {
+	m.height = &i
+	m.addheight = nil
+}
+
+// Height returns the value of the "height" field in the mutation.
+func (m *AgentPortraitMutation) Height() (r int, exists bool) {
+	v := m.height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeight returns the old "height" field's value of the AgentPortrait entity.
+// If the AgentPortrait object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentPortraitMutation) OldHeight(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeight: %w", err)
+	}
+	return oldValue.Height, nil
+}
+
+// AddHeight adds i to the "height" field.
+func (m *AgentPortraitMutation) AddHeight(i int) {
+	if m.addheight != nil {
+		*m.addheight += i
+	} else {
+		m.addheight = &i
+	}
+}
+
+// AddedHeight returns the value that was added to the "height" field in this mutation.
+func (m *AgentPortraitMutation) AddedHeight() (r int, exists bool) {
+	v := m.addheight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeight resets all changes to the "height" field.
+func (m *AgentPortraitMutation) ResetHeight() {
+	m.height = nil
+	m.addheight = nil
+}
+
+// ClearProfile clears the "profile" edge to the AgentProfile entity.
+func (m *AgentPortraitMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[agentportrait.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the AgentProfile entity was cleared.
+func (m *AgentPortraitMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *AgentPortraitMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *AgentPortraitMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// Where appends a list predicates to the AgentPortraitMutation builder.
+func (m *AgentPortraitMutation) Where(ps ...predicate.AgentPortrait) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AgentPortraitMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AgentPortraitMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AgentPortrait, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AgentPortraitMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AgentPortraitMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AgentPortrait).
+func (m *AgentPortraitMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AgentPortraitMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.created_at != nil {
+		fields = append(fields, agentportrait.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, agentportrait.FieldUpdatedAt)
+	}
+	if m.creator != nil {
+		fields = append(fields, agentportrait.FieldCreator)
+	}
+	if m.license != nil {
+		fields = append(fields, agentportrait.FieldLicense)
+	}
+	if m.license_url != nil {
+		fields = append(fields, agentportrait.FieldLicenseURL)
+	}
+	if m.source_url != nil {
+		fields = append(fields, agentportrait.FieldSourceURL)
+	}
+	if m.source_name != nil {
+		fields = append(fields, agentportrait.FieldSourceName)
+	}
+	if m.profile != nil {
+		fields = append(fields, agentportrait.FieldProfileID)
+	}
+	if m.media_type != nil {
+		fields = append(fields, agentportrait.FieldMediaType)
+	}
+	if m.content != nil {
+		fields = append(fields, agentportrait.FieldContent)
+	}
+	if m.sha256 != nil {
+		fields = append(fields, agentportrait.FieldSha256)
+	}
+	if m.width != nil {
+		fields = append(fields, agentportrait.FieldWidth)
+	}
+	if m.height != nil {
+		fields = append(fields, agentportrait.FieldHeight)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AgentPortraitMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case agentportrait.FieldCreatedAt:
+		return m.CreatedAt()
+	case agentportrait.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case agentportrait.FieldCreator:
+		return m.Creator()
+	case agentportrait.FieldLicense:
+		return m.License()
+	case agentportrait.FieldLicenseURL:
+		return m.LicenseURL()
+	case agentportrait.FieldSourceURL:
+		return m.SourceURL()
+	case agentportrait.FieldSourceName:
+		return m.SourceName()
+	case agentportrait.FieldProfileID:
+		return m.ProfileID()
+	case agentportrait.FieldMediaType:
+		return m.MediaType()
+	case agentportrait.FieldContent:
+		return m.Content()
+	case agentportrait.FieldSha256:
+		return m.Sha256()
+	case agentportrait.FieldWidth:
+		return m.Width()
+	case agentportrait.FieldHeight:
+		return m.Height()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AgentPortraitMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case agentportrait.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case agentportrait.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case agentportrait.FieldCreator:
+		return m.OldCreator(ctx)
+	case agentportrait.FieldLicense:
+		return m.OldLicense(ctx)
+	case agentportrait.FieldLicenseURL:
+		return m.OldLicenseURL(ctx)
+	case agentportrait.FieldSourceURL:
+		return m.OldSourceURL(ctx)
+	case agentportrait.FieldSourceName:
+		return m.OldSourceName(ctx)
+	case agentportrait.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case agentportrait.FieldMediaType:
+		return m.OldMediaType(ctx)
+	case agentportrait.FieldContent:
+		return m.OldContent(ctx)
+	case agentportrait.FieldSha256:
+		return m.OldSha256(ctx)
+	case agentportrait.FieldWidth:
+		return m.OldWidth(ctx)
+	case agentportrait.FieldHeight:
+		return m.OldHeight(ctx)
+	}
+	return nil, fmt.Errorf("unknown AgentPortrait field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentPortraitMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case agentportrait.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case agentportrait.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case agentportrait.FieldCreator:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreator(v)
+		return nil
+	case agentportrait.FieldLicense:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicense(v)
+		return nil
+	case agentportrait.FieldLicenseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicenseURL(v)
+		return nil
+	case agentportrait.FieldSourceURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceURL(v)
+		return nil
+	case agentportrait.FieldSourceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceName(v)
+		return nil
+	case agentportrait.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case agentportrait.FieldMediaType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMediaType(v)
+		return nil
+	case agentportrait.FieldContent:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case agentportrait.FieldSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSha256(v)
+		return nil
+	case agentportrait.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidth(v)
+		return nil
+	case agentportrait.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeight(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AgentPortraitMutation) AddedFields() []string {
+	var fields []string
+	if m.addwidth != nil {
+		fields = append(fields, agentportrait.FieldWidth)
+	}
+	if m.addheight != nil {
+		fields = append(fields, agentportrait.FieldHeight)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AgentPortraitMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case agentportrait.FieldWidth:
+		return m.AddedWidth()
+	case agentportrait.FieldHeight:
+		return m.AddedHeight()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentPortraitMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case agentportrait.FieldWidth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidth(v)
+		return nil
+	case agentportrait.FieldHeight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeight(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AgentPortraitMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(agentportrait.FieldCreator) {
+		fields = append(fields, agentportrait.FieldCreator)
+	}
+	if m.FieldCleared(agentportrait.FieldLicense) {
+		fields = append(fields, agentportrait.FieldLicense)
+	}
+	if m.FieldCleared(agentportrait.FieldLicenseURL) {
+		fields = append(fields, agentportrait.FieldLicenseURL)
+	}
+	if m.FieldCleared(agentportrait.FieldSourceURL) {
+		fields = append(fields, agentportrait.FieldSourceURL)
+	}
+	if m.FieldCleared(agentportrait.FieldSourceName) {
+		fields = append(fields, agentportrait.FieldSourceName)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AgentPortraitMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AgentPortraitMutation) ClearField(name string) error {
+	switch name {
+	case agentportrait.FieldCreator:
+		m.ClearCreator()
+		return nil
+	case agentportrait.FieldLicense:
+		m.ClearLicense()
+		return nil
+	case agentportrait.FieldLicenseURL:
+		m.ClearLicenseURL()
+		return nil
+	case agentportrait.FieldSourceURL:
+		m.ClearSourceURL()
+		return nil
+	case agentportrait.FieldSourceName:
+		m.ClearSourceName()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AgentPortraitMutation) ResetField(name string) error {
+	switch name {
+	case agentportrait.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case agentportrait.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case agentportrait.FieldCreator:
+		m.ResetCreator()
+		return nil
+	case agentportrait.FieldLicense:
+		m.ResetLicense()
+		return nil
+	case agentportrait.FieldLicenseURL:
+		m.ResetLicenseURL()
+		return nil
+	case agentportrait.FieldSourceURL:
+		m.ResetSourceURL()
+		return nil
+	case agentportrait.FieldSourceName:
+		m.ResetSourceName()
+		return nil
+	case agentportrait.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case agentportrait.FieldMediaType:
+		m.ResetMediaType()
+		return nil
+	case agentportrait.FieldContent:
+		m.ResetContent()
+		return nil
+	case agentportrait.FieldSha256:
+		m.ResetSha256()
+		return nil
+	case agentportrait.FieldWidth:
+		m.ResetWidth()
+		return nil
+	case agentportrait.FieldHeight:
+		m.ResetHeight()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AgentPortraitMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.profile != nil {
+		edges = append(edges, agentportrait.EdgeProfile)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AgentPortraitMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case agentportrait.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AgentPortraitMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AgentPortraitMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AgentPortraitMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedprofile {
+		edges = append(edges, agentportrait.EdgeProfile)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AgentPortraitMutation) EdgeCleared(name string) bool {
+	switch name {
+	case agentportrait.EdgeProfile:
+		return m.clearedprofile
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AgentPortraitMutation) ClearEdge(name string) error {
+	switch name {
+	case agentportrait.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AgentPortraitMutation) ResetEdge(name string) error {
+	switch name {
+	case agentportrait.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentPortrait edge %s", name)
+}
+
+// AgentProfileMutation represents an operation that mutates the AgentProfile nodes in the graph.
+type AgentProfileMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	source          *catalog.AgentSourceName
+	identifier      *string
+	url             *string
+	looked_up_at    *time.Time
+	clearedFields   map[string]struct{}
+	agent           *uuid.UUID
+	clearedagent    bool
+	texts           map[uuid.UUID]struct{}
+	removedtexts    map[uuid.UUID]struct{}
+	clearedtexts    bool
+	portrait        *uuid.UUID
+	clearedportrait bool
+	done            bool
+	oldValue        func(context.Context) (*AgentProfile, error)
+	predicates      []predicate.AgentProfile
+}
+
+var _ ent.Mutation = (*AgentProfileMutation)(nil)
+
+// agentprofileOption allows management of the mutation configuration using functional options.
+type agentprofileOption func(*AgentProfileMutation)
+
+// newAgentProfileMutation creates new mutation for the AgentProfile entity.
+func newAgentProfileMutation(c config, op Op, opts ...agentprofileOption) *AgentProfileMutation {
+	m := &AgentProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAgentProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAgentProfileID sets the ID field of the mutation.
+func withAgentProfileID(id uuid.UUID) agentprofileOption {
+	return func(m *AgentProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AgentProfile
+		)
+		m.oldValue = func(ctx context.Context) (*AgentProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AgentProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAgentProfile sets the old AgentProfile of the mutation.
+func withAgentProfile(node *AgentProfile) agentprofileOption {
+	return func(m *AgentProfileMutation) {
+		m.oldValue = func(context.Context) (*AgentProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AgentProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AgentProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AgentProfile entities.
+func (m *AgentProfileMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AgentProfileMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AgentProfileMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AgentProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AgentProfileMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AgentProfileMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AgentProfileMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AgentProfileMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AgentProfileMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AgentProfileMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetAgentID sets the "agent_id" field.
+func (m *AgentProfileMutation) SetAgentID(u uuid.UUID) {
+	m.agent = &u
+}
+
+// AgentID returns the value of the "agent_id" field in the mutation.
+func (m *AgentProfileMutation) AgentID() (r uuid.UUID, exists bool) {
+	v := m.agent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAgentID returns the old "agent_id" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldAgentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAgentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAgentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAgentID: %w", err)
+	}
+	return oldValue.AgentID, nil
+}
+
+// ResetAgentID resets all changes to the "agent_id" field.
+func (m *AgentProfileMutation) ResetAgentID() {
+	m.agent = nil
+}
+
+// SetSource sets the "source" field.
+func (m *AgentProfileMutation) SetSource(csn catalog.AgentSourceName) {
+	m.source = &csn
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *AgentProfileMutation) Source() (r catalog.AgentSourceName, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldSource(ctx context.Context) (v *catalog.AgentSourceName, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ClearSource clears the value of the "source" field.
+func (m *AgentProfileMutation) ClearSource() {
+	m.source = nil
+	m.clearedFields[agentprofile.FieldSource] = struct{}{}
+}
+
+// SourceCleared returns if the "source" field was cleared in this mutation.
+func (m *AgentProfileMutation) SourceCleared() bool {
+	_, ok := m.clearedFields[agentprofile.FieldSource]
+	return ok
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *AgentProfileMutation) ResetSource() {
+	m.source = nil
+	delete(m.clearedFields, agentprofile.FieldSource)
+}
+
+// SetIdentifier sets the "identifier" field.
+func (m *AgentProfileMutation) SetIdentifier(s string) {
+	m.identifier = &s
+}
+
+// Identifier returns the value of the "identifier" field in the mutation.
+func (m *AgentProfileMutation) Identifier() (r string, exists bool) {
+	v := m.identifier
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdentifier returns the old "identifier" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldIdentifier(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdentifier is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdentifier requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdentifier: %w", err)
+	}
+	return oldValue.Identifier, nil
+}
+
+// ClearIdentifier clears the value of the "identifier" field.
+func (m *AgentProfileMutation) ClearIdentifier() {
+	m.identifier = nil
+	m.clearedFields[agentprofile.FieldIdentifier] = struct{}{}
+}
+
+// IdentifierCleared returns if the "identifier" field was cleared in this mutation.
+func (m *AgentProfileMutation) IdentifierCleared() bool {
+	_, ok := m.clearedFields[agentprofile.FieldIdentifier]
+	return ok
+}
+
+// ResetIdentifier resets all changes to the "identifier" field.
+func (m *AgentProfileMutation) ResetIdentifier() {
+	m.identifier = nil
+	delete(m.clearedFields, agentprofile.FieldIdentifier)
+}
+
+// SetURL sets the "url" field.
+func (m *AgentProfileMutation) SetURL(s string) {
+	m.url = &s
+}
+
+// URL returns the value of the "url" field in the mutation.
+func (m *AgentProfileMutation) URL() (r string, exists bool) {
+	v := m.url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldURL returns the old "url" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldURL: %w", err)
+	}
+	return oldValue.URL, nil
+}
+
+// ClearURL clears the value of the "url" field.
+func (m *AgentProfileMutation) ClearURL() {
+	m.url = nil
+	m.clearedFields[agentprofile.FieldURL] = struct{}{}
+}
+
+// URLCleared returns if the "url" field was cleared in this mutation.
+func (m *AgentProfileMutation) URLCleared() bool {
+	_, ok := m.clearedFields[agentprofile.FieldURL]
+	return ok
+}
+
+// ResetURL resets all changes to the "url" field.
+func (m *AgentProfileMutation) ResetURL() {
+	m.url = nil
+	delete(m.clearedFields, agentprofile.FieldURL)
+}
+
+// SetLookedUpAt sets the "looked_up_at" field.
+func (m *AgentProfileMutation) SetLookedUpAt(t time.Time) {
+	m.looked_up_at = &t
+}
+
+// LookedUpAt returns the value of the "looked_up_at" field in the mutation.
+func (m *AgentProfileMutation) LookedUpAt() (r time.Time, exists bool) {
+	v := m.looked_up_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLookedUpAt returns the old "looked_up_at" field's value of the AgentProfile entity.
+// If the AgentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileMutation) OldLookedUpAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLookedUpAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLookedUpAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLookedUpAt: %w", err)
+	}
+	return oldValue.LookedUpAt, nil
+}
+
+// ResetLookedUpAt resets all changes to the "looked_up_at" field.
+func (m *AgentProfileMutation) ResetLookedUpAt() {
+	m.looked_up_at = nil
+}
+
+// ClearAgent clears the "agent" edge to the Agent entity.
+func (m *AgentProfileMutation) ClearAgent() {
+	m.clearedagent = true
+	m.clearedFields[agentprofile.FieldAgentID] = struct{}{}
+}
+
+// AgentCleared reports if the "agent" edge to the Agent entity was cleared.
+func (m *AgentProfileMutation) AgentCleared() bool {
+	return m.clearedagent
+}
+
+// AgentIDs returns the "agent" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AgentID instead. It exists only for internal usage by the builders.
+func (m *AgentProfileMutation) AgentIDs() (ids []uuid.UUID) {
+	if id := m.agent; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAgent resets all changes to the "agent" edge.
+func (m *AgentProfileMutation) ResetAgent() {
+	m.agent = nil
+	m.clearedagent = false
+}
+
+// AddTextIDs adds the "texts" edge to the AgentProfileText entity by ids.
+func (m *AgentProfileMutation) AddTextIDs(ids ...uuid.UUID) {
+	if m.texts == nil {
+		m.texts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.texts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearTexts clears the "texts" edge to the AgentProfileText entity.
+func (m *AgentProfileMutation) ClearTexts() {
+	m.clearedtexts = true
+}
+
+// TextsCleared reports if the "texts" edge to the AgentProfileText entity was cleared.
+func (m *AgentProfileMutation) TextsCleared() bool {
+	return m.clearedtexts
+}
+
+// RemoveTextIDs removes the "texts" edge to the AgentProfileText entity by IDs.
+func (m *AgentProfileMutation) RemoveTextIDs(ids ...uuid.UUID) {
+	if m.removedtexts == nil {
+		m.removedtexts = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.texts, ids[i])
+		m.removedtexts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedTexts returns the removed IDs of the "texts" edge to the AgentProfileText entity.
+func (m *AgentProfileMutation) RemovedTextsIDs() (ids []uuid.UUID) {
+	for id := range m.removedtexts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// TextsIDs returns the "texts" edge IDs in the mutation.
+func (m *AgentProfileMutation) TextsIDs() (ids []uuid.UUID) {
+	for id := range m.texts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetTexts resets all changes to the "texts" edge.
+func (m *AgentProfileMutation) ResetTexts() {
+	m.texts = nil
+	m.clearedtexts = false
+	m.removedtexts = nil
+}
+
+// SetPortraitID sets the "portrait" edge to the AgentPortrait entity by id.
+func (m *AgentProfileMutation) SetPortraitID(id uuid.UUID) {
+	m.portrait = &id
+}
+
+// ClearPortrait clears the "portrait" edge to the AgentPortrait entity.
+func (m *AgentProfileMutation) ClearPortrait() {
+	m.clearedportrait = true
+}
+
+// PortraitCleared reports if the "portrait" edge to the AgentPortrait entity was cleared.
+func (m *AgentProfileMutation) PortraitCleared() bool {
+	return m.clearedportrait
+}
+
+// PortraitID returns the "portrait" edge ID in the mutation.
+func (m *AgentProfileMutation) PortraitID() (id uuid.UUID, exists bool) {
+	if m.portrait != nil {
+		return *m.portrait, true
+	}
+	return
+}
+
+// PortraitIDs returns the "portrait" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PortraitID instead. It exists only for internal usage by the builders.
+func (m *AgentProfileMutation) PortraitIDs() (ids []uuid.UUID) {
+	if id := m.portrait; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPortrait resets all changes to the "portrait" edge.
+func (m *AgentProfileMutation) ResetPortrait() {
+	m.portrait = nil
+	m.clearedportrait = false
+}
+
+// Where appends a list predicates to the AgentProfileMutation builder.
+func (m *AgentProfileMutation) Where(ps ...predicate.AgentProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AgentProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AgentProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AgentProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AgentProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AgentProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AgentProfile).
+func (m *AgentProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AgentProfileMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, agentprofile.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, agentprofile.FieldUpdatedAt)
+	}
+	if m.agent != nil {
+		fields = append(fields, agentprofile.FieldAgentID)
+	}
+	if m.source != nil {
+		fields = append(fields, agentprofile.FieldSource)
+	}
+	if m.identifier != nil {
+		fields = append(fields, agentprofile.FieldIdentifier)
+	}
+	if m.url != nil {
+		fields = append(fields, agentprofile.FieldURL)
+	}
+	if m.looked_up_at != nil {
+		fields = append(fields, agentprofile.FieldLookedUpAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AgentProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case agentprofile.FieldCreatedAt:
+		return m.CreatedAt()
+	case agentprofile.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case agentprofile.FieldAgentID:
+		return m.AgentID()
+	case agentprofile.FieldSource:
+		return m.Source()
+	case agentprofile.FieldIdentifier:
+		return m.Identifier()
+	case agentprofile.FieldURL:
+		return m.URL()
+	case agentprofile.FieldLookedUpAt:
+		return m.LookedUpAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AgentProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case agentprofile.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case agentprofile.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case agentprofile.FieldAgentID:
+		return m.OldAgentID(ctx)
+	case agentprofile.FieldSource:
+		return m.OldSource(ctx)
+	case agentprofile.FieldIdentifier:
+		return m.OldIdentifier(ctx)
+	case agentprofile.FieldURL:
+		return m.OldURL(ctx)
+	case agentprofile.FieldLookedUpAt:
+		return m.OldLookedUpAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AgentProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case agentprofile.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case agentprofile.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case agentprofile.FieldAgentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAgentID(v)
+		return nil
+	case agentprofile.FieldSource:
+		v, ok := value.(catalog.AgentSourceName)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case agentprofile.FieldIdentifier:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdentifier(v)
+		return nil
+	case agentprofile.FieldURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetURL(v)
+		return nil
+	case agentprofile.FieldLookedUpAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLookedUpAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AgentProfileMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AgentProfileMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AgentProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AgentProfileMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(agentprofile.FieldSource) {
+		fields = append(fields, agentprofile.FieldSource)
+	}
+	if m.FieldCleared(agentprofile.FieldIdentifier) {
+		fields = append(fields, agentprofile.FieldIdentifier)
+	}
+	if m.FieldCleared(agentprofile.FieldURL) {
+		fields = append(fields, agentprofile.FieldURL)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AgentProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AgentProfileMutation) ClearField(name string) error {
+	switch name {
+	case agentprofile.FieldSource:
+		m.ClearSource()
+		return nil
+	case agentprofile.FieldIdentifier:
+		m.ClearIdentifier()
+		return nil
+	case agentprofile.FieldURL:
+		m.ClearURL()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AgentProfileMutation) ResetField(name string) error {
+	switch name {
+	case agentprofile.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case agentprofile.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case agentprofile.FieldAgentID:
+		m.ResetAgentID()
+		return nil
+	case agentprofile.FieldSource:
+		m.ResetSource()
+		return nil
+	case agentprofile.FieldIdentifier:
+		m.ResetIdentifier()
+		return nil
+	case agentprofile.FieldURL:
+		m.ResetURL()
+		return nil
+	case agentprofile.FieldLookedUpAt:
+		m.ResetLookedUpAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AgentProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.agent != nil {
+		edges = append(edges, agentprofile.EdgeAgent)
+	}
+	if m.texts != nil {
+		edges = append(edges, agentprofile.EdgeTexts)
+	}
+	if m.portrait != nil {
+		edges = append(edges, agentprofile.EdgePortrait)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AgentProfileMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case agentprofile.EdgeAgent:
+		if id := m.agent; id != nil {
+			return []ent.Value{*id}
+		}
+	case agentprofile.EdgeTexts:
+		ids := make([]ent.Value, 0, len(m.texts))
+		for id := range m.texts {
+			ids = append(ids, id)
+		}
+		return ids
+	case agentprofile.EdgePortrait:
+		if id := m.portrait; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AgentProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedtexts != nil {
+		edges = append(edges, agentprofile.EdgeTexts)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AgentProfileMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case agentprofile.EdgeTexts:
+		ids := make([]ent.Value, 0, len(m.removedtexts))
+		for id := range m.removedtexts {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AgentProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedagent {
+		edges = append(edges, agentprofile.EdgeAgent)
+	}
+	if m.clearedtexts {
+		edges = append(edges, agentprofile.EdgeTexts)
+	}
+	if m.clearedportrait {
+		edges = append(edges, agentprofile.EdgePortrait)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AgentProfileMutation) EdgeCleared(name string) bool {
+	switch name {
+	case agentprofile.EdgeAgent:
+		return m.clearedagent
+	case agentprofile.EdgeTexts:
+		return m.clearedtexts
+	case agentprofile.EdgePortrait:
+		return m.clearedportrait
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AgentProfileMutation) ClearEdge(name string) error {
+	switch name {
+	case agentprofile.EdgeAgent:
+		m.ClearAgent()
+		return nil
+	case agentprofile.EdgePortrait:
+		m.ClearPortrait()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AgentProfileMutation) ResetEdge(name string) error {
+	switch name {
+	case agentprofile.EdgeAgent:
+		m.ResetAgent()
+		return nil
+	case agentprofile.EdgeTexts:
+		m.ResetTexts()
+		return nil
+	case agentprofile.EdgePortrait:
+		m.ResetPortrait()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfile edge %s", name)
+}
+
+// AgentProfileTextMutation represents an operation that mutates the AgentProfileText nodes in the graph.
+type AgentProfileTextMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	creator        *string
+	license        *string
+	license_url    *string
+	source_url     *string
+	source_name    *string
+	kind           *catalog.ProfileTextKind
+	language       *string
+	text           *string
+	clearedFields  map[string]struct{}
+	profile        *uuid.UUID
+	clearedprofile bool
+	done           bool
+	oldValue       func(context.Context) (*AgentProfileText, error)
+	predicates     []predicate.AgentProfileText
+}
+
+var _ ent.Mutation = (*AgentProfileTextMutation)(nil)
+
+// agentprofiletextOption allows management of the mutation configuration using functional options.
+type agentprofiletextOption func(*AgentProfileTextMutation)
+
+// newAgentProfileTextMutation creates new mutation for the AgentProfileText entity.
+func newAgentProfileTextMutation(c config, op Op, opts ...agentprofiletextOption) *AgentProfileTextMutation {
+	m := &AgentProfileTextMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAgentProfileText,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAgentProfileTextID sets the ID field of the mutation.
+func withAgentProfileTextID(id uuid.UUID) agentprofiletextOption {
+	return func(m *AgentProfileTextMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AgentProfileText
+		)
+		m.oldValue = func(ctx context.Context) (*AgentProfileText, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AgentProfileText.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAgentProfileText sets the old AgentProfileText of the mutation.
+func withAgentProfileText(node *AgentProfileText) agentprofiletextOption {
+	return func(m *AgentProfileTextMutation) {
+		m.oldValue = func(context.Context) (*AgentProfileText, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AgentProfileTextMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AgentProfileTextMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AgentProfileText entities.
+func (m *AgentProfileTextMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AgentProfileTextMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AgentProfileTextMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AgentProfileText.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AgentProfileTextMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AgentProfileTextMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AgentProfileTextMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AgentProfileTextMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AgentProfileTextMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AgentProfileTextMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreator sets the "creator" field.
+func (m *AgentProfileTextMutation) SetCreator(s string) {
+	m.creator = &s
+}
+
+// Creator returns the value of the "creator" field in the mutation.
+func (m *AgentProfileTextMutation) Creator() (r string, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreator returns the old "creator" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldCreator(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreator is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreator requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreator: %w", err)
+	}
+	return oldValue.Creator, nil
+}
+
+// ClearCreator clears the value of the "creator" field.
+func (m *AgentProfileTextMutation) ClearCreator() {
+	m.creator = nil
+	m.clearedFields[agentprofiletext.FieldCreator] = struct{}{}
+}
+
+// CreatorCleared returns if the "creator" field was cleared in this mutation.
+func (m *AgentProfileTextMutation) CreatorCleared() bool {
+	_, ok := m.clearedFields[agentprofiletext.FieldCreator]
+	return ok
+}
+
+// ResetCreator resets all changes to the "creator" field.
+func (m *AgentProfileTextMutation) ResetCreator() {
+	m.creator = nil
+	delete(m.clearedFields, agentprofiletext.FieldCreator)
+}
+
+// SetLicense sets the "license" field.
+func (m *AgentProfileTextMutation) SetLicense(s string) {
+	m.license = &s
+}
+
+// License returns the value of the "license" field in the mutation.
+func (m *AgentProfileTextMutation) License() (r string, exists bool) {
+	v := m.license
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicense returns the old "license" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldLicense(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicense is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicense requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicense: %w", err)
+	}
+	return oldValue.License, nil
+}
+
+// ClearLicense clears the value of the "license" field.
+func (m *AgentProfileTextMutation) ClearLicense() {
+	m.license = nil
+	m.clearedFields[agentprofiletext.FieldLicense] = struct{}{}
+}
+
+// LicenseCleared returns if the "license" field was cleared in this mutation.
+func (m *AgentProfileTextMutation) LicenseCleared() bool {
+	_, ok := m.clearedFields[agentprofiletext.FieldLicense]
+	return ok
+}
+
+// ResetLicense resets all changes to the "license" field.
+func (m *AgentProfileTextMutation) ResetLicense() {
+	m.license = nil
+	delete(m.clearedFields, agentprofiletext.FieldLicense)
+}
+
+// SetLicenseURL sets the "license_url" field.
+func (m *AgentProfileTextMutation) SetLicenseURL(s string) {
+	m.license_url = &s
+}
+
+// LicenseURL returns the value of the "license_url" field in the mutation.
+func (m *AgentProfileTextMutation) LicenseURL() (r string, exists bool) {
+	v := m.license_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicenseURL returns the old "license_url" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldLicenseURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicenseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicenseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicenseURL: %w", err)
+	}
+	return oldValue.LicenseURL, nil
+}
+
+// ClearLicenseURL clears the value of the "license_url" field.
+func (m *AgentProfileTextMutation) ClearLicenseURL() {
+	m.license_url = nil
+	m.clearedFields[agentprofiletext.FieldLicenseURL] = struct{}{}
+}
+
+// LicenseURLCleared returns if the "license_url" field was cleared in this mutation.
+func (m *AgentProfileTextMutation) LicenseURLCleared() bool {
+	_, ok := m.clearedFields[agentprofiletext.FieldLicenseURL]
+	return ok
+}
+
+// ResetLicenseURL resets all changes to the "license_url" field.
+func (m *AgentProfileTextMutation) ResetLicenseURL() {
+	m.license_url = nil
+	delete(m.clearedFields, agentprofiletext.FieldLicenseURL)
+}
+
+// SetSourceURL sets the "source_url" field.
+func (m *AgentProfileTextMutation) SetSourceURL(s string) {
+	m.source_url = &s
+}
+
+// SourceURL returns the value of the "source_url" field in the mutation.
+func (m *AgentProfileTextMutation) SourceURL() (r string, exists bool) {
+	v := m.source_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceURL returns the old "source_url" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldSourceURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceURL: %w", err)
+	}
+	return oldValue.SourceURL, nil
+}
+
+// ClearSourceURL clears the value of the "source_url" field.
+func (m *AgentProfileTextMutation) ClearSourceURL() {
+	m.source_url = nil
+	m.clearedFields[agentprofiletext.FieldSourceURL] = struct{}{}
+}
+
+// SourceURLCleared returns if the "source_url" field was cleared in this mutation.
+func (m *AgentProfileTextMutation) SourceURLCleared() bool {
+	_, ok := m.clearedFields[agentprofiletext.FieldSourceURL]
+	return ok
+}
+
+// ResetSourceURL resets all changes to the "source_url" field.
+func (m *AgentProfileTextMutation) ResetSourceURL() {
+	m.source_url = nil
+	delete(m.clearedFields, agentprofiletext.FieldSourceURL)
+}
+
+// SetSourceName sets the "source_name" field.
+func (m *AgentProfileTextMutation) SetSourceName(s string) {
+	m.source_name = &s
+}
+
+// SourceName returns the value of the "source_name" field in the mutation.
+func (m *AgentProfileTextMutation) SourceName() (r string, exists bool) {
+	v := m.source_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceName returns the old "source_name" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldSourceName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceName: %w", err)
+	}
+	return oldValue.SourceName, nil
+}
+
+// ClearSourceName clears the value of the "source_name" field.
+func (m *AgentProfileTextMutation) ClearSourceName() {
+	m.source_name = nil
+	m.clearedFields[agentprofiletext.FieldSourceName] = struct{}{}
+}
+
+// SourceNameCleared returns if the "source_name" field was cleared in this mutation.
+func (m *AgentProfileTextMutation) SourceNameCleared() bool {
+	_, ok := m.clearedFields[agentprofiletext.FieldSourceName]
+	return ok
+}
+
+// ResetSourceName resets all changes to the "source_name" field.
+func (m *AgentProfileTextMutation) ResetSourceName() {
+	m.source_name = nil
+	delete(m.clearedFields, agentprofiletext.FieldSourceName)
+}
+
+// SetProfileID sets the "profile_id" field.
+func (m *AgentProfileTextMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *AgentProfileTextMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldProfileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
+	}
+	return oldValue.ProfileID, nil
+}
+
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *AgentProfileTextMutation) ResetProfileID() {
+	m.profile = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *AgentProfileTextMutation) SetKind(ctk catalog.ProfileTextKind) {
+	m.kind = &ctk
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *AgentProfileTextMutation) Kind() (r catalog.ProfileTextKind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldKind(ctx context.Context) (v catalog.ProfileTextKind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *AgentProfileTextMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetLanguage sets the "language" field.
+func (m *AgentProfileTextMutation) SetLanguage(s string) {
+	m.language = &s
+}
+
+// Language returns the value of the "language" field in the mutation.
+func (m *AgentProfileTextMutation) Language() (r string, exists bool) {
+	v := m.language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLanguage returns the old "language" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldLanguage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLanguage: %w", err)
+	}
+	return oldValue.Language, nil
+}
+
+// ResetLanguage resets all changes to the "language" field.
+func (m *AgentProfileTextMutation) ResetLanguage() {
+	m.language = nil
+}
+
+// SetText sets the "text" field.
+func (m *AgentProfileTextMutation) SetText(s string) {
+	m.text = &s
+}
+
+// Text returns the value of the "text" field in the mutation.
+func (m *AgentProfileTextMutation) Text() (r string, exists bool) {
+	v := m.text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldText returns the old "text" field's value of the AgentProfileText entity.
+// If the AgentProfileText object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProfileTextMutation) OldText(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldText: %w", err)
+	}
+	return oldValue.Text, nil
+}
+
+// ResetText resets all changes to the "text" field.
+func (m *AgentProfileTextMutation) ResetText() {
+	m.text = nil
+}
+
+// ClearProfile clears the "profile" edge to the AgentProfile entity.
+func (m *AgentProfileTextMutation) ClearProfile() {
+	m.clearedprofile = true
+	m.clearedFields[agentprofiletext.FieldProfileID] = struct{}{}
+}
+
+// ProfileCleared reports if the "profile" edge to the AgentProfile entity was cleared.
+func (m *AgentProfileTextMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *AgentProfileTextMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *AgentProfileTextMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
+// Where appends a list predicates to the AgentProfileTextMutation builder.
+func (m *AgentProfileTextMutation) Where(ps ...predicate.AgentProfileText) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AgentProfileTextMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AgentProfileTextMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AgentProfileText, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AgentProfileTextMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AgentProfileTextMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AgentProfileText).
+func (m *AgentProfileTextMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AgentProfileTextMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, agentprofiletext.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, agentprofiletext.FieldUpdatedAt)
+	}
+	if m.creator != nil {
+		fields = append(fields, agentprofiletext.FieldCreator)
+	}
+	if m.license != nil {
+		fields = append(fields, agentprofiletext.FieldLicense)
+	}
+	if m.license_url != nil {
+		fields = append(fields, agentprofiletext.FieldLicenseURL)
+	}
+	if m.source_url != nil {
+		fields = append(fields, agentprofiletext.FieldSourceURL)
+	}
+	if m.source_name != nil {
+		fields = append(fields, agentprofiletext.FieldSourceName)
+	}
+	if m.profile != nil {
+		fields = append(fields, agentprofiletext.FieldProfileID)
+	}
+	if m.kind != nil {
+		fields = append(fields, agentprofiletext.FieldKind)
+	}
+	if m.language != nil {
+		fields = append(fields, agentprofiletext.FieldLanguage)
+	}
+	if m.text != nil {
+		fields = append(fields, agentprofiletext.FieldText)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AgentProfileTextMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case agentprofiletext.FieldCreatedAt:
+		return m.CreatedAt()
+	case agentprofiletext.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case agentprofiletext.FieldCreator:
+		return m.Creator()
+	case agentprofiletext.FieldLicense:
+		return m.License()
+	case agentprofiletext.FieldLicenseURL:
+		return m.LicenseURL()
+	case agentprofiletext.FieldSourceURL:
+		return m.SourceURL()
+	case agentprofiletext.FieldSourceName:
+		return m.SourceName()
+	case agentprofiletext.FieldProfileID:
+		return m.ProfileID()
+	case agentprofiletext.FieldKind:
+		return m.Kind()
+	case agentprofiletext.FieldLanguage:
+		return m.Language()
+	case agentprofiletext.FieldText:
+		return m.Text()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AgentProfileTextMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case agentprofiletext.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case agentprofiletext.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case agentprofiletext.FieldCreator:
+		return m.OldCreator(ctx)
+	case agentprofiletext.FieldLicense:
+		return m.OldLicense(ctx)
+	case agentprofiletext.FieldLicenseURL:
+		return m.OldLicenseURL(ctx)
+	case agentprofiletext.FieldSourceURL:
+		return m.OldSourceURL(ctx)
+	case agentprofiletext.FieldSourceName:
+		return m.OldSourceName(ctx)
+	case agentprofiletext.FieldProfileID:
+		return m.OldProfileID(ctx)
+	case agentprofiletext.FieldKind:
+		return m.OldKind(ctx)
+	case agentprofiletext.FieldLanguage:
+		return m.OldLanguage(ctx)
+	case agentprofiletext.FieldText:
+		return m.OldText(ctx)
+	}
+	return nil, fmt.Errorf("unknown AgentProfileText field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentProfileTextMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case agentprofiletext.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case agentprofiletext.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case agentprofiletext.FieldCreator:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreator(v)
+		return nil
+	case agentprofiletext.FieldLicense:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicense(v)
+		return nil
+	case agentprofiletext.FieldLicenseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicenseURL(v)
+		return nil
+	case agentprofiletext.FieldSourceURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceURL(v)
+		return nil
+	case agentprofiletext.FieldSourceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceName(v)
+		return nil
+	case agentprofiletext.FieldProfileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProfileID(v)
+		return nil
+	case agentprofiletext.FieldKind:
+		v, ok := value.(catalog.ProfileTextKind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case agentprofiletext.FieldLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLanguage(v)
+		return nil
+	case agentprofiletext.FieldText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetText(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfileText field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AgentProfileTextMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AgentProfileTextMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AgentProfileTextMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AgentProfileText numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AgentProfileTextMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(agentprofiletext.FieldCreator) {
+		fields = append(fields, agentprofiletext.FieldCreator)
+	}
+	if m.FieldCleared(agentprofiletext.FieldLicense) {
+		fields = append(fields, agentprofiletext.FieldLicense)
+	}
+	if m.FieldCleared(agentprofiletext.FieldLicenseURL) {
+		fields = append(fields, agentprofiletext.FieldLicenseURL)
+	}
+	if m.FieldCleared(agentprofiletext.FieldSourceURL) {
+		fields = append(fields, agentprofiletext.FieldSourceURL)
+	}
+	if m.FieldCleared(agentprofiletext.FieldSourceName) {
+		fields = append(fields, agentprofiletext.FieldSourceName)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AgentProfileTextMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AgentProfileTextMutation) ClearField(name string) error {
+	switch name {
+	case agentprofiletext.FieldCreator:
+		m.ClearCreator()
+		return nil
+	case agentprofiletext.FieldLicense:
+		m.ClearLicense()
+		return nil
+	case agentprofiletext.FieldLicenseURL:
+		m.ClearLicenseURL()
+		return nil
+	case agentprofiletext.FieldSourceURL:
+		m.ClearSourceURL()
+		return nil
+	case agentprofiletext.FieldSourceName:
+		m.ClearSourceName()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfileText nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AgentProfileTextMutation) ResetField(name string) error {
+	switch name {
+	case agentprofiletext.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case agentprofiletext.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case agentprofiletext.FieldCreator:
+		m.ResetCreator()
+		return nil
+	case agentprofiletext.FieldLicense:
+		m.ResetLicense()
+		return nil
+	case agentprofiletext.FieldLicenseURL:
+		m.ResetLicenseURL()
+		return nil
+	case agentprofiletext.FieldSourceURL:
+		m.ResetSourceURL()
+		return nil
+	case agentprofiletext.FieldSourceName:
+		m.ResetSourceName()
+		return nil
+	case agentprofiletext.FieldProfileID:
+		m.ResetProfileID()
+		return nil
+	case agentprofiletext.FieldKind:
+		m.ResetKind()
+		return nil
+	case agentprofiletext.FieldLanguage:
+		m.ResetLanguage()
+		return nil
+	case agentprofiletext.FieldText:
+		m.ResetText()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfileText field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AgentProfileTextMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.profile != nil {
+		edges = append(edges, agentprofiletext.EdgeProfile)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AgentProfileTextMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case agentprofiletext.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AgentProfileTextMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AgentProfileTextMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AgentProfileTextMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedprofile {
+		edges = append(edges, agentprofiletext.EdgeProfile)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AgentProfileTextMutation) EdgeCleared(name string) bool {
+	switch name {
+	case agentprofiletext.EdgeProfile:
+		return m.clearedprofile
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AgentProfileTextMutation) ClearEdge(name string) error {
+	switch name {
+	case agentprofiletext.EdgeProfile:
+		m.ClearProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfileText unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AgentProfileTextMutation) ResetEdge(name string) error {
+	switch name {
+	case agentprofiletext.EdgeProfile:
+		m.ResetProfile()
+		return nil
+	}
+	return fmt.Errorf("unknown AgentProfileText edge %s", name)
 }
 
 // AgentRelationMutation represents an operation that mutates the AgentRelation nodes in the graph.
@@ -19559,6 +22763,8 @@ type SystemSettingsMutation struct {
 	library_template       *string
 	metadata_sources       *[]documents.MetadataSourceName
 	appendmetadata_sources []documents.MetadataSourceName
+	agent_sources          *[]catalog.AgentSourceName
+	appendagent_sources    []catalog.AgentSourceName
 	reader_fetch_ahead     *int
 	addreader_fetch_ahead  *int
 	reader_fetch_behind    *int
@@ -20202,6 +23408,71 @@ func (m *SystemSettingsMutation) ResetMetadataSources() {
 	delete(m.clearedFields, systemsettings.FieldMetadataSources)
 }
 
+// SetAgentSources sets the "agent_sources" field.
+func (m *SystemSettingsMutation) SetAgentSources(csn []catalog.AgentSourceName) {
+	m.agent_sources = &csn
+	m.appendagent_sources = nil
+}
+
+// AgentSources returns the value of the "agent_sources" field in the mutation.
+func (m *SystemSettingsMutation) AgentSources() (r []catalog.AgentSourceName, exists bool) {
+	v := m.agent_sources
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAgentSources returns the old "agent_sources" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldAgentSources(ctx context.Context) (v []catalog.AgentSourceName, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAgentSources is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAgentSources requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAgentSources: %w", err)
+	}
+	return oldValue.AgentSources, nil
+}
+
+// AppendAgentSources adds csn to the "agent_sources" field.
+func (m *SystemSettingsMutation) AppendAgentSources(csn []catalog.AgentSourceName) {
+	m.appendagent_sources = append(m.appendagent_sources, csn...)
+}
+
+// AppendedAgentSources returns the list of values that were appended to the "agent_sources" field in this mutation.
+func (m *SystemSettingsMutation) AppendedAgentSources() ([]catalog.AgentSourceName, bool) {
+	if len(m.appendagent_sources) == 0 {
+		return nil, false
+	}
+	return m.appendagent_sources, true
+}
+
+// ClearAgentSources clears the value of the "agent_sources" field.
+func (m *SystemSettingsMutation) ClearAgentSources() {
+	m.agent_sources = nil
+	m.appendagent_sources = nil
+	m.clearedFields[systemsettings.FieldAgentSources] = struct{}{}
+}
+
+// AgentSourcesCleared returns if the "agent_sources" field was cleared in this mutation.
+func (m *SystemSettingsMutation) AgentSourcesCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldAgentSources]
+	return ok
+}
+
+// ResetAgentSources resets all changes to the "agent_sources" field.
+func (m *SystemSettingsMutation) ResetAgentSources() {
+	m.agent_sources = nil
+	m.appendagent_sources = nil
+	delete(m.clearedFields, systemsettings.FieldAgentSources)
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (m *SystemSettingsMutation) SetReaderFetchAhead(i int) {
 	m.reader_fetch_ahead = &i
@@ -20376,7 +23647,7 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
@@ -20409,6 +23680,9 @@ func (m *SystemSettingsMutation) Fields() []string {
 	}
 	if m.metadata_sources != nil {
 		fields = append(fields, systemsettings.FieldMetadataSources)
+	}
+	if m.agent_sources != nil {
+		fields = append(fields, systemsettings.FieldAgentSources)
 	}
 	if m.reader_fetch_ahead != nil {
 		fields = append(fields, systemsettings.FieldReaderFetchAhead)
@@ -20446,6 +23720,8 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.LibraryTemplate()
 	case systemsettings.FieldMetadataSources:
 		return m.MetadataSources()
+	case systemsettings.FieldAgentSources:
+		return m.AgentSources()
 	case systemsettings.FieldReaderFetchAhead:
 		return m.ReaderFetchAhead()
 	case systemsettings.FieldReaderFetchBehind:
@@ -20481,6 +23757,8 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldLibraryTemplate(ctx)
 	case systemsettings.FieldMetadataSources:
 		return m.OldMetadataSources(ctx)
+	case systemsettings.FieldAgentSources:
+		return m.OldAgentSources(ctx)
 	case systemsettings.FieldReaderFetchAhead:
 		return m.OldReaderFetchAhead(ctx)
 	case systemsettings.FieldReaderFetchBehind:
@@ -20570,6 +23848,13 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMetadataSources(v)
+		return nil
+	case systemsettings.FieldAgentSources:
+		v, ok := value.([]catalog.AgentSourceName)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAgentSources(v)
 		return nil
 	case systemsettings.FieldReaderFetchAhead:
 		v, ok := value.(int)
@@ -20669,6 +23954,9 @@ func (m *SystemSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(systemsettings.FieldMetadataSources) {
 		fields = append(fields, systemsettings.FieldMetadataSources)
 	}
+	if m.FieldCleared(systemsettings.FieldAgentSources) {
+		fields = append(fields, systemsettings.FieldAgentSources)
+	}
 	if m.FieldCleared(systemsettings.FieldReaderFetchAhead) {
 		fields = append(fields, systemsettings.FieldReaderFetchAhead)
 	}
@@ -20716,6 +24004,9 @@ func (m *SystemSettingsMutation) ClearField(name string) error {
 	case systemsettings.FieldMetadataSources:
 		m.ClearMetadataSources()
 		return nil
+	case systemsettings.FieldAgentSources:
+		m.ClearAgentSources()
+		return nil
 	case systemsettings.FieldReaderFetchAhead:
 		m.ClearReaderFetchAhead()
 		return nil
@@ -20762,6 +24053,9 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldMetadataSources:
 		m.ResetMetadataSources()
+		return nil
+	case systemsettings.FieldAgentSources:
+		m.ResetAgentSources()
 		return nil
 	case systemsettings.FieldReaderFetchAhead:
 		m.ResetReaderFetchAhead()

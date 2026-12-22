@@ -12,6 +12,15 @@ type Agent func(*sql.Selector)
 // AgentName is the predicate function for agentname builders.
 type AgentName func(*sql.Selector)
 
+// AgentPortrait is the predicate function for agentportrait builders.
+type AgentPortrait func(*sql.Selector)
+
+// AgentProfile is the predicate function for agentprofile builders.
+type AgentProfile func(*sql.Selector)
+
+// AgentProfileText is the predicate function for agentprofiletext builders.
+type AgentProfileText func(*sql.Selector)
+
 // AgentRelation is the predicate function for agentrelation builders.
 type AgentRelation func(*sql.Selector)
 

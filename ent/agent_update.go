@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/agent"
 	"lum/ent/agentname"
+	"lum/ent/agentprofile"
 	"lum/ent/agentrelation"
 	"lum/ent/country"
 	"lum/ent/expressioncontribution"
@@ -433,6 +434,25 @@ func (_u *AgentUpdate) AddIncomingRelations(v ...*AgentRelation) *AgentUpdate {
 	return _u.AddIncomingRelationIDs(ids...)
 }
 
+// SetProfileID sets the "profile" edge to the AgentProfile entity by ID.
+func (_u *AgentUpdate) SetProfileID(id uuid.UUID) *AgentUpdate {
+	_u.mutation.SetProfileID(id)
+	return _u
+}
+
+// SetNillableProfileID sets the "profile" edge to the AgentProfile entity by ID if the given value is not nil.
+func (_u *AgentUpdate) SetNillableProfileID(id *uuid.UUID) *AgentUpdate {
+	if id != nil {
+		_u = _u.SetProfileID(*id)
+	}
+	return _u
+}
+
+// SetProfile sets the "profile" edge to the AgentProfile entity.
+func (_u *AgentUpdate) SetProfile(v *AgentProfile) *AgentUpdate {
+	return _u.SetProfileID(v.ID)
+}
+
 // AddNationalityIDs adds the "nationalities" edge to the Country entity by IDs.
 func (_u *AgentUpdate) AddNationalityIDs(ids ...string) *AgentUpdate {
 	_u.mutation.AddNationalityIDs(ids...)
@@ -602,6 +622,12 @@ func (_u *AgentUpdate) RemoveIncomingRelations(v ...*AgentRelation) *AgentUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveIncomingRelationIDs(ids...)
+}
+
+// ClearProfile clears the "profile" edge to the AgentProfile entity.
+func (_u *AgentUpdate) ClearProfile() *AgentUpdate {
+	_u.mutation.ClearProfile()
+	return _u
 }
 
 // ClearNationalities clears all "nationalities" edges to the Country entity.
@@ -1126,6 +1152,35 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentrelation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   agent.ProfileTable,
+			Columns: []string{agent.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   agent.ProfileTable,
+			Columns: []string{agent.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1699,6 +1754,25 @@ func (_u *AgentUpdateOne) AddIncomingRelations(v ...*AgentRelation) *AgentUpdate
 	return _u.AddIncomingRelationIDs(ids...)
 }
 
+// SetProfileID sets the "profile" edge to the AgentProfile entity by ID.
+func (_u *AgentUpdateOne) SetProfileID(id uuid.UUID) *AgentUpdateOne {
+	_u.mutation.SetProfileID(id)
+	return _u
+}
+
+// SetNillableProfileID sets the "profile" edge to the AgentProfile entity by ID if the given value is not nil.
+func (_u *AgentUpdateOne) SetNillableProfileID(id *uuid.UUID) *AgentUpdateOne {
+	if id != nil {
+		_u = _u.SetProfileID(*id)
+	}
+	return _u
+}
+
+// SetProfile sets the "profile" edge to the AgentProfile entity.
+func (_u *AgentUpdateOne) SetProfile(v *AgentProfile) *AgentUpdateOne {
+	return _u.SetProfileID(v.ID)
+}
+
 // AddNationalityIDs adds the "nationalities" edge to the Country entity by IDs.
 func (_u *AgentUpdateOne) AddNationalityIDs(ids ...string) *AgentUpdateOne {
 	_u.mutation.AddNationalityIDs(ids...)
@@ -1868,6 +1942,12 @@ func (_u *AgentUpdateOne) RemoveIncomingRelations(v ...*AgentRelation) *AgentUpd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveIncomingRelationIDs(ids...)
+}
+
+// ClearProfile clears the "profile" edge to the AgentProfile entity.
+func (_u *AgentUpdateOne) ClearProfile() *AgentUpdateOne {
+	_u.mutation.ClearProfile()
+	return _u
 }
 
 // ClearNationalities clears all "nationalities" edges to the Country entity.
@@ -2422,6 +2502,35 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentrelation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProfileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   agent.ProfileTable,
+			Columns: []string{agent.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprofile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   agent.ProfileTable,
+			Columns: []string{agent.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprofile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
