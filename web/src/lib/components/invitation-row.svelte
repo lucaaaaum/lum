@@ -47,7 +47,8 @@
 				{statusLabel(invitation.status)}
 			</Badge>
 		</div>
-		{#if invitation.status !== 'revoked'}
+		<!-- An expired or used-up link can never admit anyone again, so there is nothing to revoke. -->
+		{#if invitation.status === 'valid' || invitation.status === 'suspended'}
 			<Button
 				variant={confirming ? 'destructive' : 'outline'}
 				size="sm"
