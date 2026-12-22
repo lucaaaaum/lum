@@ -731,6 +731,45 @@
         ],
         "type": "object"
       },
+      "FacetsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/FacetsDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "authors": {
+            "description": "Authors of the works of the documents the user sees, by sort name",
+            "items": {
+              "$ref": "#/components/schemas/AgentSummaryDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "languages": {
+            "description": "Languages of the text of the documents the user sees, as BCP 47 tags (und when undetermined)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "languages",
+          "authors"
+        ],
+        "type": "object"
+      },
       "FileDto": {
         "additionalProperties": false,
         "properties": {
@@ -3640,7 +3679,7 @@
     },
     "/documents": {
       "get": {
-        "description": "Lists the documents the user may see: their own, and the public ones of other users. shelf_id keeps those on one shelf.",
+        "description": "Lists the documents the user may see, their own and the public ones of other users, newest first. Every filter given must hold, and a filter repeated with several values holds when any of them does.",
         "operationId": "get-documents",
         "parameters": [
           {
@@ -3671,13 +3710,148 @@
             }
           },
           {
-            "description": "Only the documents on this shelf, if the user sees it",
+            "description": "Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation",
             "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the documents of a work by one of these authors",
+            "explode": true,
+            "in": "query",
+            "name": "author_id",
+            "schema": {
+              "description": "Only the documents of a work by one of these authors",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents whose text is in one of these languages (BCP 47 tags)",
+            "explode": true,
+            "in": "query",
+            "name": "language",
+            "schema": {
+              "description": "Only the documents whose text is in one of these languages (BCP 47 tags)",
+              "items": {
+                "maxLength": 35,
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents the user gave one of these reading statuses; none keeps those they gave no status",
+            "explode": true,
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "description": "Only the documents the user gave one of these reading statuses; none keeps those they gave no status",
+              "items": {
+                "enum": [
+                  "want_to_read",
+                  "reading",
+                  "read",
+                  "abandoned",
+                  "none"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents the user rated at least this, in half stars (1 to 10); 0 leaves the rating alone",
+            "explode": false,
+            "in": "query",
+            "name": "min_rating",
+            "schema": {
+              "description": "Only the documents the user rated at least this, in half stars (1 to 10); 0 leaves the rating alone",
+              "format": "int64",
+              "maximum": 10,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the documents on one of these shelves, among those the user sees",
+            "explode": true,
             "in": "query",
             "name": "shelf_id",
             "schema": {
-              "description": "Only the documents on this shelf, if the user sees it",
-              "format": "uuid",
+              "description": "Only the documents on one of these shelves, among those the user sees",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents in one of these formats",
+            "explode": true,
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "description": "Only the documents in one of these formats",
+              "items": {
+                "enum": [
+                  "epub",
+                  "pdf"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the user's own documents (me), or only other users' (others)",
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "description": "Only the user's own documents (me), or only other users' (others)",
+              "enum": [
+                "me",
+                "others"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the documents linked to an edition of the catalog (true), or only those that are not (false)",
+            "explode": false,
+            "in": "query",
+            "name": "cataloged",
+            "schema": {
+              "description": "Only the documents linked to an edition of the catalog (true), or only those that are not (false)",
+              "enum": [
+                "true",
+                "false"
+              ],
               "type": "string"
             }
           }
@@ -3846,6 +4020,53 @@
           }
         ],
         "summary": "Post documents",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/documents/facets": {
+      "get": {
+        "description": "Lists the values the documents the user sees offer to filter by: the languages of their text and the authors of their works.",
+        "operationId": "get-documents-facets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetsDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents facets",
         "tags": [
           "Documents"
         ]
