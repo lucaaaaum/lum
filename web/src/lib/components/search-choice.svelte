@@ -1,5 +1,6 @@
-<script lang="ts" generics="T extends { id: string; name: string }">
+<script lang="ts" generics="T extends { id: string; name: string; color?: string }">
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Debounced } from '#lib/debounced.svelte.js';
@@ -52,6 +53,7 @@
 		<div class="flex flex-wrap gap-1.5">
 			{#each chosen as item (item.id)}
 				<Button size="sm" aria-pressed="true" class="font-normal" onclick={() => ontoggle(item.id)}>
+					{#if item.color}<CollectionDot color={item.color} />{/if}
 					{item.name}
 				</Button>
 			{/each}
@@ -63,6 +65,7 @@
 					class="font-normal"
 					onclick={() => ontoggle(item.id)}
 				>
+					{#if item.color}<CollectionDot color={item.color} />{/if}
 					{item.name}
 				</Button>
 			{/each}

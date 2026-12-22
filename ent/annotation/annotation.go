@@ -26,6 +26,8 @@ const (
 	FieldUserID = "user_id"
 	// FieldDocumentID holds the string denoting the document_id field in the database.
 	FieldDocumentID = "document_id"
+	// FieldCollectionID holds the string denoting the collection_id field in the database.
+	FieldCollectionID = "collection_id"
 	// FieldMotivation holds the string denoting the motivation field in the database.
 	FieldMotivation = "motivation"
 	// FieldVisibility holds the string denoting the visibility field in the database.
@@ -50,6 +52,8 @@ const (
 	EdgeUser = "user"
 	// EdgeDocument holds the string denoting the document edge name in mutations.
 	EdgeDocument = "document"
+	// EdgeCollection holds the string denoting the collection edge name in mutations.
+	EdgeCollection = "collection"
 	// Table holds the table name of the annotation in the database.
 	Table = "annotations"
 	// UserTable is the table that holds the user relation/edge.
@@ -66,6 +70,13 @@ const (
 	DocumentInverseTable = "documents"
 	// DocumentColumn is the table column denoting the document relation/edge.
 	DocumentColumn = "document_id"
+	// CollectionTable is the table that holds the collection relation/edge.
+	CollectionTable = "annotations"
+	// CollectionInverseTable is the table name for the AnnotationCollection entity.
+	// It exists in this package in order to avoid circular dependency with the "annotationcollection" package.
+	CollectionInverseTable = "annotation_collections"
+	// CollectionColumn is the table column denoting the collection relation/edge.
+	CollectionColumn = "collection_id"
 )
 
 // Columns holds all SQL columns for annotation fields.
@@ -75,6 +86,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldUserID,
 	FieldDocumentID,
+	FieldCollectionID,
 	FieldMotivation,
 	FieldVisibility,
 	FieldBody,
@@ -174,6 +186,11 @@ func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
 }
 
+// ByCollectionID orders the results by the collection_id field.
+func ByCollectionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCollectionID, opts...).ToFunc()
+}
+
 // ByMotivation orders the results by the motivation field.
 func ByMotivation(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMotivation, opts...).ToFunc()
@@ -237,6 +254,13 @@ func ByDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDocumentStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByCollectionField orders the results by collection field.
+func ByCollectionField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCollectionStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -249,5 +273,12 @@ func newDocumentStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DocumentInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, DocumentTable, DocumentColumn),
+	)
+}
+func newCollectionStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CollectionInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CollectionTable, CollectionColumn),
 	)
 }

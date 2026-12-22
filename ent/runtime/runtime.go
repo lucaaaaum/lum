@@ -7,6 +7,7 @@ import (
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -314,11 +315,11 @@ func init() {
 	// annotation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	annotation.UpdateDefaultUpdatedAt = annotationDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// annotationDescBody is the schema descriptor for body field.
-	annotationDescBody := annotationFields[4].Descriptor()
+	annotationDescBody := annotationFields[5].Descriptor()
 	// annotation.BodyValidator is a validator for the "body" field. It is called by the builders before save.
 	annotation.BodyValidator = annotationDescBody.Validators[0].(func(string) error)
 	// annotationDescUnitID is the schema descriptor for unit_id field.
-	annotationDescUnitID := annotationFields[5].Descriptor()
+	annotationDescUnitID := annotationFields[6].Descriptor()
 	// annotation.UnitIDValidator is a validator for the "unit_id" field. It is called by the builders before save.
 	annotation.UnitIDValidator = func() func(string) error {
 		validators := annotationDescUnitID.Validators
@@ -336,33 +337,96 @@ func init() {
 		}
 	}()
 	// annotationDescCfi is the schema descriptor for cfi field.
-	annotationDescCfi := annotationFields[6].Descriptor()
+	annotationDescCfi := annotationFields[7].Descriptor()
 	// annotation.CfiValidator is a validator for the "cfi" field. It is called by the builders before save.
 	annotation.CfiValidator = annotationDescCfi.Validators[0].(func(string) error)
 	// annotationDescExact is the schema descriptor for exact field.
-	annotationDescExact := annotationFields[7].Descriptor()
+	annotationDescExact := annotationFields[8].Descriptor()
 	// annotation.ExactValidator is a validator for the "exact" field. It is called by the builders before save.
 	annotation.ExactValidator = annotationDescExact.Validators[0].(func(string) error)
 	// annotationDescPrefix is the schema descriptor for prefix field.
-	annotationDescPrefix := annotationFields[8].Descriptor()
+	annotationDescPrefix := annotationFields[9].Descriptor()
 	// annotation.PrefixValidator is a validator for the "prefix" field. It is called by the builders before save.
 	annotation.PrefixValidator = annotationDescPrefix.Validators[0].(func(string) error)
 	// annotationDescSuffix is the schema descriptor for suffix field.
-	annotationDescSuffix := annotationFields[9].Descriptor()
+	annotationDescSuffix := annotationFields[10].Descriptor()
 	// annotation.SuffixValidator is a validator for the "suffix" field. It is called by the builders before save.
 	annotation.SuffixValidator = annotationDescSuffix.Validators[0].(func(string) error)
 	// annotationDescProgression is the schema descriptor for progression field.
-	annotationDescProgression := annotationFields[10].Descriptor()
+	annotationDescProgression := annotationFields[11].Descriptor()
 	// annotation.ProgressionValidator is a validator for the "progression" field. It is called by the builders before save.
 	annotation.ProgressionValidator = annotationDescProgression.Validators[0].(func(float64) error)
 	// annotationDescTotalProgression is the schema descriptor for total_progression field.
-	annotationDescTotalProgression := annotationFields[11].Descriptor()
+	annotationDescTotalProgression := annotationFields[12].Descriptor()
 	// annotation.TotalProgressionValidator is a validator for the "total_progression" field. It is called by the builders before save.
 	annotation.TotalProgressionValidator = annotationDescTotalProgression.Validators[0].(func(float64) error)
 	// annotationDescID is the schema descriptor for id field.
 	annotationDescID := annotationMixinFields0[0].Descriptor()
 	// annotation.DefaultID holds the default value on creation for the id field.
 	annotation.DefaultID = annotationDescID.Default.(func() uuid.UUID)
+	annotationcollectionMixin := schema.AnnotationCollection{}.Mixin()
+	annotationcollectionMixinHooks1 := annotationcollectionMixin[1].Hooks()
+	annotationcollection.Hooks[0] = annotationcollectionMixinHooks1[0]
+	annotationcollectionMixinFields0 := annotationcollectionMixin[0].Fields()
+	_ = annotationcollectionMixinFields0
+	annotationcollectionMixinFields1 := annotationcollectionMixin[1].Fields()
+	_ = annotationcollectionMixinFields1
+	annotationcollectionFields := schema.AnnotationCollection{}.Fields()
+	_ = annotationcollectionFields
+	// annotationcollectionDescCreatedAt is the schema descriptor for created_at field.
+	annotationcollectionDescCreatedAt := annotationcollectionMixinFields0[1].Descriptor()
+	// annotationcollection.DefaultCreatedAt holds the default value on creation for the created_at field.
+	annotationcollection.DefaultCreatedAt = annotationcollectionDescCreatedAt.Default.(func() time.Time)
+	// annotationcollectionDescUpdatedAt is the schema descriptor for updated_at field.
+	annotationcollectionDescUpdatedAt := annotationcollectionMixinFields0[2].Descriptor()
+	// annotationcollection.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	annotationcollection.DefaultUpdatedAt = annotationcollectionDescUpdatedAt.Default.(func() time.Time)
+	// annotationcollection.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	annotationcollection.UpdateDefaultUpdatedAt = annotationcollectionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// annotationcollectionDescNameKey is the schema descriptor for name_key field.
+	annotationcollectionDescNameKey := annotationcollectionMixinFields1[0].Descriptor()
+	// annotationcollection.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
+	annotationcollection.NameKeyValidator = annotationcollectionDescNameKey.Validators[0].(func(string) error)
+	// annotationcollectionDescName is the schema descriptor for name field.
+	annotationcollectionDescName := annotationcollectionFields[1].Descriptor()
+	// annotationcollection.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	annotationcollection.NameValidator = func() func(string) error {
+		validators := annotationcollectionDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// annotationcollectionDescColor is the schema descriptor for color field.
+	annotationcollectionDescColor := annotationcollectionFields[2].Descriptor()
+	// annotationcollection.ColorValidator is a validator for the "color" field. It is called by the builders before save.
+	annotationcollection.ColorValidator = func() func(string) error {
+		validators := annotationcollectionDescColor.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(color string) error {
+			for _, fn := range fns {
+				if err := fn(color); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// annotationcollectionDescID is the schema descriptor for id field.
+	annotationcollectionDescID := annotationcollectionMixinFields0[0].Descriptor()
+	// annotationcollection.DefaultID holds the default value on creation for the id field.
+	annotationcollection.DefaultID = annotationcollectionDescID.Default.(func() uuid.UUID)
 	countryFields := schema.Country{}.Fields()
 	_ = countryFields
 	// countryDescAlpha3 is the schema descriptor for alpha3 field.

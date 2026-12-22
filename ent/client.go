@@ -15,6 +15,7 @@ import (
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -54,6 +55,8 @@ type Client struct {
 	AgentRelation *AgentRelationClient
 	// Annotation is the client for interacting with the Annotation builders.
 	Annotation *AnnotationClient
+	// AnnotationCollection is the client for interacting with the AnnotationCollection builders.
+	AnnotationCollection *AnnotationCollectionClient
 	// Country is the client for interacting with the Country builders.
 	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
@@ -105,6 +108,7 @@ func (c *Client) init() {
 	c.AgentName = NewAgentNameClient(c.config)
 	c.AgentRelation = NewAgentRelationClient(c.config)
 	c.Annotation = NewAnnotationClient(c.config)
+	c.AnnotationCollection = NewAnnotationCollectionClient(c.config)
 	c.Country = NewCountryClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.Expression = NewExpressionClient(c.config)
@@ -219,6 +223,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AgentName:                 NewAgentNameClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
 		Annotation:                NewAnnotationClient(cfg),
+		AnnotationCollection:      NewAnnotationCollectionClient(cfg),
 		Country:                   NewCountryClient(cfg),
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
@@ -260,6 +265,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AgentName:                 NewAgentNameClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
 		Annotation:                NewAnnotationClient(cfg),
+		AnnotationCollection:      NewAnnotationCollectionClient(cfg),
 		Country:                   NewCountryClient(cfg),
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
@@ -307,11 +313,11 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.Country, c.Document,
-		c.Expression, c.ExpressionContribution, c.File, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
-		c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
-		c.UserSettings, c.Work, c.WorkContribution,
+		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
+		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
+		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
+		c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
+		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -321,11 +327,11 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.Country, c.Document,
-		c.Expression, c.ExpressionContribution, c.File, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
-		c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
-		c.UserSettings, c.Work, c.WorkContribution,
+		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
+		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
+		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
+		c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
+		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -342,6 +348,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AgentRelation.mutate(ctx, m)
 	case *AnnotationMutation:
 		return c.Annotation.mutate(ctx, m)
+	case *AnnotationCollectionMutation:
+		return c.AnnotationCollection.mutate(ctx, m)
 	case *CountryMutation:
 		return c.Country.mutate(ctx, m)
 	case *DocumentMutation:
@@ -1133,6 +1141,22 @@ func (c *AnnotationClient) QueryDocument(_m *Annotation) *DocumentQuery {
 	return query
 }
 
+// QueryCollection queries the collection edge of a Annotation.
+func (c *AnnotationClient) QueryCollection(_m *Annotation) *AnnotationCollectionQuery {
+	query := (&AnnotationCollectionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, id),
+			sqlgraph.To(annotationcollection.Table, annotationcollection.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.CollectionTable, annotation.CollectionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *AnnotationClient) Hooks() []Hook {
 	return c.hooks.Annotation
@@ -1155,6 +1179,172 @@ func (c *AnnotationClient) mutate(ctx context.Context, m *AnnotationMutation) (V
 		return (&AnnotationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Annotation mutation op: %q", m.Op())
+	}
+}
+
+// AnnotationCollectionClient is a client for the AnnotationCollection schema.
+type AnnotationCollectionClient struct {
+	config
+}
+
+// NewAnnotationCollectionClient returns a client for the AnnotationCollection from the given config.
+func NewAnnotationCollectionClient(c config) *AnnotationCollectionClient {
+	return &AnnotationCollectionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `annotationcollection.Hooks(f(g(h())))`.
+func (c *AnnotationCollectionClient) Use(hooks ...Hook) {
+	c.hooks.AnnotationCollection = append(c.hooks.AnnotationCollection, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `annotationcollection.Intercept(f(g(h())))`.
+func (c *AnnotationCollectionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AnnotationCollection = append(c.inters.AnnotationCollection, interceptors...)
+}
+
+// Create returns a builder for creating a AnnotationCollection entity.
+func (c *AnnotationCollectionClient) Create() *AnnotationCollectionCreate {
+	mutation := newAnnotationCollectionMutation(c.config, OpCreate)
+	return &AnnotationCollectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AnnotationCollection entities.
+func (c *AnnotationCollectionClient) CreateBulk(builders ...*AnnotationCollectionCreate) *AnnotationCollectionCreateBulk {
+	return &AnnotationCollectionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AnnotationCollectionClient) MapCreateBulk(slice any, setFunc func(*AnnotationCollectionCreate, int)) *AnnotationCollectionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AnnotationCollectionCreateBulk{err: fmt.Errorf("calling to AnnotationCollectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AnnotationCollectionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AnnotationCollectionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AnnotationCollection.
+func (c *AnnotationCollectionClient) Update() *AnnotationCollectionUpdate {
+	mutation := newAnnotationCollectionMutation(c.config, OpUpdate)
+	return &AnnotationCollectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AnnotationCollectionClient) UpdateOne(_m *AnnotationCollection) *AnnotationCollectionUpdateOne {
+	mutation := newAnnotationCollectionMutation(c.config, OpUpdateOne, withAnnotationCollection(_m))
+	return &AnnotationCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AnnotationCollectionClient) UpdateOneID(id uuid.UUID) *AnnotationCollectionUpdateOne {
+	mutation := newAnnotationCollectionMutation(c.config, OpUpdateOne, withAnnotationCollectionID(id))
+	return &AnnotationCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AnnotationCollection.
+func (c *AnnotationCollectionClient) Delete() *AnnotationCollectionDelete {
+	mutation := newAnnotationCollectionMutation(c.config, OpDelete)
+	return &AnnotationCollectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AnnotationCollectionClient) DeleteOne(_m *AnnotationCollection) *AnnotationCollectionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AnnotationCollectionClient) DeleteOneID(id uuid.UUID) *AnnotationCollectionDeleteOne {
+	builder := c.Delete().Where(annotationcollection.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AnnotationCollectionDeleteOne{builder}
+}
+
+// Query returns a query builder for AnnotationCollection.
+func (c *AnnotationCollectionClient) Query() *AnnotationCollectionQuery {
+	return &AnnotationCollectionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAnnotationCollection},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AnnotationCollection entity by its id.
+func (c *AnnotationCollectionClient) Get(ctx context.Context, id uuid.UUID) (*AnnotationCollection, error) {
+	return c.Query().Where(annotationcollection.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AnnotationCollectionClient) GetX(ctx context.Context, id uuid.UUID) *AnnotationCollection {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a AnnotationCollection.
+func (c *AnnotationCollectionClient) QueryUser(_m *AnnotationCollection) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotationcollection.Table, annotationcollection.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotationcollection.UserTable, annotationcollection.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnnotations queries the annotations edge of a AnnotationCollection.
+func (c *AnnotationCollectionClient) QueryAnnotations(_m *AnnotationCollection) *AnnotationQuery {
+	query := (&AnnotationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotationcollection.Table, annotationcollection.FieldID, id),
+			sqlgraph.To(annotation.Table, annotation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, annotationcollection.AnnotationsTable, annotationcollection.AnnotationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AnnotationCollectionClient) Hooks() []Hook {
+	hooks := c.hooks.AnnotationCollection
+	return append(hooks[:len(hooks):len(hooks)], annotationcollection.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *AnnotationCollectionClient) Interceptors() []Interceptor {
+	return c.inters.AnnotationCollection
+}
+
+func (c *AnnotationCollectionClient) mutate(ctx context.Context, m *AnnotationCollectionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AnnotationCollectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AnnotationCollectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AnnotationCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AnnotationCollectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AnnotationCollection mutation op: %q", m.Op())
 	}
 }
 
@@ -3623,6 +3813,22 @@ func (c *UserClient) QueryAnnotations(_m *User) *AnnotationQuery {
 	return query
 }
 
+// QueryAnnotationCollections queries the annotation_collections edge of a User.
+func (c *UserClient) QueryAnnotationCollections(_m *User) *AnnotationCollectionQuery {
+	query := (&AnnotationCollectionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(annotationcollection.Table, annotationcollection.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AnnotationCollectionsTable, user.AnnotationCollectionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryShelves queries the shelves edge of a User.
 func (c *UserClient) QueryShelves(_m *User) *ShelfQuery {
 	query := (&ShelfClient{config: c.config}).Query()
@@ -4313,17 +4519,17 @@ func (c *WorkContributionClient) mutate(ctx context.Context, m *WorkContribution
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Agent, AgentName, AgentRelation, Annotation, Country, Document, Expression,
-		ExpressionContribution, File, Manifestation, ManifestationContribution,
-		ManifestationIdentifier, ReaderProfile, Reading, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
+		Document, Expression, ExpressionContribution, File, Manifestation,
+		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
+		Shelf, ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Hook
 	}
 	inters struct {
-		Agent, AgentName, AgentRelation, Annotation, Country, Document, Expression,
-		ExpressionContribution, File, Manifestation, ManifestationContribution,
-		ManifestationIdentifier, ReaderProfile, Reading, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
+		Document, Expression, ExpressionContribution, File, Manifestation,
+		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
+		Shelf, ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Interceptor
 	}
 )

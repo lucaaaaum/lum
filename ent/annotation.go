@@ -5,6 +5,7 @@ package ent
 import (
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/user"
 	"lum/internal/domain/annotations"
@@ -30,6 +31,8 @@ type Annotation struct {
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// DocumentID holds the value of the "document_id" field.
 	DocumentID uuid.UUID `json:"document_id,omitempty"`
+	// CollectionID holds the value of the "collection_id" field.
+	CollectionID *uuid.UUID `json:"collection_id,omitempty"`
 	// Motivation holds the value of the "motivation" field.
 	Motivation annotations.Motivation `json:"motivation,omitempty"`
 	// Visibility holds the value of the "visibility" field.
@@ -62,9 +65,11 @@ type AnnotationEdges struct {
 	User *User `json:"user,omitempty"`
 	// Document holds the value of the document edge.
 	Document *Document `json:"document,omitempty"`
+	// Collection holds the value of the collection edge.
+	Collection *AnnotationCollection `json:"collection,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -89,11 +94,24 @@ func (e AnnotationEdges) DocumentOrErr() (*Document, error) {
 	return nil, &NotLoadedError{edge: "document"}
 }
 
+// CollectionOrErr returns the Collection value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AnnotationEdges) CollectionOrErr() (*AnnotationCollection, error) {
+	if e.Collection != nil {
+		return e.Collection, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: annotationcollection.Label}
+	}
+	return nil, &NotLoadedError{edge: "collection"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Annotation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case annotation.FieldCollectionID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case annotation.FieldProgression, annotation.FieldTotalProgression:
 			values[i] = new(sql.NullFloat64)
 		case annotation.FieldMotivation, annotation.FieldVisibility, annotation.FieldBody, annotation.FieldUnitID, annotation.FieldCfi, annotation.FieldExact, annotation.FieldPrefix, annotation.FieldSuffix:
@@ -146,6 +164,13 @@ func (_m *Annotation) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field document_id", values[i])
 			} else if value != nil {
 				_m.DocumentID = *value
+			}
+		case annotation.FieldCollectionID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field collection_id", values[i])
+			} else if value.Valid {
+				_m.CollectionID = new(uuid.UUID)
+				*_m.CollectionID = *value.S.(*uuid.UUID)
 			}
 		case annotation.FieldMotivation:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -230,6 +255,11 @@ func (_m *Annotation) QueryDocument() *DocumentQuery {
 	return NewAnnotationClient(_m.config).QueryDocument(_m)
 }
 
+// QueryCollection queries the "collection" edge of the Annotation entity.
+func (_m *Annotation) QueryCollection() *AnnotationCollectionQuery {
+	return NewAnnotationClient(_m.config).QueryCollection(_m)
+}
+
 // Update returns a builder for updating this Annotation.
 // Note that you need to call Annotation.Unwrap() before calling this method if this Annotation
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -264,6 +294,11 @@ func (_m *Annotation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("document_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DocumentID))
+	builder.WriteString(", ")
+	if v := _m.CollectionID; v != nil {
+		builder.WriteString("collection_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("motivation=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Motivation))

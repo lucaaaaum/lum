@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/predicate"
 	"lum/ent/user"
@@ -21,12 +22,13 @@ import (
 // AnnotationQuery is the builder for querying Annotation entities.
 type AnnotationQuery struct {
 	config
-	ctx          *QueryContext
-	order        []annotation.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Annotation
-	withUser     *UserQuery
-	withDocument *DocumentQuery
+	ctx            *QueryContext
+	order          []annotation.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.Annotation
+	withUser       *UserQuery
+	withDocument   *DocumentQuery
+	withCollection *AnnotationCollectionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -100,6 +102,28 @@ func (_q *AnnotationQuery) QueryDocument() *DocumentQuery {
 			sqlgraph.From(annotation.Table, annotation.FieldID, selector),
 			sqlgraph.To(document.Table, document.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, annotation.DocumentTable, annotation.DocumentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCollection chains the current query on the "collection" edge.
+func (_q *AnnotationQuery) QueryCollection() *AnnotationCollectionQuery {
+	query := (&AnnotationCollectionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, selector),
+			sqlgraph.To(annotationcollection.Table, annotationcollection.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.CollectionTable, annotation.CollectionColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -294,13 +318,14 @@ func (_q *AnnotationQuery) Clone() *AnnotationQuery {
 		return nil
 	}
 	return &AnnotationQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]annotation.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Annotation{}, _q.predicates...),
-		withUser:     _q.withUser.Clone(),
-		withDocument: _q.withDocument.Clone(),
+		config:         _q.config,
+		ctx:            _q.ctx.Clone(),
+		order:          append([]annotation.OrderOption{}, _q.order...),
+		inters:         append([]Interceptor{}, _q.inters...),
+		predicates:     append([]predicate.Annotation{}, _q.predicates...),
+		withUser:       _q.withUser.Clone(),
+		withDocument:   _q.withDocument.Clone(),
+		withCollection: _q.withCollection.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -326,6 +351,17 @@ func (_q *AnnotationQuery) WithDocument(opts ...func(*DocumentQuery)) *Annotatio
 		opt(query)
 	}
 	_q.withDocument = query
+	return _q
+}
+
+// WithCollection tells the query-builder to eager-load the nodes that are connected to
+// the "collection" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AnnotationQuery) WithCollection(opts ...func(*AnnotationCollectionQuery)) *AnnotationQuery {
+	query := (&AnnotationCollectionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCollection = query
 	return _q
 }
 
@@ -407,9 +443,10 @@ func (_q *AnnotationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	var (
 		nodes       = []*Annotation{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withUser != nil,
 			_q.withDocument != nil,
+			_q.withCollection != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -439,6 +476,12 @@ func (_q *AnnotationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	if query := _q.withDocument; query != nil {
 		if err := _q.loadDocument(ctx, query, nodes, nil,
 			func(n *Annotation, e *Document) { n.Edges.Document = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCollection; query != nil {
+		if err := _q.loadCollection(ctx, query, nodes, nil,
+			func(n *Annotation, e *AnnotationCollection) { n.Edges.Collection = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -503,6 +546,38 @@ func (_q *AnnotationQuery) loadDocument(ctx context.Context, query *DocumentQuer
 	}
 	return nil
 }
+func (_q *AnnotationQuery) loadCollection(ctx context.Context, query *AnnotationCollectionQuery, nodes []*Annotation, init func(*Annotation), assign func(*Annotation, *AnnotationCollection)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Annotation)
+	for i := range nodes {
+		if nodes[i].CollectionID == nil {
+			continue
+		}
+		fk := *nodes[i].CollectionID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(annotationcollection.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "collection_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *AnnotationQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -534,6 +609,9 @@ func (_q *AnnotationQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withDocument != nil {
 			_spec.Node.AddColumnOnce(annotation.FieldDocumentID)
+		}
+		if _q.withCollection != nil {
+			_spec.Node.AddColumnOnce(annotation.FieldCollectionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

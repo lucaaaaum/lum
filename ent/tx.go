@@ -20,6 +20,8 @@ type Tx struct {
 	AgentRelation *AgentRelationClient
 	// Annotation is the client for interacting with the Annotation builders.
 	Annotation *AnnotationClient
+	// AnnotationCollection is the client for interacting with the AnnotationCollection builders.
+	AnnotationCollection *AnnotationCollectionClient
 	// Country is the client for interacting with the Country builders.
 	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
@@ -191,6 +193,7 @@ func (tx *Tx) init() {
 	tx.AgentName = NewAgentNameClient(tx.config)
 	tx.AgentRelation = NewAgentRelationClient(tx.config)
 	tx.Annotation = NewAnnotationClient(tx.config)
+	tx.AnnotationCollection = NewAnnotationCollectionClient(tx.config)
 	tx.Country = NewCountryClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.Expression = NewExpressionClient(tx.config)

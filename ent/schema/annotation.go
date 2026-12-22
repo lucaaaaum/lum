@@ -30,6 +30,9 @@ func (Annotation) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("user_id", uuid.UUID{}).Immutable(),
 		field.UUID("document_id", uuid.UUID{}).Immutable(),
+		field.UUID("collection_id", uuid.UUID{}).
+			Optional().
+			Nillable(),
 		field.Enum("motivation").
 			GoType(annotations.Motivation("")).
 			Immutable(),
@@ -96,6 +99,10 @@ func (Annotation) Edges() []ent.Edge {
 			Unique().
 			Required().
 			Immutable(),
+		edge.From("collection", AnnotationCollection.Type).
+			Ref("annotations").
+			Field("collection_id").
+			Unique(),
 	}
 }
 
@@ -105,6 +112,7 @@ func (Annotation) Indexes() []ent.Index {
 		index.Fields("document_id", "user_id", "total_progression"),
 		index.Fields("document_id", "unit_id"),
 		index.Fields("user_id"),
+		index.Fields("collection_id", "created_at"),
 	}
 }
 
@@ -112,8 +120,9 @@ func (Annotation) Indexes() []ent.Index {
 func (Annotation) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Checks(map[string]string{
-			"annotation_bookmark_private": "motivation <> 'bookmarking' OR visibility = 'private'",
-			"annotation_highlight_quotes": "motivation <> 'highlighting' OR exact IS NOT NULL",
+			"annotation_bookmark_private":     "motivation <> 'bookmarking' OR visibility = 'private'",
+			"annotation_bookmark_uncollected": "motivation <> 'bookmarking' OR collection_id IS NULL",
+			"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",
 		}),
 	}
 }

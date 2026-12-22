@@ -1,5 +1,6 @@
 import { ApiError, api, bodyOf } from '#lib/api/client.js';
-import { annotationsKey, queryClient } from '#lib/api/queries.js';
+import { resolve } from '$app/paths';
+import { annotationCollectionsKey, annotationsKey, queryClient } from '#lib/api/queries.js';
 import type { components } from '#lib/api/schema.js';
 
 export type Annotation = components['schemas']['AnnotationDto'];
@@ -26,7 +27,10 @@ export async function createAnnotation(
 }
 
 function refresh(documentId: string) {
-	return queryClient.invalidateQueries({ queryKey: annotationsKey(documentId) });
+	return Promise.all([
+		queryClient.invalidateQueries({ queryKey: annotationsKey(documentId) }),
+		queryClient.invalidateQueries({ queryKey: annotationCollectionsKey })
+	]);
 }
 
 export async function updateAnnotation(
@@ -53,4 +57,14 @@ export async function deleteAnnotation(documentId: string, annotationId: string)
 		throw new ApiError(response.status);
 	}
 	await refresh(documentId);
+}
+
+/** The address that opens a document in the reader at a passage of it. */
+export function placeInBook(documentId: string, target: AnnotationTarget): string {
+	const params = new URLSearchParams({
+		unit: target.unit_id,
+		at: String(target.progression),
+		...(target.cfi ? { cfi: target.cfi } : {})
+	});
+	return `${resolve('/(app)/documents/[document_id]/read', { document_id: documentId })}?${params}`;
 }

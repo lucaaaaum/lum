@@ -21,6 +21,8 @@ const SAME_PLACE = 0.01;
 export class ReadingProgress {
 	/** A reading another device saved since, at another place; saving waits until the user answers. */
 	elsewhere = $state<Reading | undefined>();
+	/** Whether elsewhere is only where the user had stopped before opening the book at another place. */
+	openedElsewhere = $state(false);
 	/** Set when reaching the end marked the book as read, with the status it had before. */
 	finished = $state<{ previous?: ReadingStatus } | undefined>();
 
@@ -114,6 +116,7 @@ export class ReadingProgress {
 		clearTimeout(this.#timer);
 		this.#pending = undefined;
 		this.#placeWhenAsked = { unitId: current.unit_id, at: current.progression };
+		this.openedElsewhere = !sinceOpened;
 		this.elsewhere = saved;
 	}
 

@@ -5,12 +5,15 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 
 export type Document = components['schemas']['DocumentDto'];
 
+/** What names a document, which its summaries carry too. */
+type Named = Pick<Document, 'manifestation' | 'original_filename'>;
+
 /** The title a document goes by: its edition's, else the name it was uploaded with. */
-export function titleOf(document: Document): string {
+export function titleOf(document: Named): string {
 	return document.manifestation?.title ?? document.original_filename ?? m.untitled();
 }
 
-export function authorsOf(document: Document): string {
+export function authorsOf(document: Named): string {
 	const names = document.manifestation?.authors?.map((author) => author.name) ?? [];
 	return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
 }

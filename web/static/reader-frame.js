@@ -1552,9 +1552,10 @@
 
 	/**
 	 * What the interface tells the frame of an annotation: marked ones have
-	 * their place on the screen reported.
+	 * their place on the screen reported, and color is their collection's, in
+	 * hexadecimal, or empty.
 	 * @typedef {{id: string, unit: string, bookmark: boolean, own: boolean, marked: boolean,
-	 *   cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
+	 *   color: string, cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
 	 */
 
 	/** @type {Annotation[]} */
@@ -1661,10 +1662,35 @@
 				}
 			}
 		}
-		color('lum-own', (annotation) => annotation.own);
+		color('lum-own', (annotation) => annotation.own && !annotation.color);
+		colorCollections();
 		color('lum-others', (annotation) => !annotation.own);
 		color('lum-emphasized', (annotation) => annotation.id === emphasized, 1);
 		reportMarks();
+	}
+
+	// Each collection's color is a highlight of its own, whose rule is written
+	// when the first annotation of that color arrives.
+	const collectionStyles = new CSSStyleSheet();
+	document.adoptedStyleSheets = [collectionStyles];
+	/** @type {Set<string>} */
+	const collectionColors = new Set();
+
+	function colorCollections() {
+		for (const { color } of annotations) {
+			if (/^#[0-9a-f]{6}$/.test(color) && !collectionColors.has(color)) {
+				collectionColors.add(color);
+				collectionStyles.insertRule(`::highlight(${highlightOf(color)}) { background-color: ${color}59; }`);
+			}
+		}
+		for (const each of collectionColors) {
+			color(highlightOf(each), (annotation) => annotation.color === each);
+		}
+	}
+
+	/** @param {string} color */
+	function highlightOf(color) {
+		return `lum-collection-${color.slice(1)}`;
 	}
 
 	/**

@@ -37,27 +37,31 @@ type AnnotationPath struct {
 type ListAnnotationsRequest struct {
 	DocumentPath
 	PageRequest
-	UnitId     []string               `query:"unit_id,explode" maxItems:"100" doc:"Only the annotations in any of these units, so a reader asks only about what it shows"`
-	Motivation annotations.Motivation `query:"motivation" enum:"highlighting,bookmarking" doc:"Only the highlights, with or without a note, or only the bookmarks"`
-	Owner      string                 `query:"owner" enum:"me,others" doc:"Only the user's own annotations (me), or only other users' (others)"`
-	Sort       appannotations.Sort    `query:"sort" enum:"position,newest" default:"position" doc:"As the book reads (position), or the last one made first (newest)"`
+	UnitId       []string               `query:"unit_id,explode" maxItems:"100" doc:"Only the annotations in any of these units, so a reader asks only about what it shows"`
+	Motivation   annotations.Motivation `query:"motivation" enum:"highlighting,bookmarking" doc:"Only the highlights, with or without a note, or only the bookmarks"`
+	Owner        string                 `query:"owner" enum:"me,others" doc:"Only the user's own annotations (me), or only other users' (others)"`
+	CollectionId []string               `query:"collection_id,explode" format:"uuid" maxItems:"100" doc:"Only the user's own highlights in any of these collections"`
+	Sort         appannotations.Sort    `query:"sort" enum:"position,newest" default:"position" doc:"As the book reads (position), or the last one made first (newest)"`
 }
 
 type CreateAnnotationRequest struct {
 	DocumentPath
 	Body struct {
-		Motivation annotations.Motivation   `json:"motivation" enum:"highlighting,bookmarking" doc:"highlighting for a passage, with or without a note, or bookmarking for a place to come back to"`
-		Body       string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown (CommonMark with GitHub's extensions), or the name of a bookmark"`
-		Visibility *sharing.Visibility      `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account). Defaults to the user's default_annotation_visibility setting, or to private for a bookmark, which is never public, and while the instance keeps annotations private"`
-		Target     appannotations.TargetDto `json:"target" doc:"The passage or the place it is about"`
+		Motivation   annotations.Motivation   `json:"motivation" enum:"highlighting,bookmarking" doc:"highlighting for a passage, with or without a note, or bookmarking for a place to come back to"`
+		Body         string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown (CommonMark with GitHub's extensions), or the name of a bookmark"`
+		Visibility   *sharing.Visibility      `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account). Defaults to the user's default_annotation_visibility setting, or to private for a bookmark, which is never public, and while the instance keeps annotations private"`
+		CollectionId *uuid.UUID               `json:"collection_id,omitempty" doc:"The user's collection the highlight goes in; left out, it goes in none. A bookmark goes in none"`
+		Target       appannotations.TargetDto `json:"target" doc:"The passage or the place it is about"`
 	}
 }
 
 type UpdateAnnotationRequest struct {
 	AnnotationPath
 	Body struct {
-		Body       *string             `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
-		Visibility *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
+		Body         *string                `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
+		CollectionId *uuid.UUID             `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to"`
+		Clear        []appannotations.Field `json:"clear,omitempty" enum:"collection" doc:"Fields left without a value; a field cannot be both set and cleared"`
+		Visibility   *sharing.Visibility    `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
 	}
 }
 
@@ -70,9 +74,9 @@ func (h *AnnotationsHandler) MapEndpoints(api huma.API) {
 	get(read, "", h.ListAnnotations, describe("Lists the annotations of a document the user sees: their own highlights, notes and bookmarks, and the public highlights and notes of the accounts they see. Only the user's own while the annotations.visibility setting is private."))
 	post(write, "", h.CreateAnnotation, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
-		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, and a public annotation while the instance keeps them private answer 422."
+		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, and a public annotation while the instance keeps them private answer 422."
 	})
-	patch(write, "/{annotation_id}", h.UpdateAnnotation, editorOnly("Changes the note or the visibility of an annotation. Only who made it may; others who see it get 403."))
+	patch(write, "/{annotation_id}", h.UpdateAnnotation, editorOnly("Changes the note, the visibility or the collection of an annotation. Only who made it may; others who see it get 403."))
 	del(write, "/{annotation_id}", h.DeleteAnnotation, editorOnly("Deletes an annotation. Only who made it may; others who see it get 403."), func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusNoContent
 	})
@@ -84,19 +88,15 @@ func (h *AnnotationsHandler) ListAnnotations(ctx context.Context, request *ListA
 		return nil, err
 	}
 	found, total, err := appannotations.List(ctx, client, viewer, policies, request.DocumentId, appannotations.Filter{
-		UnitIds:    request.UnitId,
-		Motivation: request.Motivation,
-		Owned:      optionalBool(request.Owner, "me"),
-		Sort:       request.Sort,
+		UnitIds:       request.UnitId,
+		Motivation:    request.Motivation,
+		Owned:         optionalBool(request.Owner, "me"),
+		CollectionIds: ids(request.CollectionId),
+		Sort:          request.Sort,
 	}, request.page())
-	if err != nil {
-		return nil, err
-	}
-	items := make([]*appannotations.AnnotationDto, len(found))
-	for i, annotation := range found {
-		items[i] = appannotations.FromEntity(annotation)
-	}
-	return &PageResponse[*appannotations.AnnotationDto]{Body: PageBody[*appannotations.AnnotationDto]{TotalCount: total, Items: items}}, nil
+	return pageOf(found, total, err, func(a *ent.Annotation) *appannotations.AnnotationDto {
+		return appannotations.FromEntity(a, viewer)
+	})
 }
 
 // annotator returns the user, once it is known that they see the document, and
@@ -124,15 +124,16 @@ func (h *AnnotationsHandler) CreateAnnotation(ctx context.Context, request *Crea
 		return nil, err
 	}
 	created, err := appannotations.Create(ctx, client, viewer, policies, request.DocumentId, appannotations.Draft{
-		Motivation: request.Body.Motivation,
-		Body:       request.Body.Body,
-		Visibility: request.Body.Visibility,
-		Target:     request.Body.Target.Target(),
+		Motivation:   request.Body.Motivation,
+		Body:         request.Body.Body,
+		Visibility:   request.Body.Visibility,
+		CollectionId: request.Body.CollectionId,
+		Target:       request.Body.Target.Target(),
 	})
 	if err != nil {
 		return nil, refusedAnnotation(err)
 	}
-	return &AnnotationResponse{Body: appannotations.FromEntity(created)}, nil
+	return &AnnotationResponse{Body: appannotations.FromEntity(created, viewer)}, nil
 }
 
 func refusedAnnotation(err error) error {
@@ -141,7 +142,10 @@ func refusedAnnotation(err error) error {
 		return huma.Error403Forbidden("Only who made the annotation may change it")
 	case errors.Is(err, appannotations.ErrNothingQuoted),
 		errors.Is(err, appannotations.ErrBookmarkPublic),
-		errors.Is(err, appannotations.ErrPublicForbidden):
+		errors.Is(err, appannotations.ErrPublicForbidden),
+		errors.Is(err, appannotations.ErrBookmarkCollected),
+		errors.Is(err, appannotations.ErrNoCollection),
+		errors.Is(err, appannotations.ErrSetAndCleared):
 		return huma.Error422UnprocessableEntity(err.Error())
 	default:
 		return err
@@ -157,14 +161,16 @@ func (h *AnnotationsHandler) UpdateAnnotation(ctx context.Context, request *Upda
 	if err != nil {
 		return nil, err
 	}
-	updated, err := appannotations.Update(ctx, viewer, policies, found, appannotations.Changes{
-		Body:       request.Body.Body,
-		Visibility: request.Body.Visibility,
+	updated, err := appannotations.Update(ctx, client, viewer, policies, found, appannotations.Changes{
+		Body:         request.Body.Body,
+		Visibility:   request.Body.Visibility,
+		CollectionId: request.Body.CollectionId,
+		Clear:        request.Body.Clear,
 	})
 	if err != nil {
 		return nil, refusedAnnotation(err)
 	}
-	return &AnnotationResponse{Body: appannotations.FromEntity(updated)}, nil
+	return &AnnotationResponse{Body: appannotations.FromEntity(updated, viewer)}, nil
 }
 
 // An annotation the user may not see answers 404, as if it did not exist.

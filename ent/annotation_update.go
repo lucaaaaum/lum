@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/predicate"
 	"lum/internal/domain/sharing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // AnnotationUpdate is the builder for updating Annotation entities.
@@ -32,6 +34,26 @@ func (_u *AnnotationUpdate) Where(ps ...predicate.Annotation) *AnnotationUpdate 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AnnotationUpdate) SetUpdatedAt(v time.Time) *AnnotationUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCollectionID sets the "collection_id" field.
+func (_u *AnnotationUpdate) SetCollectionID(v uuid.UUID) *AnnotationUpdate {
+	_u.mutation.SetCollectionID(v)
+	return _u
+}
+
+// SetNillableCollectionID sets the "collection_id" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableCollectionID(v *uuid.UUID) *AnnotationUpdate {
+	if v != nil {
+		_u.SetCollectionID(*v)
+	}
+	return _u
+}
+
+// ClearCollectionID clears the value of the "collection_id" field.
+func (_u *AnnotationUpdate) ClearCollectionID() *AnnotationUpdate {
+	_u.mutation.ClearCollectionID()
 	return _u
 }
 
@@ -69,9 +91,20 @@ func (_u *AnnotationUpdate) ClearBody() *AnnotationUpdate {
 	return _u
 }
 
+// SetCollection sets the "collection" edge to the AnnotationCollection entity.
+func (_u *AnnotationUpdate) SetCollection(v *AnnotationCollection) *AnnotationUpdate {
+	return _u.SetCollectionID(v.ID)
+}
+
 // Mutation returns the AnnotationMutation object of the builder.
 func (_u *AnnotationUpdate) Mutation() *AnnotationMutation {
 	return _u.mutation
+}
+
+// ClearCollection clears the "collection" edge to the AnnotationCollection entity.
+func (_u *AnnotationUpdate) ClearCollection() *AnnotationUpdate {
+	_u.mutation.ClearCollection()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -167,6 +200,35 @@ func (_u *AnnotationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.SuffixCleared() {
 		_spec.ClearField(annotation.FieldSuffix, field.TypeString)
 	}
+	if _u.mutation.CollectionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.CollectionTable,
+			Columns: []string{annotation.CollectionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CollectionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.CollectionTable,
+			Columns: []string{annotation.CollectionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{annotation.Label}
@@ -190,6 +252,26 @@ type AnnotationUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AnnotationUpdateOne) SetUpdatedAt(v time.Time) *AnnotationUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCollectionID sets the "collection_id" field.
+func (_u *AnnotationUpdateOne) SetCollectionID(v uuid.UUID) *AnnotationUpdateOne {
+	_u.mutation.SetCollectionID(v)
+	return _u
+}
+
+// SetNillableCollectionID sets the "collection_id" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableCollectionID(v *uuid.UUID) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetCollectionID(*v)
+	}
+	return _u
+}
+
+// ClearCollectionID clears the value of the "collection_id" field.
+func (_u *AnnotationUpdateOne) ClearCollectionID() *AnnotationUpdateOne {
+	_u.mutation.ClearCollectionID()
 	return _u
 }
 
@@ -227,9 +309,20 @@ func (_u *AnnotationUpdateOne) ClearBody() *AnnotationUpdateOne {
 	return _u
 }
 
+// SetCollection sets the "collection" edge to the AnnotationCollection entity.
+func (_u *AnnotationUpdateOne) SetCollection(v *AnnotationCollection) *AnnotationUpdateOne {
+	return _u.SetCollectionID(v.ID)
+}
+
 // Mutation returns the AnnotationMutation object of the builder.
 func (_u *AnnotationUpdateOne) Mutation() *AnnotationMutation {
 	return _u.mutation
+}
+
+// ClearCollection clears the "collection" edge to the AnnotationCollection entity.
+func (_u *AnnotationUpdateOne) ClearCollection() *AnnotationUpdateOne {
+	_u.mutation.ClearCollection()
+	return _u
 }
 
 // Where appends a list predicates to the AnnotationUpdate builder.
@@ -354,6 +447,35 @@ func (_u *AnnotationUpdateOne) sqlSave(ctx context.Context) (_node *Annotation, 
 	}
 	if _u.mutation.SuffixCleared() {
 		_spec.ClearField(annotation.FieldSuffix, field.TypeString)
+	}
+	if _u.mutation.CollectionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.CollectionTable,
+			Columns: []string{annotation.CollectionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CollectionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.CollectionTable,
+			Columns: []string{annotation.CollectionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Annotation{config: _u.config}
 	_spec.Assign = _node.assignValues

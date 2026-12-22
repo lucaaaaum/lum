@@ -234,11 +234,12 @@ ${layout}
 
 	// Only what finds the passages goes to the frame, never what users wrote.
 	$effect(() => {
-		const sent = annotations.map(({ id, motivation, body, user, target }) => ({
+		const sent = annotations.map(({ id, motivation, body, user, target, collection }) => ({
 			id,
 			unit: target.unit_id,
 			bookmark: motivation === 'bookmarking',
 			own: user.id === userId,
+			color: collection?.color ?? '',
 			marked: motivation === 'bookmarking' || !!body,
 			cfi: target.cfi ?? '',
 			exact: target.exact ?? '',

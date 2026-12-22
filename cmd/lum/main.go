@@ -144,6 +144,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewReadingsHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewAnnotationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
+	handlers.NewAnnotationCollectionsHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
 	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
 
