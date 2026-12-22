@@ -266,8 +266,6 @@
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
 - [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
-- [ ] Keyboard shortcuts across the interface, the reader included.
-- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
 - [ ] Other users' readings on a document's screen paged, instead of the first 100.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
@@ -355,6 +353,78 @@
 - [ ] Choosing another server from the browser too.
 - [ ] Offline reading on mobile, once Readium LCP exists.
 - [ ] Builds and signing of the apps in CI.
+
+## Accessibility
+
+### 1. Foundations and checks in CI
+
+- [ ] WCAG 2.2 level AA across the whole interface, the reader included, with 2.1.3, 2.3.3, 2.4.13 and 1.4.8 of level AAA.
+- [ ] Playwright end-to-end tests in CI.
+- [ ] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
+- [ ] Svelte's accessibility warnings failing `npm run check`.
+- [ ] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
+- [ ] "Skip to content" link on every screen, and "Skip to the book" in the reader.
+- [ ] Focus moved to the new screen's heading after every navigation.
+- [ ] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
+- [ ] One polite and one assertive live region in the root layout, for every status and error message.
+- [ ] Form errors tied to their fields, with focus on the first.
+- [ ] Every accessible name a translated message, and the locale in the root's `lang`.
+- [ ] Decorative icons hidden from screen readers, and every icon-only button named.
+- [ ] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
+- [ ] Every action done by dragging also possible without dragging.
+- [ ] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
+- [ ] Sign-in that accepts pasting and password managers.
+- [ ] Accessibility statement in the repository: target, known gaps and how to report.
+- [ ] Issue template for accessibility reports.
+
+### 2. Keyboard
+
+- [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
+- [ ] Keyboard shortcuts across the interface, the reader included.
+- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
+- [ ] Single-character shortcuts turned off as a user setting (on by default).
+- [ ] Every shortcut remappable, as a user setting.
+- [ ] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
+- [ ] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
+- [ ] Roving focus with the arrow keys in the documents grid and the shelves.
+- [ ] Rating stars as an APG radio group.
+- [ ] Focus returned to the control that opened a dialog, popup or panel when it closes.
+- [ ] Keyboard flows (sign in, upload, find, read, highlight, note) tested in Playwright.
+
+### 3. Themes and motion
+
+- [ ] Motion as a user setting: follow the system (default), reduce, or full.
+- [ ] Reduced motion: instant or faded page turns, a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
+- [ ] Festive themes with no flashing above three times a second, and any animation longer than five seconds pausable.
+- [ ] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), festive themes included.
+- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth.
+- [ ] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
+- [ ] `prefers-color-scheme` choosing light or dark until the user picks a theme.
+- [ ] High-contrast theme, chosen by `prefers-contrast: more`.
+- [ ] Opaque panels under `prefers-reduced-transparency`.
+
+### 4. Screen readers in the reader
+
+- [ ] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
+- [ ] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
+- [ ] `lang` and `dir` set on a unit from the publication when the unit has none.
+- [ ] Page shown and position saved following focus and the selection inside the book.
+- [ ] Page turns announced in the live region, as a profile setting (on by default).
+- [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
+- [ ] Margin notes reachable by keyboard in the order of their passages.
+- [ ] Highlighting and notes from a keyboard selection.
+- [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
+- [ ] Notice on the document screen when a PDF has no text to read.
+- [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.
+
+### 5. The books' own accessibility
+
+- [ ] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
+- [ ] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
+- [ ] Filters on the documents screen by ways of reading and by hazards.
+- [ ] Accessibility metadata in the OPDS feed.
+- [ ] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
 
 ## AI
 
