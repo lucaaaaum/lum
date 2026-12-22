@@ -41,6 +41,15 @@
 			case 'unit':
 				show(message);
 				break;
+			case 'pages':
+				showPages(message);
+				break;
+			case 'page':
+				pageArrived(message.id, message.blob);
+				break;
+			case 'data':
+				dataArrived(message.request, message.bytes);
+				break;
 			case 'settings':
 				keepingPlace(() => applySettings(message.settings));
 				break;
@@ -179,7 +188,7 @@
 
 	/** @param {() => void} change */
 	function keepingPlace(change) {
-		const place = shown ? { at: position().at, ...anchor() } : { at: 0 };
+		const place = shown ? here() : { at: 0 };
 		change();
 		if (shown) {
 			requestAnimationFrame(() => goToTarget(place));
@@ -295,10 +304,13 @@
 	}
 
 	function position() {
+		if (fixed) {
+			return pagePosition();
+		}
 		const s = scroller();
 		if (flow === 'paged') {
-			const pages = pageCount();
-			return { at: page / pages, end: (page + 1) / pages, left: pages - page - 1, passed: page };
+			const count = pageCount();
+			return { at: page / count, end: (page + 1) / count, left: count - page - 1, passed: page };
 		}
 		const height = Math.max(s.scrollHeight, 1);
 		const screen = window.innerHeight;
@@ -308,6 +320,15 @@
 			left: Math.max(0, (s.scrollHeight - s.scrollTop - screen) / screen),
 			passed: s.scrollTop / screen
 		};
+	}
+
+	/** @returns {Target} */
+	function here() {
+		if (fixed) {
+			const { unit, at } = pagePosition();
+			return { unit, at };
+		}
+		return { at: position().at, ...anchor() };
 	}
 
 	function report() {
@@ -321,6 +342,9 @@
 
 	/** @returns {{cfi?: string, text?: string}} */
 	function anchor() {
+		if (fixed) {
+			return {};
+		}
 		const point = firstVisible();
 		return point ? { cfi: cfiOf(point), text: quoteFrom(point) } : {};
 	}
@@ -562,10 +586,14 @@
 	}
 
 	/**
-	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string}} Target
+	 * @typedef {'start' | 'end' | {at: number, cfi?: string, text?: string} | {fragment: string} | {unit: string, at?: number}} Target
 	 * @param {Target} target
 	 */
 	function goToTarget(target) {
+		if (fixed) {
+			goToPage(target);
+			return;
+		}
 		const s = scroller();
 		if (flow === 'paged') {
 			s.scrollTop = 0;
@@ -620,9 +648,11 @@
 	function go(direction) {
 		const s = scroller();
 		if (flow === 'paged') {
-			const target = page + (direction === 'next' ? 1 : -1);
-			if (target < 0 || target >= pageCount()) {
+			const target = (fixed ? current : page) + (direction === 'next' ? 1 : -1);
+			if (target < 0 || target >= (fixed ? pages.length : pageCount())) {
 				post({ type: 'edge', direction });
+			} else if (fixed) {
+				turnToPage(target);
 			} else {
 				turnTo(target);
 			}
@@ -660,6 +690,16 @@
 		if (!shown) {
 			return;
 		}
+		if (fixed) {
+			if (flow === 'scrolled') {
+				noteEdge();
+				whenSettled(() => {
+					refreshPages();
+					report();
+				});
+			}
+			return;
+		}
 		if (flow === 'paged') {
 			const left = page * window.innerWidth;
 			if (scroller().scrollLeft !== left) {
@@ -673,7 +713,7 @@
 
 	window.addEventListener('resize', () => {
 		if (shown) {
-			const place = { at: position().at, ...anchor() };
+			const place = here();
 			whenSettled(() => goToTarget(place));
 		}
 	});
@@ -1156,6 +1196,318 @@
 	/** @param {RichNode} node @returns {boolean} */
 	function hasText(node) {
 		return typeof node === 'string' ? node.trim() !== '' : node.children.some(hasText);
+	}
+
+	// Fixed layouts, such as a PDF's pages: every page of the book is laid out
+	// at once, at the size the publication gives it, so the reader can scroll
+	// through the whole book and the pages never move when one arrives. Pages
+	// are asked for as they come close to the screen, up to `ahead` screens
+	// forward and `behind` back, as images are, and drawn only within a screen
+	// of it, since a drawn page holds far more memory than its file.
+	const PDF = 'application/pdf';
+	const PAGE_STYLE = `
+.lum-page { position: relative; overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
+.lum-page > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none; z-index: 0;
+	--min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: color-mix(in srgb, AccentColor, transparent 50%); color: transparent; }
+.textLayer br::selection { background: transparent; }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }`;
+
+	/**
+	 * @typedef {{id: string, mediaType: string, element: HTMLElement, blob: Blob | null,
+	 *   requested: boolean, drawnWidth: number, drawing: object | null}} FixedPage
+	 */
+
+	let fixed = false;
+	/** @type {FixedPage[]} */
+	let pages = [];
+	let current = 0;
+	/** @type {Promise<any> | null} */
+	let pdfjs = null;
+
+	/**
+	 * @param {{pages: {id: string, mediaType: string, width: number, height: number}[],
+	 *   settings: Settings, target: Target, library?: Blob, worker?: Blob}} message
+	 */
+	function showPages(message) {
+		fixed = true;
+		if (message.library && message.worker) {
+			loadPdfjs(message.library, message.worker);
+		}
+		const style = document.createElement('style');
+		style.textContent = PAGE_STYLE;
+		document.head.append(style);
+		applySettings(message.settings);
+		const container = document.createElement('div');
+		container.className = 'lum-pages';
+		pages = message.pages.map((page) => {
+			const element = document.createElement('div');
+			element.className = 'lum-page';
+			element.style.setProperty('--width', String(page.width || 816));
+			element.style.setProperty('--height', String(page.height || 1056));
+			container.append(element);
+			return { ...page, element, blob: null, requested: false, drawnWidth: 0, drawing: null };
+		});
+		document.body.replaceChildren(container);
+		shown = true;
+		goToTarget(message.target);
+	}
+
+	// PDF.js comes from the interface, which bundles it, as blobs of this
+	// frame's own origin, since a frame of an opaque origin may not run a
+	// module from another one. Nor may it start a worker, even from its own
+	// blobs, so PDF.js parses here: importing its worker first makes it use
+	// that instead of a Worker. The frame runs apart from the interface's
+	// page, which never waits for it.
+	/**
+	 * @param {Blob} library
+	 * @param {Blob} worker
+	 */
+	function loadPdfjs(library, worker) {
+		pdfjs ??= import(URL.createObjectURL(worker)).then(() => import(URL.createObjectURL(library)));
+	}
+
+	/** @param {Target} target */
+	function goToPage(target) {
+		const index =
+			target === 'start'
+				? 0
+				: target === 'end'
+					? pages.length - 1
+					: 'unit' in target
+						? Math.max(0, pages.findIndex((page) => page.id === target.unit))
+						: current;
+		const at = typeof target === 'object' && 'at' in target ? (target.at ?? 0) : 0;
+		if (flow === 'paged') {
+			turnToPage(index);
+			return;
+		}
+		const s = scroller();
+		if (target === 'end') {
+			s.scrollTop = s.scrollHeight;
+		} else {
+			const box = boundsOf(index);
+			s.scrollTop = box.top + at * box.height;
+		}
+		refreshPages();
+		report();
+	}
+
+	/** @param {number} index */
+	function turnToPage(index) {
+		current = Math.min(Math.max(index, 0), pages.length - 1);
+		pages.forEach((page, i) => page.element.classList.toggle('lum-current', i === current));
+		refreshPages();
+		report();
+	}
+
+	/** Where a page lies in the document, measured from its top. */
+	/** @param {number} index */
+	function boundsOf(index) {
+		const rect = pages[index].element.getBoundingClientRect();
+		return { top: rect.top + scroller().scrollTop, height: Math.max(rect.height, 1) };
+	}
+
+	// Asks for the pages near the screen, draws those closest to it, and lets
+	// the others go. Pages are asked for and drawn from the one on screen
+	// outwards, forward first, so the page the reader waits for never queues
+	// behind the ones fetched ahead.
+	function refreshPages() {
+		const near = nearbyPages();
+		/** @type {string[]} */
+		const needed = [];
+		pages.forEach((page, i) => {
+			if (i < near.fetch[0] || i > near.fetch[1]) {
+				release(page);
+				page.blob = null;
+				page.requested = false;
+			} else if (i < near.draw[0] || i > near.draw[1]) {
+				release(page);
+			}
+		});
+		for (const i of outwards(near.focus, near.fetch)) {
+			const page = pages[i];
+			if (!page.blob && !page.requested) {
+				page.requested = true;
+				needed.push(page.id);
+			}
+			if (i >= near.draw[0] && i <= near.draw[1] && page.blob && page.drawnWidth !== page.element.clientWidth) {
+				draw(page);
+			}
+		}
+		if (needed.length > 0) {
+			post({ type: 'need-pages', ids: needed });
+		}
+	}
+
+	/** The ranges of pages to fetch and to draw, as first and last indexes, and the page on screen. */
+	function nearbyPages() {
+		if (flow === 'paged') {
+			return {
+				focus: current,
+				fetch: [current - behind, current + ahead],
+				draw: [current - 1, current + 1]
+			};
+		}
+		const s = scroller();
+		const screen = window.innerHeight;
+		/** @param {number} top @param {number} bottom */
+		const within = (top, bottom) => [pageAt(top), pageAt(bottom)];
+		return {
+			focus: pageAt(s.scrollTop),
+			fetch: within(s.scrollTop - behind * screen, s.scrollTop + (ahead + 1) * screen),
+			draw: within(s.scrollTop - screen, s.scrollTop + 2 * screen)
+		};
+	}
+
+	/**
+	 * The indexes of a range, from focus outwards: focus, the next, the one
+	 * before, and so on.
+	 * @param {number} focus
+	 * @param {number[]} range
+	 */
+	function outwards(focus, [first, last]) {
+		const from = Math.max(first, 0);
+		const to = Math.min(last, pages.length - 1);
+		const indexes = [];
+		for (let distance = 0; focus + distance <= to || focus - distance >= from; distance++) {
+			if (focus + distance >= from && focus + distance <= to) {
+				indexes.push(focus + distance);
+			}
+			if (distance > 0 && focus - distance >= from && focus - distance <= to) {
+				indexes.push(focus - distance);
+			}
+		}
+		return indexes;
+	}
+
+	/** The page at a height of the document, the nearest one past either end. */
+	/** @param {number} y */
+	function pageAt(y) {
+		const index = firstIndex(pages.length, (i) => {
+			const box = boundsOf(i);
+			return box.top + box.height > y;
+		});
+		return Math.min(index, pages.length - 1);
+	}
+
+	/** @param {FixedPage} page */
+	async function draw(page) {
+		const width = page.element.clientWidth;
+		const blob = page.blob;
+		if (!pdfjs || !blob || width === 0 || page.mediaType !== PDF) {
+			return;
+		}
+		const drawing = {};
+		page.drawing = drawing;
+		page.drawnWidth = width;
+		/** @type {any} */
+		let task = null;
+		try {
+			const lib = await pdfjs;
+			task = lib.getDocument({
+				data: new Uint8Array(await blob.arrayBuffer()),
+				enableXfa: false,
+				useSystemFonts: false,
+				BinaryDataFactory: InterfaceFiles,
+				wasmUrl: 'lum:/',
+				standardFontDataUrl: 'lum:/',
+				cMapUrl: 'lum:/'
+			});
+			const pdfPage = await (await task.promise).getPage(1);
+			const viewport = pdfPage.getViewport({ scale: width / pdfPage.getViewport({ scale: 1 }).width });
+			const ratio = window.devicePixelRatio || 1;
+			const canvas = document.createElement('canvas');
+			canvas.width = Math.floor(viewport.width * ratio);
+			canvas.height = Math.floor(viewport.height * ratio);
+			await pdfPage.render({ canvas, viewport, transform: [ratio, 0, 0, ratio, 0, 0] }).promise;
+			const text = document.createElement('div');
+			text.className = 'textLayer';
+			await new lib.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: text, viewport }).render();
+			if (page.drawing !== drawing) {
+				canvas.width = 0;
+				return;
+			}
+			page.element.style.setProperty('--total-scale-factor', String(viewport.scale));
+			release(page);
+			page.drawing = drawing;
+			page.drawnWidth = width;
+			page.element.replaceChildren(canvas, text);
+		} catch {
+			// A page PDF.js cannot draw stays blank; the others still show.
+		} finally {
+			task?.destroy();
+		}
+	}
+
+	// PDF.js asks for the files it needs (image decoders, fonts a PDF names
+	// without embedding, CMaps) through this class, which asks the interface
+	// for them instead of fetching their URLs.
+	/** @type {Map<number, (bytes: Uint8Array | undefined) => void>} */
+	const waitingData = new Map();
+	let dataRequests = 0;
+
+	class InterfaceFiles {
+		/** @param {{kind: string, filename: string}} file */
+		fetch({ kind, filename }) {
+			const request = ++dataRequests;
+			return new Promise((resolve, reject) => {
+				waitingData.set(request, (bytes) =>
+					bytes ? resolve(bytes) : reject(new Error(`No ${kind} named ${filename}`))
+				);
+				post({ type: 'need-data', request, kind, filename });
+			});
+		}
+	}
+
+	/**
+	 * @param {number} request
+	 * @param {Uint8Array | undefined} bytes
+	 */
+	function dataArrived(request, bytes) {
+		waitingData.get(request)?.(bytes);
+		waitingData.delete(request);
+	}
+
+	/** @param {FixedPage} page */
+	function release(page) {
+		for (const canvas of page.element.querySelectorAll('canvas')) {
+			canvas.width = 0;
+		}
+		page.element.replaceChildren();
+		page.drawing = null;
+		page.drawnWidth = 0;
+	}
+
+	/**
+	 * @param {string} id
+	 * @param {Blob | undefined} blob
+	 */
+	function pageArrived(id, blob) {
+		const page = pages.find((page) => page.id === id);
+		if (page && page.requested && blob) {
+			page.blob = blob;
+			refreshPages();
+		}
+	}
+
+	// The place is the page at the top of the screen, and how far into it the
+	// screen starts and ends; at the bottom of the book, the last page.
+	function pagePosition() {
+		if (flow === 'paged') {
+			return { unit: pages[current]?.id, at: 0, end: 1, left: pages.length - current - 1, passed: current };
+		}
+		const s = scroller();
+		const bottom = s.scrollTop + window.innerHeight;
+		const index = bottom >= s.scrollHeight - 1 ? pages.length - 1 : pageAt(s.scrollTop);
+		const box = boundsOf(index);
+		/** @param {number} y */
+		const share = (y) => Math.min(1, Math.max(0, (y - box.top) / box.height));
+		return { unit: pages[index]?.id, at: share(s.scrollTop), end: share(bottom), left: 0, passed: 0 };
 	}
 
 	post({ type: 'ready' });

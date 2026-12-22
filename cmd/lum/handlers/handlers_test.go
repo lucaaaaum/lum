@@ -26,6 +26,7 @@ import (
 	"lum/internal/infra/database"
 	epubformat "lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
+	pdfformat "lum/internal/infra/documents/pdf"
 	"lum/internal/infra/hashing/argon"
 )
 
@@ -96,7 +97,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
 	NewShelvesHandler(manager, configured).MapEndpoints(api)

@@ -54,7 +54,9 @@
 - [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [x] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
 - [ ] Cache of the publication of each File, so a large book is not read whole again each time it opens.
-- [ ] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [x] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
+- [ ] PDF pages' text length, so progress weighs each page by its text.
+- [ ] Reading PDFs pdfcpu's validation rejects, as PDF.js would.
 - [ ] Readium LCP (ISO/IEC 23078) protected downloads, with the EDRLab certificate and Thorium setup left to the instance administrator.
 - [x] Decide: author directory from `name` or `sort_name`.
 - [x] Decide: second level from the Work or the Expression.
@@ -86,6 +88,7 @@
 - [x] Tell `dc:creator` from `dc:contributor` in `documents.Contributor`.
 - [ ] PDF metadata extraction.
 - [x] Cover image of a Document, read from the EPUB's package and served by the API.
+- [ ] Cover image of a PDF, drawn from its first page.
 - [ ] Cover image from the metadata sources, for files that carry none.
 - [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
 - [x] Keep every role a contributor declares, with its scheme.
@@ -274,6 +277,11 @@
 - [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
 - [ ] Publisher's styles on or off, as a reader setting.
 - [ ] Fixed-layout EPUBs in the reader.
+- [x] PDF pages drawn by PDF.js inside the sandboxed frame, with their text selectable.
+- [x] PDF pages fitting the screen when turning pages, and its width up to 125% of their size when scrolling.
+- [ ] PDF page zoom, as a profile setting.
+- [ ] Two pages side by side on wide screens, as a profile setting.
+- [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
 - [x] Scrolling mode.

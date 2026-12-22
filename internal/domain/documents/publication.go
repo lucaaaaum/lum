@@ -50,18 +50,24 @@ func (Direction) Values() []string {
 	return []string{string(DirectionLeftToRight), string(DirectionRightToLeft), string(DirectionAuto)}
 }
 
-// Unit is one part of the reading order: an EPUB spine item, and later a PDF
-// page or a section of a text file. Linear is false for parts read only when
-// something links to them, such as footnotes gathered in a unit of their own.
-// Characters counts the text it holds, so the reader can tell how much of the
-// book is left before it has loaded every unit. Resources lists what the unit
-// needs, directly or through its stylesheets.
+// Unit is one part of the reading order: an EPUB spine item or a PDF page,
+// and later a section of a text file. Linear is false for parts read only
+// when something links to them, such as footnotes gathered in a unit of
+// their own. Characters counts the text it holds, so the reader can tell how
+// much of the book is left before it has loaded every unit; it is zero when
+// the format cannot tell, and the reader then counts every unit alike.
+// Resources lists what the unit needs, directly or through its stylesheets.
+// Width and Height are the size of a fixed-layout unit's page in CSS pixels,
+// zero for a reflowable one, so the reader can lay out every page of the book
+// before it fetches any.
 type Unit struct {
 	Id         string
 	MediaType  string
 	Linear     bool
 	Characters int
 	Resources  []string
+	Width      float64
+	Height     float64
 }
 
 // Heading is an entry of the table of contents. It points to a unit, and to a

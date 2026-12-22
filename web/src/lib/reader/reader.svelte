@@ -25,6 +25,7 @@
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
+	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
 	let {
 		book,
@@ -71,13 +72,13 @@
 	let queued: (() => void) | undefined;
 
 	const frameScript = new URL('/reader-frame.js', window.location.origin).href;
-	const document = `<!doctype html>
+	const document = $derived(`<!doctype html>
 <html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}${book.fixed ? " blob: 'wasm-unsafe-eval'" : ''}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
 <style>@layer publisher, reader;</style>
 <style id="lum-reader"></style>
 <script src="${frameScript}"><\/script>
-</head><body></body></html>`;
+</head><body></body></html>`);
 
 	function readerStyles(flow: Flow): string {
 		const layout =
@@ -95,8 +96,30 @@ ${layout}
 }`;
 	}
 
+	// A fixed page fits the screen when turning pages, and the screen's width
+	// when scrolling, though never past 125% of its size, as PDF.js's automatic
+	// zoom does, so a wide screen does not blow a small page up.
+	function fixedStyles(flow: Flow): string {
+		const layout =
+			flow === 'paged'
+				? `:root { height: 100vh; overflow: hidden; }
+.lum-pages { display: grid; height: 100vh; place-items: center; }
+.lum-page { grid-area: 1 / 1; visibility: hidden; width: min(calc(100vw - 2rem), calc((100vh - 2rem) * var(--width) / var(--height))); }
+.lum-page.lum-current { visibility: visible; }`
+				: `:root { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }
+.lum-pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem; }
+.lum-page { width: min(100%, calc(var(--width) * 1.25px)); }`;
+		return `@layer reader {
+:root { background: ${background}; color: ${foreground}; }
+body { margin: 0; }
+.lum-page { aspect-ratio: var(--width) / var(--height); background: white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+${layout}
+}`;
+	}
+
 	function settings() {
-		return { flow, wheelPaging, ahead, behind, css: readerStyles(flow) };
+		const css = book.fixed ? fixedStyles(flow) : readerStyles(flow);
+		return { flow, wheelPaging, ahead, behind, css };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -144,7 +167,10 @@ ${layout}
 		if (index < 0) {
 			return;
 		}
-		if (index === current) {
+		if (book.fixed) {
+			const at = typeof target === 'object' && 'at' in target ? target.at : 0;
+			whenReady(() => post({ type: 'locate', target: { unit: unitId, at } }));
+		} else if (index === current) {
 			post({ type: 'locate', target });
 		} else {
 			show(index, target);
@@ -190,6 +216,9 @@ ${layout}
 				break;
 			case 'position': {
 				previews.close();
+				if (book.fixed) {
+					current = book.indexOf(message.unit);
+				}
 				const unit = book.readingOrder[current];
 				if (!unit) {
 					break;
@@ -202,6 +231,9 @@ ${layout}
 					cfi: message.cfi,
 					text: message.text
 				});
+				if (book.fixed) {
+					break;
+				}
 				if (message.left < ahead) {
 					prefetch(book.neighbor(current, 1));
 				}
@@ -212,6 +244,9 @@ ${layout}
 			}
 			case 'edge': {
 				previews.close();
+				if (book.fixed) {
+					break;
+				}
 				const step = message.direction === 'next' ? 1 : -1;
 				const index = book.neighbor(current, step);
 				if (index !== undefined) {
@@ -226,6 +261,19 @@ ${layout}
 						.then((blob) => post({ type: 'resource', id, blob }))
 						.catch(() => post({ type: 'resource', id }));
 				}
+				break;
+			case 'need-pages':
+				for (const id of message.ids as string[]) {
+					book
+						.page(id)
+						.then((blob) => post({ type: 'page', id, blob }))
+						.catch(() => post({ type: 'page', id }));
+				}
+				break;
+			case 'need-data':
+				pdfjsFile(message.kind, message.filename)
+					.catch(() => undefined)
+					.then((bytes) => post({ type: 'data', request: message.request, bytes }));
 				break;
 			case 'navigate':
 				previews.close();
@@ -394,7 +442,29 @@ ${layout}
 		}
 	}
 
+	async function showPages() {
+		const pages = book.readingOrder.map((unit) => ({
+			id: unit.id,
+			mediaType: unit.media_type,
+			width: unit.width ?? 0,
+			height: unit.height ?? 0
+		}));
+		const known = start.unitId !== undefined && book.indexOf(start.unitId) >= 0;
+		const target = known ? { unit: start.unitId, at: start.at ?? 0 } : 'start';
+		try {
+			const pdf = pages.some((page) => page.mediaType === 'application/pdf');
+			const scripts = pdf ? await pdfjsScripts() : {};
+			whenReady(() => post({ type: 'pages', pages, settings: settings(), target, ...scripts }));
+		} catch (error) {
+			onerror(error);
+		}
+	}
+
 	onMount(() => {
+		if (book.fixed) {
+			showPages();
+			return;
+		}
 		const index = start.unitId ? book.indexOf(start.unitId) : -1;
 		const first = index >= 0 ? index : (book.neighbor(-1, 1) ?? 0);
 		show(
@@ -423,7 +493,7 @@ ${layout}
 
 <div
 	class="mx-auto h-full w-full"
-	style:max-width="calc(60ch + {gap})"
+	style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
 	style:font-family={fontFamily}
 	style:font-size={fontSize}
 >
