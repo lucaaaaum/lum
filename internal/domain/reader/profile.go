@@ -33,6 +33,11 @@ type Settings struct {
 	Flow Flow
 	// WheelPaging is which page turning the mouse wheel down shows.
 	WheelPaging WheelPaging
+	// FontSize is a percentage of the System Default's size, which is itself
+	// relative to the browser's.
+	FontSize int
+	// LineHeight is a multiple of the font size.
+	LineHeight float64
 	// NotePopups shows a footnote in a popup when its reference is pointed
 	// at, so the reader never leaves the page to read it.
 	NotePopups bool
@@ -45,12 +50,15 @@ type Settings struct {
 
 // SystemDefault is what every profile starts from, after the reading
 // research in ARCHITECTURE.md: pages, in the plain presentation, turned
-// forward by the wheel, with every popup on. It is fixed, so a reader can
+// forward by the wheel, lines one and a half times as high as the text, with
+// every popup on. It is fixed, so a reader can
 // always return to it.
 func SystemDefault() Settings {
 	return Settings{
 		Flow:               FlowPaged,
 		WheelPaging:        WheelPagingForward,
+		FontSize:           100,
+		LineHeight:         1.5,
 		NotePopups:         true,
 		LinkPopups:         true,
 		ExternalLinkPopups: true,

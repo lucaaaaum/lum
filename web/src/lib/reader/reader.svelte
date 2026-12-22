@@ -26,6 +26,7 @@
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
+	import { fontFamily, textSizeOf } from './typography.js';
 	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
@@ -33,6 +34,8 @@
 		book,
 		flow,
 		wheelPaging,
+		fontSize,
+		lineHeight,
 		ahead,
 		behind,
 		popups,
@@ -51,6 +54,10 @@
 		flow: Flow;
 		/** Which page turning the wheel down shows while turning pages. */
 		wheelPaging: WheelPaging;
+		/** The size of a reflowable book's text, as a percentage of the default. */
+		fontSize: number;
+		/** The height of its lines, as a multiple of its size. */
+		lineHeight: number;
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
@@ -76,11 +83,9 @@
 		onerror: (error: unknown) => void;
 	} = $props();
 
-	// The size and colors of the first profile, after the research in
-	// ARCHITECTURE.md: the system's serif typeface, lines of at most 60
-	// characters, line height 1.5, dark text on a slightly warm background.
-	const fontFamily = 'ui-serif, serif';
-	const fontSize = '1.125rem';
+	// After the research in ARCHITECTURE.md: the system's serif typeface, lines
+	// of at most 60 characters, dark text on a slightly warm background.
+	const textSize = $derived(`${textSizeOf(fontSize)}rem`);
 	const gap = '3rem';
 	const background = '#f8f2e6';
 	const foreground = '#221e19';
@@ -112,17 +117,25 @@
 <script src="${frameScript}"><\/script>
 </head><body></body></html>`);
 
+	// The book's text sets what a rem is inside the frame, and larger text must
+	// not widen the margins, which would leave it less room.
+	function unscaled(rem: number): string {
+		return `${((rem * 100) / fontSize).toFixed(4)}rem`;
+	}
+
 	function readerStyles(flow: Flow): string {
+		const gap = unscaled(3);
+		const edge = unscaled(2);
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: 2rem calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
-				: `:root { padding: 2rem calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
+				: `:root { padding: ${edge} calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
 		return `@layer reader {
-:root { font-size: ${fontSize}; background: ${background}; color: ${foreground}; }
+:root { font-size: ${textSize}; background: ${background}; color: ${foreground}; }
 body { margin: 0; }
-:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: 1.5 !important; }
+:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: ${lineHeight} !important; }
 body * { hyphens: auto; }
-img, svg, video { max-width: 100%; max-height: calc(100vh - 4rem); height: auto; object-fit: contain; break-inside: avoid; }
+img, svg, video { max-width: 100%; max-height: calc(100vh - 2 * ${edge}); height: auto; object-fit: contain; break-inside: avoid; }
 a { color: inherit; }
 ${highlightColors}
 ${layout}
@@ -641,7 +654,8 @@ ${layout}
 	// out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, book.fixed && hasNotes]);
+		const text = book.fixed ? hasNotes : [fontSize, lineHeight];
+		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -664,7 +678,7 @@ ${layout}
 		style:translate="{-columnShift}px"
 		style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
 		style:font-family={fontFamily}
-		style:font-size={fontSize}
+		style:font-size={textSize}
 	>
 		<iframe
 			bind:this={frame}

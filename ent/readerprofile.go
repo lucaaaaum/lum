@@ -32,6 +32,10 @@ type ReaderProfile struct {
 	Flow *reader.Flow `json:"flow,omitempty"`
 	// WheelPaging holds the value of the "wheel_paging" field.
 	WheelPaging *reader.WheelPaging `json:"wheel_paging,omitempty"`
+	// FontSize holds the value of the "font_size" field.
+	FontSize *int `json:"font_size,omitempty"`
+	// LineHeight holds the value of the "line_height" field.
+	LineHeight *float64 `json:"line_height,omitempty"`
 	// FetchAhead holds the value of the "fetch_ahead" field.
 	FetchAhead *int `json:"fetch_ahead,omitempty"`
 	// FetchBehind holds the value of the "fetch_behind" field.
@@ -75,7 +79,9 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups:
 			values[i] = new(sql.NullBool)
-		case readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
+		case readerprofile.FieldLineHeight:
+			values[i] = new(sql.NullFloat64)
+		case readerprofile.FieldFontSize, readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
 			values[i] = new(sql.NullInt64)
 		case readerprofile.FieldName, readerprofile.FieldFlow, readerprofile.FieldWheelPaging:
 			values[i] = new(sql.NullString)
@@ -141,6 +147,20 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.WheelPaging = new(reader.WheelPaging)
 				*_m.WheelPaging = reader.WheelPaging(value.String)
+			}
+		case readerprofile.FieldFontSize:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field font_size", values[i])
+			} else if value.Valid {
+				_m.FontSize = new(int)
+				*_m.FontSize = int(value.Int64)
+			}
+		case readerprofile.FieldLineHeight:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field line_height", values[i])
+			} else if value.Valid {
+				_m.LineHeight = new(float64)
+				*_m.LineHeight = value.Float64
 			}
 		case readerprofile.FieldFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -237,6 +257,16 @@ func (_m *ReaderProfile) String() string {
 	builder.WriteString(", ")
 	if v := _m.WheelPaging; v != nil {
 		builder.WriteString("wheel_paging=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.FontSize; v != nil {
+		builder.WriteString("font_size=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.LineHeight; v != nil {
+		builder.WriteString("line_height=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

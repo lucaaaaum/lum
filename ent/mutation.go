@@ -14717,6 +14717,10 @@ type ReaderProfileMutation struct {
 	name                 *string
 	flow                 *reader.Flow
 	wheel_paging         *reader.WheelPaging
+	font_size            *int
+	addfont_size         *int
+	line_height          *float64
+	addline_height       *float64
 	fetch_ahead          *int
 	addfetch_ahead       *int
 	fetch_behind         *int
@@ -15078,6 +15082,146 @@ func (m *ReaderProfileMutation) ResetWheelPaging() {
 	delete(m.clearedFields, readerprofile.FieldWheelPaging)
 }
 
+// SetFontSize sets the "font_size" field.
+func (m *ReaderProfileMutation) SetFontSize(i int) {
+	m.font_size = &i
+	m.addfont_size = nil
+}
+
+// FontSize returns the value of the "font_size" field in the mutation.
+func (m *ReaderProfileMutation) FontSize() (r int, exists bool) {
+	v := m.font_size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFontSize returns the old "font_size" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldFontSize(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFontSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFontSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFontSize: %w", err)
+	}
+	return oldValue.FontSize, nil
+}
+
+// AddFontSize adds i to the "font_size" field.
+func (m *ReaderProfileMutation) AddFontSize(i int) {
+	if m.addfont_size != nil {
+		*m.addfont_size += i
+	} else {
+		m.addfont_size = &i
+	}
+}
+
+// AddedFontSize returns the value that was added to the "font_size" field in this mutation.
+func (m *ReaderProfileMutation) AddedFontSize() (r int, exists bool) {
+	v := m.addfont_size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFontSize clears the value of the "font_size" field.
+func (m *ReaderProfileMutation) ClearFontSize() {
+	m.font_size = nil
+	m.addfont_size = nil
+	m.clearedFields[readerprofile.FieldFontSize] = struct{}{}
+}
+
+// FontSizeCleared returns if the "font_size" field was cleared in this mutation.
+func (m *ReaderProfileMutation) FontSizeCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldFontSize]
+	return ok
+}
+
+// ResetFontSize resets all changes to the "font_size" field.
+func (m *ReaderProfileMutation) ResetFontSize() {
+	m.font_size = nil
+	m.addfont_size = nil
+	delete(m.clearedFields, readerprofile.FieldFontSize)
+}
+
+// SetLineHeight sets the "line_height" field.
+func (m *ReaderProfileMutation) SetLineHeight(f float64) {
+	m.line_height = &f
+	m.addline_height = nil
+}
+
+// LineHeight returns the value of the "line_height" field in the mutation.
+func (m *ReaderProfileMutation) LineHeight() (r float64, exists bool) {
+	v := m.line_height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLineHeight returns the old "line_height" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldLineHeight(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLineHeight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLineHeight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLineHeight: %w", err)
+	}
+	return oldValue.LineHeight, nil
+}
+
+// AddLineHeight adds f to the "line_height" field.
+func (m *ReaderProfileMutation) AddLineHeight(f float64) {
+	if m.addline_height != nil {
+		*m.addline_height += f
+	} else {
+		m.addline_height = &f
+	}
+}
+
+// AddedLineHeight returns the value that was added to the "line_height" field in this mutation.
+func (m *ReaderProfileMutation) AddedLineHeight() (r float64, exists bool) {
+	v := m.addline_height
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLineHeight clears the value of the "line_height" field.
+func (m *ReaderProfileMutation) ClearLineHeight() {
+	m.line_height = nil
+	m.addline_height = nil
+	m.clearedFields[readerprofile.FieldLineHeight] = struct{}{}
+}
+
+// LineHeightCleared returns if the "line_height" field was cleared in this mutation.
+func (m *ReaderProfileMutation) LineHeightCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldLineHeight]
+	return ok
+}
+
+// ResetLineHeight resets all changes to the "line_height" field.
+func (m *ReaderProfileMutation) ResetLineHeight() {
+	m.line_height = nil
+	m.addline_height = nil
+	delete(m.clearedFields, readerprofile.FieldLineHeight)
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (m *ReaderProfileMutation) SetFetchAhead(i int) {
 	m.fetch_ahead = &i
@@ -15426,7 +15570,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -15444,6 +15588,12 @@ func (m *ReaderProfileMutation) Fields() []string {
 	}
 	if m.wheel_paging != nil {
 		fields = append(fields, readerprofile.FieldWheelPaging)
+	}
+	if m.font_size != nil {
+		fields = append(fields, readerprofile.FieldFontSize)
+	}
+	if m.line_height != nil {
+		fields = append(fields, readerprofile.FieldLineHeight)
 	}
 	if m.fetch_ahead != nil {
 		fields = append(fields, readerprofile.FieldFetchAhead)
@@ -15480,6 +15630,10 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.Flow()
 	case readerprofile.FieldWheelPaging:
 		return m.WheelPaging()
+	case readerprofile.FieldFontSize:
+		return m.FontSize()
+	case readerprofile.FieldLineHeight:
+		return m.LineHeight()
 	case readerprofile.FieldFetchAhead:
 		return m.FetchAhead()
 	case readerprofile.FieldFetchBehind:
@@ -15511,6 +15665,10 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFlow(ctx)
 	case readerprofile.FieldWheelPaging:
 		return m.OldWheelPaging(ctx)
+	case readerprofile.FieldFontSize:
+		return m.OldFontSize(ctx)
+	case readerprofile.FieldLineHeight:
+		return m.OldLineHeight(ctx)
 	case readerprofile.FieldFetchAhead:
 		return m.OldFetchAhead(ctx)
 	case readerprofile.FieldFetchBehind:
@@ -15572,6 +15730,20 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetWheelPaging(v)
 		return nil
+	case readerprofile.FieldFontSize:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFontSize(v)
+		return nil
+	case readerprofile.FieldLineHeight:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLineHeight(v)
+		return nil
 	case readerprofile.FieldFetchAhead:
 		v, ok := value.(int)
 		if !ok {
@@ -15615,6 +15787,12 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *ReaderProfileMutation) AddedFields() []string {
 	var fields []string
+	if m.addfont_size != nil {
+		fields = append(fields, readerprofile.FieldFontSize)
+	}
+	if m.addline_height != nil {
+		fields = append(fields, readerprofile.FieldLineHeight)
+	}
 	if m.addfetch_ahead != nil {
 		fields = append(fields, readerprofile.FieldFetchAhead)
 	}
@@ -15629,6 +15807,10 @@ func (m *ReaderProfileMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case readerprofile.FieldFontSize:
+		return m.AddedFontSize()
+	case readerprofile.FieldLineHeight:
+		return m.AddedLineHeight()
 	case readerprofile.FieldFetchAhead:
 		return m.AddedFetchAhead()
 	case readerprofile.FieldFetchBehind:
@@ -15642,6 +15824,20 @@ func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ReaderProfileMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case readerprofile.FieldFontSize:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFontSize(v)
+		return nil
+	case readerprofile.FieldLineHeight:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLineHeight(v)
+		return nil
 	case readerprofile.FieldFetchAhead:
 		v, ok := value.(int)
 		if !ok {
@@ -15669,6 +15865,12 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(readerprofile.FieldWheelPaging) {
 		fields = append(fields, readerprofile.FieldWheelPaging)
+	}
+	if m.FieldCleared(readerprofile.FieldFontSize) {
+		fields = append(fields, readerprofile.FieldFontSize)
+	}
+	if m.FieldCleared(readerprofile.FieldLineHeight) {
+		fields = append(fields, readerprofile.FieldLineHeight)
 	}
 	if m.FieldCleared(readerprofile.FieldFetchAhead) {
 		fields = append(fields, readerprofile.FieldFetchAhead)
@@ -15704,6 +15906,12 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldWheelPaging:
 		m.ClearWheelPaging()
+		return nil
+	case readerprofile.FieldFontSize:
+		m.ClearFontSize()
+		return nil
+	case readerprofile.FieldLineHeight:
+		m.ClearLineHeight()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ClearFetchAhead()
@@ -15745,6 +15953,12 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldWheelPaging:
 		m.ResetWheelPaging()
+		return nil
+	case readerprofile.FieldFontSize:
+		m.ResetFontSize()
+		return nil
+	case readerprofile.FieldLineHeight:
+		m.ResetLineHeight()
 		return nil
 	case readerprofile.FieldFetchAhead:
 		m.ResetFetchAhead()

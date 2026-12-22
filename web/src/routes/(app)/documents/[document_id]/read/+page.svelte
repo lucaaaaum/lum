@@ -662,6 +662,8 @@
 				{book}
 				flow={profile.flow.value}
 				wheelPaging={profile.wheel_paging.value}
+				fontSize={profile.font_size.value}
+				lineHeight={profile.line_height.value}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
 				popups={{

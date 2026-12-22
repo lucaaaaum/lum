@@ -647,6 +647,18 @@
             ],
             "type": "string"
           },
+          "font_size": {
+            "description": "Size of the text, as a percentage of the default size; left out, the profile takes the default, 100",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "line_height": {
+            "description": "Distance between the lines of text, as a multiple of its size (CSS line-height); left out, the profile takes the default, 1.5",
+            "format": "double",
+            "minimum": 1,
+            "type": "number"
+          },
           "link_popups": {
             "description": "Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on",
             "type": "boolean"
@@ -2084,9 +2096,17 @@
             "$ref": "#/components/schemas/ProfileFlowDto",
             "description": "How the reader moves through a book: pages turned one at a time, or continuous scrolling"
           },
+          "font_size": {
+            "$ref": "#/components/schemas/ProfileFontSizeDto",
+            "description": "Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"
+          },
           "id": {
             "description": "Unique identifier of the profile (UUIDv7)",
             "type": "string"
+          },
+          "line_height": {
+            "$ref": "#/components/schemas/ProfileLineHeightDto",
+            "description": "Distance between the lines of text, as a multiple of its size (CSS line-height); a fixed layout, such as a PDF, ignores it"
           },
           "link_popups": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
@@ -2110,6 +2130,8 @@
           "name",
           "flow",
           "wheel_paging",
+          "font_size",
+          "line_height",
           "fetch_ahead",
           "fetch_behind",
           "note_popups",
@@ -2131,6 +2153,44 @@
               "scrolled"
             ],
             "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileFontSizeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
+      "ProfileLineHeightDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "double",
+            "minimum": 1,
+            "type": "number"
           }
         },
         "required": [
@@ -3402,6 +3462,18 @@
             ],
             "type": "string"
           },
+          "font_size": {
+            "description": "Size of the text, as a percentage of the default size",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "line_height": {
+            "description": "Distance between the lines of text, as a multiple of its size (CSS line-height)",
+            "format": "double",
+            "minimum": 1,
+            "type": "number"
+          },
           "link_popups": {
             "description": "Whether pointing at a link to another part of the book previews where it leads",
             "type": "boolean"
@@ -3422,6 +3494,8 @@
               "enum": [
                 "flow",
                 "wheel_paging",
+                "font_size",
+                "line_height",
                 "fetch_ahead",
                 "fetch_behind",
                 "note_popups",

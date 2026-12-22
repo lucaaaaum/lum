@@ -22,6 +22,14 @@ type readerProfileBody struct {
 		Value      string
 		Customized bool
 	} `json:"wheel_paging"`
+	FontSize struct {
+		Value      int
+		Customized bool
+	} `json:"font_size"`
+	LineHeight struct {
+		Value      float64
+		Customized bool
+	} `json:"line_height"`
 	FetchAhead struct {
 		Value      int
 		Customized bool
@@ -172,4 +180,35 @@ func TestTheWheelTurnsForwardUntilAProfileChangesIt(t *testing.T) {
 		t.Errorf("wheel paging after restoring it = %+v, want forward again", restored.WheelPaging)
 	}
 	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"wheel_paging": "sideways"}), http.StatusUnprocessableEntity)
+}
+
+func TestAProfileSetsTheSizeOfTheTextAndOfItsLines(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	phone := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Phone"}))
+	if phone.FontSize.Value != 100 || phone.FontSize.Customized || phone.LineHeight.Value != 1.5 || phone.LineHeight.Customized {
+		t.Errorf("profile = %+v, want the default size and line height", phone)
+	}
+	monitor := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Monitor", "font_size": 400, "line_height": 1.75}))
+	if monitor.FontSize.Value != 400 || !monitor.FontSize.Customized || monitor.LineHeight.Value != 1.75 || !monitor.LineHeight.Customized {
+		t.Errorf("profile = %+v, want what it sets", monitor)
+	}
+
+	path := profiles + "/" + monitor.Id
+	changed := decode[readerProfileBody](t, api.Patch(path, machado, map[string]any{"font_size": 120, "restore": []string{"line_height"}}))
+	if changed.FontSize.Value != 120 || changed.LineHeight.Value != 1.5 || changed.LineHeight.Customized {
+		t.Errorf("profile after the change = %+v, want 120%% and the line height restored", changed)
+	}
+	if restored := decode[readerProfileBody](t, api.Patch(path, machado, map[string]any{"restore": []string{"font_size"}})); restored.FontSize.Value != 100 || restored.FontSize.Customized {
+		t.Errorf("font size after restoring it = %+v, want the default", restored.FontSize)
+	}
+	for _, invalid := range []map[string]any{
+		{"font_size": 0},
+		{"line_height": 0.9},
+		{"font_size": 110, "restore": []string{"font_size"}},
+		{"line_height": 2, "restore": []string{"line_height"}},
+	} {
+		expectStatus(t, api.Patch(path, machado, invalid), http.StatusUnprocessableEntity)
+	}
 }

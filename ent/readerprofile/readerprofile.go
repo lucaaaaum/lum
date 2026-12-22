@@ -29,6 +29,10 @@ const (
 	FieldFlow = "flow"
 	// FieldWheelPaging holds the string denoting the wheel_paging field in the database.
 	FieldWheelPaging = "wheel_paging"
+	// FieldFontSize holds the string denoting the font_size field in the database.
+	FieldFontSize = "font_size"
+	// FieldLineHeight holds the string denoting the line_height field in the database.
+	FieldLineHeight = "line_height"
 	// FieldFetchAhead holds the string denoting the fetch_ahead field in the database.
 	FieldFetchAhead = "fetch_ahead"
 	// FieldFetchBehind holds the string denoting the fetch_behind field in the database.
@@ -61,6 +65,8 @@ var Columns = []string{
 	FieldName,
 	FieldFlow,
 	FieldWheelPaging,
+	FieldFontSize,
+	FieldLineHeight,
 	FieldFetchAhead,
 	FieldFetchBehind,
 	FieldNotePopups,
@@ -87,6 +93,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// FontSizeValidator is a validator for the "font_size" field. It is called by the builders before save.
+	FontSizeValidator func(int) error
+	// LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
+	LineHeightValidator func(float64) error
 	// FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	FetchAheadValidator func(int) error
 	// FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
@@ -151,6 +161,16 @@ func ByFlow(opts ...sql.OrderTermOption) OrderOption {
 // ByWheelPaging orders the results by the wheel_paging field.
 func ByWheelPaging(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWheelPaging, opts...).ToFunc()
+}
+
+// ByFontSize orders the results by the font_size field.
+func ByFontSize(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFontSize, opts...).ToFunc()
+}
+
+// ByLineHeight orders the results by the line_height field.
+func ByLineHeight(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLineHeight, opts...).ToFunc()
 }
 
 // ByFetchAhead orders the results by the fetch_ahead field.

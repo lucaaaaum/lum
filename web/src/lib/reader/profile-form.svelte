@@ -13,6 +13,7 @@
 	import type { components } from '#lib/api/schema.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
+	import StepperField from '#lib/components/stepper-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -21,6 +22,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import FlowField from './flow-field.svelte';
+	import { fontFamily, textSizeOf } from './typography.js';
 
 	type Profile = components['schemas']['ProfileDto'];
 	type Changes = components['schemas']['UpdateReaderProfileRequestBody'];
@@ -71,6 +73,8 @@
 			name: profile?.name ?? m.reader_profile_default_name(),
 			flow: profile?.flow.value ?? ('paged' as const),
 			wheel_paging: profile?.wheel_paging.value ?? ('forward' as const),
+			font_size: profile?.font_size.value ?? 100,
+			line_height: profile?.line_height.value ?? 1.5,
 			fetch_ahead: profile?.fetch_ahead.value,
 			fetch_behind: profile?.fetch_behind.value,
 			note_popups: profile?.note_popups.value ?? true,
@@ -107,6 +111,12 @@
 		}
 		if (draft.wheel_paging !== (profile?.wheel_paging.value ?? 'forward')) {
 			changes.wheel_paging = draft.wheel_paging;
+		}
+		if (draft.font_size !== (profile?.font_size.value ?? 100)) {
+			changes.font_size = Math.round(draft.font_size);
+		}
+		if (draft.line_height !== (profile?.line_height.value ?? 1.5)) {
+			changes.line_height = draft.line_height;
 		}
 		if (draft.fetch_ahead !== undefined && draft.fetch_ahead !== inherited.fetch_ahead) {
 			changes.fetch_ahead = draft.fetch_ahead;
@@ -154,9 +164,17 @@
 
 	const customized = $derived(
 		profile
-			? (['flow', 'wheel_paging', 'fetch_ahead', 'fetch_behind', ...popups] as const).filter(
-					(setting) => profile[setting].customized
-				)
+			? (
+					[
+						'flow',
+						'wheel_paging',
+						'font_size',
+						'line_height',
+						'fetch_ahead',
+						'fetch_behind',
+						...popups
+					] as const
+				).filter((setting) => profile[setting].customized)
 			: []
 	);
 </script>
@@ -196,6 +214,41 @@
 		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
+	<fieldset class="grid gap-4">
+		<legend class="mb-1 text-sm font-medium">{m.reader_text()}</legend>
+		<p class="text-sm text-muted-foreground">{m.reader_text_hint()}</p>
+		<div class="flex flex-wrap gap-x-8 gap-y-4">
+			<div class="grid content-start gap-2">
+				<StepperField
+					bind:value={draft.font_size}
+					id="profile-font-size"
+					label={m.reader_font_size()}
+					unit="%"
+					min={1}
+					step={10}
+				/>
+				{#if profile?.font_size.customized}{@render restoreButton('font_size')}{/if}
+			</div>
+			<div class="grid content-start gap-2">
+				<StepperField
+					bind:value={draft.line_height}
+					id="profile-line-height"
+					label={m.reader_line_height()}
+					min={1}
+					step={0.1}
+				/>
+				{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
+			</div>
+		</div>
+		<p
+			class="max-h-48 overflow-hidden rounded-lg border bg-[#f8f2e6] p-4 break-words text-[#221e19]"
+			style:font-family={fontFamily}
+			style:font-size="{textSizeOf(draft.font_size)}rem"
+			style:line-height={draft.line_height}
+		>
+			{m.reader_text_sample()}
+		</p>
+	</fieldset>
 {/snippet}
 
 <form

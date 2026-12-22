@@ -383,5 +383,12 @@
 				"countPlural=other": "{count} outros leitores"
 			}
 		}
-	]
+	],
+	"reader_text": "Texto",
+	"reader_text_hint": "Para livros cujo texto se adapta à tela, como os EPUBs. As páginas de um PDF ficam como são.",
+	"reader_font_size": "Tamanho",
+	"reader_line_height": "Espaço entre linhas",
+	"reader_text_sample": "Uma noite destas, vindo da cidade para o Engenho Novo, encontrei no trem da Central um rapaz aqui do bairro, que eu conheço de vista e de chapéu.",
+	"decrease": "Diminuir: {label}",
+	"increase": "Aumentar: {label}"
 }
