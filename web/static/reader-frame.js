@@ -22,6 +22,7 @@
 	let observer = null;
 	let flow = 'paged';
 	let wheelPaging = 'forward';
+	let columns = 1;
 	let ahead = 10;
 	let behind = 5;
 	let page = 0;
@@ -155,6 +156,7 @@
 		observe();
 
 		await document.fonts.ready;
+		countedPages = 0;
 		shown = true;
 		goToTarget(message.target);
 		paint();
@@ -250,16 +252,18 @@
 	}
 
 	/**
-	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string}} Settings
 	 * @param {Settings} settings
 	 */
 	function applySettings(settings) {
 		flow = settings.flow;
 		wheelPaging = settings.wheelPaging;
+		columns = settings.columns;
 		ahead = settings.ahead;
 		behind = settings.behind;
 		const style = /** @type {HTMLStyleElement} */ (document.getElementById('lum-reader'));
 		style.textContent = settings.css;
+		countedPages = 0;
 		observe();
 	}
 
@@ -384,11 +388,37 @@
 
 	const scroller = () => document.scrollingElement ?? document.documentElement;
 
-	// In pages, the root is laid out in columns one screen wide, so page n
-	// starts n screens to the right.
+	// In pages, the root is laid out in columns that together fill one screen,
+	// so page n starts n screens to the right.
+	/** How many pages the unit has, or 0 when its layout may have changed since they were counted. */
+	let countedPages = 0;
+
 	function pageCount() {
-		return Math.max(1, Math.round(scroller().scrollWidth / window.innerWidth));
+		countedPages ||= countPages();
+		return countedPages;
 	}
+
+	// A unit's text ends before its last page does, by the page's margin and any
+	// column to spare, and a browser scrolls no further than the content: an empty element, out
+	// of the body so no CFI counts it, takes the content to the page's end.
+	// Hiding it to measure may move the scroll, which is put back.
+	const pageEnd = document.createElement('div');
+	pageEnd.setAttribute('aria-hidden', 'true');
+	pageEnd.style.cssText = 'position: absolute; top: 0; width: 1px; height: 1px; pointer-events: none';
+
+	function countPages() {
+		const s = scroller();
+		const left = s.scrollLeft;
+		pageEnd.remove();
+		const filled = Math.round(s.scrollWidth / (window.innerWidth / columns));
+		const count = Math.max(1, Math.ceil(filled / columns));
+		pageEnd.style.left = `${count * window.innerWidth - 1}px`;
+		document.documentElement.append(pageEnd);
+		s.scrollLeft = left;
+		return count;
+	}
+
+	document.addEventListener('load', () => (countedPages = 0), true);
 
 	function position() {
 		if (fixed) {
@@ -806,6 +836,7 @@
 	});
 
 	window.addEventListener('resize', () => {
+		countedPages = 0;
 		relayout();
 	});
 
@@ -2038,7 +2069,7 @@
 		return best < 0 ? null : rangeOf(flat, best, best + exact.length);
 	}
 
-	/** Tells the interface where the marked annotations on screen are, and the edge of the page beside each. */
+	/** Tells the interface where the marked annotations on screen are: the column each is in, and that column's right edge. */
 	function reportMarks() {
 		if (!shown) {
 			return;
@@ -2051,7 +2082,13 @@
 			const range = ranges.get(annotation.id);
 			const rect = range && hasPageOnScreen(annotation.unit) ? firstOnScreen(range) : null;
 			if (rect || (annotation.bookmark && !range && placeOnScreen(annotation))) {
-				marks.push({ id: annotation.id, top: rect?.top ?? 0, edge: edgeOf(annotation.unit) });
+				const column = rect ? columnOf(rect) : 0;
+				marks.push({
+					id: annotation.id,
+					top: rect?.top ?? 0,
+					column,
+					edge: edgeOf(annotation.unit, column)
+				});
 			}
 		}
 		post({ type: 'marks', marks });
@@ -2107,10 +2144,21 @@
 		return unit === here && at >= place.at - 1e-4 && (at < place.end - 1e-4 || place.end >= 1);
 	}
 
-	/** @param {string} unit */
-	function edgeOf(unit) {
+	/** @param {DOMRect} rect */
+	function columnOf(rect) {
+		const column = Math.floor(((rect.left + rect.right) / 2 / window.innerWidth) * columns);
+		return Math.min(Math.max(column, 0), columns - 1);
+	}
+
+	/**
+	 * @param {string} unit
+	 * @param {number} column
+	 */
+	function edgeOf(unit, column) {
 		const page = fixed ? pages.find((page) => page.id === unit) : null;
-		return page ? page.element.getBoundingClientRect().right : window.innerWidth;
+		return page
+			? page.element.getBoundingClientRect().right
+			: ((column + 1) * window.innerWidth) / columns;
 	}
 
 	/**

@@ -21,6 +21,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import ColumnsField from './columns-field.svelte';
 	import FlowField from './flow-field.svelte';
 	import { fontFamily, textSizeOf } from './typography.js';
 
@@ -73,6 +74,7 @@
 			name: profile?.name ?? m.reader_profile_default_name(),
 			flow: profile?.flow.value ?? ('paged' as const),
 			wheel_paging: profile?.wheel_paging.value ?? ('forward' as const),
+			column_count: profile?.column_count.value ?? 2,
 			font_size: profile?.font_size.value ?? 100,
 			line_height: profile?.line_height.value ?? 1.5,
 			fetch_ahead: profile?.fetch_ahead.value,
@@ -111,6 +113,9 @@
 		}
 		if (draft.wheel_paging !== (profile?.wheel_paging.value ?? 'forward')) {
 			changes.wheel_paging = draft.wheel_paging;
+		}
+		if (draft.column_count !== (profile?.column_count.value ?? 2)) {
+			changes.column_count = draft.column_count;
 		}
 		if (draft.font_size !== (profile?.font_size.value ?? 100)) {
 			changes.font_size = Math.round(draft.font_size);
@@ -168,6 +173,7 @@
 					[
 						'flow',
 						'wheel_paging',
+						'column_count',
 						'font_size',
 						'line_height',
 						'fetch_ahead',
@@ -214,6 +220,16 @@
 		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
+	{#if draft.flow === 'paged'}
+		<div class="grid gap-2">
+			<ColumnsField
+				bind:value={draft.column_count}
+				name="profile-columns"
+				fontSize={draft.font_size}
+			/>
+			{#if profile?.column_count.customized}{@render restoreButton('column_count')}{/if}
+		</div>
+	{/if}
 	<fieldset class="grid gap-4">
 		<legend class="mb-1 text-sm font-medium">{m.reader_text()}</legend>
 		<p class="text-sm text-muted-foreground">{m.reader_text_hint()}</p>

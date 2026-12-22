@@ -89,6 +89,33 @@ func (_u *ReaderProfileUpdate) ClearWheelPaging() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetColumnCount sets the "column_count" field.
+func (_u *ReaderProfileUpdate) SetColumnCount(v int) *ReaderProfileUpdate {
+	_u.mutation.ResetColumnCount()
+	_u.mutation.SetColumnCount(v)
+	return _u
+}
+
+// SetNillableColumnCount sets the "column_count" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableColumnCount(v *int) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetColumnCount(*v)
+	}
+	return _u
+}
+
+// AddColumnCount adds value to the "column_count" field.
+func (_u *ReaderProfileUpdate) AddColumnCount(v int) *ReaderProfileUpdate {
+	_u.mutation.AddColumnCount(v)
+	return _u
+}
+
+// ClearColumnCount clears the value of the "column_count" field.
+func (_u *ReaderProfileUpdate) ClearColumnCount() *ReaderProfileUpdate {
+	_u.mutation.ClearColumnCount()
+	return _u
+}
+
 // SetFontSize sets the "font_size" field.
 func (_u *ReaderProfileUpdate) SetFontSize(v int) *ReaderProfileUpdate {
 	_u.mutation.ResetFontSize()
@@ -315,6 +342,11 @@ func (_u *ReaderProfileUpdate) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ColumnCount(); ok {
+		if err := readerprofile.ColumnCountValidator(v); err != nil {
+			return &ValidationError{Name: "column_count", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.column_count": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FontSize(); ok {
 		if err := readerprofile.FontSizeValidator(v); err != nil {
 			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
@@ -370,6 +402,15 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.WheelPagingCleared() {
 		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ColumnCount(); ok {
+		_spec.SetField(readerprofile.FieldColumnCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedColumnCount(); ok {
+		_spec.AddField(readerprofile.FieldColumnCount, field.TypeInt, value)
+	}
+	if _u.mutation.ColumnCountCleared() {
+		_spec.ClearField(readerprofile.FieldColumnCount, field.TypeInt)
 	}
 	if value, ok := _u.mutation.FontSize(); ok {
 		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)
@@ -502,6 +543,33 @@ func (_u *ReaderProfileUpdateOne) SetNillableWheelPaging(v *reader.WheelPaging) 
 // ClearWheelPaging clears the value of the "wheel_paging" field.
 func (_u *ReaderProfileUpdateOne) ClearWheelPaging() *ReaderProfileUpdateOne {
 	_u.mutation.ClearWheelPaging()
+	return _u
+}
+
+// SetColumnCount sets the "column_count" field.
+func (_u *ReaderProfileUpdateOne) SetColumnCount(v int) *ReaderProfileUpdateOne {
+	_u.mutation.ResetColumnCount()
+	_u.mutation.SetColumnCount(v)
+	return _u
+}
+
+// SetNillableColumnCount sets the "column_count" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableColumnCount(v *int) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetColumnCount(*v)
+	}
+	return _u
+}
+
+// AddColumnCount adds value to the "column_count" field.
+func (_u *ReaderProfileUpdateOne) AddColumnCount(v int) *ReaderProfileUpdateOne {
+	_u.mutation.AddColumnCount(v)
+	return _u
+}
+
+// ClearColumnCount clears the value of the "column_count" field.
+func (_u *ReaderProfileUpdateOne) ClearColumnCount() *ReaderProfileUpdateOne {
+	_u.mutation.ClearColumnCount()
 	return _u
 }
 
@@ -744,6 +812,11 @@ func (_u *ReaderProfileUpdateOne) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ColumnCount(); ok {
+		if err := readerprofile.ColumnCountValidator(v); err != nil {
+			return &ValidationError{Name: "column_count", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.column_count": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.FontSize(); ok {
 		if err := readerprofile.FontSizeValidator(v); err != nil {
 			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
@@ -816,6 +889,15 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.WheelPagingCleared() {
 		_spec.ClearField(readerprofile.FieldWheelPaging, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ColumnCount(); ok {
+		_spec.SetField(readerprofile.FieldColumnCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedColumnCount(); ok {
+		_spec.AddField(readerprofile.FieldColumnCount, field.TypeInt, value)
+	}
+	if _u.mutation.ColumnCountCleared() {
+		_spec.ClearField(readerprofile.FieldColumnCount, field.TypeInt)
 	}
 	if value, ok := _u.mutation.FontSize(); ok {
 		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)

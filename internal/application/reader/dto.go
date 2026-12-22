@@ -13,6 +13,7 @@ type ProfileDto struct {
 	Name               string                `json:"name" doc:"Name the user gave the profile, such as the device it is for"`
 	Flow               ProfileFlowDto        `json:"flow" doc:"How the reader moves through a book: pages turned one at a time, or continuous scrolling"`
 	WheelPaging        ProfileWheelPagingDto `json:"wheel_paging" doc:"Which page turning the mouse wheel down shows while the reader turns pages: the next one, the previous one, or none; scrolling leaves the wheel to the browser"`
+	ColumnCount        ProfileColumnCountDto `json:"column_count" doc:"How many columns of text a page shows at most, while the reader turns pages; a screen too narrow for them shows fewer, and a fixed layout, such as a PDF, ignores it"`
 	FontSize           ProfileFontSizeDto    `json:"font_size" doc:"Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"`
 	LineHeight         ProfileLineHeightDto  `json:"line_height" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height); a fixed layout, such as a PDF, ignores it"`
 	FetchAhead         ProfilePagesDto       `json:"fetch_ahead" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; never more than the instance allows"`
@@ -30,6 +31,11 @@ type ProfileFlowDto struct {
 type ProfileWheelPagingDto struct {
 	Value      reader.WheelPaging `json:"value" enum:"forward,backward,off"`
 	Customized bool               `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes its default"`
+}
+
+type ProfileColumnCountDto struct {
+	Value      int  `json:"value" minimum:"1" maximum:"4"`
+	Customized bool `json:"customized" doc:"Whether the profile sets this setting; otherwise it takes its default"`
 }
 
 type ProfileFontSizeDto struct {
@@ -65,6 +71,10 @@ func ProfileFromEntity(profile *ent.ReaderProfile, account *ent.UserSettings, li
 	if profile.WheelPaging != nil {
 		wheel = *profile.WheelPaging
 	}
+	columnCount := defaults.ColumnCount
+	if profile.ColumnCount != nil {
+		columnCount = *profile.ColumnCount
+	}
 	fontSize := defaults.FontSize
 	if profile.FontSize != nil {
 		fontSize = *profile.FontSize
@@ -82,6 +92,7 @@ func ProfileFromEntity(profile *ent.ReaderProfile, account *ent.UserSettings, li
 		Name:               profile.Name,
 		Flow:               ProfileFlowDto{Value: flow, Customized: profile.Flow != nil},
 		WheelPaging:        ProfileWheelPagingDto{Value: wheel, Customized: profile.WheelPaging != nil},
+		ColumnCount:        ProfileColumnCountDto{Value: columnCount, Customized: profile.ColumnCount != nil},
 		FontSize:           ProfileFontSizeDto{Value: fontSize, Customized: profile.FontSize != nil},
 		LineHeight:         ProfileLineHeightDto{Value: lineHeight, Customized: profile.LineHeight != nil},
 		FetchAhead:         ProfilePagesDto{Value: fetch.Ahead, Customized: profile.FetchAhead != nil},

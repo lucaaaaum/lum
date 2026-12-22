@@ -39,6 +39,7 @@ type CreateReaderProfileRequest struct {
 		Name               string              `json:"name" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
 		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book; left out, the profile takes the default, pages"`
 		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages; left out, the profile takes the default, the next one"`
+		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size; left out, the profile takes the default, 100"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height); left out, the profile takes the default, 1.5"`
 		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown; left out, the profile takes the user's own setting. More than the instance allows answers 422"`
@@ -55,6 +56,7 @@ type UpdateReaderProfileRequest struct {
 		Name               *string             `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
 		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book"`
 		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages"`
+		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height)"`
 		FetchAhead         *int                `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown. More than the instance allows answers 422"`
@@ -62,7 +64,7 @@ type UpdateReaderProfileRequest struct {
 		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup"`
 		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads"`
 		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads"`
-		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,font_size,line_height,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
+		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,column_count,font_size,line_height,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
 	}
 }
 
@@ -144,6 +146,7 @@ func (h *ReaderProfilesHandler) CreateProfile(ctx context.Context, request *Crea
 		Name:               &request.Body.Name,
 		Flow:               request.Body.Flow,
 		WheelPaging:        request.Body.WheelPaging,
+		ColumnCount:        request.Body.ColumnCount,
 		FontSize:           request.Body.FontSize,
 		LineHeight:         request.Body.LineHeight,
 		FetchAhead:         request.Body.FetchAhead,
@@ -203,6 +206,7 @@ func (h *ReaderProfilesHandler) UpdateProfile(ctx context.Context, request *Upda
 		Name:               request.Body.Name,
 		Flow:               request.Body.Flow,
 		WheelPaging:        request.Body.WheelPaging,
+		ColumnCount:        request.Body.ColumnCount,
 		FontSize:           request.Body.FontSize,
 		LineHeight:         request.Body.LineHeight,
 		FetchAhead:         request.Body.FetchAhead,

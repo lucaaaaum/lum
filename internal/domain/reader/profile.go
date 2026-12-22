@@ -26,6 +26,9 @@ func (WheelPaging) Values() []string {
 	return []string{string(WheelPagingForward), string(WheelPagingBackward), string(WheelPagingOff)}
 }
 
+// MaxColumnCount is the most columns of text a page may show.
+const MaxColumnCount = 4
+
 // Settings are the reader settings a profile may set. A profile keeps only
 // those it changes, and takes the rest from SystemDefault, so restoring a
 // setting is forgetting it.
@@ -33,6 +36,9 @@ type Settings struct {
 	Flow Flow
 	// WheelPaging is which page turning the mouse wheel down shows.
 	WheelPaging WheelPaging
+	// ColumnCount is how many columns of text a page shows at most; a screen too
+	// narrow for them shows fewer, since the size of the text comes first.
+	ColumnCount int
 	// FontSize is a percentage of the System Default's size, which is itself
 	// relative to the browser's.
 	FontSize int
@@ -49,14 +55,15 @@ type Settings struct {
 }
 
 // SystemDefault is what every profile starts from, after the reading
-// research in ARCHITECTURE.md: pages, in the plain presentation, turned
-// forward by the wheel, lines one and a half times as high as the text, with
-// every popup on. It is fixed, so a reader can
+// research in ARCHITECTURE.md: pages of two columns, as an open book,
+// in the plain presentation, turned forward by the wheel, lines one and a half
+// times as high as the text, with every popup on. It is fixed, so a reader can
 // always return to it.
 func SystemDefault() Settings {
 	return Settings{
 		Flow:               FlowPaged,
 		WheelPaging:        WheelPagingForward,
+		ColumnCount:        2,
 		FontSize:           100,
 		LineHeight:         1.5,
 		NotePopups:         true,

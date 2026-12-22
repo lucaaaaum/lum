@@ -32,6 +32,8 @@ type ReaderProfile struct {
 	Flow *reader.Flow `json:"flow,omitempty"`
 	// WheelPaging holds the value of the "wheel_paging" field.
 	WheelPaging *reader.WheelPaging `json:"wheel_paging,omitempty"`
+	// ColumnCount holds the value of the "column_count" field.
+	ColumnCount *int `json:"column_count,omitempty"`
 	// FontSize holds the value of the "font_size" field.
 	FontSize *int `json:"font_size,omitempty"`
 	// LineHeight holds the value of the "line_height" field.
@@ -81,7 +83,7 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case readerprofile.FieldLineHeight:
 			values[i] = new(sql.NullFloat64)
-		case readerprofile.FieldFontSize, readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
+		case readerprofile.FieldColumnCount, readerprofile.FieldFontSize, readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
 			values[i] = new(sql.NullInt64)
 		case readerprofile.FieldName, readerprofile.FieldFlow, readerprofile.FieldWheelPaging:
 			values[i] = new(sql.NullString)
@@ -147,6 +149,13 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.WheelPaging = new(reader.WheelPaging)
 				*_m.WheelPaging = reader.WheelPaging(value.String)
+			}
+		case readerprofile.FieldColumnCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field column_count", values[i])
+			} else if value.Valid {
+				_m.ColumnCount = new(int)
+				*_m.ColumnCount = int(value.Int64)
 			}
 		case readerprofile.FieldFontSize:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -257,6 +266,11 @@ func (_m *ReaderProfile) String() string {
 	builder.WriteString(", ")
 	if v := _m.WheelPaging; v != nil {
 		builder.WriteString("wheel_paging=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ColumnCount; v != nil {
+		builder.WriteString("column_count=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

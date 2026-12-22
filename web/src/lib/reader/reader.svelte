@@ -26,14 +26,22 @@
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
-	import { fontFamily, textSizeOf } from './typography.js';
-	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
+	import {
+		columnGap,
+		columnsThatFit,
+		fontFamily,
+		lineLength,
+		narrowestColumn,
+		textSizeOf
+	} from './typography.js';
+	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
 	let {
 		book,
 		flow,
 		wheelPaging,
+		columnCount,
 		fontSize,
 		lineHeight,
 		ahead,
@@ -54,6 +62,8 @@
 		flow: Flow;
 		/** Which page turning the wheel down shows while turning pages. */
 		wheelPaging: WheelPaging;
+		/** How many columns a page of a reflowable book shows, where they fit. */
+		columnCount: number;
 		/** The size of a reflowable book's text, as a percentage of the default. */
 		fontSize: number;
 		/** The height of its lines, as a multiple of its size. */
@@ -86,7 +96,6 @@
 	// After the research in ARCHITECTURE.md: the system's serif typeface, lines
 	// of at most 60 characters, dark text on a slightly warm background.
 	const textSize = $derived(`${textSizeOf(fontSize)}rem`);
-	const gap = '3rem';
 	const background = '#f8f2e6';
 	const foreground = '#221e19';
 
@@ -101,9 +110,13 @@
 	const hasNotes = $derived(
 		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
 	);
-	let columnWidth = $state(0);
+	let bookWidth = $state(0);
 	let areaWidth = $state(0);
 	let areaHeight = $state(0);
+	let narrowest = $state(0);
+	const columns = $derived(
+		book.fixed || flow !== 'paged' ? 1 : columnsThatFit(columnCount, areaWidth, narrowest)
+	);
 	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
@@ -124,11 +137,11 @@
 	}
 
 	function readerStyles(flow: Flow): string {
-		const gap = unscaled(3);
+		const gap = unscaled(parseFloat(columnGap));
 		const edge = unscaled(2);
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: ${columns}; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
 				: `:root { padding: ${edge} calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
 		return `@layer reader {
 :root { font-size: ${textSize}; background: ${background}; color: ${foreground}; }
@@ -178,7 +191,7 @@ ${layout}
 
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
-		return { flow, wheelPaging, ahead, behind, css };
+		return { flow, wheelPaging, columns, ahead, behind, css };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -273,7 +286,7 @@ ${layout}
 		}
 	});
 
-	type Mark = { id: string; top: number; edge: number };
+	type Mark = { id: string; top: number; column: number; edge: number };
 	let marks = $state.raw<Mark[]>([]);
 
 	const marked = $derived(
@@ -291,24 +304,40 @@ ${layout}
 
 	// The frame measures from its own edge, which moves as the area around it
 	// changes width.
-	const besideColumn = $derived((areaWidth - columnWidth) / 2);
-	const columnShift = $derived(
-		hasNotes && !book.fixed && 2 * besideColumn >= noteRoom
-			? Math.max(0, noteRoom - besideColumn)
+	const besideBook = $derived((areaWidth - bookWidth) / 2);
+	const bookShift = $derived(
+		hasNotes && !book.fixed && columns === 1 && 2 * besideBook >= noteRoom
+			? Math.max(0, noteRoom - besideBook)
 			: 0
 	);
-	const frameLeft = $derived(besideColumn - columnShift);
-	const notes = $derived<PlacedNote[]>(
-		marked
-			.filter(({ annotation }) => annotation.motivation !== 'bookmarking')
-			.map(({ annotation, top, edge }) => ({ annotation, top, edge: frameLeft + edge }))
+	const frameLeft = $derived(besideBook - bookShift);
+	const notesByColumn = $derived(
+		Array.from({ length: columns }, (_, column) => ({
+			side: sideOf(column),
+			notes: marked
+				.filter((mark) => mark.annotation.motivation !== 'bookmarking' && mark.column === column)
+				.map(({ annotation, top, edge }): PlacedNote => ({
+					annotation,
+					top,
+					edge: sideOf(column) === 'left' ? frameLeft : frameLeft + edge
+				}))
+		}))
 	);
+
+	// As in a printed book, each outer column has its notes in its own margin.
+	function sideOf(column: number): NoteSide {
+		if (column === columns - 1) {
+			return 'right';
+		}
+		return column === 0 ? 'left' : 'gutter';
+	}
 
 	function marksOf(value: unknown): Mark[] {
 		return (Array.isArray(value) ? value : []).filter(
 			(mark) =>
 				typeof mark?.id === 'string' &&
 				typeof mark.top === 'number' &&
+				typeof mark.column === 'number' &&
 				typeof mark.edge === 'number'
 		);
 	}
@@ -650,17 +679,19 @@ ${layout}
 		);
 	});
 
-	// The first unit opens with the settings in force; later changes re-lay it
-	// out where the reader is.
+	// The first unit opens with the settings in force when it is sent; later
+	// changes re-lay it out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const text = book.fixed ? hasNotes : [fontSize, lineHeight];
+		const text = book.fixed ? hasNotes : [columns, fontSize, lineHeight];
 		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
 			applied = chosen;
-			whenReady(() => post({ type: 'settings', settings: settings() }));
+			if (ready) {
+				post({ type: 'settings', settings: settings() });
+			}
 		}
 	});
 </script>
@@ -673,13 +704,18 @@ ${layout}
 	bind:clientHeight={areaHeight}
 >
 	<div
-		class="mx-auto h-full w-full"
-		bind:clientWidth={columnWidth}
-		style:translate="{-columnShift}px"
-		style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
+		class="relative mx-auto h-full w-full"
+		bind:clientWidth={bookWidth}
+		style:translate="{-bookShift}px"
+		style:max-width={book.fixed ? 'none' : `calc(${columns} * (${lineLength} + ${columnGap}))`}
 		style:font-family={fontFamily}
 		style:font-size={textSize}
 	>
+		<div
+			class="invisible absolute h-0"
+			style:width={narrowestColumn}
+			bind:clientWidth={narrowest}
+		></div>
 		<iframe
 			bind:this={frame}
 			{title}
@@ -689,14 +725,17 @@ ${layout}
 			style:background
 		></iframe>
 	</div>
-	<MarginNotes
-		{notes}
-		width={areaWidth}
-		height={areaHeight}
-		{userId}
-		onopen={(annotation, anchor) => onannotations([annotation], anchor)}
-		onemphasize={emphasize}
-	/>
+	{#each notesByColumn as { side, notes }, column (column)}
+		<MarginNotes
+			{side}
+			{notes}
+			width={areaWidth}
+			height={areaHeight}
+			{userId}
+			onopen={(annotation, anchor) => onannotations([annotation], anchor)}
+			onemphasize={emphasize}
+		/>
+	{/each}
 </div>
 
 {#each previews.entries as entry, level (entry.key)}

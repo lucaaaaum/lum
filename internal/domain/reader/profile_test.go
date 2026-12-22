@@ -25,3 +25,9 @@ func TestTheSystemDefaultWheelTurnsForward(t *testing.T) {
 		t.Errorf("SystemDefault().WheelPaging = %q, want forward", got)
 	}
 }
+
+func TestTheSystemDefaultOpensTheBookInTwoColumns(t *testing.T) {
+	if got := SystemDefault().ColumnCount; got != 2 {
+		t.Errorf("SystemDefault().ColumnCount = %d, want 2", got)
+	}
+}

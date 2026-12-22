@@ -662,6 +662,7 @@
 				{book}
 				flow={profile.flow.value}
 				wheelPaging={profile.wheel_paging.value}
+				columnCount={profile.column_count.value}
 				fontSize={profile.font_size.value}
 				lineHeight={profile.line_height.value}
 				ahead={profile.fetch_ahead.value}
