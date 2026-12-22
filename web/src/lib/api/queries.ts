@@ -197,3 +197,86 @@ export const agentQuery = (agentId: string) => ({
 	queryKey: ['agents', agentId],
 	queryFn: () => bodyOf(api.GET('/agents/{id}', { params: { path: { id: agentId } } }))
 });
+
+/** Every query of a document's annotations starts with this key. */
+export const annotationsKey = (documentId: string) => [
+	'documents',
+	'one',
+	documentId,
+	'annotations'
+];
+
+export type AnnotationFilters = Omit<
+	NonNullable<operations['get-documents-by-document-id-annotations']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
+const annotationsPage = (
+	documentId: string,
+	filters: AnnotationFilters,
+	limit: number,
+	offset: number
+) =>
+	bodyOf(
+		api.GET('/documents/{document_id}/annotations', {
+			params: { path: { document_id: documentId }, query: { ...filters, limit, offset } }
+		})
+	);
+
+/** A page of the annotations of a document that pass the filters. */
+export const annotationsQuery = (
+	documentId: string,
+	filters: AnnotationFilters,
+	page = 0,
+	perPage = 20
+) => ({
+	queryKey: [...annotationsKey(documentId), 'list', { filters, page, perPage }],
+	queryFn: () => annotationsPage(documentId, filters, perPage, page * perPage)
+});
+
+const mostPerRequest = 100;
+
+/**
+ * All of the user's own annotations in the units the reader shows, which only
+ * grow with what one person writes in a chapter or a few pages.
+ */
+export const ownAnnotationsInQuery = (documentId: string, unitIds: string[]) => ({
+	queryKey: [...annotationsKey(documentId), 'own-in', unitIds],
+	enabled: unitIds.length > 0,
+	queryFn: async () => {
+		const filters: AnnotationFilters = { owner: 'me', unit_id: unitIds };
+		const found = await annotationsPage(documentId, filters, mostPerRequest, 0);
+		const items = [...(found.items ?? [])];
+		while (items.length < found.total_count) {
+			const next = await annotationsPage(documentId, filters, mostPerRequest, items.length);
+			if (!next.items?.length) {
+				break;
+			}
+			items.push(...next.items);
+		}
+		return items;
+	}
+});
+
+/**
+ * The latest annotations of other users in the units the reader shows. A
+ * chapter thousands of people annotated shows only these; the panel pages
+ * through them all.
+ */
+export const othersAnnotationsInQuery = (
+	documentId: string,
+	unitIds: string[],
+	enabled: boolean
+) => ({
+	queryKey: [...annotationsKey(documentId), 'others-in', unitIds],
+	enabled: enabled && unitIds.length > 0,
+	queryFn: async () =>
+		(
+			await annotationsPage(
+				documentId,
+				{ owner: 'others', unit_id: unitIds, sort: 'newest' },
+				mostPerRequest,
+				0
+			)
+		).items ?? []
+});

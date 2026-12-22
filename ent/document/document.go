@@ -43,6 +43,8 @@ const (
 	EdgeOwner = "owner"
 	// EdgeReadings holds the string denoting the readings edge name in mutations.
 	EdgeReadings = "readings"
+	// EdgeAnnotations holds the string denoting the annotations edge name in mutations.
+	EdgeAnnotations = "annotations"
 	// EdgeShelfEntries holds the string denoting the shelf_entries edge name in mutations.
 	EdgeShelfEntries = "shelf_entries"
 	// Table holds the table name of the document in the database.
@@ -75,6 +77,13 @@ const (
 	ReadingsInverseTable = "readings"
 	// ReadingsColumn is the table column denoting the readings relation/edge.
 	ReadingsColumn = "document_id"
+	// AnnotationsTable is the table that holds the annotations relation/edge.
+	AnnotationsTable = "annotations"
+	// AnnotationsInverseTable is the table name for the Annotation entity.
+	// It exists in this package in order to avoid circular dependency with the "annotation" package.
+	AnnotationsInverseTable = "annotations"
+	// AnnotationsColumn is the table column denoting the annotations relation/edge.
+	AnnotationsColumn = "document_id"
 	// ShelfEntriesTable is the table that holds the shelf_entries relation/edge.
 	ShelfEntriesTable = "shelf_entries"
 	// ShelfEntriesInverseTable is the table name for the ShelfEntry entity.
@@ -225,6 +234,20 @@ func ByReadings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByAnnotationsCount orders the results by annotations count.
+func ByAnnotationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAnnotationsStep(), opts...)
+	}
+}
+
+// ByAnnotations orders the results by annotations terms.
+func ByAnnotations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAnnotationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByShelfEntriesCount orders the results by shelf_entries count.
 func ByShelfEntriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -264,6 +287,13 @@ func newReadingsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReadingsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
+	)
+}
+func newAnnotationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AnnotationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AnnotationsTable, AnnotationsColumn),
 	)
 }
 func newShelfEntriesStep() *sqlgraph.Step {

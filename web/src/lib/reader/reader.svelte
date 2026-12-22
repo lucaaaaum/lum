@@ -22,9 +22,11 @@
 	import { onMount } from 'svelte';
 	import type { Book } from './book.js';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import type { Annotation, AnnotationTarget } from '#lib/annotations.js';
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
+	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
 	let {
@@ -34,8 +36,13 @@
 		ahead,
 		behind,
 		popups,
+		annotations,
+		userId,
 		start,
 		title,
+		onselect,
+		onannotation,
+		onbookmarks,
 		onplace,
 		onjump,
 		onerror
@@ -49,8 +56,17 @@
 		behind: number;
 		/** Which links show a popup when pointed at. */
 		popups: { notes: boolean; links: boolean; externalLinks: boolean };
+		/** The annotations of the units near the one shown. */
+		annotations: Annotation[];
+		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
+		/** Called with the passage the user selected and where it is, and without them once none is. */
+		onselect: (target?: AnnotationTarget, anchor?: Anchor) => void;
+		/** Called when the user opens an annotation, from its passage or its note. */
+		onannotation: (annotation: Annotation, anchor: Anchor) => void;
+		/** Called with the bookmarks on screen. */
+		onbookmarks: (bookmarks: Annotation[]) => void;
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
@@ -66,8 +82,21 @@
 	const background = '#f8f2e6';
 	const foreground = '#221e19';
 
+	// Translucent, so a PDF's page shows through its text layer.
+	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
+::highlight(lum-others) { background-color: rgb(74 144 194 / 0.25); }
+::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`;
+
 	let frame: HTMLIFrameElement | undefined = $state();
-	let ready = false;
+	/** The space beside a page that holds a note comfortably, in pixels. */
+	const noteRoom = 200;
+	const hasNotes = $derived(
+		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
+	);
+	let columnWidth = $state(0);
+	let areaWidth = $state(0);
+	let areaHeight = $state(0);
+	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
 
@@ -92,6 +121,7 @@ body { margin: 0; }
 body * { hyphens: auto; }
 img, svg, video { max-width: 100%; max-height: calc(100vh - 4rem); height: auto; object-fit: contain; break-inside: avoid; }
 a { color: inherit; }
+${highlightColors}
 ${layout}
 }`;
 	}
@@ -99,7 +129,18 @@ ${layout}
 	// A fixed page fits the screen when turning pages, and the screen's width
 	// when scrolling, though never past 125% of its size, as PDF.js's automatic
 	// zoom does, so a wide screen does not blow a small page up.
-	function fixedStyles(flow: Flow): string {
+	//
+	// While there are notes to show, a page without room for them on its right
+	// moves left by what it lacks, when the space on both sides is enough.
+	function fixedStyles(flow: Flow, besideNotes: boolean): string {
+		const room = `calc((100vw - ${
+			flow === 'paged'
+				? 'min(100vw - 2rem, (100vh - 2rem) * var(--width) / var(--height))'
+				: 'min(100vw - 2rem, var(--width) * 1.25px)'
+		}) / 2)`;
+		const shift = besideNotes
+			? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
+			: '';
 		const layout =
 			flow === 'paged'
 				? `:root { height: 100vh; overflow: hidden; }
@@ -113,12 +154,14 @@ ${layout}
 :root { background: ${background}; color: ${foreground}; }
 body { margin: 0; }
 .lum-page { aspect-ratio: var(--width) / var(--height); background: white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+${shift}
+${highlightColors}
 ${layout}
 }`;
 	}
 
 	function settings() {
-		const css = book.fixed ? fixedStyles(flow) : readerStyles(flow);
+		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
 		return { flow, wheelPaging, ahead, behind, css };
 	}
 
@@ -142,7 +185,9 @@ ${layout}
 		try {
 			const prepared = await book.prepare(unit);
 			current = index;
-			whenReady(() => post({ type: 'unit', ...prepared, settings: settings(), target }));
+			whenReady(() =>
+				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
+			);
 		} catch (error) {
 			onerror(error);
 		}
@@ -182,6 +227,91 @@ ${layout}
 		open(unitId, { at, ...anchor });
 	}
 
+	/** Takes back the selection, once the passage was dealt with. */
+	export function unselect() {
+		post({ type: 'unselect' });
+	}
+
+	// Only what finds the passages goes to the frame, never what users wrote.
+	$effect(() => {
+		const sent = annotations.map(({ id, motivation, body, user, target }) => ({
+			id,
+			unit: target.unit_id,
+			bookmark: motivation === 'bookmarking',
+			own: user.id === userId,
+			marked: motivation === 'bookmarking' || !!body,
+			cfi: target.cfi ?? '',
+			exact: target.exact ?? '',
+			prefix: target.prefix ?? '',
+			suffix: target.suffix ?? '',
+			at: target.progression
+		}));
+		if (ready) {
+			post({ type: 'annotations', annotations: sent });
+		}
+	});
+
+	type Mark = { id: string; top: number; edge: number };
+	let marks = $state.raw<Mark[]>([]);
+
+	const marked = $derived(
+		marks.flatMap((mark) => {
+			const annotation = annotations.find(({ id }) => id === mark.id);
+			return annotation ? [{ annotation, ...mark }] : [];
+		})
+	);
+	const bookmarks = $derived(
+		marked.flatMap(({ annotation }) =>
+			annotation.motivation === 'bookmarking' ? [annotation] : []
+		)
+	);
+	$effect(() => onbookmarks(bookmarks));
+
+	// The frame measures from its own edge, which moves as the area around it
+	// changes width.
+	const besideColumn = $derived((areaWidth - columnWidth) / 2);
+	const columnShift = $derived(
+		hasNotes && !book.fixed && 2 * besideColumn >= noteRoom
+			? Math.max(0, noteRoom - besideColumn)
+			: 0
+	);
+	const frameLeft = $derived(besideColumn - columnShift);
+	const notes = $derived<PlacedNote[]>(
+		marked
+			.filter(({ annotation }) => annotation.motivation !== 'bookmarking')
+			.map(({ annotation, top, edge }) => ({ annotation, top, edge: frameLeft + edge }))
+	);
+
+	function marksOf(value: unknown): Mark[] {
+		return (Array.isArray(value) ? value : []).filter(
+			(mark) =>
+				typeof mark?.id === 'string' &&
+				typeof mark.top === 'number' &&
+				typeof mark.edge === 'number'
+		);
+	}
+
+	function targetOf(message: Record<string, unknown>): AnnotationTarget | undefined {
+		const { unit, at, cfi, exact, prefix, suffix } = message;
+		const index = typeof unit === 'string' ? book.indexOf(unit) : -1;
+		if (
+			index < 0 ||
+			typeof at !== 'number' ||
+			![cfi, exact, prefix, suffix].every((value) => typeof value === 'string')
+		) {
+			return undefined;
+		}
+		return {
+			unit_id: unit as string,
+			cfi: cfi as string,
+			exact: exact as string,
+			prefix: prefix as string,
+			suffix: suffix as string,
+			progression: at,
+			total_progression: book.progress(index, at)
+		};
+	}
+
 	function prefetch(index: number | undefined) {
 		if (index !== undefined) {
 			book.prepare(book.readingOrder[index]).catch(() => {});
@@ -209,6 +339,28 @@ ${layout}
 			case 'summary':
 				summarized(message);
 				break;
+			case 'marks':
+				marks = marksOf(message.marks);
+				break;
+			case 'selected': {
+				const target = targetOf(message);
+				const anchor = anchorOf(message.rect);
+				if (target && anchor) {
+					onselect(target, anchor);
+				}
+				break;
+			}
+			case 'unselected':
+				onselect();
+				break;
+			case 'annotation': {
+				const annotation = annotations.find(({ id }) => id === message.id);
+				const anchor = anchorOf(message.rect);
+				if (annotation && anchor) {
+					onannotation(annotation, anchor);
+				}
+				break;
+			}
 			case 'ready':
 				ready = true;
 				queued?.();
@@ -479,7 +631,7 @@ ${layout}
 	// out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind]);
+		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, book.fixed && hasNotes]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -492,19 +644,35 @@ ${layout}
 <svelte:window onmessage={received} />
 
 <div
-	class="mx-auto h-full w-full"
-	style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
-	style:font-family={fontFamily}
-	style:font-size={fontSize}
+	class="relative h-full w-full overflow-hidden"
+	bind:clientWidth={areaWidth}
+	bind:clientHeight={areaHeight}
 >
-	<iframe
-		bind:this={frame}
-		{title}
-		sandbox="allow-scripts"
-		srcdoc={document}
-		class="block h-full w-full border-0"
-		style:background
-	></iframe>
+	<div
+		class="mx-auto h-full w-full"
+		bind:clientWidth={columnWidth}
+		style:translate="{-columnShift}px"
+		style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
+		style:font-family={fontFamily}
+		style:font-size={fontSize}
+	>
+		<iframe
+			bind:this={frame}
+			{title}
+			sandbox="allow-scripts"
+			srcdoc={document}
+			class="block h-full w-full border-0"
+			style:background
+		></iframe>
+	</div>
+	<MarginNotes
+		{notes}
+		width={areaWidth}
+		height={areaHeight}
+		{userId}
+		onopen={onannotation}
+		onemphasize={(id) => post({ type: 'emphasize', id })}
+	/>
 </div>
 
 {#each previews.entries as entry, level (entry.key)}

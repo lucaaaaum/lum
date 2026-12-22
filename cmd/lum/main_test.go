@@ -195,6 +195,8 @@ user_visibility = "public"
 download = "allowed"
 [reading]
 visibility = "private"
+[annotations]
+visibility = "private"
 [library]
 layout = "fixed"
 template = "{title}"

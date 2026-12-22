@@ -36,6 +36,8 @@ type SystemSettings struct {
 	DocumentDownload *sharing.DownloadPolicy `json:"document_download,omitempty"`
 	// ReadingVisibility holds the value of the "reading_visibility" field.
 	ReadingVisibility *sharing.ReadingVisibility `json:"reading_visibility,omitempty"`
+	// AnnotationVisibility holds the value of the "annotation_visibility" field.
+	AnnotationVisibility *sharing.AnnotationVisibility `json:"annotation_visibility,omitempty"`
 	// LibraryLayout holds the value of the "library_layout" field.
 	LibraryLayout *documents.LibraryLayout `json:"library_layout,omitempty"`
 	// LibraryTemplate holds the value of the "library_template" field.
@@ -58,7 +60,7 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case systemsettings.FieldReaderFetchAhead, systemsettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldReadingVisibility, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
+		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldReadingVisibility, systemsettings.FieldAnnotationVisibility, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
 			values[i] = new(sql.NullString)
 		case systemsettings.FieldCreatedAt, systemsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -131,6 +133,13 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ReadingVisibility = new(sharing.ReadingVisibility)
 				*_m.ReadingVisibility = sharing.ReadingVisibility(value.String)
+			}
+		case systemsettings.FieldAnnotationVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field annotation_visibility", values[i])
+			} else if value.Valid {
+				_m.AnnotationVisibility = new(sharing.AnnotationVisibility)
+				*_m.AnnotationVisibility = sharing.AnnotationVisibility(value.String)
 			}
 		case systemsettings.FieldLibraryLayout:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -232,6 +241,11 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	if v := _m.ReadingVisibility; v != nil {
 		builder.WriteString("reading_visibility=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.AnnotationVisibility; v != nil {
+		builder.WriteString("annotation_visibility=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

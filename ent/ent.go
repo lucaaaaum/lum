@@ -9,6 +9,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
+	"lum/ent/annotation"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -97,6 +98,7 @@ func checkColumn(t, c string) error {
 			agent.Table:                     agent.ValidColumn,
 			agentname.Table:                 agentname.ValidColumn,
 			agentrelation.Table:             agentrelation.ValidColumn,
+			annotation.Table:                annotation.ValidColumn,
 			country.Table:                   country.ValidColumn,
 			document.Table:                  document.ValidColumn,
 			expression.Table:                expression.ValidColumn,

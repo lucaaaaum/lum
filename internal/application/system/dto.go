@@ -9,13 +9,14 @@ import (
 // SystemSettingsDto groups the settings as the configuration file does, each with
 // its value in force and whether the file or the environment locks it.
 type SystemSettingsDto struct {
-	Instance  InstanceSettingsDto  `json:"instance"`
-	Auth      AuthSettingsDto      `json:"auth"`
-	Documents DocumentsSettingsDto `json:"documents"`
-	Reading   ReadingSettingsDto   `json:"reading"`
-	Library   LibrarySettingsDto   `json:"library"`
-	Metadata  MetadataSettingsDto  `json:"metadata"`
-	Reader    ReaderSettingsDto    `json:"reader"`
+	Instance    InstanceSettingsDto    `json:"instance"`
+	Auth        AuthSettingsDto        `json:"auth"`
+	Documents   DocumentsSettingsDto   `json:"documents"`
+	Reading     ReadingSettingsDto     `json:"reading"`
+	Annotations AnnotationsSettingsDto `json:"annotations"`
+	Library     LibrarySettingsDto     `json:"library"`
+	Metadata    MetadataSettingsDto    `json:"metadata"`
+	Reader      ReaderSettingsDto      `json:"reader"`
 }
 
 type InstanceSettingsDto struct {
@@ -33,6 +34,10 @@ type DocumentsSettingsDto struct {
 
 type ReadingSettingsDto struct {
 	Visibility ReadingVisibilitySettingDto `json:"visibility" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
+}
+
+type AnnotationsSettingsDto struct {
+	Visibility AnnotationVisibilitySettingDto `json:"visibility" doc:"Whether users may see one another's public highlights and notes on the documents they see"`
 }
 
 type LibrarySettingsDto struct {
@@ -67,6 +72,11 @@ type DocumentDownloadSettingDto struct {
 type ReadingVisibilitySettingDto struct {
 	Value  sharing.ReadingVisibility `json:"value" enum:"user_choice,private"`
 	Locked bool                      `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type AnnotationVisibilitySettingDto struct {
+	Value  sharing.AnnotationVisibility `json:"value" enum:"user_choice,private"`
+	Locked bool                         `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
 type LibraryLayoutSettingDto struct {
@@ -109,6 +119,9 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 		Reading: ReadingSettingsDto{
 			Visibility: ReadingVisibilitySettingDto{Value: settings.ReadingVisibility, Locked: locked[KeyReadingVisibility]},
 		},
+		Annotations: AnnotationsSettingsDto{
+			Visibility: AnnotationVisibilitySettingDto{Value: settings.AnnotationVisibility, Locked: locked[KeyAnnotationVisibility]},
+		},
 		Library: LibrarySettingsDto{
 			Layout:   LibraryLayoutSettingDto{Value: settings.Library.Layout, Locked: locked[KeyLibraryLayout]},
 			Template: TextSettingDto{Value: settings.Library.Template.String(), Locked: locked[KeyLibraryTemplate]},
@@ -127,10 +140,11 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 // user may see, grouped as in SystemSettingsDto, so a client offers a choice
 // only where the instance leaves it to the user.
 type PublicSystemSettingsDto struct {
-	Auth      PublicAuthSettingsDto      `json:"auth"`
-	Documents PublicDocumentsSettingsDto `json:"documents"`
-	Reading   PublicReadingSettingsDto   `json:"reading"`
-	Reader    PublicReaderSettingsDto    `json:"reader"`
+	Auth        PublicAuthSettingsDto        `json:"auth"`
+	Documents   PublicDocumentsSettingsDto   `json:"documents"`
+	Reading     PublicReadingSettingsDto     `json:"reading"`
+	Annotations PublicAnnotationsSettingsDto `json:"annotations"`
+	Reader      PublicReaderSettingsDto      `json:"reader"`
 }
 
 type PublicAuthSettingsDto struct {
@@ -145,6 +159,10 @@ type PublicReadingSettingsDto struct {
 	Visibility sharing.ReadingVisibility `json:"visibility" enum:"user_choice,private" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
 }
 
+type PublicAnnotationsSettingsDto struct {
+	Visibility sharing.AnnotationVisibility `json:"visibility" enum:"user_choice,private" doc:"Whether users may see one another's public highlights and notes on the documents they see"`
+}
+
 type PublicReaderSettingsDto struct {
 	FetchAhead  int `json:"fetch_ahead" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, the most a user may choose"`
 	FetchBehind int `json:"fetch_behind" minimum:"0" doc:"How many pages back the reader may fetch beyond the one shown, the most a user may choose"`
@@ -152,10 +170,11 @@ type PublicReaderSettingsDto struct {
 
 func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
 	return &PublicSystemSettingsDto{
-		Auth:      PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
-		Documents: PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
-		Reading:   PublicReadingSettingsDto{Visibility: settings.ReadingVisibility},
-		Reader:    PublicReaderSettingsDto{FetchAhead: settings.ReaderFetch.Ahead, FetchBehind: settings.ReaderFetch.Behind},
+		Auth:        PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
+		Documents:   PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
+		Reading:     PublicReadingSettingsDto{Visibility: settings.ReadingVisibility},
+		Annotations: PublicAnnotationsSettingsDto{Visibility: settings.AnnotationVisibility},
+		Reader:      PublicReaderSettingsDto{FetchAhead: settings.ReaderFetch.Ahead, FetchBehind: settings.ReaderFetch.Behind},
 	}
 }
 
@@ -175,6 +194,9 @@ type SystemSettingsChangesDto struct {
 	Reading *struct {
 		Visibility *sharing.ReadingVisibility `json:"visibility,omitempty" enum:"user_choice,private" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`
 	} `json:"reading,omitempty"`
+	Annotations *struct {
+		Visibility *sharing.AnnotationVisibility `json:"visibility,omitempty" enum:"user_choice,private" doc:"Whether users may see one another's public highlights and notes on the documents they see"`
+	} `json:"annotations,omitempty"`
 	Library *struct {
 		Layout   *documents.LibraryLayout `json:"layout,omitempty" enum:"organized,fixed,flat" doc:"Where stored files go and whether they follow changes to the catalog"`
 		Template *string                  `json:"template,omitempty" maxLength:"1000" doc:"Where the layout places a cataloged file, with fields such as {author} and {title}"`

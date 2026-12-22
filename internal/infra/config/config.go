@@ -48,7 +48,9 @@ type Config struct {
 	// whole file.
 	DocumentDownload sharing.DownloadPolicy
 	// ReadingVisibility says whether users may see one another's readings.
-	ReadingVisibility sharing.ReadingVisibility
+	// AnnotationVisibility says whether users may see one another's highlights and notes.
+	ReadingVisibility    sharing.ReadingVisibility
+	AnnotationVisibility sharing.AnnotationVisibility
 	// LibraryLayout says where stored files go and whether they follow
 	// changes to the catalog.
 	LibraryLayout documents.LibraryLayout
@@ -60,40 +62,42 @@ type Config struct {
 }
 
 const (
-	envConfigFile        = "LUM_CONFIG_FILE"
-	envInstanceName      = "LUM_INSTANCE_NAME"
-	envAddr              = "LUM_ADDR"
-	envDBPath            = "LUM_DB_PATH"
-	envDataDir           = "LUM_DATA_DIR"
-	envJWTSecret         = "LUM_JWT_SECRET"
-	envJWTSecretFile     = "LUM_JWT_SECRET_FILE"
-	envJWTTTL            = "LUM_JWT_TTL"
-	envLogLevel          = "LUM_LOG_LEVEL"
-	envMaxUploadSize     = "LUM_MAX_UPLOAD_SIZE"
-	envMetadataSources   = "LUM_METADATA_SOURCES"
-	envRegistration      = "LUM_REGISTRATION"
-	envUserVisibility    = "LUM_USER_VISIBILITY"
-	envDocumentDownload  = "LUM_DOCUMENT_DOWNLOAD"
-	envReadingVisibility = "LUM_READING_VISIBILITY"
-	envLibraryLayout     = "LUM_LIBRARY_LAYOUT"
-	envLibraryTemplate   = "LUM_LIBRARY_TEMPLATE"
-	envReaderFetchAhead  = "LUM_READER_FETCH_AHEAD"
-	envReaderFetchBehind = "LUM_READER_FETCH_BEHIND"
+	envConfigFile           = "LUM_CONFIG_FILE"
+	envInstanceName         = "LUM_INSTANCE_NAME"
+	envAddr                 = "LUM_ADDR"
+	envDBPath               = "LUM_DB_PATH"
+	envDataDir              = "LUM_DATA_DIR"
+	envJWTSecret            = "LUM_JWT_SECRET"
+	envJWTSecretFile        = "LUM_JWT_SECRET_FILE"
+	envJWTTTL               = "LUM_JWT_TTL"
+	envLogLevel             = "LUM_LOG_LEVEL"
+	envMaxUploadSize        = "LUM_MAX_UPLOAD_SIZE"
+	envMetadataSources      = "LUM_METADATA_SOURCES"
+	envRegistration         = "LUM_REGISTRATION"
+	envUserVisibility       = "LUM_USER_VISIBILITY"
+	envDocumentDownload     = "LUM_DOCUMENT_DOWNLOAD"
+	envReadingVisibility    = "LUM_READING_VISIBILITY"
+	envAnnotationVisibility = "LUM_ANNOTATION_VISIBILITY"
+	envLibraryLayout        = "LUM_LIBRARY_LAYOUT"
+	envLibraryTemplate      = "LUM_LIBRARY_TEMPLATE"
+	envReaderFetchAhead     = "LUM_READER_FETCH_AHEAD"
+	envReaderFetchBehind    = "LUM_READER_FETCH_BEHIND"
 )
 
 const (
-	defaultInstanceName      = "lum"
-	defaultAddr              = ":8080"
-	defaultDBPath            = "lum.db"
-	defaultDataDir           = "data"
-	defaultJWTTTL            = 24 * time.Hour
-	defaultLogLevel          = log.InfoLevel
-	defaultMaxUploadSize     = 512 << 20
-	defaultRegistration      = auth.RegistrationClosed
-	defaultUserVisibility    = auth.UserVisibilityUserChoice
-	defaultDocumentDownload  = sharing.DownloadOwnerChoice
-	defaultReadingVisibility = sharing.ReadingVisibilityUserChoice
-	defaultLibraryLayout     = documents.LibraryOrganized
+	defaultInstanceName         = "lum"
+	defaultAddr                 = ":8080"
+	defaultDBPath               = "lum.db"
+	defaultDataDir              = "data"
+	defaultJWTTTL               = 24 * time.Hour
+	defaultLogLevel             = log.InfoLevel
+	defaultMaxUploadSize        = 512 << 20
+	defaultRegistration         = auth.RegistrationClosed
+	defaultUserVisibility       = auth.UserVisibilityUserChoice
+	defaultDocumentDownload     = sharing.DownloadOwnerChoice
+	defaultReadingVisibility    = sharing.ReadingVisibilityUserChoice
+	defaultAnnotationVisibility = sharing.AnnotationVisibilityUserChoice
+	defaultLibraryLayout        = documents.LibraryOrganized
 )
 
 const (
@@ -174,6 +178,10 @@ var settings = []setting{
 		cfg.ReadingVisibility, err = parseEnum[sharing.ReadingVisibility](name, v)
 		return err
 	}},
+	{env: envAnnotationVisibility, key: "annotations.visibility", apply: func(cfg *Config, name, v string) (err error) {
+		cfg.AnnotationVisibility, err = parseEnum[sharing.AnnotationVisibility](name, v)
+		return err
+	}},
 	{env: envLibraryLayout, key: "library.layout", apply: func(cfg *Config, name, v string) (err error) {
 		cfg.LibraryLayout, err = parseEnum[documents.LibraryLayout](name, v)
 		return err
@@ -219,21 +227,22 @@ type value struct {
 // through getenv and readFile, reporting every invalid setting at once.
 func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	cfg := Config{
-		InstanceName:      defaultInstanceName,
-		Addr:              defaultAddr,
-		DBPath:            defaultDBPath,
-		DataDir:           defaultDataDir,
-		JWTTTL:            defaultJWTTTL,
-		LogLevel:          defaultLogLevel,
-		MaxUploadSize:     defaultMaxUploadSize,
-		MetadataSources:   defaultMetadataSources,
-		Registration:      defaultRegistration,
-		UserVisibility:    defaultUserVisibility,
-		DocumentDownload:  defaultDocumentDownload,
-		ReadingVisibility: defaultReadingVisibility,
-		LibraryLayout:     defaultLibraryLayout,
-		LibraryTemplate:   documents.DefaultPathTemplate(),
-		ReaderFetch:       documents.DefaultReaderFetch(),
+		InstanceName:         defaultInstanceName,
+		Addr:                 defaultAddr,
+		DBPath:               defaultDBPath,
+		DataDir:              defaultDataDir,
+		JWTTTL:               defaultJWTTTL,
+		LogLevel:             defaultLogLevel,
+		MaxUploadSize:        defaultMaxUploadSize,
+		MetadataSources:      defaultMetadataSources,
+		Registration:         defaultRegistration,
+		UserVisibility:       defaultUserVisibility,
+		DocumentDownload:     defaultDocumentDownload,
+		ReadingVisibility:    defaultReadingVisibility,
+		AnnotationVisibility: defaultAnnotationVisibility,
+		LibraryLayout:        defaultLibraryLayout,
+		LibraryTemplate:      documents.DefaultPathTemplate(),
+		ReaderFetch:          documents.DefaultReaderFetch(),
 	}
 	var errs []error
 

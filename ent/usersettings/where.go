@@ -292,6 +292,36 @@ func DefaultReadingVisibilityNotIn(vs ...sharing.Visibility) predicate.UserSetti
 	return predicate.UserSettings(sql.FieldNotIn(FieldDefaultReadingVisibility, v...))
 }
 
+// DefaultAnnotationVisibilityEQ applies the EQ predicate on the "default_annotation_visibility" field.
+func DefaultAnnotationVisibilityEQ(v sharing.Visibility) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultAnnotationVisibility, vc))
+}
+
+// DefaultAnnotationVisibilityNEQ applies the NEQ predicate on the "default_annotation_visibility" field.
+func DefaultAnnotationVisibilityNEQ(v sharing.Visibility) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldDefaultAnnotationVisibility, vc))
+}
+
+// DefaultAnnotationVisibilityIn applies the In predicate on the "default_annotation_visibility" field.
+func DefaultAnnotationVisibilityIn(vs ...sharing.Visibility) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldDefaultAnnotationVisibility, v...))
+}
+
+// DefaultAnnotationVisibilityNotIn applies the NotIn predicate on the "default_annotation_visibility" field.
+func DefaultAnnotationVisibilityNotIn(vs ...sharing.Visibility) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldDefaultAnnotationVisibility, v...))
+}
+
 // DefaultShelfVisibilityEQ applies the EQ predicate on the "default_shelf_visibility" field.
 func DefaultShelfVisibilityEQ(v sharing.Visibility) predicate.UserSettings {
 	vc := v

@@ -14,6 +14,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
+	"lum/ent/annotation"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -51,6 +52,8 @@ type Client struct {
 	AgentName *AgentNameClient
 	// AgentRelation is the client for interacting with the AgentRelation builders.
 	AgentRelation *AgentRelationClient
+	// Annotation is the client for interacting with the Annotation builders.
+	Annotation *AnnotationClient
 	// Country is the client for interacting with the Country builders.
 	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
@@ -101,6 +104,7 @@ func (c *Client) init() {
 	c.Agent = NewAgentClient(c.config)
 	c.AgentName = NewAgentNameClient(c.config)
 	c.AgentRelation = NewAgentRelationClient(c.config)
+	c.Annotation = NewAnnotationClient(c.config)
 	c.Country = NewCountryClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.Expression = NewExpressionClient(c.config)
@@ -214,6 +218,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Agent:                     NewAgentClient(cfg),
 		AgentName:                 NewAgentNameClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
+		Annotation:                NewAnnotationClient(cfg),
 		Country:                   NewCountryClient(cfg),
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
@@ -254,6 +259,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Agent:                     NewAgentClient(cfg),
 		AgentName:                 NewAgentNameClient(cfg),
 		AgentRelation:             NewAgentRelationClient(cfg),
+		Annotation:                NewAnnotationClient(cfg),
 		Country:                   NewCountryClient(cfg),
 		Document:                  NewDocumentClient(cfg),
 		Expression:                NewExpressionClient(cfg),
@@ -301,11 +307,11 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
-		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
-		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
-		c.WorkContribution,
+		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.Country, c.Document,
+		c.Expression, c.ExpressionContribution, c.File, c.Manifestation,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
+		c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
+		c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -315,11 +321,11 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Agent, c.AgentName, c.AgentRelation, c.Country, c.Document, c.Expression,
-		c.ExpressionContribution, c.File, c.Manifestation, c.ManifestationContribution,
-		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
-		c.WorkContribution,
+		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.Country, c.Document,
+		c.Expression, c.ExpressionContribution, c.File, c.Manifestation,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
+		c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
+		c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -334,6 +340,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AgentName.mutate(ctx, m)
 	case *AgentRelationMutation:
 		return c.AgentRelation.mutate(ctx, m)
+	case *AnnotationMutation:
+		return c.Annotation.mutate(ctx, m)
 	case *CountryMutation:
 		return c.Country.mutate(ctx, m)
 	case *DocumentMutation:
@@ -985,6 +993,171 @@ func (c *AgentRelationClient) mutate(ctx context.Context, m *AgentRelationMutati
 	}
 }
 
+// AnnotationClient is a client for the Annotation schema.
+type AnnotationClient struct {
+	config
+}
+
+// NewAnnotationClient returns a client for the Annotation from the given config.
+func NewAnnotationClient(c config) *AnnotationClient {
+	return &AnnotationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `annotation.Hooks(f(g(h())))`.
+func (c *AnnotationClient) Use(hooks ...Hook) {
+	c.hooks.Annotation = append(c.hooks.Annotation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `annotation.Intercept(f(g(h())))`.
+func (c *AnnotationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Annotation = append(c.inters.Annotation, interceptors...)
+}
+
+// Create returns a builder for creating a Annotation entity.
+func (c *AnnotationClient) Create() *AnnotationCreate {
+	mutation := newAnnotationMutation(c.config, OpCreate)
+	return &AnnotationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Annotation entities.
+func (c *AnnotationClient) CreateBulk(builders ...*AnnotationCreate) *AnnotationCreateBulk {
+	return &AnnotationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AnnotationClient) MapCreateBulk(slice any, setFunc func(*AnnotationCreate, int)) *AnnotationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AnnotationCreateBulk{err: fmt.Errorf("calling to AnnotationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AnnotationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AnnotationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Annotation.
+func (c *AnnotationClient) Update() *AnnotationUpdate {
+	mutation := newAnnotationMutation(c.config, OpUpdate)
+	return &AnnotationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AnnotationClient) UpdateOne(_m *Annotation) *AnnotationUpdateOne {
+	mutation := newAnnotationMutation(c.config, OpUpdateOne, withAnnotation(_m))
+	return &AnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AnnotationClient) UpdateOneID(id uuid.UUID) *AnnotationUpdateOne {
+	mutation := newAnnotationMutation(c.config, OpUpdateOne, withAnnotationID(id))
+	return &AnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Annotation.
+func (c *AnnotationClient) Delete() *AnnotationDelete {
+	mutation := newAnnotationMutation(c.config, OpDelete)
+	return &AnnotationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AnnotationClient) DeleteOne(_m *Annotation) *AnnotationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AnnotationClient) DeleteOneID(id uuid.UUID) *AnnotationDeleteOne {
+	builder := c.Delete().Where(annotation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AnnotationDeleteOne{builder}
+}
+
+// Query returns a query builder for Annotation.
+func (c *AnnotationClient) Query() *AnnotationQuery {
+	return &AnnotationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAnnotation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Annotation entity by its id.
+func (c *AnnotationClient) Get(ctx context.Context, id uuid.UUID) (*Annotation, error) {
+	return c.Query().Where(annotation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AnnotationClient) GetX(ctx context.Context, id uuid.UUID) *Annotation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a Annotation.
+func (c *AnnotationClient) QueryUser(_m *Annotation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.UserTable, annotation.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDocument queries the document edge of a Annotation.
+func (c *AnnotationClient) QueryDocument(_m *Annotation) *DocumentQuery {
+	query := (&DocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, id),
+			sqlgraph.To(document.Table, document.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.DocumentTable, annotation.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AnnotationClient) Hooks() []Hook {
+	return c.hooks.Annotation
+}
+
+// Interceptors returns the client interceptors.
+func (c *AnnotationClient) Interceptors() []Interceptor {
+	return c.inters.Annotation
+}
+
+func (c *AnnotationClient) mutate(ctx context.Context, m *AnnotationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AnnotationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AnnotationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AnnotationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Annotation mutation op: %q", m.Op())
+	}
+}
+
 // CountryClient is a client for the Country schema.
 type CountryClient struct {
 	config
@@ -1379,6 +1552,22 @@ func (c *DocumentClient) QueryReadings(_m *Document) *ReadingQuery {
 			sqlgraph.From(document.Table, document.FieldID, id),
 			sqlgraph.To(entreading.Table, entreading.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, document.ReadingsTable, document.ReadingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnnotations queries the annotations edge of a Document.
+func (c *DocumentClient) QueryAnnotations(_m *Document) *AnnotationQuery {
+	query := (&AnnotationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, id),
+			sqlgraph.To(annotation.Table, annotation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, document.AnnotationsTable, document.AnnotationsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3418,6 +3607,22 @@ func (c *UserClient) QueryReadings(_m *User) *ReadingQuery {
 	return query
 }
 
+// QueryAnnotations queries the annotations edge of a User.
+func (c *UserClient) QueryAnnotations(_m *User) *AnnotationQuery {
+	query := (&AnnotationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(annotation.Table, annotation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AnnotationsTable, user.AnnotationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryShelves queries the shelves edge of a User.
 func (c *UserClient) QueryShelves(_m *User) *ShelfQuery {
 	query := (&ShelfClient{config: c.config}).Query()
@@ -4108,14 +4313,14 @@ func (c *WorkContributionClient) mutate(ctx context.Context, m *WorkContribution
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Agent, AgentName, AgentRelation, Country, Document, Expression,
+		Agent, AgentName, AgentRelation, Annotation, Country, Document, Expression,
 		ExpressionContribution, File, Manifestation, ManifestationContribution,
 		ManifestationIdentifier, ReaderProfile, Reading, Shelf, ShelfEntry,
 		SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Hook
 	}
 	inters struct {
-		Agent, AgentName, AgentRelation, Country, Document, Expression,
+		Agent, AgentName, AgentRelation, Annotation, Country, Document, Expression,
 		ExpressionContribution, File, Manifestation, ManifestationContribution,
 		ManifestationIdentifier, ReaderProfile, Reading, Shelf, ShelfEntry,
 		SystemSettings, User, UserPassword, UserSettings, Work,

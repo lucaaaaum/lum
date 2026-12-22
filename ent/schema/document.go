@@ -48,6 +48,8 @@ func (Document) Edges() []ent.Edge {
 		edge.From("owner", User.Type).Ref("documents").Field("owner_id").Unique(),
 		edge.To("readings", Reading.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("annotations", Annotation.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("shelf_entries", ShelfEntry.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}

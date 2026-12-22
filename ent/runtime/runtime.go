@@ -6,6 +6,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
+	"lum/ent/annotation"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -297,6 +298,71 @@ func init() {
 	agentrelationDescID := agentrelationMixinFields0[0].Descriptor()
 	// agentrelation.DefaultID holds the default value on creation for the id field.
 	agentrelation.DefaultID = agentrelationDescID.Default.(func() uuid.UUID)
+	annotationMixin := schema.Annotation{}.Mixin()
+	annotationMixinFields0 := annotationMixin[0].Fields()
+	_ = annotationMixinFields0
+	annotationFields := schema.Annotation{}.Fields()
+	_ = annotationFields
+	// annotationDescCreatedAt is the schema descriptor for created_at field.
+	annotationDescCreatedAt := annotationMixinFields0[1].Descriptor()
+	// annotation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	annotation.DefaultCreatedAt = annotationDescCreatedAt.Default.(func() time.Time)
+	// annotationDescUpdatedAt is the schema descriptor for updated_at field.
+	annotationDescUpdatedAt := annotationMixinFields0[2].Descriptor()
+	// annotation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	annotation.DefaultUpdatedAt = annotationDescUpdatedAt.Default.(func() time.Time)
+	// annotation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	annotation.UpdateDefaultUpdatedAt = annotationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// annotationDescBody is the schema descriptor for body field.
+	annotationDescBody := annotationFields[4].Descriptor()
+	// annotation.BodyValidator is a validator for the "body" field. It is called by the builders before save.
+	annotation.BodyValidator = annotationDescBody.Validators[0].(func(string) error)
+	// annotationDescUnitID is the schema descriptor for unit_id field.
+	annotationDescUnitID := annotationFields[5].Descriptor()
+	// annotation.UnitIDValidator is a validator for the "unit_id" field. It is called by the builders before save.
+	annotation.UnitIDValidator = func() func(string) error {
+		validators := annotationDescUnitID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(unit_id string) error {
+			for _, fn := range fns {
+				if err := fn(unit_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// annotationDescCfi is the schema descriptor for cfi field.
+	annotationDescCfi := annotationFields[6].Descriptor()
+	// annotation.CfiValidator is a validator for the "cfi" field. It is called by the builders before save.
+	annotation.CfiValidator = annotationDescCfi.Validators[0].(func(string) error)
+	// annotationDescExact is the schema descriptor for exact field.
+	annotationDescExact := annotationFields[7].Descriptor()
+	// annotation.ExactValidator is a validator for the "exact" field. It is called by the builders before save.
+	annotation.ExactValidator = annotationDescExact.Validators[0].(func(string) error)
+	// annotationDescPrefix is the schema descriptor for prefix field.
+	annotationDescPrefix := annotationFields[8].Descriptor()
+	// annotation.PrefixValidator is a validator for the "prefix" field. It is called by the builders before save.
+	annotation.PrefixValidator = annotationDescPrefix.Validators[0].(func(string) error)
+	// annotationDescSuffix is the schema descriptor for suffix field.
+	annotationDescSuffix := annotationFields[9].Descriptor()
+	// annotation.SuffixValidator is a validator for the "suffix" field. It is called by the builders before save.
+	annotation.SuffixValidator = annotationDescSuffix.Validators[0].(func(string) error)
+	// annotationDescProgression is the schema descriptor for progression field.
+	annotationDescProgression := annotationFields[10].Descriptor()
+	// annotation.ProgressionValidator is a validator for the "progression" field. It is called by the builders before save.
+	annotation.ProgressionValidator = annotationDescProgression.Validators[0].(func(float64) error)
+	// annotationDescTotalProgression is the schema descriptor for total_progression field.
+	annotationDescTotalProgression := annotationFields[11].Descriptor()
+	// annotation.TotalProgressionValidator is a validator for the "total_progression" field. It is called by the builders before save.
+	annotation.TotalProgressionValidator = annotationDescTotalProgression.Validators[0].(func(float64) error)
+	// annotationDescID is the schema descriptor for id field.
+	annotationDescID := annotationMixinFields0[0].Descriptor()
+	// annotation.DefaultID holds the default value on creation for the id field.
+	annotation.DefaultID = annotationDescID.Default.(func() uuid.UUID)
 	countryFields := schema.Country{}.Fields()
 	_ = countryFields
 	// countryDescAlpha3 is the schema descriptor for alpha3 field.
@@ -976,7 +1042,7 @@ func init() {
 		}
 	}()
 	// systemsettingsDescLibraryTemplate is the schema descriptor for library_template field.
-	systemsettingsDescLibraryTemplate := systemsettingsFields[6].Descriptor()
+	systemsettingsDescLibraryTemplate := systemsettingsFields[7].Descriptor()
 	// systemsettings.LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	systemsettings.LibraryTemplateValidator = func() func(string) error {
 		validators := systemsettingsDescLibraryTemplate.Validators
@@ -994,11 +1060,11 @@ func init() {
 		}
 	}()
 	// systemsettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	systemsettingsDescReaderFetchAhead := systemsettingsFields[8].Descriptor()
+	systemsettingsDescReaderFetchAhead := systemsettingsFields[9].Descriptor()
 	// systemsettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	systemsettings.ReaderFetchAheadValidator = systemsettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// systemsettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	systemsettingsDescReaderFetchBehind := systemsettingsFields[9].Descriptor()
+	systemsettingsDescReaderFetchBehind := systemsettingsFields[10].Descriptor()
 	// systemsettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	systemsettings.ReaderFetchBehindValidator = systemsettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
@@ -1137,15 +1203,15 @@ func init() {
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
 	// usersettingsDescResumeAbandonedReadings is the schema descriptor for resume_abandoned_readings field.
-	usersettingsDescResumeAbandonedReadings := usersettingsFields[6].Descriptor()
+	usersettingsDescResumeAbandonedReadings := usersettingsFields[7].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[7].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[8].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[8].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[9].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescID is the schema descriptor for id field.

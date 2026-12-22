@@ -32,6 +32,8 @@ const (
 	FieldDocumentDownload = "document_download"
 	// FieldReadingVisibility holds the string denoting the reading_visibility field in the database.
 	FieldReadingVisibility = "reading_visibility"
+	// FieldAnnotationVisibility holds the string denoting the annotation_visibility field in the database.
+	FieldAnnotationVisibility = "annotation_visibility"
 	// FieldLibraryLayout holds the string denoting the library_layout field in the database.
 	FieldLibraryLayout = "library_layout"
 	// FieldLibraryTemplate holds the string denoting the library_template field in the database.
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldUserVisibility,
 	FieldDocumentDownload,
 	FieldReadingVisibility,
+	FieldAnnotationVisibility,
 	FieldLibraryLayout,
 	FieldLibraryTemplate,
 	FieldMetadataSources,
@@ -132,6 +135,16 @@ func ReadingVisibilityValidator(rv sharing.ReadingVisibility) error {
 	}
 }
 
+// AnnotationVisibilityValidator is a validator for the "annotation_visibility" field enum values. It is called by the builders before save.
+func AnnotationVisibilityValidator(av sharing.AnnotationVisibility) error {
+	switch av {
+	case "user_choice", "private":
+		return nil
+	default:
+		return fmt.Errorf("systemsettings: invalid enum value for annotation_visibility field: %q", av)
+	}
+}
+
 // LibraryLayoutValidator is a validator for the "library_layout" field enum values. It is called by the builders before save.
 func LibraryLayoutValidator(ll documents.LibraryLayout) error {
 	switch ll {
@@ -183,6 +196,11 @@ func ByDocumentDownload(opts ...sql.OrderTermOption) OrderOption {
 // ByReadingVisibility orders the results by the reading_visibility field.
 func ByReadingVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReadingVisibility, opts...).ToFunc()
+}
+
+// ByAnnotationVisibility orders the results by the annotation_visibility field.
+func ByAnnotationVisibility(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAnnotationVisibility, opts...).ToFunc()
 }
 
 // ByLibraryLayout orders the results by the library_layout field.

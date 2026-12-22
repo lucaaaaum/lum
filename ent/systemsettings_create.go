@@ -122,6 +122,20 @@ func (_c *SystemSettingsCreate) SetNillableReadingVisibility(v *sharing.ReadingV
 	return _c
 }
 
+// SetAnnotationVisibility sets the "annotation_visibility" field.
+func (_c *SystemSettingsCreate) SetAnnotationVisibility(v sharing.AnnotationVisibility) *SystemSettingsCreate {
+	_c.mutation.SetAnnotationVisibility(v)
+	return _c
+}
+
+// SetNillableAnnotationVisibility sets the "annotation_visibility" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableAnnotationVisibility(v *sharing.AnnotationVisibility) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetAnnotationVisibility(*v)
+	}
+	return _c
+}
+
 // SetLibraryLayout sets the "library_layout" field.
 func (_c *SystemSettingsCreate) SetLibraryLayout(v documents.LibraryLayout) *SystemSettingsCreate {
 	_c.mutation.SetLibraryLayout(v)
@@ -280,6 +294,11 @@ func (_c *SystemSettingsCreate) check() error {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.AnnotationVisibility(); ok {
+		if err := systemsettings.AnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.annotation_visibility": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.LibraryLayout(); ok {
 		if err := systemsettings.LibraryLayoutValidator(v); err != nil {
 			return &ValidationError{Name: "library_layout", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.library_layout": %w`, err)}
@@ -362,6 +381,10 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.ReadingVisibility(); ok {
 		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)
 		_node.ReadingVisibility = &value
+	}
+	if value, ok := _c.mutation.AnnotationVisibility(); ok {
+		_spec.SetField(systemsettings.FieldAnnotationVisibility, field.TypeEnum, value)
+		_node.AnnotationVisibility = &value
 	}
 	if value, ok := _c.mutation.LibraryLayout(); ok {
 		_spec.SetField(systemsettings.FieldLibraryLayout, field.TypeEnum, value)
