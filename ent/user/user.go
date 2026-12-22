@@ -40,6 +40,8 @@ const (
 	EdgeReaderProfiles = "reader_profiles"
 	// EdgeReadings holds the string denoting the readings edge name in mutations.
 	EdgeReadings = "readings"
+	// EdgeShelves holds the string denoting the shelves edge name in mutations.
+	EdgeShelves = "shelves"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// DocumentsTable is the table that holds the documents relation/edge.
@@ -77,6 +79,13 @@ const (
 	ReadingsInverseTable = "readings"
 	// ReadingsColumn is the table column denoting the readings relation/edge.
 	ReadingsColumn = "user_id"
+	// ShelvesTable is the table that holds the shelves relation/edge.
+	ShelvesTable = "shelves"
+	// ShelvesInverseTable is the table name for the Shelf entity.
+	// It exists in this package in order to avoid circular dependency with the "shelf" package.
+	ShelvesInverseTable = "shelves"
+	// ShelvesColumn is the table column denoting the shelves relation/edge.
+	ShelvesColumn = "owner_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -228,6 +237,20 @@ func ByReadings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReadingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByShelvesCount orders the results by shelves count.
+func ByShelvesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newShelvesStep(), opts...)
+	}
+}
+
+// ByShelves orders the results by shelves terms.
+func ByShelves(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newShelvesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newDocumentsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -261,5 +284,12 @@ func newReadingsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReadingsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReadingsTable, ReadingsColumn),
+	)
+}
+func newShelvesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ShelvesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ShelvesTable, ShelvesColumn),
 	)
 }

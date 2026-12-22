@@ -10,6 +10,7 @@ import (
 	"lum/ent/file"
 	"lum/ent/manifestation"
 	entreading "lum/ent/reading"
+	"lum/ent/shelfentry"
 	"lum/ent/user"
 	"lum/internal/domain/sharing"
 	"time"
@@ -186,6 +187,21 @@ func (_c *DocumentCreate) AddReadings(v ...*Reading) *DocumentCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReadingIDs(ids...)
+}
+
+// AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by IDs.
+func (_c *DocumentCreate) AddShelfEntryIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddShelfEntryIDs(ids...)
+	return _c
+}
+
+// AddShelfEntries adds the "shelf_entries" edges to the ShelfEntry entity.
+func (_c *DocumentCreate) AddShelfEntries(v ...*ShelfEntry) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddShelfEntryIDs(ids...)
 }
 
 // Mutation returns the DocumentMutation object of the builder.
@@ -399,6 +415,22 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entreading.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ShelfEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.ShelfEntriesTable,
+			Columns: []string{document.ShelfEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shelfentry.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

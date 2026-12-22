@@ -10,6 +10,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/shelf"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -34,6 +35,7 @@ type UserQuery struct {
 	withSettings       *UserSettingsQuery
 	withReaderProfiles *ReaderProfileQuery
 	withReadings       *ReadingQuery
+	withShelves        *ShelfQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -173,6 +175,28 @@ func (_q *UserQuery) QueryReadings() *ReadingQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(entreading.Table, entreading.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.ReadingsTable, user.ReadingsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryShelves chains the current query on the "shelves" edge.
+func (_q *UserQuery) QueryShelves() *ShelfQuery {
+	query := (&ShelfClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(shelf.Table, shelf.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ShelvesTable, user.ShelvesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -377,6 +401,7 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withSettings:       _q.withSettings.Clone(),
 		withReaderProfiles: _q.withReaderProfiles.Clone(),
 		withReadings:       _q.withReadings.Clone(),
+		withShelves:        _q.withShelves.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -435,6 +460,17 @@ func (_q *UserQuery) WithReadings(opts ...func(*ReadingQuery)) *UserQuery {
 		opt(query)
 	}
 	_q.withReadings = query
+	return _q
+}
+
+// WithShelves tells the query-builder to eager-load the nodes that are connected to
+// the "shelves" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithShelves(opts ...func(*ShelfQuery)) *UserQuery {
+	query := (&ShelfClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withShelves = query
 	return _q
 }
 
@@ -516,12 +552,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withDocuments != nil,
 			_q.withPassword != nil,
 			_q.withSettings != nil,
 			_q.withReaderProfiles != nil,
 			_q.withReadings != nil,
+			_q.withShelves != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -572,6 +609,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadReadings(ctx, query, nodes,
 			func(n *User) { n.Edges.Readings = []*Reading{} },
 			func(n *User, e *Reading) { n.Edges.Readings = append(n.Edges.Readings, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withShelves; query != nil {
+		if err := _q.loadShelves(ctx, query, nodes,
+			func(n *User) { n.Edges.Shelves = []*Shelf{} },
+			func(n *User, e *Shelf) { n.Edges.Shelves = append(n.Edges.Shelves, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -720,6 +764,39 @@ func (_q *UserQuery) loadReadings(ctx context.Context, query *ReadingQuery, node
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadShelves(ctx context.Context, query *ShelfQuery, nodes []*User, init func(*User), assign func(*User, *Shelf)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(shelf.FieldOwnerID)
+	}
+	query.Where(predicate.Shelf(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ShelvesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.OwnerID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "owner_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "owner_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

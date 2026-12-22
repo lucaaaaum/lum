@@ -512,6 +512,77 @@ var (
 			},
 		},
 	}
+	// ShelvesColumns holds the columns for the "shelves" table.
+	ShelvesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ShelvesTable holds the schema information for the "shelves" table.
+	ShelvesTable = &schema.Table{
+		Name:       "shelves",
+		Columns:    ShelvesColumns,
+		PrimaryKey: []*schema.Column{ShelvesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "shelves_users_shelves",
+				Columns:    []*schema.Column{ShelvesColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shelf_owner_id_name",
+				Unique:  false,
+				Columns: []*schema.Column{ShelvesColumns[6], ShelvesColumns[3]},
+			},
+		},
+	}
+	// ShelfEntriesColumns holds the columns for the "shelf_entries" table.
+	ShelfEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "document_id", Type: field.TypeUUID},
+		{Name: "shelf_id", Type: field.TypeUUID},
+	}
+	// ShelfEntriesTable holds the schema information for the "shelf_entries" table.
+	ShelfEntriesTable = &schema.Table{
+		Name:       "shelf_entries",
+		Columns:    ShelfEntriesColumns,
+		PrimaryKey: []*schema.Column{ShelfEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "shelf_entries_documents_shelf_entries",
+				Columns:    []*schema.Column{ShelfEntriesColumns[3]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "shelf_entries_shelves_entries",
+				Columns:    []*schema.Column{ShelfEntriesColumns[4]},
+				RefColumns: []*schema.Column{ShelvesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shelfentry_shelf_id_document_id",
+				Unique:  true,
+				Columns: []*schema.Column{ShelfEntriesColumns[4], ShelfEntriesColumns[3]},
+			},
+			{
+				Name:    "shelfentry_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{ShelfEntriesColumns[3]},
+			},
+		},
+	}
 	// SystemSettingsColumns holds the columns for the "system_settings" table.
 	SystemSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -581,6 +652,7 @@ var (
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_shelf_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "resume_abandoned_readings", Type: field.TypeBool, Default: true},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
@@ -594,7 +666,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[10]},
+				Columns:    []*schema.Column{UserSettingsColumns[11]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -801,6 +873,8 @@ var (
 		ManifestationIdentifiersTable,
 		ReaderProfilesTable,
 		ReadingsTable,
+		ShelvesTable,
+		ShelfEntriesTable,
 		SystemSettingsTable,
 		UsersTable,
 		UserPasswordsTable,
@@ -837,6 +911,13 @@ func init() {
 	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
 	ReadingsTable.ForeignKeys[0].RefTable = DocumentsTable
 	ReadingsTable.ForeignKeys[1].RefTable = UsersTable
+	ShelvesTable.ForeignKeys[0].RefTable = UsersTable
+	ShelvesTable.Annotation = &entsql.Annotation{}
+	ShelvesTable.Annotation.Checks = map[string]string{
+		"shelf_instance_public": "owner_id IS NOT NULL OR visibility = 'public'",
+	}
+	ShelfEntriesTable.ForeignKeys[0].RefTable = DocumentsTable
+	ShelfEntriesTable.ForeignKeys[1].RefTable = ShelvesTable
 	UserPasswordsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSettingsTable.ForeignKeys[0].RefTable = UsersTable
 	WorksTable.ForeignKeys[0].RefTable = CountriesTable

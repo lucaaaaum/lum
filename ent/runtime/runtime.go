@@ -17,6 +17,8 @@ import (
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/schema"
+	"lum/ent/shelf"
+	"lum/ent/shelfentry"
 	"lum/ent/systemsettings"
 	"lum/ent/user"
 	"lum/ent/userpassword"
@@ -872,6 +874,66 @@ func init() {
 	entreadingDescID := entreadingMixinFields0[0].Descriptor()
 	// entreading.DefaultID holds the default value on creation for the id field.
 	entreading.DefaultID = entreadingDescID.Default.(func() uuid.UUID)
+	shelfMixin := schema.Shelf{}.Mixin()
+	shelfMixinFields0 := shelfMixin[0].Fields()
+	_ = shelfMixinFields0
+	shelfFields := schema.Shelf{}.Fields()
+	_ = shelfFields
+	// shelfDescCreatedAt is the schema descriptor for created_at field.
+	shelfDescCreatedAt := shelfMixinFields0[1].Descriptor()
+	// shelf.DefaultCreatedAt holds the default value on creation for the created_at field.
+	shelf.DefaultCreatedAt = shelfDescCreatedAt.Default.(func() time.Time)
+	// shelfDescUpdatedAt is the schema descriptor for updated_at field.
+	shelfDescUpdatedAt := shelfMixinFields0[2].Descriptor()
+	// shelf.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	shelf.DefaultUpdatedAt = shelfDescUpdatedAt.Default.(func() time.Time)
+	// shelf.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	shelf.UpdateDefaultUpdatedAt = shelfDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// shelfDescName is the schema descriptor for name field.
+	shelfDescName := shelfFields[1].Descriptor()
+	// shelf.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	shelf.NameValidator = func() func(string) error {
+		validators := shelfDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// shelfDescDescription is the schema descriptor for description field.
+	shelfDescDescription := shelfFields[2].Descriptor()
+	// shelf.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	shelf.DescriptionValidator = shelfDescDescription.Validators[0].(func(string) error)
+	// shelfDescID is the schema descriptor for id field.
+	shelfDescID := shelfMixinFields0[0].Descriptor()
+	// shelf.DefaultID holds the default value on creation for the id field.
+	shelf.DefaultID = shelfDescID.Default.(func() uuid.UUID)
+	shelfentryMixin := schema.ShelfEntry{}.Mixin()
+	shelfentryMixinFields0 := shelfentryMixin[0].Fields()
+	_ = shelfentryMixinFields0
+	shelfentryFields := schema.ShelfEntry{}.Fields()
+	_ = shelfentryFields
+	// shelfentryDescCreatedAt is the schema descriptor for created_at field.
+	shelfentryDescCreatedAt := shelfentryMixinFields0[1].Descriptor()
+	// shelfentry.DefaultCreatedAt holds the default value on creation for the created_at field.
+	shelfentry.DefaultCreatedAt = shelfentryDescCreatedAt.Default.(func() time.Time)
+	// shelfentryDescUpdatedAt is the schema descriptor for updated_at field.
+	shelfentryDescUpdatedAt := shelfentryMixinFields0[2].Descriptor()
+	// shelfentry.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	shelfentry.DefaultUpdatedAt = shelfentryDescUpdatedAt.Default.(func() time.Time)
+	// shelfentry.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	shelfentry.UpdateDefaultUpdatedAt = shelfentryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// shelfentryDescID is the schema descriptor for id field.
+	shelfentryDescID := shelfentryMixinFields0[0].Descriptor()
+	// shelfentry.DefaultID holds the default value on creation for the id field.
+	shelfentry.DefaultID = shelfentryDescID.Default.(func() uuid.UUID)
 	systemsettingsMixin := schema.SystemSettings{}.Mixin()
 	systemsettingsMixinFields0 := systemsettingsMixin[0].Fields()
 	_ = systemsettingsMixinFields0
@@ -1067,15 +1129,15 @@ func init() {
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
 	// usersettingsDescResumeAbandonedReadings is the schema descriptor for resume_abandoned_readings field.
-	usersettingsDescResumeAbandonedReadings := usersettingsFields[5].Descriptor()
+	usersettingsDescResumeAbandonedReadings := usersettingsFields[6].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[6].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[7].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[7].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[8].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescID is the schema descriptor for id field.
