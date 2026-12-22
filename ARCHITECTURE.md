@@ -307,6 +307,124 @@ A first reader is implemented for EPUB and PDF: the API side (see *Documents*) a
 - [CSS Custom Highlight API](https://www.w3.org/TR/css-highlight-api-1/): How highlights are painted without changing the book;
 - [CSS Cascade Layers](https://www.w3.org/TR/css-cascade-5/) (CSS Cascading and Inheritance Level 5): How the publisher's styles stay below the reader's settings.
 
+## Accessibility
+
+Accessibility is planned, and little of it is built yet: the reader's frame carries the book's title, upload messages are announced, and the reader's typographic settings already serve readers with low vision (see *Reader*). Like the Reader section, this section records the decisions ahead of the implementation, because every screen and component is built against them. Its items are in the *Accessibility* part of the roadmap, in the order they are to be done.
+
+### Target
+
+- The whole interface, the reader included, meets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA, which is also the international standard ISO/IEC 40500:2025. lum's own parts may never fall below it; a book can, since lum does not rewrite books, so for a book lum's duty is never to take away what the book provides and to tell the user what that is;
+- A few level AAA criteria are part of the target, because they cost little and serve readers directly: [2.1.3 Keyboard (No Exception)](https://www.w3.org/WAI/WCAG22/Understanding/keyboard-no-exception), [2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions), [2.4.13 Focus Appearance](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance) and [1.4.8 Visual Presentation](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation), which the reader's settings already cover;
+- [WCAG 3](https://www.w3.org/WAI/WCAG3) is followed but not targeted: it is still a working draft, and W3C itself advises meeting WCAG 2.2 meanwhile. The target is revised once WCAG 3 becomes a Recommendation;
+- The same target satisfies the technical standards behind the laws that may reach an instance (see *Legal context*): EN 301 549 V4.1.1 requires WCAG 2.2 AA for the web, and ABNT NBR 17225 draws on the same guidelines.
+
+### Priorities
+
+The work is done in this order, so the earliest steps protect everything built after them:
+
+1. **Foundations and checks in CI**: landmarks, names, focus, contrast and live regions on every screen, and automated checks that fail a pull request, so no new screen regresses;
+2. **Keyboard**: every action reachable without a pointer, then shortcuts on top;
+3. **Themes and motion**: before the skeuomorphic theme and the festive themes ship, since they are where motion, depth and color can break the target;
+4. **Screen readers in the reader**: the reading position, annotations and previews with assistive technology;
+5. **The books' own accessibility**: reading, showing and filtering by each book's accessibility metadata.
+
+### Semantics and components
+
+- Native HTML elements come first (`button`, `a`, `dialog`, `nav`, `main`, headings, lists), and ARIA only where no element does the job. A `div` with a click handler is never a control;
+- Every screen has the landmarks `header`, `nav` and `main`, one `h1` naming what it shows, a `<title>` that says the same, and a "Skip to content" link as its first focusable element; the reader adds "Skip to the book";
+- After a client-side navigation, focus moves to the new screen's `h1`, which a screen reader then reads, since a single-page application loads no new page for it to announce;
+- shadcn-svelte's components rest on [Bits UI](https://bits-ui.com/docs/introduction), which claims WAI-ARIA compliance and keyboard navigation by default; each one lum adds is still checked against its pattern in the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) (APG). lum's own composite components follow an APG pattern by name, with its keyboard behavior: the documents grid and the shelves are a [Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), the rating stars a [Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/), the searched choices of authors, shelves and groups a [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), the contents and annotation panels a [Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) when they cover the book, and the link previews a non-modal dialog. A component that fits no pattern says so in its file;
+- Composite widgets use a roving `tabindex`: one tab stop for the whole widget and the arrow keys within it, as the APG recommends, so the browser scrolls the focused item into view;
+- Focus is never lost: closing a dialog, a popup or a panel returns it to the control that opened it, and deleting an item moves it to the next one, or to the list;
+- Focus is always visible: an outline at least 2 CSS pixels thick, contrasting 3:1 with the colors around it, never replaced by a change of shadow, and never hidden under a sticky header, a popup or the 3D book (WCAG 2.4.7, 2.4.11 and 2.4.13);
+- Status messages (an upload's progress, saving, "marked as read", an error) go to one polite live region in the root layout, and errors that stop the user to an assertive one, so they are announced without moving focus (WCAG 4.1.3). A form error is tied to its field with `aria-describedby` and `aria-invalid`, and focus goes to the first field in error;
+- Every name a screen reader reads is a Paraglide message, translated like any text, `aria-label` included, and the interface's root carries the locale in `lang`. Decorative icons are hidden with `aria-hidden`, and a button with only an icon has a name;
+- Targets are at least 24 by 24 CSS pixels (WCAG 2.5.8), and 44 on touch screens. Every action done by dragging has another way that is not (WCAG 2.5.7), as uploading has its button beside the drop area;
+- Sign-in lets the user paste and lets password managers fill the form, and asks no cognitive test (WCAG 3.3.8).
+
+### Keyboard
+
+- Everything is usable with the keyboard alone, in a logical order and with no trap. A dialog the user cannot dismiss, such as the profile chooser, still offers a way out (back to the document), so the keyboard is never caught in it;
+- Shortcuts are an extra on top of controls, never the only way to an action, as the APG asks. Every action with a shortcut also has a control, which declares the shortcut in `aria-keyshortcuts` and shows it in its tooltip, and `?` opens a cheat sheet of every shortcut on the screen;
+- Shortcuts avoid the keys the APG reserves for the system and assistive technology: Caps Lock, Insert and Scroll Lock with any other key, Control with Option on macOS, the Meta key with any key, Alt with a function key, and any modifier with Tab, Enter, Space or Escape. They also leave the browser's own shortcuts alone (the address bar, reload, find, bookmarks, history, zoom, copy and paste);
+- Shortcuts of a single character (letters, digits, punctuation) follow WCAG 2.1.4: a user setting turns them all off, and each can be remapped. They are on by default. In browse mode, NVDA and JAWS take single letters for their own navigation, so those shortcuts reach lum only in focus mode, which is one more reason every action has a control;
+- Shortcuts are a user setting, kept on the server like the others, and the remapping is per user, not per device;
+- The book's frame has its own focus, so a key pressed while it is focused never reaches the page. The frame passes every key it does not use on to the page through `postMessage`, and the page treats it as if it had been pressed there, so shortcuts work wherever focus is;
+- The default map, to be confirmed by the user before it is built:
+
+| Where | Keys | Action |
+|---|---|---|
+| Everywhere | `?` | Cheat sheet of shortcuts |
+| Everywhere | `/` | Search the documents |
+| Everywhere | `g` then `d`, `s`, `a`, `u` | Go to documents, shelves, annotation groups, user settings |
+| Documents | arrow keys, `Home`, `End` | Move through the grid |
+| Documents | `Enter`, `r` | Open the document, read it |
+| Reader | `→`, `Page Down`, `Space` | Next page |
+| Reader | `←`, `Page Up`, `Shift`+`Space` | Previous page |
+| Reader | `]`, `[` | Next, previous chapter |
+| Reader | `t` | Contents |
+| Reader | `a` | Annotations panel |
+| Reader | `b` | Bookmark the page, or take the bookmark off |
+| Reader | `h`, `n` | Highlight the selection, write a note on it |
+| Reader | `j`, `k` | Next, previous annotation |
+| Reader | `p` | Reader profiles |
+| Reader | `Escape` | Close the open popup or panel, else leave the book's focus |
+
+### The reader with assistive technology
+
+- The frame keeps its `title`, the book's title, so a screen reader names it. Each unit keeps its `lang` and `dir`, and the frame sets them from the publication when the unit has none;
+- The API's cleaning only removes what it lists, so everything a book does for accessibility reaches the frame: headings, lists, tables, `alt`, MathML, `role`, `aria-*` and `epub:type`. Tests hold that, so a later cleaning cannot strip it silently. Where a book marks its structure with `epub:type` only, the frame adds the matching [DPUB-ARIA](https://www.w3.org/TR/dpub-aria/) role, since screen readers read roles and ignore `epub:type`;
+- A screen reader moves through its own copy of the page, apart from what is on screen, which is why Thorium learns where the user is only from focus and clicks ([Thorium](https://thorium.edrlab.org/en/docs/300_accessibility/310_screenreaders/)). Paged mode lays every page of a unit side by side in columns, so a screen reader reads on past the page shown. The frame therefore follows focus and the selection: when either moves to text off the screen, it turns to the page that holds it, and the reading position is saved from it, so the place shown and saved is the place read;
+- Turning a page announces it ("Page 12 of 340, chapter 3") in the page's live region, as a profile setting, on by default, since a live region says nothing to a reader without a screen reader. lum never tries to detect assistive technology, which would tell a site about a disability;
+- Highlights are painted with the CSS Custom Highlight API, which adds no element to the book (see *Reader*). Browsers are only starting to expose such highlights to screen readers: in March 2026 Chromium exposed custom highlights on Windows and macOS but not on Linux ([CSSWG issue 6498](https://github.com/w3c/csswg-drafts/issues/6498)). lum does not rely on it: reaching a highlighted passage announces it, with its group, through the live region, `j` and `k` move between annotations, and the annotations panel lists them all with their passages;
+- Notes beside the page are reachable by keyboard in the order of their passages, each a button named by the start of its passage, and a selection made with the keyboard (caret browsing, or `Shift` and the arrow keys) can be highlighted like one made with the mouse;
+- Link previews follow WCAG 1.4.13: a preview also opens when its link takes keyboard focus, `Escape` closes it without moving focus, a key locks it at once instead of waiting a second and a half, and it stays while the pointer is over it;
+- A PDF is read through the text layer PDF.js lays over each page; a scanned PDF without text has nothing a screen reader can read, and the document screen says so;
+- Read-aloud follows EPUB Media Overlays where the book has them (see the roadmap's Reader part), as the European Accessibility Act asks of books that have audio with their text.
+
+### Themes, motion and depth
+
+- Motion is a user setting with three values: follow the system (`prefers-reduced-motion`, the default), reduce, or full. Reduced motion turns page turns into an instant change or a short fade, shows the 3D book without turning pages in 3D, makes the 3D scroll a plain scroll, and stops the festive themes' moving decorations (falling snow, flying bats), leaving them still. This covers WCAG 2.3.3;
+- Nothing flashes more than three times a second (WCAG 2.3.1), and any animation that starts by itself and lasts more than five seconds can be paused (WCAG 2.2.2). The festive themes are tested against both before they ship, and stay off when the user turns them off;
+- Every theme is a set of CSS variables, and a test computes the contrast of each pair it uses: 4.5:1 for text, 3:1 for large text, for the boundaries of controls and for focus (WCAG 1.4.3 and 1.4.11). A theme that fails does not ship, the festive ones included;
+- The skeuomorphic theme's depth is never the only way to tell something: a pressed button, a selected tab or a field's boundary also changes color, border or an icon, contrasting 3:1, so a user who cannot see the shadow, or a forced-colors mode that removes it, still knows (WCAG 1.4.1 and 1.4.11);
+- In `forced-colors` mode (Windows contrast themes), the interface uses the system's colors, drops textures and shadows, which the browser removes anyway, and keeps borders and focus as outlines, which the browser keeps;
+- `prefers-color-scheme` chooses between light and dark until the user picks a theme, `prefers-contrast: more` picks the high-contrast theme, and `prefers-reduced-transparency` makes translucent panels opaque ([Media Queries Level 5](https://www.w3.org/TR/mediaqueries-5/));
+- Outside the book, the interface works at 400% zoom and 320 CSS pixels of width without scrolling sideways (WCAG 1.4.10), and survives the text spacing of WCAG 1.4.12, as the book already does.
+
+### The books' own accessibility
+
+- On upload, lum reads the accessibility metadata of an EPUB's package document, as [EPUB Accessibility 1.1](https://www.w3.org/TR/epub-a11y-11/) defines it: the schema.org properties `accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard` and `accessibilitySummary`, and the conformance claim in `dcterms:conformsTo` with its certifier. It stores their standard values on the `Manifestation`, never translated labels, as the project's rule on standards asks;
+- The document screen shows them as the W3C [Accessibility Metadata Display Guide 2.1](https://www.w3.org/publishing/a11y/metadata-display-guide/guidelines/) and its [EPUB techniques](https://www.w3.org/publishing/a11y/metadata-display-guide/techniques/epub/) describe: "Ways of reading" and "Conformance" always, even when the book says nothing, then navigation, rich content, hazards, the publisher's summary and further information when the book has them. Where the book says nothing, it shows "No information is available", never a claim that the book is inaccessible;
+- The documents screen filters by ways of reading (for example, readable by a screen reader, or with prerecorded audio) and by hazards, and the OPDS feed carries the same metadata;
+- lum never builds a profile of a user's needs from their settings or searches: reader settings that may reveal a disability are private to their user, never shown to other users and never sent to external sources, as EPUB Accessibility asks of reading systems.
+
+### Tests
+
+- Every screen is checked by [axe-core](https://github.com/dequelabs/axe-core) through [Playwright](https://playwright.dev/docs/accessibility-testing) (`@axe-core/playwright`), with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, in each theme and with reduced motion emulated, and any violation fails CI. The reader is checked with a sample book; if axe cannot reach inside the sandboxed frame, a test page shows the same sample unit outside it;
+- Automated checks find only part of the problems, about 57% of them by volume in Deque's study of 2,000 audits ([Deque](https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues)), so Playwright also runs the main flows with the keyboard alone (sign in, upload, find a book, read it, highlight, write a note) and checks focus at each step;
+- `npm run check` fails on Svelte's accessibility warnings, which the compiler raises for missing alternative text, handlers on elements that are not controls and similar faults;
+- Before each release, the reader and the main flows are tried by hand with screen readers, following a checklist in the `release` skill: NVDA and JAWS on Windows, VoiceOver on macOS and iOS, TalkBack on Android and Orca on Linux;
+- The repository publishes an accessibility statement (the target, what does not meet it yet, how to report a problem) and an issue template for accessibility reports.
+
+### Legal context
+
+lum is free software and sells no service, so these laws do not bind the project itself; they bind some of those who run it, and lum must let them comply.
+
+- **Brazil**: the Lei Brasileira de Inclusão ([Lei 13.146/2015](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm), article 63) makes accessibility mandatory on websites kept by companies with a seat or commercial representation in Brazil and by government bodies, following internationally adopted guidelines. An instance run by a school, a library, a company or a public body falls under it. [ABNT NBR 17225:2025](https://www2.camara.leg.br/a-camara/estruturaadm/gestao-na-camara-dos-deputados/responsabilidade-social-e-ambiental/acessibilidade/pdfs/ABNTNBR17225AcessibilidadeDigitalparaWeb.pdf), published in March 2025 and written with Ceweb.br/NIC.br, is the Brazilian technical standard for web accessibility and the reference for applying article 63 ([Teletime](https://teletime.com.br/11/03/2025/abnt-lanca-norma-para-aprimorar-a-acessibilidade-de-sites/));
+- **European Union**: the European Accessibility Act applies since 28 June 2025 to e-books and the software dedicated to them when offered as a service. It asks, among other things, that a book not block assistive technology, that its accessibility be discoverable through metadata and that digital rights management not block accessibility features ([EPUB Accessibility: EU Accessibility Act Mapping](https://www.w3.org/TR/2023/NOTE-epub-a11y-eaa-mapping-20231221)). Microenterprises providing services (fewer than 10 people and at most €2 million a year) are exempt ([CCPC](https://www.ccpc.ie/business/enforcement/accessibility/european-accessibility-act-guidelines-for-microenterprises/)), but a library or business in the EU offering books through lum may not be. EN 301 549 V4.1.1, published in September 2026 and moving to WCAG 2.2 AA, is set to become the harmonised standard that presumes conformity ([Davis Wright Tremaine](https://www.dwt.com/insights/2026/09/european-accessibility-act-ict-standards-update)).
+
+### Standards
+
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) (ISO/IEC 40500:2025, [W3C announcement](https://www.w3.org/WAI/news/2025-10-21/wcag22-iso)): The conformance target, level AA and the AAA criteria above;
+- [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/) and the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/), with its [keyboard interface practices](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/): Roles, states and the keyboard behavior of every widget, and which shortcut keys to avoid;
+- [DPUB-ARIA 1.1](https://www.w3.org/TR/dpub-aria/) (candidate recommendation): The roles of a book's structure (notes, chapters, page breaks);
+- [EPUB Accessibility 1.1](https://www.w3.org/TR/epub-a11y-11/): A book's discovery metadata and conformance claim;
+- [Accessibility Metadata Display Guide for Digital Publications 2.1](https://www.w3.org/publishing/a11y/metadata-display-guide/guidelines/) (W3C Publishing Community Group, December 2025): How that metadata is shown;
+- [Media Queries Level 5](https://www.w3.org/TR/mediaqueries-5/): `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`, `prefers-color-scheme` and `prefers-reduced-transparency`;
+- [EN 301 549 V4.1.1](https://www.dwt.com/insights/2026/09/european-accessibility-act-ict-standards-update) and [ABNT NBR 17225](https://www2.camara.leg.br/a-camara/estruturaadm/gestao-na-camara-dos-deputados/responsabilidade-social-e-ambiental/acessibilidade/pdfs/ABNTNBR17225AcessibilidadeDigitalparaWeb.pdf): The European and Brazilian standards that rest on the same target;
+- [WCAG 3](https://www.w3.org/TR/wcag3) (working draft): Followed, not targeted.
+
 ## Web API 
 
 ### Conventions
