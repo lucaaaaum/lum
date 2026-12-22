@@ -866,9 +866,14 @@
 		if (selecting()) {
 			return;
 		}
-		const annotation = annotationAt(event.clientX, event.clientY);
-		if (annotation) {
-			post({ type: 'annotation', ...annotation });
+		const found = annotationsAt(event.clientX, event.clientY);
+		if (found.length > 0) {
+			const range = ranges.get(found[0].id);
+			post({
+				type: 'annotation',
+				ids: found.map(({ id }) => id),
+				rect: range ? linesOnScreen(range) : null
+			});
 			return;
 		}
 		if (flow !== 'paged') {
@@ -1662,55 +1667,207 @@
 				}
 			}
 		}
-		color('lum-own', (annotation) => annotation.own && !annotation.color);
-		colorCollections();
-		color('lum-others', (annotation) => !annotation.own);
-		color('lum-emphasized', (annotation) => annotation.id === emphasized, 1);
+		/** @type {Map<string, Range[]>} */
+		const painted = new Map();
+		for (const [unit, spans] of spansByUnit()) {
+			const flat = textOfUnit(unit);
+			if (flat) {
+				fill(spans, flat, painted);
+				underline(spans, flat, painted);
+			}
+		}
+		const emphasis = emphasized === null ? null : ranges.get(emphasized);
+		if (emphasis) {
+			painted.set('lum-emphasized', [emphasis]);
+		}
+		register(painted);
 		reportMarks();
 	}
 
-	// Each collection's color is a highlight of its own, whose rule is written
-	// when the first annotation of that color arrives.
-	const collectionStyles = new CSSStyleSheet();
-	document.adoptedStyleSheets = [collectionStyles];
-	/** @type {Set<string>} */
-	const collectionColors = new Set();
+	/**
+	 * A highlight and the characters of its unit it covers.
+	 * @typedef {{annotation: Annotation, start: number, end: number}} Span
+	 */
 
-	function colorCollections() {
-		for (const { color } of annotations) {
-			if (/^#[0-9a-f]{6}$/.test(color) && !collectionColors.has(color)) {
-				collectionColors.add(color);
-				collectionStyles.insertRule(`::highlight(${highlightOf(color)}) { background-color: ${color}59; }`);
+	/** The highlights found in each unit drawn, by where they start, the longest first. */
+	function spansByUnit() {
+		/** @type {Map<string, Span[]>} */
+		const units = new Map();
+		for (const annotation of annotations) {
+			const range = ranges.get(annotation.id);
+			const flat = range && !annotation.bookmark ? textOfUnit(annotation.unit) : null;
+			if (!range || !flat) {
+				continue;
+			}
+			const { start, end } = covered(flat, range);
+			if (start < end) {
+				const spans = units.get(annotation.unit) ?? [];
+				spans.push({ annotation, start, end });
+				units.set(annotation.unit, spans);
 			}
 		}
-		for (const each of collectionColors) {
-			color(highlightOf(each), (annotation) => annotation.color === each);
+		for (const spans of units.values()) {
+			spans.sort((a, b) => a.start - b.start || b.end - a.end);
 		}
-	}
-
-	/** @param {string} color */
-	function highlightOf(color) {
-		return `lum-collection-${color.slice(1)}`;
+		return units;
 	}
 
 	/**
-	 * @param {string} name
-	 * @param {(annotation: Annotation) => boolean} test
-	 * @param {number} priority
+	 * Fills each stretch of text with the color of the highlight on top there.
+	 * Filling with all of them would mix their colors into one that is none of
+	 * theirs, and darken the text's background with every highlight added.
+	 * @param {Span[]} spans
+	 * @param {FlatText} flat
+	 * @param {Map<string, Range[]>} painted
 	 */
-	function color(name, test, priority = 0) {
+	function fill(spans, flat, painted) {
+		const edges = [...new Set(spans.flatMap(({ start, end }) => [start, end]))].sort((a, b) => a - b);
+		let next = 0;
+		/** @type {Span[]} */
+		let here = [];
+		for (let i = 0; i < edges.length - 1; i++) {
+			here = here.filter(({ end }) => end > edges[i]);
+			while (next < spans.length && spans[next].start === edges[i]) here.push(spans[next++]);
+			if (here.length > 0) {
+				const top = here.reduce((top, span) => (above(span.annotation, top.annotation) < 0 ? span : top));
+				add(painted, fillOf(top.annotation), stretchOf(flat, edges[i], edges[i + 1]));
+			}
+		}
+	}
+
+	/**
+	 * The range of a stretch that may start or end at a space, unlike a whole
+	 * highlight. A space is kept at the place of the character after it, which
+	 * belongs to the next stretch.
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function stretchOf(flat, start, end) {
+		const { text, nodes, offsets } = flat;
+		const range = rangeOf(flat, start, end);
+		if (text[start] === ' ') {
+			range.setStart(nodes[start - 1], offsets[start - 1] + 1);
+		}
+		if (text[end - 1] === ' ') {
+			range.setEnd(nodes[end], offsets[end]);
+		}
+		return range;
+	}
+
+	/**
+	 * Which of two highlights lies on top: the shorter, which the other would
+	 * hide, then the user's own, then the last one made, as ids grow with time.
+	 * @param {Annotation} a
+	 * @param {Annotation} b
+	 */
+	function above(a, b) {
+		return a.exact.length - b.exact.length || Number(b.own) - Number(a.own) || (a.id < b.id ? 1 : -1);
+	}
+
+	/**
+	 * @param {Map<string, Range[]>} painted
+	 * @param {string} name
+	 * @param {Range} range
+	 */
+	function add(painted, name, range) {
+		painted.set(name, [...(painted.get(name) ?? []), range]);
+	}
+
+	/** @param {Annotation} annotation */
+	function fillOf({ own, color }) {
+		if (!own) {
+			return 'lum-others';
+		}
+		if (!COLOR.test(color)) {
+			return 'lum-own';
+		}
+		const name = `lum-collection-${color.slice(1)}`;
+		style(name, `background-color: ${color}59`);
+		return name;
+	}
+
+	const COLOR = /^#[0-9a-f]{6}$/;
+	const UNGROUPED = '#d9a400';
+	const OTHERS = '#4a90c2';
+	/** As many lines as fit between two lines of text. */
+	const LINES = 3;
+
+	/**
+	 * Underlines every highlight that overlaps another, from its start to its
+	 * end and each on a line of its own, so all of them can be told apart.
+	 * @param {Span[]} spans
+	 * @param {FlatText} flat
+	 * @param {Map<string, Range[]>} painted
+	 */
+	function underline(spans, flat, painted) {
+		/** @typedef {Span & {line: number, overlaps: boolean}} Placed */
+		/** @type {Placed[]} */
+		const placed = [];
+		/** @type {Placed[]} */
+		let here = [];
+		for (const span of spans) {
+			here = here.filter(({ end }) => end > span.start);
+			const taken = new Set(here.map(({ line }) => line));
+			let line = 0;
+			while (taken.has(line)) line++;
+			for (const other of here) {
+				other.overlaps = true;
+			}
+			const added = { ...span, line, overlaps: here.length > 0 };
+			here.push(added);
+			placed.push(added);
+		}
+		for (const { annotation, start, end, line, overlaps } of placed) {
+			if (overlaps && line < LINES) {
+				add(painted, lineOf(annotation, line), rangeOf(flat, start, end));
+			}
+		}
+	}
+
+	/**
+	 * @param {Annotation} annotation
+	 * @param {number} line
+	 */
+	function lineOf({ own, color }, line) {
+		const shown = own ? (COLOR.test(color) ? color : UNGROUPED) : OTHERS;
+		const name = `lum-line-${line}-${shown.slice(1)}`;
+		style(
+			name,
+			`text-decoration: underline 0.1em ${shown}; text-underline-offset: ${(0.12 + line * 0.15).toFixed(2)}em`
+		);
+		return name;
+	}
+
+	// Each color is a highlight of its own, whose rule is written when the
+	// first annotation that needs it arrives.
+	const highlightStyles = new CSSStyleSheet();
+	document.adoptedStyleSheets = [highlightStyles];
+	/** @type {Set<string>} */
+	const styled = new Set();
+
+	/**
+	 * @param {string} name
+	 * @param {string} declarations
+	 */
+	function style(name, declarations) {
+		if (!styled.has(name)) {
+			styled.add(name);
+			highlightStyles.insertRule(`::highlight(${name}) { ${declarations}; }`);
+		}
+	}
+
+	/** @param {Map<string, Range[]>} painted */
+	function register(painted) {
 		if (!('highlights' in CSS)) {
 			return;
 		}
-		const highlight = new Highlight();
-		highlight.priority = priority;
-		for (const annotation of annotations) {
-			const range = ranges.get(annotation.id);
-			if (range && !annotation.bookmark && test(annotation)) {
-				highlight.add(range);
-			}
+		CSS.highlights.clear();
+		for (const [name, found] of painted) {
+			const highlight = new Highlight(...found);
+			highlight.priority = name === 'lum-emphasized' ? 1 : 0;
+			CSS.highlights.set(name, highlight);
 		}
-		CSS.highlights.set(name, highlight);
 	}
 
 	/**
@@ -1885,27 +2042,24 @@
 	}
 
 	/**
-	 * The annotation at a point of the screen, the shortest when several
-	 * overlap there, since a longer one can still be reached elsewhere.
+	 * The highlights at a point of the screen, the one on top first.
 	 * @param {number} x
 	 * @param {number} y
 	 */
-	function annotationAt(x, y) {
-		/** @type {{id: string, rect: object | null, length: number} | null} */
-		let found = null;
-		for (const { id, unit, bookmark, exact } of annotations) {
-			const range = ranges.get(id);
-			if (!range || bookmark || !hasPageOnScreen(unit) || (found && found.length <= exact.length)) {
-				continue;
-			}
-			const hit = rectsOnScreen(range).some(
-				(rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-			);
-			if (hit) {
-				found = { id, rect: linesOnScreen(range), length: exact.length };
-			}
-		}
-		return found && { id: found.id, rect: found.rect };
+	function annotationsAt(x, y) {
+		return annotations
+			.filter(({ id, unit, bookmark }) => {
+				const range = ranges.get(id);
+				return (
+					range &&
+					!bookmark &&
+					hasPageOnScreen(unit) &&
+					rectsOnScreen(range).some(
+						(rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+					)
+				);
+			})
+			.sort(above);
 	}
 
 	// A selection is reported once it settles: after the mouse button is

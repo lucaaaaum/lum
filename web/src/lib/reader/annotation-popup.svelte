@@ -2,10 +2,18 @@
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import type { Annotation, AnnotationTarget } from '#lib/annotations.js';
 
-	/** What the popup over the book is about: a passage just selected, or an annotation. */
+	/** What the popup over the book is about: a passage to highlight, an annotation, or those that overlap where the user clicked. */
 	export type Focus =
-		| { kind: 'passage'; anchor: Anchor; target: AnnotationTarget; writing: boolean }
-		| { kind: 'annotation'; anchor: Anchor; annotation: Annotation };
+		| {
+				kind: 'passage';
+				anchor: Anchor;
+				target: AnnotationTarget;
+				/** Whether it is what the user has selected, rather than the passage of a highlight. */
+				selected: boolean;
+				writing: boolean;
+		  }
+		| { kind: 'annotation'; anchor: Anchor; annotation: Annotation }
+		| { kind: 'annotations'; anchor: Anchor; annotations: Annotation[] };
 </script>
 
 <script lang="ts">
@@ -13,6 +21,7 @@
 	import { createMutation } from '@tanstack/svelte-query';
 	import { createAnnotation, maxPassageLength } from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
+	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import Popup from '#lib/components/popup/popup.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -28,6 +37,10 @@
 		defaultVisibility,
 		instance,
 		onwrite,
+		onchoose,
+		onagain,
+		onemphasize,
+		onchange,
 		onclose
 	}: {
 		documentId: string;
@@ -39,6 +52,14 @@
 		instance: string;
 		/** Called when the user chooses to write a note on the passage. */
 		onwrite: () => void;
+		/** Called with the one the user picks among those that overlap. */
+		onchoose: (annotation: Annotation) => void;
+		/** Called to highlight the passage of an annotation once more. */
+		onagain: (annotation: Annotation) => void;
+		/** Called with the annotation pointed at in the list, so its passage stands out, and with null when none is. */
+		onemphasize: (annotationId: string | null) => void;
+		/** Called with whether the form holds something not saved yet. */
+		onchange: (changed: boolean) => void;
 		onclose: () => void;
 	} = $props();
 
@@ -54,7 +75,43 @@
 </script>
 
 <Popup anchor={focus.anchor} role="dialog" label={m.annotation()}>
-	{#if focus.kind === 'annotation' && focus.annotation.user.id !== userId}
+	{#if focus.kind === 'annotations'}
+		<p class="mb-2 text-xs text-muted-foreground">{m.annotations_here()}</p>
+		<ul class="-mx-1.5 grid w-[min(22rem,calc(100vw-3rem))] gap-1">
+			{#each focus.annotations as annotation (annotation.id)}
+				{@const own = annotation.user.id === userId}
+				<li>
+					<button
+						class="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-accent"
+						onclick={() => onchoose(annotation)}
+						onpointerenter={() => onemphasize(annotation.id)}
+						onpointerleave={() => onemphasize(null)}
+						onfocus={() => onemphasize(annotation.id)}
+						onblur={() => onemphasize(null)}
+					>
+						<span class="mt-1 flex">
+							<CollectionDot
+								color={own ? (annotation.collection?.color ?? '#d9a400') : '#4a90c2'}
+							/>
+						</span>
+						<span class="min-w-0 flex-1">
+							<span class="block truncate font-medium">
+								{own
+									? (annotation.collection?.name ?? m.collection_none())
+									: annotation.user.name || annotation.user.username}
+							</span>
+							<span class="line-clamp-2 font-serif break-words text-muted-foreground">
+								{annotation.target.exact}
+							</span>
+							{#if annotation.body}
+								<span class="line-clamp-1 text-xs break-words">{annotation.body}</span>
+							{/if}
+						</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{:else if focus.kind === 'annotation' && focus.annotation.user.id !== userId}
 		<div class="grid gap-1">
 			<p class="text-xs text-muted-foreground">
 				{focus.annotation.user.name || focus.annotation.user.username}
@@ -74,6 +131,8 @@
 				{shareable}
 				{defaultVisibility}
 				{instance}
+				{onagain}
+				{onchange}
 				{onclose}
 			/>
 		</div>
