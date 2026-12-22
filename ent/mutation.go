@@ -9,6 +9,7 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentname"
 	"lum/ent/agentrelation"
+	"lum/ent/annotation"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -28,6 +29,7 @@ import (
 	"lum/ent/usersettings"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/annotations"
 	"lum/internal/domain/auth"
 	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
@@ -55,6 +57,7 @@ const (
 	TypeAgent                     = "Agent"
 	TypeAgentName                 = "AgentName"
 	TypeAgentRelation             = "AgentRelation"
+	TypeAnnotation                = "Annotation"
 	TypeCountry                   = "Country"
 	TypeDocument                  = "Document"
 	TypeExpression                = "Expression"
@@ -4196,6 +4199,1307 @@ func (m *AgentRelationMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown AgentRelation edge %s", name)
 }
 
+// AnnotationMutation represents an operation that mutates the Annotation nodes in the graph.
+type AnnotationMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	motivation           *annotations.Motivation
+	visibility           *sharing.Visibility
+	body                 *string
+	unit_id              *string
+	cfi                  *string
+	exact                *string
+	prefix               *string
+	suffix               *string
+	progression          *float64
+	addprogression       *float64
+	total_progression    *float64
+	addtotal_progression *float64
+	clearedFields        map[string]struct{}
+	user                 *uuid.UUID
+	cleareduser          bool
+	document             *uuid.UUID
+	cleareddocument      bool
+	done                 bool
+	oldValue             func(context.Context) (*Annotation, error)
+	predicates           []predicate.Annotation
+}
+
+var _ ent.Mutation = (*AnnotationMutation)(nil)
+
+// annotationOption allows management of the mutation configuration using functional options.
+type annotationOption func(*AnnotationMutation)
+
+// newAnnotationMutation creates new mutation for the Annotation entity.
+func newAnnotationMutation(c config, op Op, opts ...annotationOption) *AnnotationMutation {
+	m := &AnnotationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAnnotation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAnnotationID sets the ID field of the mutation.
+func withAnnotationID(id uuid.UUID) annotationOption {
+	return func(m *AnnotationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Annotation
+		)
+		m.oldValue = func(ctx context.Context) (*Annotation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Annotation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAnnotation sets the old Annotation of the mutation.
+func withAnnotation(node *Annotation) annotationOption {
+	return func(m *AnnotationMutation) {
+		m.oldValue = func(context.Context) (*Annotation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AnnotationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AnnotationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Annotation entities.
+func (m *AnnotationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AnnotationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AnnotationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Annotation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AnnotationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AnnotationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AnnotationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AnnotationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AnnotationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AnnotationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *AnnotationMutation) SetUserID(u uuid.UUID) {
+	m.user = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *AnnotationMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *AnnotationMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *AnnotationMutation) SetDocumentID(u uuid.UUID) {
+	m.document = &u
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *AnnotationMutation) DocumentID() (r uuid.UUID, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldDocumentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *AnnotationMutation) ResetDocumentID() {
+	m.document = nil
+}
+
+// SetMotivation sets the "motivation" field.
+func (m *AnnotationMutation) SetMotivation(a annotations.Motivation) {
+	m.motivation = &a
+}
+
+// Motivation returns the value of the "motivation" field in the mutation.
+func (m *AnnotationMutation) Motivation() (r annotations.Motivation, exists bool) {
+	v := m.motivation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMotivation returns the old "motivation" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldMotivation(ctx context.Context) (v annotations.Motivation, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMotivation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMotivation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMotivation: %w", err)
+	}
+	return oldValue.Motivation, nil
+}
+
+// ResetMotivation resets all changes to the "motivation" field.
+func (m *AnnotationMutation) ResetMotivation() {
+	m.motivation = nil
+}
+
+// SetVisibility sets the "visibility" field.
+func (m *AnnotationMutation) SetVisibility(s sharing.Visibility) {
+	m.visibility = &s
+}
+
+// Visibility returns the value of the "visibility" field in the mutation.
+func (m *AnnotationMutation) Visibility() (r sharing.Visibility, exists bool) {
+	v := m.visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisibility returns the old "visibility" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldVisibility(ctx context.Context) (v sharing.Visibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+	}
+	return oldValue.Visibility, nil
+}
+
+// ResetVisibility resets all changes to the "visibility" field.
+func (m *AnnotationMutation) ResetVisibility() {
+	m.visibility = nil
+}
+
+// SetBody sets the "body" field.
+func (m *AnnotationMutation) SetBody(s string) {
+	m.body = &s
+}
+
+// Body returns the value of the "body" field in the mutation.
+func (m *AnnotationMutation) Body() (r string, exists bool) {
+	v := m.body
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBody returns the old "body" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldBody(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBody is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBody requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBody: %w", err)
+	}
+	return oldValue.Body, nil
+}
+
+// ClearBody clears the value of the "body" field.
+func (m *AnnotationMutation) ClearBody() {
+	m.body = nil
+	m.clearedFields[annotation.FieldBody] = struct{}{}
+}
+
+// BodyCleared returns if the "body" field was cleared in this mutation.
+func (m *AnnotationMutation) BodyCleared() bool {
+	_, ok := m.clearedFields[annotation.FieldBody]
+	return ok
+}
+
+// ResetBody resets all changes to the "body" field.
+func (m *AnnotationMutation) ResetBody() {
+	m.body = nil
+	delete(m.clearedFields, annotation.FieldBody)
+}
+
+// SetUnitID sets the "unit_id" field.
+func (m *AnnotationMutation) SetUnitID(s string) {
+	m.unit_id = &s
+}
+
+// UnitID returns the value of the "unit_id" field in the mutation.
+func (m *AnnotationMutation) UnitID() (r string, exists bool) {
+	v := m.unit_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnitID returns the old "unit_id" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldUnitID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnitID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnitID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnitID: %w", err)
+	}
+	return oldValue.UnitID, nil
+}
+
+// ResetUnitID resets all changes to the "unit_id" field.
+func (m *AnnotationMutation) ResetUnitID() {
+	m.unit_id = nil
+}
+
+// SetCfi sets the "cfi" field.
+func (m *AnnotationMutation) SetCfi(s string) {
+	m.cfi = &s
+}
+
+// Cfi returns the value of the "cfi" field in the mutation.
+func (m *AnnotationMutation) Cfi() (r string, exists bool) {
+	v := m.cfi
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCfi returns the old "cfi" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldCfi(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCfi is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCfi requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCfi: %w", err)
+	}
+	return oldValue.Cfi, nil
+}
+
+// ClearCfi clears the value of the "cfi" field.
+func (m *AnnotationMutation) ClearCfi() {
+	m.cfi = nil
+	m.clearedFields[annotation.FieldCfi] = struct{}{}
+}
+
+// CfiCleared returns if the "cfi" field was cleared in this mutation.
+func (m *AnnotationMutation) CfiCleared() bool {
+	_, ok := m.clearedFields[annotation.FieldCfi]
+	return ok
+}
+
+// ResetCfi resets all changes to the "cfi" field.
+func (m *AnnotationMutation) ResetCfi() {
+	m.cfi = nil
+	delete(m.clearedFields, annotation.FieldCfi)
+}
+
+// SetExact sets the "exact" field.
+func (m *AnnotationMutation) SetExact(s string) {
+	m.exact = &s
+}
+
+// Exact returns the value of the "exact" field in the mutation.
+func (m *AnnotationMutation) Exact() (r string, exists bool) {
+	v := m.exact
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExact returns the old "exact" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldExact(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExact is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExact requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExact: %w", err)
+	}
+	return oldValue.Exact, nil
+}
+
+// ClearExact clears the value of the "exact" field.
+func (m *AnnotationMutation) ClearExact() {
+	m.exact = nil
+	m.clearedFields[annotation.FieldExact] = struct{}{}
+}
+
+// ExactCleared returns if the "exact" field was cleared in this mutation.
+func (m *AnnotationMutation) ExactCleared() bool {
+	_, ok := m.clearedFields[annotation.FieldExact]
+	return ok
+}
+
+// ResetExact resets all changes to the "exact" field.
+func (m *AnnotationMutation) ResetExact() {
+	m.exact = nil
+	delete(m.clearedFields, annotation.FieldExact)
+}
+
+// SetPrefix sets the "prefix" field.
+func (m *AnnotationMutation) SetPrefix(s string) {
+	m.prefix = &s
+}
+
+// Prefix returns the value of the "prefix" field in the mutation.
+func (m *AnnotationMutation) Prefix() (r string, exists bool) {
+	v := m.prefix
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrefix returns the old "prefix" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldPrefix(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrefix is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrefix requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrefix: %w", err)
+	}
+	return oldValue.Prefix, nil
+}
+
+// ClearPrefix clears the value of the "prefix" field.
+func (m *AnnotationMutation) ClearPrefix() {
+	m.prefix = nil
+	m.clearedFields[annotation.FieldPrefix] = struct{}{}
+}
+
+// PrefixCleared returns if the "prefix" field was cleared in this mutation.
+func (m *AnnotationMutation) PrefixCleared() bool {
+	_, ok := m.clearedFields[annotation.FieldPrefix]
+	return ok
+}
+
+// ResetPrefix resets all changes to the "prefix" field.
+func (m *AnnotationMutation) ResetPrefix() {
+	m.prefix = nil
+	delete(m.clearedFields, annotation.FieldPrefix)
+}
+
+// SetSuffix sets the "suffix" field.
+func (m *AnnotationMutation) SetSuffix(s string) {
+	m.suffix = &s
+}
+
+// Suffix returns the value of the "suffix" field in the mutation.
+func (m *AnnotationMutation) Suffix() (r string, exists bool) {
+	v := m.suffix
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuffix returns the old "suffix" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldSuffix(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuffix is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuffix requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuffix: %w", err)
+	}
+	return oldValue.Suffix, nil
+}
+
+// ClearSuffix clears the value of the "suffix" field.
+func (m *AnnotationMutation) ClearSuffix() {
+	m.suffix = nil
+	m.clearedFields[annotation.FieldSuffix] = struct{}{}
+}
+
+// SuffixCleared returns if the "suffix" field was cleared in this mutation.
+func (m *AnnotationMutation) SuffixCleared() bool {
+	_, ok := m.clearedFields[annotation.FieldSuffix]
+	return ok
+}
+
+// ResetSuffix resets all changes to the "suffix" field.
+func (m *AnnotationMutation) ResetSuffix() {
+	m.suffix = nil
+	delete(m.clearedFields, annotation.FieldSuffix)
+}
+
+// SetProgression sets the "progression" field.
+func (m *AnnotationMutation) SetProgression(f float64) {
+	m.progression = &f
+	m.addprogression = nil
+}
+
+// Progression returns the value of the "progression" field in the mutation.
+func (m *AnnotationMutation) Progression() (r float64, exists bool) {
+	v := m.progression
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProgression returns the old "progression" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldProgression(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProgression is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProgression requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProgression: %w", err)
+	}
+	return oldValue.Progression, nil
+}
+
+// AddProgression adds f to the "progression" field.
+func (m *AnnotationMutation) AddProgression(f float64) {
+	if m.addprogression != nil {
+		*m.addprogression += f
+	} else {
+		m.addprogression = &f
+	}
+}
+
+// AddedProgression returns the value that was added to the "progression" field in this mutation.
+func (m *AnnotationMutation) AddedProgression() (r float64, exists bool) {
+	v := m.addprogression
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetProgression resets all changes to the "progression" field.
+func (m *AnnotationMutation) ResetProgression() {
+	m.progression = nil
+	m.addprogression = nil
+}
+
+// SetTotalProgression sets the "total_progression" field.
+func (m *AnnotationMutation) SetTotalProgression(f float64) {
+	m.total_progression = &f
+	m.addtotal_progression = nil
+}
+
+// TotalProgression returns the value of the "total_progression" field in the mutation.
+func (m *AnnotationMutation) TotalProgression() (r float64, exists bool) {
+	v := m.total_progression
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalProgression returns the old "total_progression" field's value of the Annotation entity.
+// If the Annotation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationMutation) OldTotalProgression(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalProgression is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalProgression requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalProgression: %w", err)
+	}
+	return oldValue.TotalProgression, nil
+}
+
+// AddTotalProgression adds f to the "total_progression" field.
+func (m *AnnotationMutation) AddTotalProgression(f float64) {
+	if m.addtotal_progression != nil {
+		*m.addtotal_progression += f
+	} else {
+		m.addtotal_progression = &f
+	}
+}
+
+// AddedTotalProgression returns the value that was added to the "total_progression" field in this mutation.
+func (m *AnnotationMutation) AddedTotalProgression() (r float64, exists bool) {
+	v := m.addtotal_progression
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalProgression resets all changes to the "total_progression" field.
+func (m *AnnotationMutation) ResetTotalProgression() {
+	m.total_progression = nil
+	m.addtotal_progression = nil
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *AnnotationMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[annotation.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *AnnotationMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *AnnotationMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *AnnotationMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// ClearDocument clears the "document" edge to the Document entity.
+func (m *AnnotationMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[annotation.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the Document entity was cleared.
+func (m *AnnotationMutation) DocumentCleared() bool {
+	return m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *AnnotationMutation) DocumentIDs() (ids []uuid.UUID) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *AnnotationMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
+// Where appends a list predicates to the AnnotationMutation builder.
+func (m *AnnotationMutation) Where(ps ...predicate.Annotation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AnnotationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AnnotationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Annotation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AnnotationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AnnotationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Annotation).
+func (m *AnnotationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AnnotationMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.created_at != nil {
+		fields = append(fields, annotation.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, annotation.FieldUpdatedAt)
+	}
+	if m.user != nil {
+		fields = append(fields, annotation.FieldUserID)
+	}
+	if m.document != nil {
+		fields = append(fields, annotation.FieldDocumentID)
+	}
+	if m.motivation != nil {
+		fields = append(fields, annotation.FieldMotivation)
+	}
+	if m.visibility != nil {
+		fields = append(fields, annotation.FieldVisibility)
+	}
+	if m.body != nil {
+		fields = append(fields, annotation.FieldBody)
+	}
+	if m.unit_id != nil {
+		fields = append(fields, annotation.FieldUnitID)
+	}
+	if m.cfi != nil {
+		fields = append(fields, annotation.FieldCfi)
+	}
+	if m.exact != nil {
+		fields = append(fields, annotation.FieldExact)
+	}
+	if m.prefix != nil {
+		fields = append(fields, annotation.FieldPrefix)
+	}
+	if m.suffix != nil {
+		fields = append(fields, annotation.FieldSuffix)
+	}
+	if m.progression != nil {
+		fields = append(fields, annotation.FieldProgression)
+	}
+	if m.total_progression != nil {
+		fields = append(fields, annotation.FieldTotalProgression)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AnnotationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case annotation.FieldCreatedAt:
+		return m.CreatedAt()
+	case annotation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case annotation.FieldUserID:
+		return m.UserID()
+	case annotation.FieldDocumentID:
+		return m.DocumentID()
+	case annotation.FieldMotivation:
+		return m.Motivation()
+	case annotation.FieldVisibility:
+		return m.Visibility()
+	case annotation.FieldBody:
+		return m.Body()
+	case annotation.FieldUnitID:
+		return m.UnitID()
+	case annotation.FieldCfi:
+		return m.Cfi()
+	case annotation.FieldExact:
+		return m.Exact()
+	case annotation.FieldPrefix:
+		return m.Prefix()
+	case annotation.FieldSuffix:
+		return m.Suffix()
+	case annotation.FieldProgression:
+		return m.Progression()
+	case annotation.FieldTotalProgression:
+		return m.TotalProgression()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AnnotationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case annotation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case annotation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case annotation.FieldUserID:
+		return m.OldUserID(ctx)
+	case annotation.FieldDocumentID:
+		return m.OldDocumentID(ctx)
+	case annotation.FieldMotivation:
+		return m.OldMotivation(ctx)
+	case annotation.FieldVisibility:
+		return m.OldVisibility(ctx)
+	case annotation.FieldBody:
+		return m.OldBody(ctx)
+	case annotation.FieldUnitID:
+		return m.OldUnitID(ctx)
+	case annotation.FieldCfi:
+		return m.OldCfi(ctx)
+	case annotation.FieldExact:
+		return m.OldExact(ctx)
+	case annotation.FieldPrefix:
+		return m.OldPrefix(ctx)
+	case annotation.FieldSuffix:
+		return m.OldSuffix(ctx)
+	case annotation.FieldProgression:
+		return m.OldProgression(ctx)
+	case annotation.FieldTotalProgression:
+		return m.OldTotalProgression(ctx)
+	}
+	return nil, fmt.Errorf("unknown Annotation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AnnotationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case annotation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case annotation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case annotation.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case annotation.FieldDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
+		return nil
+	case annotation.FieldMotivation:
+		v, ok := value.(annotations.Motivation)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMotivation(v)
+		return nil
+	case annotation.FieldVisibility:
+		v, ok := value.(sharing.Visibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisibility(v)
+		return nil
+	case annotation.FieldBody:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBody(v)
+		return nil
+	case annotation.FieldUnitID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnitID(v)
+		return nil
+	case annotation.FieldCfi:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCfi(v)
+		return nil
+	case annotation.FieldExact:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExact(v)
+		return nil
+	case annotation.FieldPrefix:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrefix(v)
+		return nil
+	case annotation.FieldSuffix:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuffix(v)
+		return nil
+	case annotation.FieldProgression:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProgression(v)
+		return nil
+	case annotation.FieldTotalProgression:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalProgression(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AnnotationMutation) AddedFields() []string {
+	var fields []string
+	if m.addprogression != nil {
+		fields = append(fields, annotation.FieldProgression)
+	}
+	if m.addtotal_progression != nil {
+		fields = append(fields, annotation.FieldTotalProgression)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AnnotationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case annotation.FieldProgression:
+		return m.AddedProgression()
+	case annotation.FieldTotalProgression:
+		return m.AddedTotalProgression()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AnnotationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case annotation.FieldProgression:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProgression(v)
+		return nil
+	case annotation.FieldTotalProgression:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalProgression(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AnnotationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(annotation.FieldBody) {
+		fields = append(fields, annotation.FieldBody)
+	}
+	if m.FieldCleared(annotation.FieldCfi) {
+		fields = append(fields, annotation.FieldCfi)
+	}
+	if m.FieldCleared(annotation.FieldExact) {
+		fields = append(fields, annotation.FieldExact)
+	}
+	if m.FieldCleared(annotation.FieldPrefix) {
+		fields = append(fields, annotation.FieldPrefix)
+	}
+	if m.FieldCleared(annotation.FieldSuffix) {
+		fields = append(fields, annotation.FieldSuffix)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AnnotationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AnnotationMutation) ClearField(name string) error {
+	switch name {
+	case annotation.FieldBody:
+		m.ClearBody()
+		return nil
+	case annotation.FieldCfi:
+		m.ClearCfi()
+		return nil
+	case annotation.FieldExact:
+		m.ClearExact()
+		return nil
+	case annotation.FieldPrefix:
+		m.ClearPrefix()
+		return nil
+	case annotation.FieldSuffix:
+		m.ClearSuffix()
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AnnotationMutation) ResetField(name string) error {
+	switch name {
+	case annotation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case annotation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case annotation.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case annotation.FieldDocumentID:
+		m.ResetDocumentID()
+		return nil
+	case annotation.FieldMotivation:
+		m.ResetMotivation()
+		return nil
+	case annotation.FieldVisibility:
+		m.ResetVisibility()
+		return nil
+	case annotation.FieldBody:
+		m.ResetBody()
+		return nil
+	case annotation.FieldUnitID:
+		m.ResetUnitID()
+		return nil
+	case annotation.FieldCfi:
+		m.ResetCfi()
+		return nil
+	case annotation.FieldExact:
+		m.ResetExact()
+		return nil
+	case annotation.FieldPrefix:
+		m.ResetPrefix()
+		return nil
+	case annotation.FieldSuffix:
+		m.ResetSuffix()
+		return nil
+	case annotation.FieldProgression:
+		m.ResetProgression()
+		return nil
+	case annotation.FieldTotalProgression:
+		m.ResetTotalProgression()
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AnnotationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, annotation.EdgeUser)
+	}
+	if m.document != nil {
+		edges = append(edges, annotation.EdgeDocument)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AnnotationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case annotation.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case annotation.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AnnotationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AnnotationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AnnotationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, annotation.EdgeUser)
+	}
+	if m.cleareddocument {
+		edges = append(edges, annotation.EdgeDocument)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AnnotationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case annotation.EdgeUser:
+		return m.cleareduser
+	case annotation.EdgeDocument:
+		return m.cleareddocument
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AnnotationMutation) ClearEdge(name string) error {
+	switch name {
+	case annotation.EdgeUser:
+		m.ClearUser()
+		return nil
+	case annotation.EdgeDocument:
+		m.ClearDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AnnotationMutation) ResetEdge(name string) error {
+	switch name {
+	case annotation.EdgeUser:
+		m.ResetUser()
+		return nil
+	case annotation.EdgeDocument:
+		m.ResetDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown Annotation edge %s", name)
+}
+
 // CountryMutation represents an operation that mutates the Country nodes in the graph.
 type CountryMutation struct {
 	config
@@ -5112,6 +6416,9 @@ type DocumentMutation struct {
 	readings             map[uuid.UUID]struct{}
 	removedreadings      map[uuid.UUID]struct{}
 	clearedreadings      bool
+	annotations          map[uuid.UUID]struct{}
+	removedannotations   map[uuid.UUID]struct{}
+	clearedannotations   bool
 	shelf_entries        map[uuid.UUID]struct{}
 	removedshelf_entries map[uuid.UUID]struct{}
 	clearedshelf_entries bool
@@ -5735,6 +7042,60 @@ func (m *DocumentMutation) ResetReadings() {
 	m.removedreadings = nil
 }
 
+// AddAnnotationIDs adds the "annotations" edge to the Annotation entity by ids.
+func (m *DocumentMutation) AddAnnotationIDs(ids ...uuid.UUID) {
+	if m.annotations == nil {
+		m.annotations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.annotations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAnnotations clears the "annotations" edge to the Annotation entity.
+func (m *DocumentMutation) ClearAnnotations() {
+	m.clearedannotations = true
+}
+
+// AnnotationsCleared reports if the "annotations" edge to the Annotation entity was cleared.
+func (m *DocumentMutation) AnnotationsCleared() bool {
+	return m.clearedannotations
+}
+
+// RemoveAnnotationIDs removes the "annotations" edge to the Annotation entity by IDs.
+func (m *DocumentMutation) RemoveAnnotationIDs(ids ...uuid.UUID) {
+	if m.removedannotations == nil {
+		m.removedannotations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.annotations, ids[i])
+		m.removedannotations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAnnotations returns the removed IDs of the "annotations" edge to the Annotation entity.
+func (m *DocumentMutation) RemovedAnnotationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedannotations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AnnotationsIDs returns the "annotations" edge IDs in the mutation.
+func (m *DocumentMutation) AnnotationsIDs() (ids []uuid.UUID) {
+	for id := range m.annotations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAnnotations resets all changes to the "annotations" edge.
+func (m *DocumentMutation) ResetAnnotations() {
+	m.annotations = nil
+	m.clearedannotations = false
+	m.removedannotations = nil
+}
+
 // AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by ids.
 func (m *DocumentMutation) AddShelfEntryIDs(ids ...uuid.UUID) {
 	if m.shelf_entries == nil {
@@ -6085,7 +7446,7 @@ func (m *DocumentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *DocumentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.file != nil {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -6097,6 +7458,9 @@ func (m *DocumentMutation) AddedEdges() []string {
 	}
 	if m.readings != nil {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.annotations != nil {
+		edges = append(edges, document.EdgeAnnotations)
 	}
 	if m.shelf_entries != nil {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -6126,6 +7490,12 @@ func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeAnnotations:
+		ids := make([]ent.Value, 0, len(m.annotations))
+		for id := range m.annotations {
+			ids = append(ids, id)
+		}
+		return ids
 	case document.EdgeShelfEntries:
 		ids := make([]ent.Value, 0, len(m.shelf_entries))
 		for id := range m.shelf_entries {
@@ -6138,9 +7508,12 @@ func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DocumentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removedreadings != nil {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.removedannotations != nil {
+		edges = append(edges, document.EdgeAnnotations)
 	}
 	if m.removedshelf_entries != nil {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -6158,6 +7531,12 @@ func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeAnnotations:
+		ids := make([]ent.Value, 0, len(m.removedannotations))
+		for id := range m.removedannotations {
+			ids = append(ids, id)
+		}
+		return ids
 	case document.EdgeShelfEntries:
 		ids := make([]ent.Value, 0, len(m.removedshelf_entries))
 		for id := range m.removedshelf_entries {
@@ -6170,7 +7549,7 @@ func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *DocumentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedfile {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -6182,6 +7561,9 @@ func (m *DocumentMutation) ClearedEdges() []string {
 	}
 	if m.clearedreadings {
 		edges = append(edges, document.EdgeReadings)
+	}
+	if m.clearedannotations {
+		edges = append(edges, document.EdgeAnnotations)
 	}
 	if m.clearedshelf_entries {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -6201,6 +7583,8 @@ func (m *DocumentMutation) EdgeCleared(name string) bool {
 		return m.clearedowner
 	case document.EdgeReadings:
 		return m.clearedreadings
+	case document.EdgeAnnotations:
+		return m.clearedannotations
 	case document.EdgeShelfEntries:
 		return m.clearedshelf_entries
 	}
@@ -6239,6 +7623,9 @@ func (m *DocumentMutation) ResetEdge(name string) error {
 		return nil
 	case document.EdgeReadings:
 		m.ResetReadings()
+		return nil
+	case document.EdgeAnnotations:
+		m.ResetAnnotations()
 		return nil
 	case document.EdgeShelfEntries:
 		m.ResetShelfEntries()
@@ -16230,6 +17617,7 @@ type SystemSettingsMutation struct {
 	user_visibility        *auth.UserVisibility
 	document_download      *sharing.DownloadPolicy
 	reading_visibility     *sharing.ReadingVisibility
+	annotation_visibility  *sharing.AnnotationVisibility
 	library_layout         *documents.LibraryLayout
 	library_template       *string
 	metadata_sources       *[]documents.MetadataSourceName
@@ -16665,6 +18053,55 @@ func (m *SystemSettingsMutation) ResetReadingVisibility() {
 	delete(m.clearedFields, systemsettings.FieldReadingVisibility)
 }
 
+// SetAnnotationVisibility sets the "annotation_visibility" field.
+func (m *SystemSettingsMutation) SetAnnotationVisibility(sv sharing.AnnotationVisibility) {
+	m.annotation_visibility = &sv
+}
+
+// AnnotationVisibility returns the value of the "annotation_visibility" field in the mutation.
+func (m *SystemSettingsMutation) AnnotationVisibility() (r sharing.AnnotationVisibility, exists bool) {
+	v := m.annotation_visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnnotationVisibility returns the old "annotation_visibility" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldAnnotationVisibility(ctx context.Context) (v *sharing.AnnotationVisibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnnotationVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnnotationVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnnotationVisibility: %w", err)
+	}
+	return oldValue.AnnotationVisibility, nil
+}
+
+// ClearAnnotationVisibility clears the value of the "annotation_visibility" field.
+func (m *SystemSettingsMutation) ClearAnnotationVisibility() {
+	m.annotation_visibility = nil
+	m.clearedFields[systemsettings.FieldAnnotationVisibility] = struct{}{}
+}
+
+// AnnotationVisibilityCleared returns if the "annotation_visibility" field was cleared in this mutation.
+func (m *SystemSettingsMutation) AnnotationVisibilityCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldAnnotationVisibility]
+	return ok
+}
+
+// ResetAnnotationVisibility resets all changes to the "annotation_visibility" field.
+func (m *SystemSettingsMutation) ResetAnnotationVisibility() {
+	m.annotation_visibility = nil
+	delete(m.clearedFields, systemsettings.FieldAnnotationVisibility)
+}
+
 // SetLibraryLayout sets the "library_layout" field.
 func (m *SystemSettingsMutation) SetLibraryLayout(dl documents.LibraryLayout) {
 	m.library_layout = &dl
@@ -17002,7 +18439,7 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
@@ -17023,6 +18460,9 @@ func (m *SystemSettingsMutation) Fields() []string {
 	}
 	if m.reading_visibility != nil {
 		fields = append(fields, systemsettings.FieldReadingVisibility)
+	}
+	if m.annotation_visibility != nil {
+		fields = append(fields, systemsettings.FieldAnnotationVisibility)
 	}
 	if m.library_layout != nil {
 		fields = append(fields, systemsettings.FieldLibraryLayout)
@@ -17061,6 +18501,8 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.DocumentDownload()
 	case systemsettings.FieldReadingVisibility:
 		return m.ReadingVisibility()
+	case systemsettings.FieldAnnotationVisibility:
+		return m.AnnotationVisibility()
 	case systemsettings.FieldLibraryLayout:
 		return m.LibraryLayout()
 	case systemsettings.FieldLibraryTemplate:
@@ -17094,6 +18536,8 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldDocumentDownload(ctx)
 	case systemsettings.FieldReadingVisibility:
 		return m.OldReadingVisibility(ctx)
+	case systemsettings.FieldAnnotationVisibility:
+		return m.OldAnnotationVisibility(ctx)
 	case systemsettings.FieldLibraryLayout:
 		return m.OldLibraryLayout(ctx)
 	case systemsettings.FieldLibraryTemplate:
@@ -17161,6 +18605,13 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetReadingVisibility(v)
+		return nil
+	case systemsettings.FieldAnnotationVisibility:
+		v, ok := value.(sharing.AnnotationVisibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnnotationVisibility(v)
 		return nil
 	case systemsettings.FieldLibraryLayout:
 		v, ok := value.(documents.LibraryLayout)
@@ -17269,6 +18720,9 @@ func (m *SystemSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(systemsettings.FieldReadingVisibility) {
 		fields = append(fields, systemsettings.FieldReadingVisibility)
 	}
+	if m.FieldCleared(systemsettings.FieldAnnotationVisibility) {
+		fields = append(fields, systemsettings.FieldAnnotationVisibility)
+	}
 	if m.FieldCleared(systemsettings.FieldLibraryLayout) {
 		fields = append(fields, systemsettings.FieldLibraryLayout)
 	}
@@ -17313,6 +18767,9 @@ func (m *SystemSettingsMutation) ClearField(name string) error {
 	case systemsettings.FieldReadingVisibility:
 		m.ClearReadingVisibility()
 		return nil
+	case systemsettings.FieldAnnotationVisibility:
+		m.ClearAnnotationVisibility()
+		return nil
 	case systemsettings.FieldLibraryLayout:
 		m.ClearLibraryLayout()
 		return nil
@@ -17356,6 +18813,9 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldReadingVisibility:
 		m.ResetReadingVisibility()
+		return nil
+	case systemsettings.FieldAnnotationVisibility:
+		m.ResetAnnotationVisibility()
 		return nil
 	case systemsettings.FieldLibraryLayout:
 		m.ResetLibraryLayout()
@@ -17450,6 +18910,9 @@ type UserMutation struct {
 	readings               map[uuid.UUID]struct{}
 	removedreadings        map[uuid.UUID]struct{}
 	clearedreadings        bool
+	annotations            map[uuid.UUID]struct{}
+	removedannotations     map[uuid.UUID]struct{}
+	clearedannotations     bool
 	shelves                map[uuid.UUID]struct{}
 	removedshelves         map[uuid.UUID]struct{}
 	clearedshelves         bool
@@ -18044,6 +19507,60 @@ func (m *UserMutation) ResetReadings() {
 	m.removedreadings = nil
 }
 
+// AddAnnotationIDs adds the "annotations" edge to the Annotation entity by ids.
+func (m *UserMutation) AddAnnotationIDs(ids ...uuid.UUID) {
+	if m.annotations == nil {
+		m.annotations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.annotations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAnnotations clears the "annotations" edge to the Annotation entity.
+func (m *UserMutation) ClearAnnotations() {
+	m.clearedannotations = true
+}
+
+// AnnotationsCleared reports if the "annotations" edge to the Annotation entity was cleared.
+func (m *UserMutation) AnnotationsCleared() bool {
+	return m.clearedannotations
+}
+
+// RemoveAnnotationIDs removes the "annotations" edge to the Annotation entity by IDs.
+func (m *UserMutation) RemoveAnnotationIDs(ids ...uuid.UUID) {
+	if m.removedannotations == nil {
+		m.removedannotations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.annotations, ids[i])
+		m.removedannotations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAnnotations returns the removed IDs of the "annotations" edge to the Annotation entity.
+func (m *UserMutation) RemovedAnnotationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedannotations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AnnotationsIDs returns the "annotations" edge IDs in the mutation.
+func (m *UserMutation) AnnotationsIDs() (ids []uuid.UUID) {
+	for id := range m.annotations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAnnotations resets all changes to the "annotations" edge.
+func (m *UserMutation) ResetAnnotations() {
+	m.annotations = nil
+	m.clearedannotations = false
+	m.removedannotations = nil
+}
+
 // AddShelfIDs adds the "shelves" edge to the Shelf entity by ids.
 func (m *UserMutation) AddShelfIDs(ids ...uuid.UUID) {
 	if m.shelves == nil {
@@ -18331,7 +19848,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.documents != nil {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -18346,6 +19863,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.readings != nil {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.annotations != nil {
+		edges = append(edges, user.EdgeAnnotations)
 	}
 	if m.shelves != nil {
 		edges = append(edges, user.EdgeShelves)
@@ -18383,6 +19903,12 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeAnnotations:
+		ids := make([]ent.Value, 0, len(m.annotations))
+		for id := range m.annotations {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgeShelves:
 		ids := make([]ent.Value, 0, len(m.shelves))
 		for id := range m.shelves {
@@ -18395,7 +19921,7 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.removeddocuments != nil {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -18404,6 +19930,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedreadings != nil {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.removedannotations != nil {
+		edges = append(edges, user.EdgeAnnotations)
 	}
 	if m.removedshelves != nil {
 		edges = append(edges, user.EdgeShelves)
@@ -18433,6 +19962,12 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeAnnotations:
+		ids := make([]ent.Value, 0, len(m.removedannotations))
+		for id := range m.removedannotations {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgeShelves:
 		ids := make([]ent.Value, 0, len(m.removedshelves))
 		for id := range m.removedshelves {
@@ -18445,7 +19980,7 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.cleareddocuments {
 		edges = append(edges, user.EdgeDocuments)
 	}
@@ -18460,6 +19995,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedreadings {
 		edges = append(edges, user.EdgeReadings)
+	}
+	if m.clearedannotations {
+		edges = append(edges, user.EdgeAnnotations)
 	}
 	if m.clearedshelves {
 		edges = append(edges, user.EdgeShelves)
@@ -18481,6 +20019,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedreader_profiles
 	case user.EdgeReadings:
 		return m.clearedreadings
+	case user.EdgeAnnotations:
+		return m.clearedannotations
 	case user.EdgeShelves:
 		return m.clearedshelves
 	}
@@ -18519,6 +20059,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeReadings:
 		m.ResetReadings()
+		return nil
+	case user.EdgeAnnotations:
+		m.ResetAnnotations()
 		return nil
 	case user.EdgeShelves:
 		m.ResetShelves()
@@ -19087,6 +20630,7 @@ type UserSettingsMutation struct {
 	default_document_downloadable *bool
 	profile_visibility            *sharing.Visibility
 	default_reading_visibility    *sharing.Visibility
+	default_annotation_visibility *sharing.Visibility
 	default_shelf_visibility      *sharing.Visibility
 	resume_abandoned_readings     *bool
 	reader_fetch_ahead            *int
@@ -19457,6 +21001,42 @@ func (m *UserSettingsMutation) ResetDefaultReadingVisibility() {
 	m.default_reading_visibility = nil
 }
 
+// SetDefaultAnnotationVisibility sets the "default_annotation_visibility" field.
+func (m *UserSettingsMutation) SetDefaultAnnotationVisibility(s sharing.Visibility) {
+	m.default_annotation_visibility = &s
+}
+
+// DefaultAnnotationVisibility returns the value of the "default_annotation_visibility" field in the mutation.
+func (m *UserSettingsMutation) DefaultAnnotationVisibility() (r sharing.Visibility, exists bool) {
+	v := m.default_annotation_visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultAnnotationVisibility returns the old "default_annotation_visibility" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldDefaultAnnotationVisibility(ctx context.Context) (v sharing.Visibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultAnnotationVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultAnnotationVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultAnnotationVisibility: %w", err)
+	}
+	return oldValue.DefaultAnnotationVisibility, nil
+}
+
+// ResetDefaultAnnotationVisibility resets all changes to the "default_annotation_visibility" field.
+func (m *UserSettingsMutation) ResetDefaultAnnotationVisibility() {
+	m.default_annotation_visibility = nil
+}
+
 // SetDefaultShelfVisibility sets the "default_shelf_visibility" field.
 func (m *UserSettingsMutation) SetDefaultShelfVisibility(s sharing.Visibility) {
 	m.default_shelf_visibility = &s
@@ -19730,7 +21310,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -19751,6 +21331,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	}
 	if m.default_reading_visibility != nil {
 		fields = append(fields, usersettings.FieldDefaultReadingVisibility)
+	}
+	if m.default_annotation_visibility != nil {
+		fields = append(fields, usersettings.FieldDefaultAnnotationVisibility)
 	}
 	if m.default_shelf_visibility != nil {
 		fields = append(fields, usersettings.FieldDefaultShelfVisibility)
@@ -19786,6 +21369,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfileVisibility()
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.DefaultReadingVisibility()
+	case usersettings.FieldDefaultAnnotationVisibility:
+		return m.DefaultAnnotationVisibility()
 	case usersettings.FieldDefaultShelfVisibility:
 		return m.DefaultShelfVisibility()
 	case usersettings.FieldResumeAbandonedReadings:
@@ -19817,6 +21402,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldProfileVisibility(ctx)
 	case usersettings.FieldDefaultReadingVisibility:
 		return m.OldDefaultReadingVisibility(ctx)
+	case usersettings.FieldDefaultAnnotationVisibility:
+		return m.OldDefaultAnnotationVisibility(ctx)
 	case usersettings.FieldDefaultShelfVisibility:
 		return m.OldDefaultShelfVisibility(ctx)
 	case usersettings.FieldResumeAbandonedReadings:
@@ -19882,6 +21469,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDefaultReadingVisibility(v)
+		return nil
+	case usersettings.FieldDefaultAnnotationVisibility:
+		v, ok := value.(sharing.Visibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultAnnotationVisibility(v)
 		return nil
 	case usersettings.FieldDefaultShelfVisibility:
 		v, ok := value.(sharing.Visibility)
@@ -20022,6 +21616,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldDefaultReadingVisibility:
 		m.ResetDefaultReadingVisibility()
+		return nil
+	case usersettings.FieldDefaultAnnotationVisibility:
+		m.ResetDefaultAnnotationVisibility()
 		return nil
 	case usersettings.FieldDefaultShelfVisibility:
 		m.ResetDefaultShelfVisibility()

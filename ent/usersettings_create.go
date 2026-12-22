@@ -113,6 +113,20 @@ func (_c *UserSettingsCreate) SetNillableDefaultReadingVisibility(v *sharing.Vis
 	return _c
 }
 
+// SetDefaultAnnotationVisibility sets the "default_annotation_visibility" field.
+func (_c *UserSettingsCreate) SetDefaultAnnotationVisibility(v sharing.Visibility) *UserSettingsCreate {
+	_c.mutation.SetDefaultAnnotationVisibility(v)
+	return _c
+}
+
+// SetNillableDefaultAnnotationVisibility sets the "default_annotation_visibility" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableDefaultAnnotationVisibility(v *sharing.Visibility) *UserSettingsCreate {
+	if v != nil {
+		_c.SetDefaultAnnotationVisibility(*v)
+	}
+	return _c
+}
+
 // SetDefaultShelfVisibility sets the "default_shelf_visibility" field.
 func (_c *UserSettingsCreate) SetDefaultShelfVisibility(v sharing.Visibility) *UserSettingsCreate {
 	_c.mutation.SetDefaultShelfVisibility(v)
@@ -247,6 +261,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultDefaultReadingVisibility
 		_c.mutation.SetDefaultReadingVisibility(v)
 	}
+	if _, ok := _c.mutation.DefaultAnnotationVisibility(); !ok {
+		v := usersettings.DefaultDefaultAnnotationVisibility
+		_c.mutation.SetDefaultAnnotationVisibility(v)
+	}
 	if _, ok := _c.mutation.DefaultShelfVisibility(); !ok {
 		v := usersettings.DefaultDefaultShelfVisibility
 		_c.mutation.SetDefaultShelfVisibility(v)
@@ -297,6 +315,14 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.DefaultReadingVisibility(); ok {
 		if err := usersettings.DefaultReadingVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "default_reading_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_reading_visibility": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DefaultAnnotationVisibility(); !ok {
+		return &ValidationError{Name: "default_annotation_visibility", err: errors.New(`ent: missing required field "UserSettings.default_annotation_visibility"`)}
+	}
+	if v, ok := _c.mutation.DefaultAnnotationVisibility(); ok {
+		if err := usersettings.DefaultAnnotationVisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "default_annotation_visibility", err: fmt.Errorf(`ent: validator failed for field "UserSettings.default_annotation_visibility": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.DefaultShelfVisibility(); !ok {
@@ -381,6 +407,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.DefaultReadingVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultReadingVisibility, field.TypeEnum, value)
 		_node.DefaultReadingVisibility = value
+	}
+	if value, ok := _c.mutation.DefaultAnnotationVisibility(); ok {
+		_spec.SetField(usersettings.FieldDefaultAnnotationVisibility, field.TypeEnum, value)
+		_node.DefaultAnnotationVisibility = value
 	}
 	if value, ok := _c.mutation.DefaultShelfVisibility(); ok {
 		_spec.SetField(usersettings.FieldDefaultShelfVisibility, field.TypeEnum, value)

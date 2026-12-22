@@ -15,6 +15,9 @@ type AgentName func(*sql.Selector)
 // AgentRelation is the predicate function for agentrelation builders.
 type AgentRelation func(*sql.Selector)
 
+// Annotation is the predicate function for annotation builders.
+type Annotation func(*sql.Selector)
+
 // Country is the predicate function for country builders.
 type Country func(*sql.Selector)
 

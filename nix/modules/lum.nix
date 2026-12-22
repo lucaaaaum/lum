@@ -214,6 +214,13 @@ in
             ]) "Whether users see one another's status, rating and progress. lum's default is `user_choice`.";
           };
 
+          annotations = table "Highlights and notes." {
+            visibility = setting (types.enum [
+              "user_choice"
+              "private"
+            ]) "Whether users see one another's public highlights and notes. lum's default is `user_choice`.";
+          };
+
           library = table "Where stored files go." {
             layout = setting (types.enum [
               "organized"

@@ -8,16 +8,21 @@
 
 	let {
 		anchor,
-		locked,
-		lockDelay,
+		locked = true,
+		lockDelay = 0,
+		role = 'tooltip',
+		label,
 		onpointerenter,
 		onpointerleave,
 		children
 	}: {
 		anchor: Anchor;
 		/** Whether the popup stays while the pointer is on it; until then a bar fills over lockDelay. */
-		locked: boolean;
-		lockDelay: number;
+		locked?: boolean;
+		lockDelay?: number;
+		/** A dialog holds something to do; a tooltip only describes. */
+		role?: 'tooltip' | 'dialog';
+		label?: string;
 		onpointerenter?: () => void;
 		onpointerleave?: () => void;
 		children: Snippet;
@@ -33,7 +38,15 @@
 	const below = $derived(
 		anchor.bottom + margin + height <= viewport.height || anchor.top - margin - height < 0
 	);
-	const top = $derived(below ? anchor.bottom + margin : anchor.top - margin - height);
+	const top = $derived(
+		Math.max(
+			margin,
+			Math.min(
+				below ? anchor.bottom + margin : anchor.top - margin - height,
+				viewport.height - height - margin
+			)
+		)
+	);
 	const left = $derived(Math.max(margin, Math.min(anchor.left, viewport.width - width - margin)));
 </script>
 
@@ -42,14 +55,15 @@
 />
 
 <div
-	role="tooltip"
+	{role}
+	aria-label={label}
 	class={[
 		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors',
 		locked && 'border-primary/50'
 	]}
 	style:top="{top}px"
 	style:left="{left}px"
-	style:visibility={width ? 'visible' : 'hidden'}
+	style:opacity={width ? 1 : 0}
 	bind:offsetWidth={width}
 	bind:offsetHeight={height}
 	{onpointerenter}

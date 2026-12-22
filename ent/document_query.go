@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
+	"lum/ent/annotation"
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
@@ -33,6 +34,7 @@ type DocumentQuery struct {
 	withManifestation *ManifestationQuery
 	withOwner         *UserQuery
 	withReadings      *ReadingQuery
+	withAnnotations   *AnnotationQuery
 	withShelfEntries  *ShelfEntryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -151,6 +153,28 @@ func (_q *DocumentQuery) QueryReadings() *ReadingQuery {
 			sqlgraph.From(document.Table, document.FieldID, selector),
 			sqlgraph.To(entreading.Table, entreading.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, document.ReadingsTable, document.ReadingsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAnnotations chains the current query on the "annotations" edge.
+func (_q *DocumentQuery) QueryAnnotations() *AnnotationQuery {
+	query := (&AnnotationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, selector),
+			sqlgraph.To(annotation.Table, annotation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, document.AnnotationsTable, document.AnnotationsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -376,6 +400,7 @@ func (_q *DocumentQuery) Clone() *DocumentQuery {
 		withManifestation: _q.withManifestation.Clone(),
 		withOwner:         _q.withOwner.Clone(),
 		withReadings:      _q.withReadings.Clone(),
+		withAnnotations:   _q.withAnnotations.Clone(),
 		withShelfEntries:  _q.withShelfEntries.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -424,6 +449,17 @@ func (_q *DocumentQuery) WithReadings(opts ...func(*ReadingQuery)) *DocumentQuer
 		opt(query)
 	}
 	_q.withReadings = query
+	return _q
+}
+
+// WithAnnotations tells the query-builder to eager-load the nodes that are connected to
+// the "annotations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DocumentQuery) WithAnnotations(opts ...func(*AnnotationQuery)) *DocumentQuery {
+	query := (&AnnotationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAnnotations = query
 	return _q
 }
 
@@ -516,11 +552,12 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 	var (
 		nodes       = []*Document{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withFile != nil,
 			_q.withManifestation != nil,
 			_q.withOwner != nil,
 			_q.withReadings != nil,
+			_q.withAnnotations != nil,
 			_q.withShelfEntries != nil,
 		}
 	)
@@ -564,6 +601,13 @@ func (_q *DocumentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Doc
 		if err := _q.loadReadings(ctx, query, nodes,
 			func(n *Document) { n.Edges.Readings = []*Reading{} },
 			func(n *Document, e *Reading) { n.Edges.Readings = append(n.Edges.Readings, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAnnotations; query != nil {
+		if err := _q.loadAnnotations(ctx, query, nodes,
+			func(n *Document) { n.Edges.Annotations = []*Annotation{} },
+			func(n *Document, e *Annotation) { n.Edges.Annotations = append(n.Edges.Annotations, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -685,6 +729,36 @@ func (_q *DocumentQuery) loadReadings(ctx context.Context, query *ReadingQuery, 
 	}
 	query.Where(predicate.Reading(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(document.ReadingsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.DocumentID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "document_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *DocumentQuery) loadAnnotations(ctx context.Context, query *AnnotationQuery, nodes []*Document, init func(*Document), assign func(*Document, *Annotation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Document)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(annotation.FieldDocumentID)
+	}
+	query.Where(predicate.Annotation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(document.AnnotationsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

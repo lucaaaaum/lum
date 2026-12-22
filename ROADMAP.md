@@ -123,14 +123,25 @@
 
 ### Annotations
 
-- [ ] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
-- [ ] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document.
-- [ ] Default visibility of new annotations (`private`), as a user setting.
+- [x] Highlights and comments on a selected passage, following the W3C Web Annotation Data Model, anchored with EPUB CFI and a text quote (EPUB) or a page and a text quote (PDF).
+- [x] Annotation visibility (`private` / `public`), chosen before publishing, seen only by users who see the Document, which the administrator may keep private for everyone (`LUM_ANNOTATION_VISIBILITY`).
+- [x] Default visibility of new annotations (`private`), as a user setting.
 - [ ] Likes and dislikes on public annotations.
 - [ ] Replies on public annotations.
-- [ ] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [x] Endpoint listing a Document's annotations: the user's own and the public ones.
+- [x] Notes shown beside the passage they are on.
+- [ ] Notes shown only when pointing at their passage, as a profile setting.
+- [x] Markdown in notes, drawn without trusting HTML.
+- [ ] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [ ] Highlight colors, including new ones the user creates.
+- [ ] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
+- [ ] Highlights filtered by group in the annotations panel.
+- [ ] Screen of a highlight group, with its passages from every book, each opening the book there.
+- [ ] Highlights that run across the pages of a PDF.
+- [ ] Screen with the user's annotations on every book, searched by passage and note.
 - [ ] Popular highlights: the most highlighted passages of a book.
-- [ ] Instance setting to turn public annotations, reactions and popular highlights off.
+- [x] Instance setting to turn public annotations off.
+- [ ] Instance setting to turn reactions and popular highlights off.
 - [ ] Instance setting to turn annotations and comments off altogether (on by default).
 - [ ] Limits on annotations and comments (how many per user over a period, and their length), as instance settings with defaults.
 - [ ] Moderation state on public annotations and replies (`published`, `pending`, `hidden`).
@@ -250,6 +261,8 @@
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
 - [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
+- [ ] Keyboard shortcuts across the interface, the reader included.
+- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
 - [ ] Other users' readings on a document's screen paged, instead of the first 100.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
@@ -290,8 +303,8 @@
 - [x] Position and progress always visible.
 - [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
-- [ ] Bookmarks: pages the user marks to come back to, each with an optional name, listed beside the table of contents as a contents of their own and saved on the server for every device.
-- [ ] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored as W3C Web Annotations with the `bookmarking` motivation.
+- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
+- [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.
 - [x] Named reader settings profiles, switched per device.

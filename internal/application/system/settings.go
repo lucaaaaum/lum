@@ -20,16 +20,17 @@ import (
 type Key string
 
 const (
-	KeyInstanceName      Key = "instance.name"
-	KeyRegistration      Key = "auth.registration"
-	KeyUserVisibility    Key = "auth.user_visibility"
-	KeyDocumentDownload  Key = "documents.download"
-	KeyReadingVisibility Key = "reading.visibility"
-	KeyLibraryLayout     Key = "library.layout"
-	KeyLibraryTemplate   Key = "library.template"
-	KeyMetadataSources   Key = "metadata.sources"
-	KeyReaderFetchAhead  Key = "reader.fetch_ahead"
-	KeyReaderFetchBehind Key = "reader.fetch_behind"
+	KeyInstanceName         Key = "instance.name"
+	KeyRegistration         Key = "auth.registration"
+	KeyUserVisibility       Key = "auth.user_visibility"
+	KeyDocumentDownload     Key = "documents.download"
+	KeyReadingVisibility    Key = "reading.visibility"
+	KeyAnnotationVisibility Key = "annotations.visibility"
+	KeyLibraryLayout        Key = "library.layout"
+	KeyLibraryTemplate      Key = "library.template"
+	KeyMetadataSources      Key = "metadata.sources"
+	KeyReaderFetchAhead     Key = "reader.fetch_ahead"
+	KeyReaderFetchBehind    Key = "reader.fetch_behind"
 )
 
 // Keys lists every setting the administrator may change while lum runs.
@@ -39,6 +40,7 @@ var Keys = []Key{
 	KeyUserVisibility,
 	KeyDocumentDownload,
 	KeyReadingVisibility,
+	KeyAnnotationVisibility,
 	KeyLibraryLayout,
 	KeyLibraryTemplate,
 	KeyMetadataSources,
@@ -55,8 +57,10 @@ type Settings struct {
 	UserVisibility   auth.UserVisibility
 	DocumentDownload sharing.DownloadPolicy
 	// ReadingVisibility says whether users may see one another's readings.
-	ReadingVisibility sharing.ReadingVisibility
-	Library           documents.LibrarySettings
+	// AnnotationVisibility says whether users may see one another's highlights and notes.
+	ReadingVisibility    sharing.ReadingVisibility
+	AnnotationVisibility sharing.AnnotationVisibility
+	Library              documents.LibrarySettings
 	// MetadataSources are the external catalogs cataloging asks, in order of
 	// preference; none turns lookups off.
 	MetadataSources []documents.MetadataSourceName
@@ -100,6 +104,7 @@ func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	override(&settings.UserVisibility, saved.UserVisibility, locked[KeyUserVisibility])
 	override(&settings.DocumentDownload, saved.DocumentDownload, locked[KeyDocumentDownload])
 	override(&settings.ReadingVisibility, saved.ReadingVisibility, locked[KeyReadingVisibility])
+	override(&settings.AnnotationVisibility, saved.AnnotationVisibility, locked[KeyAnnotationVisibility])
 	override(&settings.Library.Layout, saved.LibraryLayout, locked[KeyLibraryLayout])
 	override(&settings.ReaderFetch.Ahead, saved.ReaderFetchAhead, locked[KeyReaderFetchAhead])
 	override(&settings.ReaderFetch.Behind, saved.ReaderFetchBehind, locked[KeyReaderFetchBehind])
@@ -123,16 +128,17 @@ func override[T any](setting *T, saved *T, locked bool) {
 // Changes holds the settings the administrator changes; nil fields stay as
 // they are.
 type Changes struct {
-	InstanceName      *string
-	Registration      *auth.Registration
-	UserVisibility    *auth.UserVisibility
-	DocumentDownload  *sharing.DownloadPolicy
-	ReadingVisibility *sharing.ReadingVisibility
-	LibraryLayout     *documents.LibraryLayout
-	LibraryTemplate   *documents.PathTemplate
-	MetadataSources   *[]documents.MetadataSourceName
-	ReaderFetchAhead  *int
-	ReaderFetchBehind *int
+	InstanceName         *string
+	Registration         *auth.Registration
+	UserVisibility       *auth.UserVisibility
+	DocumentDownload     *sharing.DownloadPolicy
+	ReadingVisibility    *sharing.ReadingVisibility
+	AnnotationVisibility *sharing.AnnotationVisibility
+	LibraryLayout        *documents.LibraryLayout
+	LibraryTemplate      *documents.PathTemplate
+	MetadataSources      *[]documents.MetadataSourceName
+	ReaderFetchAhead     *int
+	ReaderFetchBehind    *int
 }
 
 // LockedError reports changes to settings the configuration file or the
@@ -183,6 +189,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
 			SetNillableReadingVisibility(changes.ReadingVisibility).
+			SetNillableAnnotationVisibility(changes.AnnotationVisibility).
 			SetNillableLibraryLayout(changes.LibraryLayout).
 			SetNillableLibraryTemplate(template).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
@@ -199,6 +206,7 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 			SetNillableUserVisibility(changes.UserVisibility).
 			SetNillableDocumentDownload(changes.DocumentDownload).
 			SetNillableReadingVisibility(changes.ReadingVisibility).
+			SetNillableAnnotationVisibility(changes.AnnotationVisibility).
 			SetNillableLibraryLayout(changes.LibraryLayout).
 			SetNillableLibraryTemplate(template).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
@@ -216,16 +224,17 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 
 func lockedBy(configured Configured, changes Changes) []Key {
 	changed := map[Key]bool{
-		KeyInstanceName:      changes.InstanceName != nil,
-		KeyRegistration:      changes.Registration != nil,
-		KeyUserVisibility:    changes.UserVisibility != nil,
-		KeyDocumentDownload:  changes.DocumentDownload != nil,
-		KeyReadingVisibility: changes.ReadingVisibility != nil,
-		KeyLibraryLayout:     changes.LibraryLayout != nil,
-		KeyLibraryTemplate:   changes.LibraryTemplate != nil,
-		KeyMetadataSources:   changes.MetadataSources != nil,
-		KeyReaderFetchAhead:  changes.ReaderFetchAhead != nil,
-		KeyReaderFetchBehind: changes.ReaderFetchBehind != nil,
+		KeyInstanceName:         changes.InstanceName != nil,
+		KeyRegistration:         changes.Registration != nil,
+		KeyUserVisibility:       changes.UserVisibility != nil,
+		KeyDocumentDownload:     changes.DocumentDownload != nil,
+		KeyReadingVisibility:    changes.ReadingVisibility != nil,
+		KeyAnnotationVisibility: changes.AnnotationVisibility != nil,
+		KeyLibraryLayout:        changes.LibraryLayout != nil,
+		KeyLibraryTemplate:      changes.LibraryTemplate != nil,
+		KeyMetadataSources:      changes.MetadataSources != nil,
+		KeyReaderFetchAhead:     changes.ReaderFetchAhead != nil,
+		KeyReaderFetchBehind:    changes.ReaderFetchBehind != nil,
 	}
 	var locked []Key
 	for _, key := range Keys {

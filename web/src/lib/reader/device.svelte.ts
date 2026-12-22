@@ -23,3 +23,25 @@ export function useProfile(id: string) {
 		// The choice still lasts until the page closes.
 	}
 }
+
+const othersKey = 'lum.reader.others-annotations';
+
+/** Whether this device shows other readers' public highlights and notes on the page. */
+export const othersAnnotations = $state<{ shown: boolean }>({ shown: othersStored() });
+
+function othersStored(): boolean {
+	try {
+		return localStorage.getItem(othersKey) === 'true';
+	} catch {
+		return false;
+	}
+}
+
+export function showOthersAnnotations(shown: boolean) {
+	othersAnnotations.shown = shown;
+	try {
+		localStorage.setItem(othersKey, String(shown));
+	} catch {
+		// The choice still lasts until the page closes.
+	}
+}

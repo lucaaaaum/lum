@@ -1,0 +1,168 @@
+<script lang="ts">
+	import { Trash2 } from '@lucide/svelte';
+	import { createMutation } from '@tanstack/svelte-query';
+	import { onMount } from 'svelte';
+	import {
+		type Annotation,
+		type AnnotationTarget,
+		createAnnotation,
+		deleteAnnotation,
+		maxNoteLength,
+		updateAnnotation
+	} from '#lib/annotations.js';
+	import { describe } from '#lib/api/errors.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+
+	let {
+		documentId,
+		annotation,
+		target,
+		shareable,
+		defaultVisibility,
+		instance,
+		onclose
+	}: {
+		documentId: string;
+		/** The annotation to change; a new highlight of target is made without it. */
+		annotation?: Annotation;
+		target?: AnnotationTarget;
+		/** Whether the instance lets users show their annotations to others. */
+		shareable: boolean;
+		defaultVisibility: Annotation['visibility'];
+		instance: string;
+		/** Called once the annotation was saved or deleted, or the user gave up. */
+		onclose: () => void;
+	} = $props();
+
+	const id = $props.id();
+	const bookmark = $derived(annotation?.motivation === 'bookmarking');
+
+	// The form is for one annotation as it was when it opened.
+	// svelte-ignore state_referenced_locally
+	let body = $state(annotation?.body ?? '');
+	// svelte-ignore state_referenced_locally
+	let visibility = $state(annotation?.visibility ?? (shareable ? defaultVisibility : 'private'));
+	let confirming = $state(false);
+	let form: HTMLFormElement | undefined = $state();
+
+	onMount(() => form?.querySelector<HTMLElement>('textarea, input')?.focus());
+
+	const save = createMutation(() => ({
+		mutationFn: async () => {
+			if (annotation) {
+				await updateAnnotation(documentId, annotation.id, {
+					...(body === (annotation.body ?? '') ? {} : { body }),
+					...(visibility === annotation.visibility ? {} : { visibility })
+				});
+			} else if (target) {
+				await createAnnotation(documentId, {
+					motivation: 'highlighting',
+					body,
+					visibility,
+					target
+				});
+			}
+		},
+		onSuccess: onclose
+	}));
+
+	const remove = createMutation(() => ({
+		mutationFn: async () => {
+			if (annotation) {
+				await deleteAnnotation(documentId, annotation.id);
+			}
+		},
+		onSuccess: onclose
+	}));
+
+	const pending = $derived(save.isPending || remove.isPending);
+	const failure = $derived(save.error ?? remove.error);
+
+	// Only what the user wrote asks twice before it is lost.
+	function deleted() {
+		if (annotation?.body && !bookmark && !confirming) {
+			confirming = true;
+		} else {
+			remove.mutate();
+		}
+	}
+
+	function pressed(event: KeyboardEvent) {
+		if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+			event.preventDefault();
+			save.mutate();
+		} else if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			onclose();
+		}
+	}
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<form
+	bind:this={form}
+	class="grid gap-3 font-sans"
+	onkeydown={pressed}
+	onsubmit={(event) => {
+		event.preventDefault();
+		save.mutate();
+	}}
+>
+	<div class="grid gap-1.5">
+		<Label for="{id}-body">{bookmark ? m.bookmark_name() : m.annotation_note()}</Label>
+		{#if bookmark}
+			<Input id="{id}-body" bind:value={body} maxlength={200} />
+		{:else}
+			<Textarea
+				id="{id}-body"
+				bind:value={body}
+				maxlength={maxNoteLength}
+				rows={4}
+				class="max-h-60"
+				aria-describedby="{id}-hint"
+			/>
+			<p id="{id}-hint" class="text-xs text-muted-foreground">{m.annotation_note_hint()}</p>
+		{/if}
+	</div>
+	{#if shareable && !bookmark}
+		<div class="flex items-start gap-3">
+			<Switch
+				id="{id}-public"
+				class="mt-0.5"
+				checked={visibility === 'public'}
+				onCheckedChange={(checked) => (visibility = checked ? 'public' : 'private')}
+			/>
+			<div class="grid gap-0.5">
+				<Label for="{id}-public">{m.annotation_public()}</Label>
+				<p class="text-xs text-muted-foreground">{m.annotation_public_hint({ instance })}</p>
+			</div>
+		</div>
+	{/if}
+	{#if failure}
+		<p class="text-sm text-destructive" role="alert">{describe(failure, instance)}</p>
+	{/if}
+	<div class="flex items-center gap-2">
+		<Button type="submit" size="sm" disabled={pending}>{m.save()}</Button>
+		<Button type="button" size="sm" variant="ghost" disabled={pending} onclick={onclose}>
+			{m.cancel()}
+		</Button>
+		{#if annotation}
+			<Button
+				type="button"
+				size="sm"
+				variant={confirming ? 'destructive' : 'ghost'}
+				class="ms-auto"
+				disabled={pending}
+				onclick={deleted}
+			>
+				<Trash2 />{confirming ? m.annotation_delete_confirm() : m.delete()}
+			</Button>
+		{/if}
+	</div>
+</form>

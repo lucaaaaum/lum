@@ -170,6 +170,61 @@ var (
 			},
 		},
 	}
+	// AnnotationsColumns holds the columns for the "annotations" table.
+	AnnotationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "motivation", Type: field.TypeEnum, Enums: []string{"highlighting", "bookmarking"}},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "body", Type: field.TypeString, Nullable: true, Size: 40000},
+		{Name: "unit_id", Type: field.TypeString, Size: 1000},
+		{Name: "cfi", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "exact", Type: field.TypeString, Nullable: true, Size: 40000},
+		{Name: "prefix", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "suffix", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "progression", Type: field.TypeFloat64},
+		{Name: "total_progression", Type: field.TypeFloat64},
+		{Name: "document_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// AnnotationsTable holds the schema information for the "annotations" table.
+	AnnotationsTable = &schema.Table{
+		Name:       "annotations",
+		Columns:    AnnotationsColumns,
+		PrimaryKey: []*schema.Column{AnnotationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "annotations_documents_annotations",
+				Columns:    []*schema.Column{AnnotationsColumns[13]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "annotations_users_annotations",
+				Columns:    []*schema.Column{AnnotationsColumns[14]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "annotation_document_id_user_id_total_progression",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[14], AnnotationsColumns[12]},
+			},
+			{
+				Name:    "annotation_document_id_unit_id",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[6]},
+			},
+			{
+				Name:    "annotation_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationsColumns[14]},
+			},
+		},
+	}
 	// CountriesColumns holds the columns for the "countries" table.
 	CountriesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 2},
@@ -599,6 +654,7 @@ var (
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
 		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
+		{Name: "annotation_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
 		{Name: "library_template", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "metadata_sources", Type: field.TypeJSON, Nullable: true},
@@ -658,6 +714,7 @@ var (
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
+		{Name: "default_annotation_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_shelf_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "resume_abandoned_readings", Type: field.TypeBool, Default: true},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
@@ -672,7 +729,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[11]},
+				Columns:    []*schema.Column{UserSettingsColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -869,6 +926,7 @@ var (
 		AgentsTable,
 		AgentNamesTable,
 		AgentRelationsTable,
+		AnnotationsTable,
 		CountriesTable,
 		DocumentsTable,
 		ExpressionsTable,
@@ -904,6 +962,13 @@ func init() {
 	AgentRelationsTable.Annotation.Checks = map[string]string{
 		"agent_relation_not_self":        "source_id <> target_id",
 		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
+	}
+	AnnotationsTable.ForeignKeys[0].RefTable = DocumentsTable
+	AnnotationsTable.ForeignKeys[1].RefTable = UsersTable
+	AnnotationsTable.Annotation = &entsql.Annotation{}
+	AnnotationsTable.Annotation.Checks = map[string]string{
+		"annotation_bookmark_private": "motivation <> 'bookmarking' OR visibility = 'private'",
+		"annotation_highlight_quotes": "motivation <> 'highlighting' OR exact IS NOT NULL",
 	}
 	DocumentsTable.ForeignKeys[0].RefTable = FilesTable
 	DocumentsTable.ForeignKeys[1].RefTable = ManifestationsTable

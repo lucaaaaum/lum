@@ -1,0 +1,132 @@
+<script lang="ts" module>
+	import type { Annotation } from '#lib/annotations.js';
+
+	/** A note and where its passage is on screen, in the pixels of the area the book fills. */
+	export type PlacedNote = {
+		annotation: Annotation;
+		top: number;
+		/** The edge of the page the note goes beside. */
+		edge: number;
+	};
+</script>
+
+<script lang="ts">
+	import { Pencil, StickyNote } from '@lucide/svelte';
+	import type { Anchor } from '#lib/components/popup/popup.svelte';
+	import Markdown from '#lib/components/markdown.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+
+	let {
+		notes,
+		width,
+		height,
+		userId,
+		onopen,
+		onemphasize
+	}: {
+		notes: PlacedNote[];
+		/** The size of the area the book fills, whose margins the notes take. */
+		width: number;
+		height: number;
+		userId: string | undefined;
+		onopen: (annotation: Annotation, anchor: Anchor) => void;
+		/** Called with the note pointed at, so its passage stands out, and with null when none is. */
+		onemphasize: (annotationId: string | null) => void;
+	} = $props();
+
+	const gap = 8;
+	const narrowest = 160;
+	const widest = 288;
+	const iconSize = 24;
+
+	const heights = $state<Record<string, number>>({});
+
+	const ordered = $derived([...notes].sort((a, b) => a.top - b.top));
+	const edge = $derived(Math.max(0, ...notes.map((note) => note.edge)));
+	const room = $derived(width - edge - 2 * gap);
+	// Without room beside the page, as on a phone, each note is an icon at its
+	// edge that opens it.
+	const roomy = $derived(room >= narrowest);
+	const tallest = $derived(
+		Math.max(48, Math.min(height * 0.6, height / Math.max(notes.length, 1) - gap))
+	);
+
+	// Each note sits beside its passage unless the one above needs the place:
+	// it then moves down, and the last ones move back up to stay on screen.
+	const tops = $derived.by(() => {
+		const sizes = ordered.map(({ annotation }) =>
+			roomy ? Math.min(heights[annotation.id] ?? 0, tallest) : iconSize
+		);
+		const tops: number[] = [];
+		let next = gap;
+		ordered.forEach((note, i) => {
+			tops[i] = Math.max(note.top, next);
+			next = tops[i] + sizes[i] + gap;
+		});
+		let limit = height - gap;
+		for (let i = tops.length - 1; i >= 0; i--) {
+			tops[i] = Math.max(gap, Math.min(tops[i], limit - sizes[i]));
+			limit = tops[i] - gap;
+		}
+		return tops;
+	});
+
+	function open(annotation: Annotation, event: MouseEvent) {
+		const element = event.currentTarget as HTMLElement;
+		const { left, top, right, bottom } = (
+			element.closest('[data-note]') ?? element
+		).getBoundingClientRect();
+		onopen(annotation, { left, top, right, bottom });
+	}
+</script>
+
+{#each ordered as { annotation }, i (annotation.id)}
+	{@const own = annotation.user.id === userId}
+	{#if roomy}
+		<aside
+			data-note
+			class={[
+				'absolute overflow-y-auto rounded-md border-s-2 bg-[#fffaf0] px-3 py-2 text-sm text-[#221e19] shadow-sm',
+				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
+			]}
+			style:left="{edge + gap}px"
+			style:top="{tops[i]}px"
+			style:width="{Math.min(room, widest)}px"
+			style:max-height="{tallest}px"
+			aria-label={m.annotation_note()}
+			onpointerenter={() => onemphasize(annotation.id)}
+			onpointerleave={() => onemphasize(null)}
+			bind:offsetHeight={heights[annotation.id]}
+		>
+			{#if own}
+				<button
+					class="float-right ms-2 rounded p-1 text-black/50 hover:bg-black/5 hover:text-black"
+					aria-label={m.annotation_edit()}
+					onclick={(event) => open(annotation, event)}
+				>
+					<Pencil class="size-3.5" aria-hidden="true" />
+				</button>
+			{:else}
+				<p class="mb-0.5 text-xs text-black/60">
+					{annotation.user.name || annotation.user.username}
+				</p>
+			{/if}
+			<Markdown source={annotation.body ?? ''} />
+		</aside>
+	{:else}
+		<button
+			class={[
+				'absolute grid place-items-center rounded-full border border-black/10 bg-[#fffaf0] shadow-sm',
+				own ? 'text-[#a87b00]' : 'text-[#2f6f9f]'
+			]}
+			style:left="{Math.min(edge, width - iconSize)}px"
+			style:top="{tops[i]}px"
+			style:width="{iconSize}px"
+			style:height="{iconSize}px"
+			aria-label={m.annotation_open_note()}
+			onclick={(event) => open(annotation, event)}
+		>
+			<StickyNote class="size-3.5" aria-hidden="true" />
+		</button>
+	{/if}
+{/each}

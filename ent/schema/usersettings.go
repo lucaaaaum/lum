@@ -41,6 +41,11 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("default_reading_visibility").
 			GoType(sharing.Visibility("")).
 			Default(string(sharing.Private)),
+		// Visibility a new highlight gets; it applies only when the instance
+		// lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice).
+		field.Enum("default_annotation_visibility").
+			GoType(sharing.Visibility("")).
+			Default(string(sharing.Private)),
 		// Visibility a new Shelf gets when its creation does not choose one.
 		field.Enum("default_shelf_visibility").
 			GoType(sharing.Visibility("")).

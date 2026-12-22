@@ -34,6 +34,8 @@ type UserSettings struct {
 	ProfileVisibility sharing.Visibility `json:"profile_visibility,omitempty"`
 	// DefaultReadingVisibility holds the value of the "default_reading_visibility" field.
 	DefaultReadingVisibility sharing.Visibility `json:"default_reading_visibility,omitempty"`
+	// DefaultAnnotationVisibility holds the value of the "default_annotation_visibility" field.
+	DefaultAnnotationVisibility sharing.Visibility `json:"default_annotation_visibility,omitempty"`
 	// DefaultShelfVisibility holds the value of the "default_shelf_visibility" field.
 	DefaultShelfVisibility sharing.Visibility `json:"default_shelf_visibility,omitempty"`
 	// ResumeAbandonedReadings holds the value of the "resume_abandoned_readings" field.
@@ -77,7 +79,7 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultShelfVisibility:
+		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -145,6 +147,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field default_reading_visibility", values[i])
 			} else if value.Valid {
 				_m.DefaultReadingVisibility = sharing.Visibility(value.String)
+			}
+		case usersettings.FieldDefaultAnnotationVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field default_annotation_visibility", values[i])
+			} else if value.Valid {
+				_m.DefaultAnnotationVisibility = sharing.Visibility(value.String)
 			}
 		case usersettings.FieldDefaultShelfVisibility:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -233,6 +241,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_reading_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultReadingVisibility))
+	builder.WriteString(", ")
+	builder.WriteString("default_annotation_visibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DefaultAnnotationVisibility))
 	builder.WriteString(", ")
 	builder.WriteString("default_shelf_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultShelfVisibility))
