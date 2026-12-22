@@ -105,3 +105,27 @@ func TestSimultaneousFirstRegistrationsMakeOneAdministrator(t *testing.T) {
 		t.Errorf("administrators = %d, want 1", admins)
 	}
 }
+
+func TestAnInvitedAccountIsAdmittedWhateverThePolicy(t *testing.T) {
+	manager := openManager(t)
+	admin, err := write(t, manager, register(auth.RegistrationClosed, "machado"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	invitation, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.Invitation, error) {
+		return client.Invitation.Create().SetCreator(admin).SetTokenHash("digest").Save(ctx)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	invited, err := write(t, manager, func(ctx context.Context, client *ent.Client) (*ent.User, error) {
+		return Register(ctx, client, auth.RegistrationClosed, NewAccount{Username: "capitu", PasswordHash: "$argon2id$hash", InvitationId: &invitation.ID})
+	})
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if invited.Role != auth.RoleMember || invited.InvitationID == nil || *invited.InvitationID != invitation.ID {
+		t.Errorf("account = %+v, want a member who came through the invitation", invited)
+	}
+}

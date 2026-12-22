@@ -58,7 +58,7 @@
 	{role}
 	aria-label={label}
 	class={[
-		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors',
+		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors motion-reduce:transition-none',
 		locked && 'border-primary/50'
 	]}
 	style:top="{top}px"
@@ -83,6 +83,12 @@
 <style>
 	.lock {
 		animation: fill linear forwards;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lock {
+			display: none;
+		}
 	}
 
 	@keyframes fill {

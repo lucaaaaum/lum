@@ -78,6 +78,11 @@ func (Agent) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("incoming_relations", AgentRelation.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("identifiers", AgentIdentifier.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("profile", AgentProfile.Type).
+			Unique().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		// Citizenship for a person, the country an organization or family is associated with.
 		edge.To("nationalities", Country.Type),
 		// Places of residence for a person, headquarters for an organization (RDA "place of residence, etc.").

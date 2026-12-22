@@ -1,15 +1,20 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
+	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 
 	"lum/ent"
 	"lum/ent/agent"
 	appdocuments "lum/internal/application/documents"
+	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/catalog"
 )
@@ -18,11 +23,15 @@ import (
 // Agents. A user sees a record only through a Document they may see, and a
 // record they may not see is 404, as if it did not exist.
 type CatalogHandler struct {
-	uow *uow.Manager
+	uow        *uow.Manager
+	configured system.Configured
+	// enqueueProfileLookup schedules the lookup of an Agent's profile in the
+	// external sources, in the unit of work's transaction.
+	enqueueProfileLookup func(context.Context, uuid.UUID) error
 }
 
-func NewCatalogHandler(uow *uow.Manager) *CatalogHandler {
-	return &CatalogHandler{uow: uow}
+func NewCatalogHandler(uow *uow.Manager, configured system.Configured, enqueueProfileLookup func(context.Context, uuid.UUID) error) *CatalogHandler {
+	return &CatalogHandler{uow: uow, configured: configured, enqueueProfileLookup: enqueueProfileLookup}
 }
 
 type SearchQuery struct {
@@ -89,6 +98,10 @@ type AgentResponse struct {
 	Body *appdocuments.AgentDto
 }
 
+type AgentProfileResponse struct {
+	Body *appdocuments.AgentProfileDto
+}
+
 func (h *CatalogHandler) MapEndpoints(api huma.API) {
 	h.mapManifestations(api)
 	h.mapWorks(api)
@@ -103,12 +116,16 @@ func (h *CatalogHandler) mapManifestations(api huma.API) {
 }
 
 func (h *CatalogHandler) readRouter(api huma.API, prefix, tag string) router {
+	read, _ := h.routers(api, prefix, tag)
+	return read
+}
+
+func (h *CatalogHandler) routers(api huma.API, prefix, tag string) (router, router) {
 	group := huma.NewGroup(api, prefix)
 	group.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, tag)
 	})
-	read, _ := newReadWriteRouters(group, h.uow)
-	return read
+	return newReadWriteRouters(group, h.uow)
 }
 
 func describe(description string) func(*huma.Operation) {
@@ -278,11 +295,13 @@ func (h *CatalogHandler) GetExpression(ctx context.Context, request *CatalogPath
 }
 
 func (h *CatalogHandler) mapAgents(api huma.API) {
-	read := h.readRouter(api, "/agents", "Agents")
+	read, write := h.routers(api, "/agents", "Agents")
 	get(read, "", h.ListAgents, describe("Lists the agents the user sees: those credited on a record the user sees, and those related to them. Sorted by sort name, or name. q also matches variant names."))
 	get(read, "/{id}", h.GetAgent)
 	get(read, "/{id}/names", h.ListAgentNames, describe("Lists the variant names of an agent (MARC 4XX)."))
 	get(read, "/{id}/relations", h.ListAgentRelations, describe("Lists the relations of an agent in both directions, read as <source> <type> <target>, leaving out agents the user does not see."))
+	get(write, "/{id}/profile", h.GetAgentProfile, describe("The agent's portrait, biographies and quotes, as external sources know them, each with the credit its license asks for. The first request schedules the lookup and answers pending; ask again until the status changes. Only persons are looked up."))
+	get(read, "/{id}/portrait", h.GetAgentPortrait, portraitResponses)
 }
 
 func (h *CatalogHandler) ListAgents(ctx context.Context, request *ListAgentsRequest) (*PageResponse[*appdocuments.AgentDto], error) {
@@ -323,4 +342,67 @@ func (h *CatalogHandler) ListAgentRelations(ctx context.Context, request *Catalo
 	}
 	items, total, err := appdocuments.ListAgentRelations(ctx, client, viewer.ID, request.Id, request.page())
 	return pageOf(items, total, notFound(err, "Agent not found"), appdocuments.AgentRelationFromEntity)
+}
+
+// GetAgentProfile runs in a write unit because the first request for a
+// profile schedules its lookup.
+func (h *CatalogHandler) GetAgentProfile(ctx context.Context, request *CatalogPath) (*AgentProfileResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := appdocuments.GetAgentProfile(ctx, client, viewer.ID, request.Id)
+	if err != nil {
+		return nil, notFound(err, "Agent not found")
+	}
+	if profile != nil {
+		return &AgentProfileResponse{Body: appdocuments.AgentProfileFromEntity(profile)}, nil
+	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
+	lookups := len(settings.AgentSources) > 0
+	if lookups {
+		if err := h.enqueueProfileLookup(ctx, request.Id); err != nil {
+			return nil, err
+		}
+	}
+	return &AgentProfileResponse{Body: appdocuments.UnknownAgentProfile(lookups)}, nil
+}
+
+func portraitResponses(o *huma.Operation) {
+	o.Description = "The agent's portrait, an image lum keeps from the source that knew them. Answers 404 when it has none. Supports conditional requests (RFC 9110)."
+	binary := &huma.Schema{Type: "string", Format: "binary"}
+	content := map[string]*huma.MediaType{}
+	for _, mediaType := range []string{"image/jpeg", "image/png", "image/webp", "image/gif"} {
+		content[mediaType] = &huma.MediaType{Schema: binary}
+	}
+	o.Responses = map[string]*huma.Response{
+		"200": {Description: "The image", Content: content},
+		"304": {Description: "The cached copy, whose ETag the request sent, is current"},
+	}
+}
+
+// GetAgentPortrait sends the portrait with its digest as a strong ETag, and
+// every request still reaches the server, which checks that the user may
+// still see the agent.
+func (h *CatalogHandler) GetAgentPortrait(ctx context.Context, request *CatalogPath) (*ContentResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	portrait, err := appdocuments.GetAgentPortrait(ctx, client, viewer.ID, request.Id)
+	if err != nil {
+		return nil, notFound(err, "The agent has no portrait")
+	}
+	return &ContentResponse{Body: func(ctx huma.Context) {
+		r, w := humago.Unwrap(ctx)
+		w.Header().Set("Content-Type", portrait.MediaType)
+		w.Header().Set("ETag", `"`+portrait.Sha256+`"`)
+		w.Header().Set("Cache-Control", "private, no-cache")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(portrait.Content))
+	}}, nil
 }

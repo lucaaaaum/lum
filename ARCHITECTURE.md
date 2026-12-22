@@ -121,6 +121,9 @@ The Documents domain is responsible for managing files and their associated meta
 - `GET` / `POST /users/me/annotation-collections` and `GET` / `PATCH` / `DELETE /users/me/annotation-collections/{id}` manage them. The listing goes by name or by the last one used (`sort`), filtered by name and by the document they have passages of, a page at a time, each with how many passages the user still sees. Deleting one keeps its highlights and their notes, in no collection;
 - `GET /users/me/annotation-collections/{id}/annotations` lists a collection's passages from every document, the last one made first, each with its document. Those in documents the user no longer sees are left out, and come back if they see the document again. Those of a document removed from the library stay, with its title and authors instead of a link to it. `GET /documents/{id}/annotations` takes `collection_id` to show only those of some collections;
 - Once an upload is cataloged, its `Manifestation` is looked up in the external metadata sources the `metadata.sources` setting lists (Open Library by default) in the background, once per `Manifestation`. The lookup sends only the ISBN, or the title and first author when there is none, and the answer only fills what is still empty: the subtitle, description, publication date, missing identifiers and publisher of the `Manifestation`, the language of its `Expression`, and the first publication date, description and authors of its `Work`. Without an ISBN only the `Work` is filled, since a search finds a work and not an edition. Nothing the file or a person set is ever overwritten;
+- An agent's profile is what external sources know of them: identifiers in other authorities, a portrait, a biography and a quote, each in the languages of the interface. The sources are the `metadata.agent_sources` setting (Open Library, then Wikimedia, by default), each an adapter of one contract (`catalog.AgentSource`), so a source can be added or replaced without touching the rest. The first request for an agent's profile (`GET /agents/{id}/profile`) schedules its lookup, in the background and once per agent, and answers `pending`; the interface asks again until the profile is `found`, `not_found` or `off` (every source turned off). Only persons are looked up, since a collective agent's homonyms need more than years to tell apart;
+- The lookup asks the sources in order. Each receives what the catalog knows (the agent's names, the years of their begin and end dates, their identifiers and the ISBNs of up to three editions of works they authored) plus the identifiers the sources before it found, and fills only what those left missing. Open Library identifies the author through an edition of their works, or by a search whose years match, and answers the author's identifiers alone: its record links to Wikidata, VIAF and ISNI, and its photos and biographies are left out, since it records no license for them. Wikimedia reads the Wikidata item those identifiers name, or else searches Wikidata and keeps the first human whose years match, or, with no year known, the first writer; from the item it takes a thumbnail of the portrait on Wikimedia Commons, the introduction of the Wikipedia article and the first of the agent's own quotes on Wikiquote, each with its credit and license;
+- What the lookup finds is kept in lum's own model, so a profile never waits on the network or tells a source who reads what: the identifiers become the Agent's (`AgentIdentifier`, never replacing one of the same scheme it already has), and the texts (`AgentProfileText`) and the portrait (`AgentPortrait`, the image itself, sent by `GET /agents/{id}/portrait` with its digest as a strong ETag) hang from an `AgentProfile`, which also records that no source knew the agent. Every text and the portrait keep their creator, license, license address and source, which the interface shows with them, as CC BY-SA asks of Wikipedia and Wikiquote and Commons asks of its files. A biography a person or a file set on the Agent (`description`) is shown instead of the source's;
 
 #### Standards
 
@@ -138,7 +141,10 @@ The Documents domain is responsible for managing files and their associated meta
 - [CSS Cascade Layers](https://www.w3.org/TR/css-cascade-5/): The layer the publisher's styles are put in;
 - [MARC Code List for Relators](https://www.loc.gov/marc/relators/): The contributor roles, as codes or terms; roles from other vocabularies count as missing;
 - [ONIX code list 5](https://www.editeur.org/14/Code-Lists/): Identifier types some EPUBs declare for their ISBN or DOI.
-- [Open Library](https://openlibrary.org/developers/api): The first external metadata source;
+- [Open Library](https://openlibrary.org/developers/api): The first external metadata source, and the first source of agents' identifiers;
+- [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) (CC0), [Wikipedia](https://www.mediawiki.org/wiki/Extension:TextExtracts), [Wikiquote](https://www.mediawiki.org/wiki/API:Parsing_wikitext) and [Wikimedia Commons](https://www.mediawiki.org/wiki/API:Imageinfo): The sources of agents' profiles, asked as the [Wikimedia User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks;
+- [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): The license of Wikipedia's and Wikiquote's texts, credited with each;
+- [VIAF](https://viaf.org/) and [ISNI](https://isni.org/) (ISO 27729): Identifiers of agents, kept with Wikidata's and Open Library's;
 
 ### Auth
 
@@ -148,12 +154,19 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
 - `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, the visibility new readings get, the visibility new highlights get, the visibility new shelves get, whether opening an abandoned book takes it up again, how many pages the reader fetches ahead and back, and the language of the interface (a BCP 47 tag, or none to leave it to each device);
-- `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them.
+- `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them;
+- `Invitation`: A link a `User` hands out so someone may create an account, with an optional label, expiry and limit of uses, the count of accounts it created and, once revoked, when. Each account records the invitation it came through.
 
 #### Domain Rules
 
 - A user registers with a username and a password, and may add a name, a bio and whether other users see the account;
-- The first account of an instance becomes its administrator. After it, registration follows the `auth.registration` setting: closed by default, which answers `403` and leaves account creation to the administrator (`POST /users`), or open;
+- The first account of an instance becomes its administrator. After it, registration follows the `auth.registration` setting: `closed` by default, which answers `403` and leaves account creation to the administrator (`POST /users`); `admin_invitations`, which admits whoever holds an invitation link the administrator created; `invitations`, which admits whoever holds one any user created; or `open`, where anyone registers. The administrator creates accounts under every value;
+- An invitation link admits someone while it is not revoked, has not expired, has uses left and the setting accepts links from its creator's role. The setting is read on every request, so a link it stops accepting is suspended at once, not deleted, and works again if the setting changes back;
+- Creating a link follows the same rule: the administrator may under `admin_invitations`, any user under `invitations` and `open`, and nobody under `closed`. A link cannot be created already expired;
+- A link's secret is 32 random bytes in base64url, shown once when the link is created. lum keeps only its SHA-256 digest, so the database alone never yields a working link. The interface puts the secret in the fragment of the address (`/register#invitation=…`), which browsers never send to a server, so it stays out of access logs;
+- Registering through a link counts a use in the same transaction that creates the account, so a failed registration, such as one with a taken username, gives the use back. A link that admits no one answers `403` whatever the reason, so a guess learns nothing;
+- Each client, named by its address without the port, may present 10 links that admit no one in 15 minutes, between the check and registration; after that both answer `429` with `Retry-After` until the window passes. Behind a reverse proxy every client shares the proxy's address, and so shares the count;
+- A link's creator and the administrator may revoke it, which keeps it listed to its creator as revoked. Users see the links they created, whatever their status; the administrator sees every link that admits someone now. Deleting a user deletes their links, and the accounts those links created stay;
 - An instance that already had accounts before roles existed makes its oldest account the administrator;
 - The username is normalized before saving, so `Machado` and `machado` are the same account, and a taken username is rejected with `409`;
 - The name is a single free-form field in natural order, with no given/family split. Extra spaces are trimmed and collapsed;
@@ -161,7 +174,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
 - Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
-- Every endpoint but the server description, registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
+- Every endpoint but the server description, registration, the invitation check and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
 - A user without saved settings has every default: private Documents that may be downloaded, a private account, the reader fetching as far as the instance allows, and the interface in each device's language;
@@ -175,6 +188,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html): The password length policy;
 - [JWT](https://www.rfc-editor.org/rfc/rfc7519) (RFC 7519), signed with HS256 (RFC 7518) and following the JWT best practices (RFC 8725);
 - [Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) (RFC 6750): How the token is sent, and the challenge of a `401`;
+- [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585): `429 Too Many Requests`, sent with `Retry-After` (RFC 9110, section 10.2.3);
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Every error response.
 
 ### Hashing
@@ -300,6 +314,124 @@ A first reader is implemented for EPUB and PDF: the API side (see *Documents*) a
 - [CSS Custom Highlight API](https://www.w3.org/TR/css-highlight-api-1/): How highlights are painted without changing the book;
 - [CSS Cascade Layers](https://www.w3.org/TR/css-cascade-5/) (CSS Cascading and Inheritance Level 5): How the publisher's styles stay below the reader's settings.
 
+## Accessibility
+
+Accessibility is planned, and little of it is built yet: the reader's frame carries the book's title, upload messages are announced, and the reader's typographic settings already serve readers with low vision (see *Reader*). Like the Reader section, this section records the decisions ahead of the implementation, because every screen and component is built against them. Its items are in the *Accessibility* part of the roadmap, in the order they are to be done.
+
+### Target
+
+- The whole interface, the reader included, meets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA, which is also the international standard ISO/IEC 40500:2025. lum's own parts may never fall below it; a book can, since lum does not rewrite books, so for a book lum's duty is never to take away what the book provides and to tell the user what that is;
+- A few level AAA criteria are part of the target, because they cost little and serve readers directly: [2.1.3 Keyboard (No Exception)](https://www.w3.org/WAI/WCAG22/Understanding/keyboard-no-exception), [2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions), [2.4.13 Focus Appearance](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance) and [1.4.8 Visual Presentation](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation), which the reader's settings already cover;
+- [WCAG 3](https://www.w3.org/WAI/WCAG3) is followed but not targeted: it is still a working draft, and W3C itself advises meeting WCAG 2.2 meanwhile. The target is revised once WCAG 3 becomes a Recommendation;
+- The same target satisfies the technical standards behind the laws that may reach an instance (see *Legal context*): EN 301 549 V4.1.1 requires WCAG 2.2 AA for the web, and ABNT NBR 17225 draws on the same guidelines.
+
+### Priorities
+
+The work is done in this order, so the earliest steps protect everything built after them:
+
+1. **Foundations and checks in CI**: landmarks, names, focus, contrast and live regions on every screen, and automated checks that fail a pull request, so no new screen regresses;
+2. **Keyboard**: every action reachable without a pointer, then shortcuts on top;
+3. **Themes and motion**: before the skeuomorphic theme and the festive themes ship, since they are where motion, depth and color can break the target;
+4. **Screen readers in the reader**: the reading position, annotations and previews with assistive technology;
+5. **The books' own accessibility**: reading, showing and filtering by each book's accessibility metadata.
+
+### Semantics and components
+
+- Native HTML elements come first (`button`, `a`, `dialog`, `nav`, `main`, headings, lists), and ARIA only where no element does the job. A `div` with a click handler is never a control;
+- Every screen has the landmarks `header`, `nav` and `main`, one `h1` naming what it shows, a `<title>` that says the same, and a "Skip to content" link as its first focusable element; the reader adds "Skip to the book";
+- After a client-side navigation, focus moves to the new screen's `h1`, which a screen reader then reads, since a single-page application loads no new page for it to announce;
+- shadcn-svelte's components rest on [Bits UI](https://bits-ui.com/docs/introduction), which claims WAI-ARIA compliance and keyboard navigation by default; each one lum adds is still checked against its pattern in the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) (APG). lum's own composite components follow an APG pattern by name, with its keyboard behavior: the documents grid and the shelves are a [Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), the rating stars a [Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/), the searched choices of authors, shelves and groups a [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), the contents and annotation panels a [Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) when they cover the book, and the link previews a non-modal dialog. A component that fits no pattern says so in its file;
+- Composite widgets use a roving `tabindex`: one tab stop for the whole widget and the arrow keys within it, as the APG recommends, so the browser scrolls the focused item into view;
+- Focus is never lost: closing a dialog, a popup or a panel returns it to the control that opened it, and deleting an item moves it to the next one, or to the list;
+- Focus is always visible: an outline at least 2 CSS pixels thick, contrasting 3:1 with the colors around it, never replaced by a change of shadow, and never hidden under a sticky header, a popup or the 3D book (WCAG 2.4.7, 2.4.11 and 2.4.13);
+- Status messages (an upload's progress, saving, "marked as read", an error) go to one polite live region in the root layout, and errors that stop the user to an assertive one, so they are announced without moving focus (WCAG 4.1.3). A form error is tied to its field with `aria-describedby` and `aria-invalid`, and focus goes to the first field in error;
+- Every name a screen reader reads is a Paraglide message, translated like any text, `aria-label` included, and the interface's root carries the locale in `lang`. Decorative icons are hidden with `aria-hidden`, and a button with only an icon has a name;
+- Targets are at least 24 by 24 CSS pixels (WCAG 2.5.8), and 44 on touch screens. Every action done by dragging has another way that is not (WCAG 2.5.7), as uploading has its button beside the drop area;
+- Sign-in lets the user paste and lets password managers fill the form, and asks no cognitive test (WCAG 3.3.8).
+
+### Keyboard
+
+- Everything is usable with the keyboard alone, in a logical order and with no trap. A dialog the user cannot dismiss, such as the profile chooser, still offers a way out (back to the document), so the keyboard is never caught in it;
+- Shortcuts are an extra on top of controls, never the only way to an action, as the APG asks. Every action with a shortcut also has a control, which declares the shortcut in `aria-keyshortcuts` and shows it in its tooltip, and `?` opens a cheat sheet of every shortcut on the screen;
+- Shortcuts avoid the keys the APG reserves for the system and assistive technology: Caps Lock, Insert and Scroll Lock with any other key, Control with Option on macOS, the Meta key with any key, Alt with a function key, and any modifier with Tab, Enter, Space or Escape. They also leave the browser's own shortcuts alone (the address bar, reload, find, bookmarks, history, zoom, copy and paste);
+- Shortcuts of a single character (letters, digits, punctuation) follow WCAG 2.1.4: a user setting turns them all off, and each can be remapped. They are on by default. In browse mode, NVDA and JAWS take single letters for their own navigation, so those shortcuts reach lum only in focus mode, which is one more reason every action has a control;
+- Shortcuts are a user setting, kept on the server like the others, and the remapping is per user, not per device;
+- The book's frame has its own focus, so a key pressed while it is focused never reaches the page. The frame passes every key it does not use on to the page through `postMessage`, and the page treats it as if it had been pressed there, so shortcuts work wherever focus is;
+- The default map, to be confirmed by the user before it is built:
+
+| Where | Keys | Action |
+|---|---|---|
+| Everywhere | `?` | Cheat sheet of shortcuts |
+| Everywhere | `/` | Search the documents |
+| Everywhere | `g` then `d`, `s`, `a`, `u` | Go to documents, shelves, annotation groups, user settings |
+| Documents | arrow keys, `Home`, `End` | Move through the grid |
+| Documents | `Enter`, `r` | Open the document, read it |
+| Reader | `→`, `Page Down`, `Space` | Next page |
+| Reader | `←`, `Page Up`, `Shift`+`Space` | Previous page |
+| Reader | `]`, `[` | Next, previous chapter |
+| Reader | `t` | Contents |
+| Reader | `a` | Annotations panel |
+| Reader | `b` | Bookmark the page, or take the bookmark off |
+| Reader | `h`, `n` | Highlight the selection, write a note on it |
+| Reader | `j`, `k` | Next, previous annotation |
+| Reader | `p` | Reader profiles |
+| Reader | `Escape` | Close the open popup or panel, else leave the book's focus |
+
+### The reader with assistive technology
+
+- The frame keeps its `title`, the book's title, so a screen reader names it. Each unit keeps its `lang` and `dir`, and the frame sets them from the publication when the unit has none;
+- The API's cleaning only removes what it lists, so everything a book does for accessibility reaches the frame: headings, lists, tables, `alt`, MathML, `role`, `aria-*` and `epub:type`. Tests hold that, so a later cleaning cannot strip it silently. Where a book marks its structure with `epub:type` only, the frame adds the matching [DPUB-ARIA](https://www.w3.org/TR/dpub-aria/) role, since screen readers read roles and ignore `epub:type`;
+- A screen reader moves through its own copy of the page, apart from what is on screen, which is why Thorium learns where the user is only from focus and clicks ([Thorium](https://thorium.edrlab.org/en/docs/300_accessibility/310_screenreaders/)). Paged mode lays every page of a unit side by side in columns, so a screen reader reads on past the page shown. The frame therefore follows focus and the selection: when either moves to text off the screen, it turns to the page that holds it, and the reading position is saved from it, so the place shown and saved is the place read;
+- Turning a page announces it ("Page 12 of 340, chapter 3") in the page's live region, as a profile setting, on by default, since a live region says nothing to a reader without a screen reader. lum never tries to detect assistive technology, which would tell a site about a disability;
+- Highlights are painted with the CSS Custom Highlight API, which adds no element to the book (see *Reader*). Browsers are only starting to expose such highlights to screen readers: in March 2026 Chromium exposed custom highlights on Windows and macOS but not on Linux ([CSSWG issue 6498](https://github.com/w3c/csswg-drafts/issues/6498)). lum does not rely on it: reaching a highlighted passage announces it, with its group, through the live region, `j` and `k` move between annotations, and the annotations panel lists them all with their passages;
+- Notes beside the page are reachable by keyboard in the order of their passages, each a button named by the start of its passage, and a selection made with the keyboard (caret browsing, or `Shift` and the arrow keys) can be highlighted like one made with the mouse;
+- Link previews follow WCAG 1.4.13: a preview also opens when its link takes keyboard focus, `Escape` closes it without moving focus, a key locks it at once instead of waiting a second and a half, and it stays while the pointer is over it;
+- A PDF is read through the text layer PDF.js lays over each page; a scanned PDF without text has nothing a screen reader can read, and the document screen says so;
+- Read-aloud follows EPUB Media Overlays where the book has them (see the roadmap's Reader part), as the European Accessibility Act asks of books that have audio with their text.
+
+### Themes, motion and depth
+
+- Motion is a user setting with three values: follow the system (`prefers-reduced-motion`, the default), reduce, or full. Reduced motion turns page turns into an instant change or a short fade, shows the 3D book without turning pages in 3D, makes the 3D scroll a plain scroll, and stops the festive themes' moving decorations (falling snow, flying bats), leaving them still. This covers WCAG 2.3.3;
+- Nothing flashes more than three times a second (WCAG 2.3.1), and any animation that starts by itself and lasts more than five seconds can be paused (WCAG 2.2.2). The festive themes are tested against both before they ship, and stay off when the user turns them off;
+- Every theme is a set of CSS variables, and a test computes the contrast of each pair it uses: 4.5:1 for text, 3:1 for large text, for the boundaries of controls and for focus (WCAG 1.4.3 and 1.4.11). A theme that fails does not ship, the festive ones included;
+- The skeuomorphic theme's depth is never the only way to tell something: a pressed button, a selected tab or a field's boundary also changes color, border or an icon, contrasting 3:1, so a user who cannot see the shadow, or a forced-colors mode that removes it, still knows (WCAG 1.4.1 and 1.4.11);
+- In `forced-colors` mode (Windows contrast themes), the interface uses the system's colors, drops textures and shadows, which the browser removes anyway, and keeps borders and focus as outlines, which the browser keeps;
+- `prefers-color-scheme` chooses between light and dark until the user picks a theme, `prefers-contrast: more` picks the high-contrast theme, and `prefers-reduced-transparency` makes translucent panels opaque ([Media Queries Level 5](https://www.w3.org/TR/mediaqueries-5/));
+- Outside the book, the interface works at 400% zoom and 320 CSS pixels of width without scrolling sideways (WCAG 1.4.10), and survives the text spacing of WCAG 1.4.12, as the book already does.
+
+### The books' own accessibility
+
+- On upload, lum reads the accessibility metadata of an EPUB's package document, as [EPUB Accessibility 1.1](https://www.w3.org/TR/epub-a11y-11/) defines it: the schema.org properties `accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard` and `accessibilitySummary`, and the conformance claim in `dcterms:conformsTo` with its certifier. It stores their standard values on the `Manifestation`, never translated labels, as the project's rule on standards asks;
+- The document screen shows them as the W3C [Accessibility Metadata Display Guide 2.1](https://www.w3.org/publishing/a11y/metadata-display-guide/guidelines/) and its [EPUB techniques](https://www.w3.org/publishing/a11y/metadata-display-guide/techniques/epub/) describe: "Ways of reading" and "Conformance" always, even when the book says nothing, then navigation, rich content, hazards, the publisher's summary and further information when the book has them. Where the book says nothing, it shows "No information is available", never a claim that the book is inaccessible;
+- The documents screen filters by ways of reading (for example, readable by a screen reader, or with prerecorded audio) and by hazards, and the OPDS feed carries the same metadata;
+- lum never builds a profile of a user's needs from their settings or searches: reader settings that may reveal a disability are private to their user, never shown to other users and never sent to external sources, as EPUB Accessibility asks of reading systems.
+
+### Tests
+
+- Every screen is checked by [axe-core](https://github.com/dequelabs/axe-core) through [Playwright](https://playwright.dev/docs/accessibility-testing) (`@axe-core/playwright`), with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, in each theme and with reduced motion emulated, and any violation fails CI. The reader is checked with a sample book; if axe cannot reach inside the sandboxed frame, a test page shows the same sample unit outside it;
+- Automated checks find only part of the problems, about 57% of them by volume in Deque's study of 2,000 audits ([Deque](https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues)), so Playwright also runs the main flows with the keyboard alone (sign in, upload, find a book, read it, highlight, write a note) and checks focus at each step;
+- `npm run check` fails on Svelte's accessibility warnings, which the compiler raises for missing alternative text, handlers on elements that are not controls and similar faults;
+- Before each release, the reader and the main flows are tried by hand with screen readers, following a checklist in the `release` skill: NVDA and JAWS on Windows, VoiceOver on macOS and iOS, TalkBack on Android and Orca on Linux;
+- The repository publishes an accessibility statement (the target, what does not meet it yet, how to report a problem) and an issue template for accessibility reports.
+
+### Legal context
+
+lum is free software and sells no service, so these laws do not bind the project itself; they bind some of those who run it, and lum must let them comply.
+
+- **Brazil**: the Lei Brasileira de Inclusão ([Lei 13.146/2015](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm), article 63) makes accessibility mandatory on websites kept by companies with a seat or commercial representation in Brazil and by government bodies, following internationally adopted guidelines. An instance run by a school, a library, a company or a public body falls under it. [ABNT NBR 17225:2025](https://www2.camara.leg.br/a-camara/estruturaadm/gestao-na-camara-dos-deputados/responsabilidade-social-e-ambiental/acessibilidade/pdfs/ABNTNBR17225AcessibilidadeDigitalparaWeb.pdf), published in March 2025 and written with Ceweb.br/NIC.br, is the Brazilian technical standard for web accessibility and the reference for applying article 63 ([Teletime](https://teletime.com.br/11/03/2025/abnt-lanca-norma-para-aprimorar-a-acessibilidade-de-sites/));
+- **European Union**: the European Accessibility Act applies since 28 June 2025 to e-books and the software dedicated to them when offered as a service. It asks, among other things, that a book not block assistive technology, that its accessibility be discoverable through metadata and that digital rights management not block accessibility features ([EPUB Accessibility: EU Accessibility Act Mapping](https://www.w3.org/TR/2023/NOTE-epub-a11y-eaa-mapping-20231221)). Microenterprises providing services (fewer than 10 people and at most €2 million a year) are exempt ([CCPC](https://www.ccpc.ie/business/enforcement/accessibility/european-accessibility-act-guidelines-for-microenterprises/)), but a library or business in the EU offering books through lum may not be. EN 301 549 V4.1.1, published in September 2026 and moving to WCAG 2.2 AA, is set to become the harmonised standard that presumes conformity ([Davis Wright Tremaine](https://www.dwt.com/insights/2026/09/european-accessibility-act-ict-standards-update)).
+
+### Standards
+
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) (ISO/IEC 40500:2025, [W3C announcement](https://www.w3.org/WAI/news/2025-10-21/wcag22-iso)): The conformance target, level AA and the AAA criteria above;
+- [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/) and the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/), with its [keyboard interface practices](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/): Roles, states and the keyboard behavior of every widget, and which shortcut keys to avoid;
+- [DPUB-ARIA 1.1](https://www.w3.org/TR/dpub-aria/) (candidate recommendation): The roles of a book's structure (notes, chapters, page breaks);
+- [EPUB Accessibility 1.1](https://www.w3.org/TR/epub-a11y-11/): A book's discovery metadata and conformance claim;
+- [Accessibility Metadata Display Guide for Digital Publications 2.1](https://www.w3.org/publishing/a11y/metadata-display-guide/guidelines/) (W3C Publishing Community Group, December 2025): How that metadata is shown;
+- [Media Queries Level 5](https://www.w3.org/TR/mediaqueries-5/): `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`, `prefers-color-scheme` and `prefers-reduced-transparency`;
+- [EN 301 549 V4.1.1](https://www.dwt.com/insights/2026/09/european-accessibility-act-ict-standards-update) and [ABNT NBR 17225](https://www2.camara.leg.br/a-camara/estruturaadm/gestao-na-camara-dos-deputados/responsabilidade-social-e-ambiental/acessibilidade/pdfs/ABNTNBR17225AcessibilidadeDigitalparaWeb.pdf): The European and Brazilian standards that rest on the same target;
+- [WCAG 3](https://www.w3.org/TR/wcag3) (working draft): Followed, not targeted.
+
 ## Web API 
 
 ### Conventions
@@ -328,14 +460,14 @@ The System domain holds the instance settings the administrator may change while
 
 #### Domain Rules
 
-- The settings the administrator may change are, grouped and named as in the configuration file: `instance.name`, `auth.registration`, `auth.user_visibility`, `documents.download`, `reading.visibility`, `annotations.visibility`, `library.layout`, `library.template`, `metadata.sources`, `reader.fetch_ahead` and `reader.fetch_behind`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
+- The settings the administrator may change are, grouped and named as in the configuration file: `instance.name`, `auth.registration`, `auth.user_visibility`, `documents.download`, `reading.visibility`, `annotations.visibility`, `library.layout`, `library.template`, `metadata.sources`, `metadata.agent_sources`, `reader.fetch_ahead` and `reader.fetch_behind`. The others (address, database, data directory, secret, token lifetime, log level and upload limit) need a restart and come only from the configuration file and the environment;
 - Each setting in force is, by precedence: the default, then what the administrator saved, then the configuration file, then the environment. A setting the file or the environment sets is locked: the administrator cannot change it, so a declarative deployment stays the source of truth;
 - What the administrator saved for a setting the file or the environment now locks stays saved, unused, and applies again if the key leaves the file and the environment;
 - `GET /system/settings` shows every setting with its value in force and whether it is locked. `PATCH /system/settings` takes new values, in the same groups; settings left out stay as they are. A change to a locked setting answers `409` and nothing is changed, a blank instance name, an invalid template, an unknown metadata source or a negative page count answers `422`, and anyone but the administrator gets `403`;
 - `GET /system/settings/public` shows every signed-in user, never an anonymous visitor, the settings in force that decide what choices are theirs, and only those: `auth.user_visibility`, `documents.download`, `reading.visibility`, `annotations.visibility` and how far the reader may fetch (`reader`), in the same groups, with their values alone. A setting goes there only if every user may see it;
 - A change applies at once: every request and every job reads the settings in force;
 - A new library layout or template schedules the arrangement of the whole library, which moves the stored files in the background. One waiting or running per layout and template is enough, so a change made while an arrangement runs schedules another;
-- Turning every metadata source off cancels the lookups still waiting, without asking any source.
+- Turning every metadata source off cancels the lookups still waiting, without asking any source, and turning every agent source off does the same for profiles, which are looked up once a source is on again.
 - `instance.name` is what clients show for the instance, such as the name of the library that runs it: `lum` by default, trimmed, never blank and at most 100 characters.
 - `GET /server` describes the instance to a client before anyone logs in, so it needs no token: its name, the version of lum it runs, its `auth.registration` setting in force, and `needs_setup`, true while no account exists, when the next one to register becomes the administrator.
 

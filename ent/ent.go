@@ -7,7 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
+	"lum/ent/agentportrait"
+	"lum/ent/agentprofile"
+	"lum/ent/agentprofiletext"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
@@ -16,6 +20,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/file"
+	"lum/ent/invitation"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -98,7 +103,11 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			agent.Table:                     agent.ValidColumn,
+			agentidentifier.Table:           agentidentifier.ValidColumn,
 			agentname.Table:                 agentname.ValidColumn,
+			agentportrait.Table:             agentportrait.ValidColumn,
+			agentprofile.Table:              agentprofile.ValidColumn,
+			agentprofiletext.Table:          agentprofiletext.ValidColumn,
 			agentrelation.Table:             agentrelation.ValidColumn,
 			annotation.Table:                annotation.ValidColumn,
 			annotationcollection.Table:      annotationcollection.ValidColumn,
@@ -107,6 +116,7 @@ func checkColumn(t, c string) error {
 			expression.Table:                expression.ValidColumn,
 			expressioncontribution.Table:    expressioncontribution.ValidColumn,
 			file.Table:                      file.ValidColumn,
+			invitation.Table:                invitation.ValidColumn,
 			manifestation.Table:             manifestation.ValidColumn,
 			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,

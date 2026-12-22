@@ -20,6 +20,7 @@ import (
 	"lum/internal/application/system"
 	"lum/internal/application/uow"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"lum/internal/infra/auth/jwt"
@@ -66,6 +67,7 @@ func configuredWith(registration auth.Registration, userVisibility auth.UserVisi
 			AnnotationVisibility: sharing.AnnotationVisibilityUserChoice,
 			Library:              documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
 			MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
 			ReaderFetch:          documents.DefaultReaderFetch(),
 		},
 		Locked: map[system.Key]bool{},
@@ -73,6 +75,11 @@ func configuredWith(registration auth.Registration, userVisibility auth.UserVisi
 }
 
 func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error) humatest.TestAPI {
+	t.Helper()
+	return newTestAPIWithProfiles(t, dir, configured, enqueueLookup, enqueueArrangement, func(context.Context, uuid.UUID) error { return nil })
+}
+
+func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error) humatest.TestAPI {
 	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
@@ -98,8 +105,9 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
+	NewInvitationsHandler(manager, configured).MapEndpoints(api)
 	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
-	NewCatalogHandler(manager).MapEndpoints(api)
+	NewCatalogHandler(manager, configured, enqueueProfileLookup).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
 	NewShelvesHandler(manager, configured).MapEndpoints(api)
 	NewReadingsHandler(manager, configured).MapEndpoints(api)
@@ -408,7 +416,7 @@ func TestTheInterfaceLanguageIsSavedAsACanonicalTag(t *testing.T) {
 	}
 }
 
-func TestRegisterLoginAndTheServerNeedNoToken(t *testing.T) {
+func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()
 
@@ -417,7 +425,7 @@ func TestRegisterLoginAndTheServerNeedNoToken(t *testing.T) {
 			if o == nil {
 				continue
 			}
-			public := path == "/auth/register" || path == "/auth/login" || path == "/server"
+			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/invitations/check" || path == "/server"
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}

@@ -63,6 +63,10 @@ const (
 	EdgeOutgoingRelations = "outgoing_relations"
 	// EdgeIncomingRelations holds the string denoting the incoming_relations edge name in mutations.
 	EdgeIncomingRelations = "incoming_relations"
+	// EdgeIdentifiers holds the string denoting the identifiers edge name in mutations.
+	EdgeIdentifiers = "identifiers"
+	// EdgeProfile holds the string denoting the profile edge name in mutations.
+	EdgeProfile = "profile"
 	// EdgeNationalities holds the string denoting the nationalities edge name in mutations.
 	EdgeNationalities = "nationalities"
 	// EdgeResidenceCountries holds the string denoting the residence_countries edge name in mutations.
@@ -115,6 +119,20 @@ const (
 	IncomingRelationsInverseTable = "agent_relations"
 	// IncomingRelationsColumn is the table column denoting the incoming_relations relation/edge.
 	IncomingRelationsColumn = "target_id"
+	// IdentifiersTable is the table that holds the identifiers relation/edge.
+	IdentifiersTable = "agent_identifiers"
+	// IdentifiersInverseTable is the table name for the AgentIdentifier entity.
+	// It exists in this package in order to avoid circular dependency with the "agentidentifier" package.
+	IdentifiersInverseTable = "agent_identifiers"
+	// IdentifiersColumn is the table column denoting the identifiers relation/edge.
+	IdentifiersColumn = "agent_id"
+	// ProfileTable is the table that holds the profile relation/edge.
+	ProfileTable = "agent_profiles"
+	// ProfileInverseTable is the table name for the AgentProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "agentprofile" package.
+	ProfileInverseTable = "agent_profiles"
+	// ProfileColumn is the table column denoting the profile relation/edge.
+	ProfileColumn = "agent_id"
 	// NationalitiesTable is the table that holds the nationalities relation/edge. The primary key declared below.
 	NationalitiesTable = "agent_nationalities"
 	// NationalitiesInverseTable is the table name for the Country entity.
@@ -450,6 +468,27 @@ func ByIncomingRelations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption
 	}
 }
 
+// ByIdentifiersCount orders the results by identifiers count.
+func ByIdentifiersCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newIdentifiersStep(), opts...)
+	}
+}
+
+// ByIdentifiers orders the results by identifiers terms.
+func ByIdentifiers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newIdentifiersStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByProfileField orders the results by profile field.
+func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByNationalitiesCount orders the results by nationalities count.
 func ByNationalitiesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -531,6 +570,20 @@ func newIncomingRelationsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(IncomingRelationsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, IncomingRelationsTable, IncomingRelationsColumn),
+	)
+}
+func newIdentifiersStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(IdentifiersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, IdentifiersTable, IdentifiersColumn),
+	)
+}
+func newProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, ProfileTable, ProfileColumn),
 	)
 }
 func newNationalitiesStep() *sqlgraph.Step {

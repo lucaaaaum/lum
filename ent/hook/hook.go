@@ -20,6 +20,18 @@ func (f AgentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentMutation", m)
 }
 
+// The AgentIdentifierFunc type is an adapter to allow the use of ordinary
+// function as AgentIdentifier mutator.
+type AgentIdentifierFunc func(context.Context, *ent.AgentIdentifierMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentIdentifierMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentIdentifierMutation", m)
+}
+
 // The AgentNameFunc type is an adapter to allow the use of ordinary
 // function as AgentName mutator.
 type AgentNameFunc func(context.Context, *ent.AgentNameMutation) (ent.Value, error)
@@ -30,6 +42,42 @@ func (f AgentNameFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentNameMutation", m)
+}
+
+// The AgentPortraitFunc type is an adapter to allow the use of ordinary
+// function as AgentPortrait mutator.
+type AgentPortraitFunc func(context.Context, *ent.AgentPortraitMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentPortraitFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentPortraitMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentPortraitMutation", m)
+}
+
+// The AgentProfileFunc type is an adapter to allow the use of ordinary
+// function as AgentProfile mutator.
+type AgentProfileFunc func(context.Context, *ent.AgentProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentProfileMutation", m)
+}
+
+// The AgentProfileTextFunc type is an adapter to allow the use of ordinary
+// function as AgentProfileText mutator.
+type AgentProfileTextFunc func(context.Context, *ent.AgentProfileTextMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentProfileTextFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentProfileTextMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentProfileTextMutation", m)
 }
 
 // The AgentRelationFunc type is an adapter to allow the use of ordinary
@@ -126,6 +174,18 @@ func (f FileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileMutation", m)
+}
+
+// The InvitationFunc type is an adapter to allow the use of ordinary
+// function as Invitation mutator.
+type InvitationFunc func(context.Context, *ent.InvitationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f InvitationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.InvitationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InvitationMutation", m)
 }
 
 // The ManifestationFunc type is an adapter to allow the use of ordinary

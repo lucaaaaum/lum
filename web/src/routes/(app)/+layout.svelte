@@ -6,6 +6,7 @@
 	import { LogOut } from '@lucide/svelte';
 	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { mayInvite } from '#lib/invitations.js';
 	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { session, signOut } from '#lib/session.svelte.js';
@@ -20,9 +21,15 @@
 		{ href: resolve('/(app)/documents'), label: m.documents() },
 		{ href: resolve('/(app)/shelves'), label: m.shelves() },
 		{ href: resolve('/(app)/annotation-collections'), label: m.annotations_highlights() },
+		...(server.data && me.data && mayInvite(server.data.registration, me.data.role)
+			? [{ href: resolve('/(app)/invitations'), label: m.invitations() }]
+			: []),
 		{ href: resolve('/(app)/settings'), label: m.settings() },
 		...(me.data?.role === 'admin'
-			? [{ href: resolve('/(app)/settings/system'), label: m.system() }]
+			? [
+					{ href: resolve('/(app)/settings/accounts'), label: m.accounts() },
+					{ href: resolve('/(app)/settings/system'), label: m.system() }
+				]
 			: [])
 	]);
 	// The reader takes the whole screen, with bars of its own.

@@ -39,7 +39,7 @@ type ServerResponse struct {
 	Body struct {
 		Name         string            `json:"name" doc:"What clients show for this lum, such as the name of the library that runs it"`
 		Version      string            `json:"version" doc:"Version of lum this server runs"`
-		Registration auth.Registration `json:"registration" enum:"closed,open" doc:"Whether anyone may create an account (open), or only the administrator creates them (closed)"`
+		Registration auth.Registration `json:"registration" enum:"closed,admin_invitations,invitations,open" doc:"Who may create an account: anyone (open), whoever holds an invitation link from any user (invitations) or from the administrator (admin_invitations), or only the administrator, who creates them (closed)"`
 		NeedsSetup   bool              `json:"needs_setup" doc:"Whether no account exists yet, so the next one to register becomes the administrator, whatever the registration setting says"`
 	}
 }

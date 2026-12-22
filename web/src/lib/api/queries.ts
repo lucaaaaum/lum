@@ -198,6 +198,58 @@ export const agentQuery = (agentId: string) => ({
 	queryFn: () => bodyOf(api.GET('/agents/{id}', { params: { path: { id: agentId } } }))
 });
 
+/** How often a pending profile is asked for again, and for how many times. */
+const profilePolling = { interval: 3000, times: 40 };
+
+/**
+ * What external sources know of an agent. The first request schedules the
+ * lookup and answers pending, so a pending profile is asked for again until
+ * it is known, for two minutes at most.
+ */
+export const agentProfileQuery = (agentId: string) => ({
+	queryKey: ['agents', agentId, 'profile'],
+	queryFn: () => bodyOf(api.GET('/agents/{id}/profile', { params: { path: { id: agentId } } })),
+	refetchInterval: (query: { state: { data?: { status: string }; dataUpdateCount: number } }) =>
+		query.state.data?.status === 'pending' && query.state.dataUpdateCount < profilePolling.times
+			? profilePolling.interval
+			: false
+});
+
+/**
+ * An agent's portrait, fetched with the token as a blob, as covers are, or
+ * null when the agent has none.
+ */
+export const agentPortraitQuery = (agentId: string) => ({
+	queryKey: ['agents', agentId, 'portrait'],
+	staleTime: Infinity,
+	queryFn: async () => {
+		const { data, response } = await api.GET('/agents/{id}/portrait', {
+			params: { path: { id: agentId } },
+			parseAs: 'blob'
+		});
+		if (response.status === 404) {
+			return null;
+		}
+		if (!response.ok || !data) {
+			throw new ApiError(response.status);
+		}
+		return data as Blob;
+	}
+});
+
+/** The works an agent is credited on as author, a page at a time. */
+export const agentWorksQuery = (agentId: string, page = 0, perPage = 20) => ({
+	queryKey: ['agents', agentId, 'works', { page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/works', {
+				params: {
+					query: { agent_id: agentId, role: 'author', limit: perPage, offset: page * perPage }
+				}
+			})
+		)
+});
+
 /** Every query of a document's annotations starts with this key. */
 export const annotationsKey = (documentId: string) => [
 	'documents',
@@ -336,6 +388,31 @@ export const collectedAnnotationsQuery = (collectionId: string, page = 0, perPag
 					path: { collection_id: collectionId },
 					query: { limit: perPage, offset: page * perPage }
 				}
+			})
+		)
+});
+
+/** How many invitation links a page of a list shows. */
+export const invitationsPerPage = 20;
+
+/** One page of the links the user created, newest first. */
+export const myInvitationsQuery = (page: number) => ({
+	queryKey: ['invitations', 'mine', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/invitations', {
+				params: { query: { limit: invitationsPerPage, offset: page * invitationsPerPage } }
+			})
+		)
+});
+
+/** One page of every link that admits someone now, which only the administrator reads. */
+export const validInvitationsQuery = (page: number) => ({
+	queryKey: ['invitations', 'valid', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/invitations', {
+				params: { query: { limit: invitationsPerPage, offset: page * invitationsPerPage } }
 			})
 		)
 });
