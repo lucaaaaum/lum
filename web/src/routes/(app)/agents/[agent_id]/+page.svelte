@@ -5,7 +5,7 @@
 	import { ChevronLeft, LibraryBig } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { agentProfileQuery, agentQuery, agentWorksQuery, serverQuery } from '#lib/api/queries.js';
-	import { type Credit, lifespanOf, textIn } from '#lib/agents.js';
+	import { type Credit, identifierLinks, lifespanOf, textIn } from '#lib/agents.js';
 	import AgentPortrait from '#lib/components/agent-portrait.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -101,6 +101,24 @@
 				{/if}
 				{#if lifespanOf(shown)}
 					<p class="text-muted-foreground">{lifespanOf(shown)}</p>
+				{/if}
+				{#if identifierLinks(shown.identifiers).length}
+					<nav aria-label={m.agent_identifiers()} class="text-sm text-muted-foreground">
+						<ul class="flex flex-wrap gap-x-3 gap-y-1">
+							{#each identifierLinks(shown.identifiers) as link (link.href)}
+								<li>
+									<a
+										href={link.href}
+										target="_blank"
+										rel="noreferrer"
+										class="underline underline-offset-2 hover:text-foreground"
+									>
+										{link.name}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</nav>
 				{/if}
 			</div>
 		</header>

@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// Agent is the client for interacting with the Agent builders.
 	Agent *AgentClient
+	// AgentIdentifier is the client for interacting with the AgentIdentifier builders.
+	AgentIdentifier *AgentIdentifierClient
 	// AgentName is the client for interacting with the AgentName builders.
 	AgentName *AgentNameClient
 	// AgentPortrait is the client for interacting with the AgentPortrait builders.
@@ -198,6 +200,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Agent = NewAgentClient(tx.config)
+	tx.AgentIdentifier = NewAgentIdentifierClient(tx.config)
 	tx.AgentName = NewAgentNameClient(tx.config)
 	tx.AgentPortrait = NewAgentPortraitClient(tx.config)
 	tx.AgentProfile = NewAgentProfileClient(tx.config)

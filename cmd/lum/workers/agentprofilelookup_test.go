@@ -3,6 +3,8 @@ package workers
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,6 +13,7 @@ import (
 
 	"lum/ent"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentprofile"
 	"lum/internal/application/system"
 	"lum/internal/application/uow"
@@ -30,9 +33,13 @@ func (s *fakeAgentSource) Profile(_ context.Context, query catalog.AgentQuery) (
 
 func profileWorker(t *testing.T, source *fakeAgentSource, names []catalog.AgentSourceName) (*AgentProfileLookupWorker, *ent.Client) {
 	t.Helper()
+	return profileWorkerWith(t, map[catalog.AgentSourceName]catalog.AgentSource{catalog.AgentSourceWikimedia: source}, names)
+}
+
+func profileWorkerWith(t *testing.T, sources map[catalog.AgentSourceName]catalog.AgentSource, names []catalog.AgentSourceName) (*AgentProfileLookupWorker, *ent.Client) {
+	t.Helper()
 	manager, client := openManager(t)
 	configured := system.Configured{Settings: system.Settings{AgentSources: names}}
-	sources := map[catalog.AgentSourceName]catalog.AgentSource{catalog.AgentSourceWikimedia: source}
 	return NewAgentProfileLookupWorker(manager, sources, configured, []string{"en", "pt"}), client
 }
 
@@ -43,27 +50,61 @@ func profileJob(agentId uuid.UUID) *river.Job[AgentProfileLookupArgs] {
 var wikimediaOnly = []catalog.AgentSourceName{catalog.AgentSourceWikimedia}
 
 func TestProfileLookupSavesWhatTheSourceFound(t *testing.T) {
-	source := &fakeAgentSource{profile: &catalog.AgentProfile{
-		Identifier: "Q311145",
-		Texts:      []catalog.ProfileText{{Kind: catalog.ProfileTextQuote, Language: "pt", Text: "Não tive filhos."}},
+	identifier := &fakeAgentSource{profile: &catalog.AgentProfile{
+		Identifiers: []catalog.AgentIdentifier{
+			{Scheme: catalog.AgentIdentifierOpenLibrary, Value: "OL1A"},
+			{Scheme: catalog.AgentIdentifierWikidata, Value: "Q311145"},
+		},
 	}}
-	worker, client := profileWorker(t, source, wikimediaOnly)
+	source := &fakeAgentSource{profile: &catalog.AgentProfile{
+		Identifiers: []catalog.AgentIdentifier{
+			{Scheme: catalog.AgentIdentifierWikidata, Value: "Q999"},
+			{Scheme: catalog.AgentIdentifierVIAF, Value: "29544183"},
+		},
+		Texts: []catalog.ProfileText{{Kind: catalog.ProfileTextQuote, Language: "pt", Text: "Não tive filhos."}},
+	}}
+	worker, client := profileWorkerWith(t, map[catalog.AgentSourceName]catalog.AgentSource{
+		catalog.AgentSourceOpenLibrary: identifier,
+		catalog.AgentSourceWikimedia:   source,
+	}, []catalog.AgentSourceName{catalog.AgentSourceOpenLibrary, catalog.AgentSourceWikimedia})
 	machado := client.Agent.Create().SetName("Machado de Assis").SetSortName("Assis, Machado de").SetBeginDate("1839-06-21").SetEndDate("1908").SaveX(t.Context())
+	client.AgentIdentifier.Create().SetAgentID(machado.ID).SetScheme(catalog.AgentIdentifierOpenLibrary).SetValue("OL7A").ExecX(t.Context())
+	work := client.Work.Create().SetTitle("Dom Casmurro").SaveX(t.Context())
+	client.WorkContribution.Create().SetAgentID(machado.ID).SetWorkID(work.ID).SetRole(catalog.WorkRoleAuthor).ExecX(t.Context())
+	expression := client.Expression.Create().SetWorkID(work.ID).SetLanguage("pt").SaveX(t.Context())
+	edition := client.Manifestation.Create().SetTitle("Dom Casmurro").AddExpressionIDs(expression.ID).SaveX(t.Context())
+	client.ManifestationIdentifier.Create().SetManifestationID(edition.ID).SetScheme("isbn").SetIdentifier("9780000000002").ExecX(t.Context())
 
 	if err := worker.Work(t.Context(), profileJob(machado.ID)); err != nil {
 		t.Fatalf("Work: %v", err)
 	}
 
-	if len(source.queries) != 1 {
-		t.Fatalf("queries = %d, want 1", len(source.queries))
+	if len(identifier.queries) != 1 || len(source.queries) != 1 {
+		t.Fatalf("queries = %d and %d, want one to each source", len(identifier.queries), len(source.queries))
 	}
-	query := source.queries[0]
-	if query.Name != "Machado de Assis" || query.SortName != "Assis, Machado de" || *query.BeginYear != 1839 || *query.EndYear != 1908 || len(query.Languages) != 2 {
-		t.Errorf("query = %+v, want the names, the years and the languages", query)
+	query := identifier.queries[0]
+	if query.Name != "Machado de Assis" || query.SortName != "Assis, Machado de" || *query.BeginYear != 1839 || *query.EndYear != 1908 || len(query.Languages) != 2 ||
+		!slices.Equal(query.ISBNs, []string{"9780000000002"}) || query.Identifier(catalog.AgentIdentifierOpenLibrary) != "OL7A" {
+		t.Errorf("query = %+v, want the names, the years, the identifiers, the ISBNs and the languages", query)
+	}
+	if got := source.queries[0].Identifier(catalog.AgentIdentifierWikidata); got != "Q311145" {
+		t.Errorf("the second source got Wikidata item %q, want the one the first found", got)
 	}
 	saved := client.AgentProfile.Query().Where(agentprofile.AgentID(machado.ID)).WithTexts().OnlyX(t.Context())
-	if saved.Source == nil || *saved.Source != catalog.AgentSourceWikimedia || saved.Identifier != "Q311145" || len(saved.Edges.Texts) != 1 {
-		t.Errorf("profile = %+v, want the source's", saved)
+	if !saved.Found || len(saved.Edges.Texts) != 1 {
+		t.Errorf("profile = %+v, want what the sources found", saved)
+	}
+	stored := map[catalog.AgentIdentifierScheme]string{}
+	for _, identifier := range client.AgentIdentifier.Query().Where(agentidentifier.AgentID(machado.ID)).AllX(t.Context()) {
+		stored[identifier.Scheme] = identifier.Value
+	}
+	want := map[catalog.AgentIdentifierScheme]string{
+		catalog.AgentIdentifierOpenLibrary: "OL7A",
+		catalog.AgentIdentifierWikidata:    "Q311145",
+		catalog.AgentIdentifierVIAF:        "29544183",
+	}
+	if !maps.Equal(stored, want) {
+		t.Errorf("identifiers = %v, want %v: the catalog's kept, the first found of each scheme added", stored, want)
 	}
 }
 
@@ -86,7 +127,7 @@ func TestProfileLookupRecordsAnAgentNoSourceKnows(t *testing.T) {
 				t.Fatalf("Work: %v", err)
 			}
 			saved := client.AgentProfile.Query().Where(agentprofile.AgentID(unknown.ID)).OnlyX(t.Context())
-			if saved.Source != nil || len(test.source.queries) != test.asked {
+			if saved.Found || len(test.source.queries) != test.asked {
 				t.Errorf("profile = %+v after %d queries, want none found after %d", saved, len(test.source.queries), test.asked)
 			}
 		})

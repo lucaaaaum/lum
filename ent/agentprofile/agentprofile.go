@@ -3,8 +3,6 @@
 package agentprofile
 
 import (
-	"fmt"
-	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -23,12 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldAgentID holds the string denoting the agent_id field in the database.
 	FieldAgentID = "agent_id"
-	// FieldSource holds the string denoting the source field in the database.
-	FieldSource = "source"
-	// FieldIdentifier holds the string denoting the identifier field in the database.
-	FieldIdentifier = "identifier"
-	// FieldURL holds the string denoting the url field in the database.
-	FieldURL = "url"
+	// FieldFound holds the string denoting the found field in the database.
+	FieldFound = "found"
 	// FieldLookedUpAt holds the string denoting the looked_up_at field in the database.
 	FieldLookedUpAt = "looked_up_at"
 	// EdgeAgent holds the string denoting the agent edge name in mutations.
@@ -68,9 +62,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldAgentID,
-	FieldSource,
-	FieldIdentifier,
-	FieldURL,
+	FieldFound,
 	FieldLookedUpAt,
 }
 
@@ -91,25 +83,13 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// IdentifierValidator is a validator for the "identifier" field. It is called by the builders before save.
-	IdentifierValidator func(string) error
-	// URLValidator is a validator for the "url" field. It is called by the builders before save.
-	URLValidator func(string) error
+	// DefaultFound holds the default value on creation for the "found" field.
+	DefaultFound bool
 	// DefaultLookedUpAt holds the default value on creation for the "looked_up_at" field.
 	DefaultLookedUpAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
-func SourceValidator(s catalog.AgentSourceName) error {
-	switch s {
-	case "wikimedia":
-		return nil
-	default:
-		return fmt.Errorf("agentprofile: invalid enum value for source field: %q", s)
-	}
-}
 
 // OrderOption defines the ordering options for the AgentProfile queries.
 type OrderOption func(*sql.Selector)
@@ -134,19 +114,9 @@ func ByAgentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAgentID, opts...).ToFunc()
 }
 
-// BySource orders the results by the source field.
-func BySource(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSource, opts...).ToFunc()
-}
-
-// ByIdentifier orders the results by the identifier field.
-func ByIdentifier(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIdentifier, opts...).ToFunc()
-}
-
-// ByURL orders the results by the url field.
-func ByURL(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldURL, opts...).ToFunc()
+// ByFound orders the results by the found field.
+func ByFound(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFound, opts...).ToFunc()
 }
 
 // ByLookedUpAt orders the results by the looked_up_at field.

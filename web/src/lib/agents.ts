@@ -36,6 +36,26 @@ function yearOf(date: string | undefined) {
 	return date?.match(/^-?[\dX]{1,4}[?~%]?/)?.[0].replace('%', '?') ?? '';
 }
 
+const identifierPages: Record<string, { name: string; url: (value: string) => string }> = {
+	wikidata: { name: 'Wikidata', url: (value) => `https://www.wikidata.org/wiki/${value}` },
+	open_library: {
+		name: 'Open Library',
+		url: (value) => `https://openlibrary.org/authors/${value}`
+	},
+	viaf: { name: 'VIAF', url: (value) => `https://viaf.org/viaf/${value}` },
+	isni: { name: 'ISNI', url: (value) => `https://isni.org/isni/${value}` }
+};
+
+/** The page of each of an agent's identifiers, in its authority. */
+export function identifierLinks(
+	identifiers: { scheme: string; value: string }[] | null | undefined
+) {
+	return (identifiers ?? []).flatMap(({ scheme, value }) => {
+		const page = identifierPages[scheme];
+		return page ? [{ name: page.name, href: page.url(encodeURIComponent(value)) }] : [];
+	});
+}
+
 /**
  * The first sentences of a text's first paragraph that fit in limit
  * characters, for a preview.

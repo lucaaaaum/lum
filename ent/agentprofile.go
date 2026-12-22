@@ -7,7 +7,6 @@ import (
 	"lum/ent/agent"
 	"lum/ent/agentportrait"
 	"lum/ent/agentprofile"
-	"lum/internal/domain/catalog"
 	"strings"
 	"time"
 
@@ -27,12 +26,8 @@ type AgentProfile struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// AgentID holds the value of the "agent_id" field.
 	AgentID uuid.UUID `json:"agent_id,omitempty"`
-	// Source holds the value of the "source" field.
-	Source *catalog.AgentSourceName `json:"source,omitempty"`
-	// Identifier holds the value of the "identifier" field.
-	Identifier string `json:"identifier,omitempty"`
-	// URL holds the value of the "url" field.
-	URL string `json:"url,omitempty"`
+	// Found holds the value of the "found" field.
+	Found bool `json:"found,omitempty"`
 	// LookedUpAt holds the value of the "looked_up_at" field.
 	LookedUpAt time.Time `json:"looked_up_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -90,8 +85,8 @@ func (*AgentProfile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case agentprofile.FieldSource, agentprofile.FieldIdentifier, agentprofile.FieldURL:
-			values[i] = new(sql.NullString)
+		case agentprofile.FieldFound:
+			values[i] = new(sql.NullBool)
 		case agentprofile.FieldCreatedAt, agentprofile.FieldUpdatedAt, agentprofile.FieldLookedUpAt:
 			values[i] = new(sql.NullTime)
 		case agentprofile.FieldID, agentprofile.FieldAgentID:
@@ -135,24 +130,11 @@ func (_m *AgentProfile) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.AgentID = *value
 			}
-		case agentprofile.FieldSource:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field source", values[i])
+		case agentprofile.FieldFound:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field found", values[i])
 			} else if value.Valid {
-				_m.Source = new(catalog.AgentSourceName)
-				*_m.Source = catalog.AgentSourceName(value.String)
-			}
-		case agentprofile.FieldIdentifier:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field identifier", values[i])
-			} else if value.Valid {
-				_m.Identifier = value.String
-			}
-		case agentprofile.FieldURL:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field url", values[i])
-			} else if value.Valid {
-				_m.URL = value.String
+				_m.Found = value.Bool
 			}
 		case agentprofile.FieldLookedUpAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -220,16 +202,8 @@ func (_m *AgentProfile) String() string {
 	builder.WriteString("agent_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AgentID))
 	builder.WriteString(", ")
-	if v := _m.Source; v != nil {
-		builder.WriteString("source=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("identifier=")
-	builder.WriteString(_m.Identifier)
-	builder.WriteString(", ")
-	builder.WriteString("url=")
-	builder.WriteString(_m.URL)
+	builder.WriteString("found=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Found))
 	builder.WriteString(", ")
 	builder.WriteString("looked_up_at=")
 	builder.WriteString(_m.LookedUpAt.Format(time.ANSIC))

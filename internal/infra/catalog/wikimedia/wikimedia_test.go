@@ -60,7 +60,9 @@ const machado = `{"entities": {"Q311145": {
 		"P106": [{"rank": "normal", "mainsnak": {"datavalue": {"value": {"id": "Q6625963"}}}}],
 		"P569": [{"rank": "normal", "mainsnak": {"datavalue": {"value": {"time": "+1839-06-21T00:00:00Z"}}}}],
 		"P570": [{"rank": "normal", "mainsnak": {"datavalue": {"value": {"time": "+1908-09-29T00:00:00Z"}}}}],
-		"P18": [{"rank": "normal", "mainsnak": {"datavalue": {"value": "Machado de Assis.jpg"}}}]
+		"P18": [{"rank": "normal", "mainsnak": {"datavalue": {"value": "Machado de Assis.jpg"}}}],
+		"P214": [{"rank": "normal", "mainsnak": {"datavalue": {"value": "29544183"}}}],
+		"P213": [{"rank": "normal", "mainsnak": {"datavalue": {"value": "0000 0001 2138 1376"}}}]
 	},
 	"sitelinks": {
 		"ptwiki": {"title": "Machado de Assis", "url": "https://pt.wikipedia.org/wiki/Machado_de_Assis"},
@@ -119,8 +121,11 @@ func TestProfile(t *testing.T) {
 	}
 
 	want := &catalog.AgentProfile{
-		Identifier: "Q311145",
-		URL:        "https://www.wikidata.org/wiki/Q311145",
+		Identifiers: []catalog.AgentIdentifier{
+			{Scheme: catalog.AgentIdentifierWikidata, Value: "Q311145"},
+			{Scheme: catalog.AgentIdentifierVIAF, Value: "29544183"},
+			{Scheme: catalog.AgentIdentifierISNI, Value: "0000000121381376"},
+		},
 		Portrait: &catalog.Portrait{
 			MediaType: "image/jpeg",
 			Content:   []byte("jpeg bytes"),
@@ -162,6 +167,38 @@ func TestProfile(t *testing.T) {
 	}
 }
 
+func TestProfileOfAKnownItemSkipsTheSearch(t *testing.T) {
+	var server *httptest.Server
+	source, requests, server := serve(t, machadoAnswers(&server))
+
+	got, err := source.Profile(t.Context(), catalog.AgentQuery{
+		Name:        "Machado",
+		Identifiers: []catalog.AgentIdentifier{{Scheme: catalog.AgentIdentifierWikidata, Value: "Q311145"}},
+		Languages:   []string{"pt"},
+	})
+	if err != nil {
+		t.Fatalf("Profile: %v", err)
+	}
+	if got.Identifiers[0].Value != "Q311145" {
+		t.Errorf("Identifiers = %v, want the item named", got.Identifiers)
+	}
+	for _, r := range *requests {
+		if r.URL.Query().Get("action") == "wbsearchentities" {
+			t.Error("searched for an agent whose item the query names")
+		}
+	}
+
+	unknown, _, _ := serve(t, func(r *http.Request) (answer, bool) {
+		if r.URL.Query().Get("action") == "wbgetentities" {
+			return answer{body: `{"entities": {"Q1": {"id": "-1", "missing": ""}}}`}, true
+		}
+		return answer{body: `{"search": []}`}, true
+	})
+	if _, err := unknown.Profile(t.Context(), catalog.AgentQuery{Name: "Ninguém", Identifiers: []catalog.AgentIdentifier{{Scheme: catalog.AgentIdentifierWikidata, Value: "Q1"}}}); !errors.Is(err, catalog.ErrAgentNotFound) {
+		t.Errorf("Profile of a missing item = %v, want a search, which found nothing", err)
+	}
+}
+
 func TestProfileWithoutYearsNeedsAWriter(t *testing.T) {
 	var server *httptest.Server
 	source, _, server := serve(t, machadoAnswers(&server))
@@ -170,8 +207,8 @@ func TestProfileWithoutYearsNeedsAWriter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Profile: %v", err)
 	}
-	if got.Identifier != "Q311145" {
-		t.Errorf("Identifier = %q, want the novelist rather than the first human found", got.Identifier)
+	if got.Identifiers[0].Value != "Q311145" {
+		t.Errorf("Identifiers = %v, want the novelist rather than the first human found", got.Identifiers)
 	}
 }
 
@@ -223,7 +260,7 @@ func TestProfileWithoutPortraitOrTexts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Profile: %v", err)
 	}
-	if got.Identifier != "Q7" || got.Portrait != nil || len(got.Texts) != 0 {
+	if len(got.Identifiers) != 1 || got.Identifiers[0].Value != "Q7" || got.Portrait != nil || len(got.Texts) != 0 {
 		t.Errorf("Profile = %+v, want the item alone", got)
 	}
 }

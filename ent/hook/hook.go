@@ -20,6 +20,18 @@ func (f AgentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentMutation", m)
 }
 
+// The AgentIdentifierFunc type is an adapter to allow the use of ordinary
+// function as AgentIdentifier mutator.
+type AgentIdentifierFunc func(context.Context, *ent.AgentIdentifierMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AgentIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AgentIdentifierMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentIdentifierMutation", m)
+}
+
 // The AgentNameFunc type is an adapter to allow the use of ordinary
 // function as AgentName mutator.
 type AgentNameFunc func(context.Context, *ent.AgentNameMutation) (ent.Value, error)

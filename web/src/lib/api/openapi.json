@@ -105,6 +105,16 @@
             "description": "Unique identifier of the agent (UUIDv7)",
             "type": "string"
           },
+          "identifiers": {
+            "description": "The agent's identifiers in authorities such as Wikidata, Open Library, VIAF and ISNI",
+            "items": {
+              "$ref": "#/components/schemas/AgentIdentifierDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "kind": {
             "description": "Agent class (BIBFRAME)",
             "enum": [
@@ -156,8 +166,33 @@
           "name",
           "nationalities",
           "residence_countries",
+          "identifiers",
           "created_at",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "AgentIdentifierDto": {
+        "additionalProperties": false,
+        "properties": {
+          "scheme": {
+            "description": "The authority",
+            "enum": [
+              "wikidata",
+              "open_library",
+              "viaf",
+              "isni"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "description": "The identifier, as the authority writes it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "value"
         ],
         "type": "object"
       },
@@ -239,10 +274,6 @@
               "null"
             ]
           },
-          "identifier": {
-            "description": "The agent's identifier in the source, such as a Wikidata item",
-            "type": "string"
-          },
           "looked_up_at": {
             "description": "When lum last looked the agent up (RFC 3339, UTC)",
             "format": "date-time",
@@ -262,13 +293,6 @@
               "null"
             ]
           },
-          "source": {
-            "description": "The source that knew the agent",
-            "enum": [
-              "wikimedia"
-            ],
-            "type": "string"
-          },
           "status": {
             "description": "pending while lum looks the agent up, found, not_found when no source knew them, or off when the instance turned agent lookups off",
             "enum": [
@@ -277,10 +301,6 @@
               "not_found",
               "off"
             ],
-            "type": "string"
-          },
-          "url": {
-            "description": "The agent's page in the source",
             "type": "string"
           }
         },
@@ -353,6 +373,7 @@
           "value": {
             "items": {
               "enum": [
+                "openlibrary",
                 "wikimedia"
               ],
               "type": "string"
@@ -3299,6 +3320,7 @@
             "description": "External sources of agents' portraits, biographies and quotes, in order of preference; an empty list turns their lookups off",
             "items": {
               "enum": [
+                "openlibrary",
                 "wikimedia"
               ],
               "type": "string"

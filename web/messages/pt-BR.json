@@ -393,7 +393,7 @@
 	"increase": "Aumentar: {label}",
 	"source_wikimedia_hint": "Wikidata, Wikipedia, Wikiquote e Wikimedia Commons. Recebe o nome e os anos de cada autor na primeira vez que alguém o abre.",
 	"agent_sources": "Perfis de autores",
-	"agent_sources_description": "De onde vêm os retratos, as biografias e as citações dos autores.",
+	"agent_sources_description": "De onde vêm os identificadores, os retratos, as biografias e as citações dos autores, consultados nesta ordem: cada um completa o que os anteriores deixaram de fora.",
 	"agent_not_found": "Este autor não existe, ou você não pode vê-lo.",
 	"agent_profile_pending": "Procurando retrato e biografia…",
 	"agent_profile_not_found": "Nenhuma fonte conhece este autor ainda.",
@@ -407,5 +407,7 @@
 	"agent_works": "Obras",
 	"agent_no_works": "Nenhuma obra deste autor na sua biblioteca.",
 	"agent_other_names": "Outros nomes",
-	"agent_open_profile": "Abrir o perfil de {name}"
+	"agent_open_profile": "Abrir o perfil de {name}",
+	"agent_source_openlibrary_hint": "Encontra cada autor por uma edição das suas obras e o liga ao Wikidata, à VIAF e ao ISNI. Recebe os ISBNs de até três edições, ou o nome e os anos do autor.",
+	"agent_identifiers": "Em outros lugares"
 }

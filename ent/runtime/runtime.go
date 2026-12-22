@@ -4,6 +4,7 @@ package runtime
 
 import (
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
 	"lum/ent/agentportrait"
 	"lum/ent/agentprofile"
@@ -165,6 +166,43 @@ func init() {
 	agentDescID := agentMixinFields0[0].Descriptor()
 	// agent.DefaultID holds the default value on creation for the id field.
 	agent.DefaultID = agentDescID.Default.(func() uuid.UUID)
+	agentidentifierMixin := schema.AgentIdentifier{}.Mixin()
+	agentidentifierMixinFields0 := agentidentifierMixin[0].Fields()
+	_ = agentidentifierMixinFields0
+	agentidentifierFields := schema.AgentIdentifier{}.Fields()
+	_ = agentidentifierFields
+	// agentidentifierDescCreatedAt is the schema descriptor for created_at field.
+	agentidentifierDescCreatedAt := agentidentifierMixinFields0[1].Descriptor()
+	// agentidentifier.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentidentifier.DefaultCreatedAt = agentidentifierDescCreatedAt.Default.(func() time.Time)
+	// agentidentifierDescUpdatedAt is the schema descriptor for updated_at field.
+	agentidentifierDescUpdatedAt := agentidentifierMixinFields0[2].Descriptor()
+	// agentidentifier.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentidentifier.DefaultUpdatedAt = agentidentifierDescUpdatedAt.Default.(func() time.Time)
+	// agentidentifier.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentidentifier.UpdateDefaultUpdatedAt = agentidentifierDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentidentifierDescValue is the schema descriptor for value field.
+	agentidentifierDescValue := agentidentifierFields[2].Descriptor()
+	// agentidentifier.ValueValidator is a validator for the "value" field. It is called by the builders before save.
+	agentidentifier.ValueValidator = func() func(string) error {
+		validators := agentidentifierDescValue.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(value string) error {
+			for _, fn := range fns {
+				if err := fn(value); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentidentifierDescID is the schema descriptor for id field.
+	agentidentifierDescID := agentidentifierMixinFields0[0].Descriptor()
+	// agentidentifier.DefaultID holds the default value on creation for the id field.
+	agentidentifier.DefaultID = agentidentifierDescID.Default.(func() uuid.UUID)
 	agentnameMixin := schema.AgentName{}.Mixin()
 	agentnameMixinHooks1 := agentnameMixin[1].Hooks()
 	agentname.Hooks[0] = agentnameMixinHooks1[0]
@@ -336,16 +374,12 @@ func init() {
 	agentprofile.DefaultUpdatedAt = agentprofileDescUpdatedAt.Default.(func() time.Time)
 	// agentprofile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	agentprofile.UpdateDefaultUpdatedAt = agentprofileDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// agentprofileDescIdentifier is the schema descriptor for identifier field.
-	agentprofileDescIdentifier := agentprofileFields[2].Descriptor()
-	// agentprofile.IdentifierValidator is a validator for the "identifier" field. It is called by the builders before save.
-	agentprofile.IdentifierValidator = agentprofileDescIdentifier.Validators[0].(func(string) error)
-	// agentprofileDescURL is the schema descriptor for url field.
-	agentprofileDescURL := agentprofileFields[3].Descriptor()
-	// agentprofile.URLValidator is a validator for the "url" field. It is called by the builders before save.
-	agentprofile.URLValidator = agentprofileDescURL.Validators[0].(func(string) error)
+	// agentprofileDescFound is the schema descriptor for found field.
+	agentprofileDescFound := agentprofileFields[1].Descriptor()
+	// agentprofile.DefaultFound holds the default value on creation for the found field.
+	agentprofile.DefaultFound = agentprofileDescFound.Default.(bool)
 	// agentprofileDescLookedUpAt is the schema descriptor for looked_up_at field.
-	agentprofileDescLookedUpAt := agentprofileFields[4].Descriptor()
+	agentprofileDescLookedUpAt := agentprofileFields[2].Descriptor()
 	// agentprofile.DefaultLookedUpAt holds the default value on creation for the looked_up_at field.
 	agentprofile.DefaultLookedUpAt = agentprofileDescLookedUpAt.Default.(func() time.Time)
 	// agentprofileDescID is the schema descriptor for id field.

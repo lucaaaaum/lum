@@ -11,7 +11,6 @@ import (
 	"lum/ent/agentprofile"
 	"lum/ent/agentprofiletext"
 	"lum/ent/predicate"
-	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -53,63 +52,17 @@ func (_u *AgentProfileUpdate) SetNillableAgentID(v *uuid.UUID) *AgentProfileUpda
 	return _u
 }
 
-// SetSource sets the "source" field.
-func (_u *AgentProfileUpdate) SetSource(v catalog.AgentSourceName) *AgentProfileUpdate {
-	_u.mutation.SetSource(v)
+// SetFound sets the "found" field.
+func (_u *AgentProfileUpdate) SetFound(v bool) *AgentProfileUpdate {
+	_u.mutation.SetFound(v)
 	return _u
 }
 
-// SetNillableSource sets the "source" field if the given value is not nil.
-func (_u *AgentProfileUpdate) SetNillableSource(v *catalog.AgentSourceName) *AgentProfileUpdate {
+// SetNillableFound sets the "found" field if the given value is not nil.
+func (_u *AgentProfileUpdate) SetNillableFound(v *bool) *AgentProfileUpdate {
 	if v != nil {
-		_u.SetSource(*v)
+		_u.SetFound(*v)
 	}
-	return _u
-}
-
-// ClearSource clears the value of the "source" field.
-func (_u *AgentProfileUpdate) ClearSource() *AgentProfileUpdate {
-	_u.mutation.ClearSource()
-	return _u
-}
-
-// SetIdentifier sets the "identifier" field.
-func (_u *AgentProfileUpdate) SetIdentifier(v string) *AgentProfileUpdate {
-	_u.mutation.SetIdentifier(v)
-	return _u
-}
-
-// SetNillableIdentifier sets the "identifier" field if the given value is not nil.
-func (_u *AgentProfileUpdate) SetNillableIdentifier(v *string) *AgentProfileUpdate {
-	if v != nil {
-		_u.SetIdentifier(*v)
-	}
-	return _u
-}
-
-// ClearIdentifier clears the value of the "identifier" field.
-func (_u *AgentProfileUpdate) ClearIdentifier() *AgentProfileUpdate {
-	_u.mutation.ClearIdentifier()
-	return _u
-}
-
-// SetURL sets the "url" field.
-func (_u *AgentProfileUpdate) SetURL(v string) *AgentProfileUpdate {
-	_u.mutation.SetURL(v)
-	return _u
-}
-
-// SetNillableURL sets the "url" field if the given value is not nil.
-func (_u *AgentProfileUpdate) SetNillableURL(v *string) *AgentProfileUpdate {
-	if v != nil {
-		_u.SetURL(*v)
-	}
-	return _u
-}
-
-// ClearURL clears the value of the "url" field.
-func (_u *AgentProfileUpdate) ClearURL() *AgentProfileUpdate {
-	_u.mutation.ClearURL()
 	return _u
 }
 
@@ -242,21 +195,6 @@ func (_u *AgentProfileUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AgentProfileUpdate) check() error {
-	if v, ok := _u.mutation.Source(); ok {
-		if err := agentprofile.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.source": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Identifier(); ok {
-		if err := agentprofile.IdentifierValidator(v); err != nil {
-			return &ValidationError{Name: "identifier", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.identifier": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.URL(); ok {
-		if err := agentprofile.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.url": %w`, err)}
-		}
-	}
 	if _u.mutation.AgentCleared() && len(_u.mutation.AgentIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "AgentProfile.agent"`)
 	}
@@ -278,23 +216,8 @@ func (_u *AgentProfileUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentprofile.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Source(); ok {
-		_spec.SetField(agentprofile.FieldSource, field.TypeEnum, value)
-	}
-	if _u.mutation.SourceCleared() {
-		_spec.ClearField(agentprofile.FieldSource, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.Identifier(); ok {
-		_spec.SetField(agentprofile.FieldIdentifier, field.TypeString, value)
-	}
-	if _u.mutation.IdentifierCleared() {
-		_spec.ClearField(agentprofile.FieldIdentifier, field.TypeString)
-	}
-	if value, ok := _u.mutation.URL(); ok {
-		_spec.SetField(agentprofile.FieldURL, field.TypeString, value)
-	}
-	if _u.mutation.URLCleared() {
-		_spec.ClearField(agentprofile.FieldURL, field.TypeString)
+	if value, ok := _u.mutation.Found(); ok {
+		_spec.SetField(agentprofile.FieldFound, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.LookedUpAt(); ok {
 		_spec.SetField(agentprofile.FieldLookedUpAt, field.TypeTime, value)
@@ -442,63 +365,17 @@ func (_u *AgentProfileUpdateOne) SetNillableAgentID(v *uuid.UUID) *AgentProfileU
 	return _u
 }
 
-// SetSource sets the "source" field.
-func (_u *AgentProfileUpdateOne) SetSource(v catalog.AgentSourceName) *AgentProfileUpdateOne {
-	_u.mutation.SetSource(v)
+// SetFound sets the "found" field.
+func (_u *AgentProfileUpdateOne) SetFound(v bool) *AgentProfileUpdateOne {
+	_u.mutation.SetFound(v)
 	return _u
 }
 
-// SetNillableSource sets the "source" field if the given value is not nil.
-func (_u *AgentProfileUpdateOne) SetNillableSource(v *catalog.AgentSourceName) *AgentProfileUpdateOne {
+// SetNillableFound sets the "found" field if the given value is not nil.
+func (_u *AgentProfileUpdateOne) SetNillableFound(v *bool) *AgentProfileUpdateOne {
 	if v != nil {
-		_u.SetSource(*v)
+		_u.SetFound(*v)
 	}
-	return _u
-}
-
-// ClearSource clears the value of the "source" field.
-func (_u *AgentProfileUpdateOne) ClearSource() *AgentProfileUpdateOne {
-	_u.mutation.ClearSource()
-	return _u
-}
-
-// SetIdentifier sets the "identifier" field.
-func (_u *AgentProfileUpdateOne) SetIdentifier(v string) *AgentProfileUpdateOne {
-	_u.mutation.SetIdentifier(v)
-	return _u
-}
-
-// SetNillableIdentifier sets the "identifier" field if the given value is not nil.
-func (_u *AgentProfileUpdateOne) SetNillableIdentifier(v *string) *AgentProfileUpdateOne {
-	if v != nil {
-		_u.SetIdentifier(*v)
-	}
-	return _u
-}
-
-// ClearIdentifier clears the value of the "identifier" field.
-func (_u *AgentProfileUpdateOne) ClearIdentifier() *AgentProfileUpdateOne {
-	_u.mutation.ClearIdentifier()
-	return _u
-}
-
-// SetURL sets the "url" field.
-func (_u *AgentProfileUpdateOne) SetURL(v string) *AgentProfileUpdateOne {
-	_u.mutation.SetURL(v)
-	return _u
-}
-
-// SetNillableURL sets the "url" field if the given value is not nil.
-func (_u *AgentProfileUpdateOne) SetNillableURL(v *string) *AgentProfileUpdateOne {
-	if v != nil {
-		_u.SetURL(*v)
-	}
-	return _u
-}
-
-// ClearURL clears the value of the "url" field.
-func (_u *AgentProfileUpdateOne) ClearURL() *AgentProfileUpdateOne {
-	_u.mutation.ClearURL()
 	return _u
 }
 
@@ -644,21 +521,6 @@ func (_u *AgentProfileUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AgentProfileUpdateOne) check() error {
-	if v, ok := _u.mutation.Source(); ok {
-		if err := agentprofile.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.source": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Identifier(); ok {
-		if err := agentprofile.IdentifierValidator(v); err != nil {
-			return &ValidationError{Name: "identifier", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.identifier": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.URL(); ok {
-		if err := agentprofile.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.url": %w`, err)}
-		}
-	}
 	if _u.mutation.AgentCleared() && len(_u.mutation.AgentIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "AgentProfile.agent"`)
 	}
@@ -697,23 +559,8 @@ func (_u *AgentProfileUpdateOne) sqlSave(ctx context.Context) (_node *AgentProfi
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentprofile.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Source(); ok {
-		_spec.SetField(agentprofile.FieldSource, field.TypeEnum, value)
-	}
-	if _u.mutation.SourceCleared() {
-		_spec.ClearField(agentprofile.FieldSource, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.Identifier(); ok {
-		_spec.SetField(agentprofile.FieldIdentifier, field.TypeString, value)
-	}
-	if _u.mutation.IdentifierCleared() {
-		_spec.ClearField(agentprofile.FieldIdentifier, field.TypeString)
-	}
-	if value, ok := _u.mutation.URL(); ok {
-		_spec.SetField(agentprofile.FieldURL, field.TypeString, value)
-	}
-	if _u.mutation.URLCleared() {
-		_spec.ClearField(agentprofile.FieldURL, field.TypeString)
+	if value, ok := _u.mutation.Found(); ok {
+		_spec.SetField(agentprofile.FieldFound, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.LookedUpAt(); ok {
 		_spec.SetField(agentprofile.FieldLookedUpAt, field.TypeTime, value)

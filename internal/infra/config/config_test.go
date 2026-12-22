@@ -37,7 +37,7 @@ func TestLoadDefaults(t *testing.T) {
 		LogLevel:             defaultLogLevel,
 		MaxUploadSize:        defaultMaxUploadSize,
 		MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-		AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
+		AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceOpenLibrary, catalog.AgentSourceWikimedia},
 		Registration:         auth.RegistrationClosed,
 		UserVisibility:       auth.UserVisibilityUserChoice,
 		DocumentDownload:     sharing.DownloadOwnerChoice,

@@ -4,7 +4,6 @@ package agentprofile
 
 import (
 	"lum/ent/predicate"
-	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -72,14 +71,9 @@ func AgentID(v uuid.UUID) predicate.AgentProfile {
 	return predicate.AgentProfile(sql.FieldEQ(FieldAgentID, v))
 }
 
-// Identifier applies equality check predicate on the "identifier" field. It's identical to IdentifierEQ.
-func Identifier(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEQ(FieldIdentifier, v))
-}
-
-// URL applies equality check predicate on the "url" field. It's identical to URLEQ.
-func URL(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEQ(FieldURL, v))
+// Found applies equality check predicate on the "found" field. It's identical to FoundEQ.
+func Found(v bool) predicate.AgentProfile {
+	return predicate.AgentProfile(sql.FieldEQ(FieldFound, v))
 }
 
 // LookedUpAt applies equality check predicate on the "looked_up_at" field. It's identical to LookedUpAtEQ.
@@ -187,194 +181,14 @@ func AgentIDNotIn(vs ...uuid.UUID) predicate.AgentProfile {
 	return predicate.AgentProfile(sql.FieldNotIn(FieldAgentID, vs...))
 }
 
-// SourceEQ applies the EQ predicate on the "source" field.
-func SourceEQ(v catalog.AgentSourceName) predicate.AgentProfile {
-	vc := v
-	return predicate.AgentProfile(sql.FieldEQ(FieldSource, vc))
+// FoundEQ applies the EQ predicate on the "found" field.
+func FoundEQ(v bool) predicate.AgentProfile {
+	return predicate.AgentProfile(sql.FieldEQ(FieldFound, v))
 }
 
-// SourceNEQ applies the NEQ predicate on the "source" field.
-func SourceNEQ(v catalog.AgentSourceName) predicate.AgentProfile {
-	vc := v
-	return predicate.AgentProfile(sql.FieldNEQ(FieldSource, vc))
-}
-
-// SourceIn applies the In predicate on the "source" field.
-func SourceIn(vs ...catalog.AgentSourceName) predicate.AgentProfile {
-	v := make([]any, len(vs))
-	for i := range v {
-		v[i] = vs[i]
-	}
-	return predicate.AgentProfile(sql.FieldIn(FieldSource, v...))
-}
-
-// SourceNotIn applies the NotIn predicate on the "source" field.
-func SourceNotIn(vs ...catalog.AgentSourceName) predicate.AgentProfile {
-	v := make([]any, len(vs))
-	for i := range v {
-		v[i] = vs[i]
-	}
-	return predicate.AgentProfile(sql.FieldNotIn(FieldSource, v...))
-}
-
-// SourceIsNil applies the IsNil predicate on the "source" field.
-func SourceIsNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldIsNull(FieldSource))
-}
-
-// SourceNotNil applies the NotNil predicate on the "source" field.
-func SourceNotNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNotNull(FieldSource))
-}
-
-// IdentifierEQ applies the EQ predicate on the "identifier" field.
-func IdentifierEQ(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEQ(FieldIdentifier, v))
-}
-
-// IdentifierNEQ applies the NEQ predicate on the "identifier" field.
-func IdentifierNEQ(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNEQ(FieldIdentifier, v))
-}
-
-// IdentifierIn applies the In predicate on the "identifier" field.
-func IdentifierIn(vs ...string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldIn(FieldIdentifier, vs...))
-}
-
-// IdentifierNotIn applies the NotIn predicate on the "identifier" field.
-func IdentifierNotIn(vs ...string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNotIn(FieldIdentifier, vs...))
-}
-
-// IdentifierGT applies the GT predicate on the "identifier" field.
-func IdentifierGT(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldGT(FieldIdentifier, v))
-}
-
-// IdentifierGTE applies the GTE predicate on the "identifier" field.
-func IdentifierGTE(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldGTE(FieldIdentifier, v))
-}
-
-// IdentifierLT applies the LT predicate on the "identifier" field.
-func IdentifierLT(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldLT(FieldIdentifier, v))
-}
-
-// IdentifierLTE applies the LTE predicate on the "identifier" field.
-func IdentifierLTE(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldLTE(FieldIdentifier, v))
-}
-
-// IdentifierContains applies the Contains predicate on the "identifier" field.
-func IdentifierContains(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldContains(FieldIdentifier, v))
-}
-
-// IdentifierHasPrefix applies the HasPrefix predicate on the "identifier" field.
-func IdentifierHasPrefix(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldHasPrefix(FieldIdentifier, v))
-}
-
-// IdentifierHasSuffix applies the HasSuffix predicate on the "identifier" field.
-func IdentifierHasSuffix(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldHasSuffix(FieldIdentifier, v))
-}
-
-// IdentifierIsNil applies the IsNil predicate on the "identifier" field.
-func IdentifierIsNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldIsNull(FieldIdentifier))
-}
-
-// IdentifierNotNil applies the NotNil predicate on the "identifier" field.
-func IdentifierNotNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNotNull(FieldIdentifier))
-}
-
-// IdentifierEqualFold applies the EqualFold predicate on the "identifier" field.
-func IdentifierEqualFold(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEqualFold(FieldIdentifier, v))
-}
-
-// IdentifierContainsFold applies the ContainsFold predicate on the "identifier" field.
-func IdentifierContainsFold(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldContainsFold(FieldIdentifier, v))
-}
-
-// URLEQ applies the EQ predicate on the "url" field.
-func URLEQ(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEQ(FieldURL, v))
-}
-
-// URLNEQ applies the NEQ predicate on the "url" field.
-func URLNEQ(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNEQ(FieldURL, v))
-}
-
-// URLIn applies the In predicate on the "url" field.
-func URLIn(vs ...string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldIn(FieldURL, vs...))
-}
-
-// URLNotIn applies the NotIn predicate on the "url" field.
-func URLNotIn(vs ...string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNotIn(FieldURL, vs...))
-}
-
-// URLGT applies the GT predicate on the "url" field.
-func URLGT(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldGT(FieldURL, v))
-}
-
-// URLGTE applies the GTE predicate on the "url" field.
-func URLGTE(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldGTE(FieldURL, v))
-}
-
-// URLLT applies the LT predicate on the "url" field.
-func URLLT(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldLT(FieldURL, v))
-}
-
-// URLLTE applies the LTE predicate on the "url" field.
-func URLLTE(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldLTE(FieldURL, v))
-}
-
-// URLContains applies the Contains predicate on the "url" field.
-func URLContains(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldContains(FieldURL, v))
-}
-
-// URLHasPrefix applies the HasPrefix predicate on the "url" field.
-func URLHasPrefix(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldHasPrefix(FieldURL, v))
-}
-
-// URLHasSuffix applies the HasSuffix predicate on the "url" field.
-func URLHasSuffix(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldHasSuffix(FieldURL, v))
-}
-
-// URLIsNil applies the IsNil predicate on the "url" field.
-func URLIsNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldIsNull(FieldURL))
-}
-
-// URLNotNil applies the NotNil predicate on the "url" field.
-func URLNotNil() predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldNotNull(FieldURL))
-}
-
-// URLEqualFold applies the EqualFold predicate on the "url" field.
-func URLEqualFold(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldEqualFold(FieldURL, v))
-}
-
-// URLContainsFold applies the ContainsFold predicate on the "url" field.
-func URLContainsFold(v string) predicate.AgentProfile {
-	return predicate.AgentProfile(sql.FieldContainsFold(FieldURL, v))
+// FoundNEQ applies the NEQ predicate on the "found" field.
+func FoundNEQ(v bool) predicate.AgentProfile {
+	return predicate.AgentProfile(sql.FieldNEQ(FieldFound, v))
 }
 
 // LookedUpAtEQ applies the EQ predicate on the "looked_up_at" field.

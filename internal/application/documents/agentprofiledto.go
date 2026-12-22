@@ -22,9 +22,6 @@ const (
 
 type AgentProfileDto struct {
 	Status      AgentProfileStatus `json:"status" enum:"pending,found,not_found,off" doc:"pending while lum looks the agent up, found, not_found when no source knew them, or off when the instance turned agent lookups off"`
-	Source      string             `json:"source,omitempty" enum:"wikimedia" doc:"The source that knew the agent"`
-	Identifier  string             `json:"identifier,omitempty" doc:"The agent's identifier in the source, such as a Wikidata item"`
-	URL         string             `json:"url,omitempty" doc:"The agent's page in the source"`
 	LookedUpAt  *time.Time         `json:"looked_up_at,omitempty" doc:"When lum last looked the agent up (RFC 3339, UTC)"`
 	Portrait    *AgentPortraitDto  `json:"portrait,omitempty" doc:"The agent's portrait, sent by GET /agents/{id}/portrait"`
 	Biographies []ProfileTextDto   `json:"biographies" doc:"Biographies, one per language"`
@@ -57,15 +54,12 @@ type CreditDto struct {
 func AgentProfileFromEntity(profile *ent.AgentProfile) *AgentProfileDto {
 	dto := &AgentProfileDto{
 		Status:      ProfileNotFound,
-		Identifier:  profile.Identifier,
-		URL:         profile.URL,
 		LookedUpAt:  &profile.LookedUpAt,
 		Biographies: []ProfileTextDto{},
 		Quotes:      []ProfileTextDto{},
 	}
-	if profile.Source != nil {
+	if profile.Found {
 		dto.Status = ProfileFound
-		dto.Source = string(*profile.Source)
 	}
 	for _, text := range profile.Edges.Texts {
 		textDto := ProfileTextDto{

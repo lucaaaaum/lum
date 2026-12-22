@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
 	"lum/ent/agentprofile"
 	"lum/ent/agentrelation"
@@ -37,6 +38,7 @@ type AgentQuery struct {
 	withVariantNames               *AgentNameQuery
 	withOutgoingRelations          *AgentRelationQuery
 	withIncomingRelations          *AgentRelationQuery
+	withIdentifiers                *AgentIdentifierQuery
 	withProfile                    *AgentProfileQuery
 	withNationalities              *CountryQuery
 	withResidenceCountries         *CountryQuery
@@ -203,6 +205,28 @@ func (_q *AgentQuery) QueryIncomingRelations() *AgentRelationQuery {
 			sqlgraph.From(agent.Table, agent.FieldID, selector),
 			sqlgraph.To(agentrelation.Table, agentrelation.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, agent.IncomingRelationsTable, agent.IncomingRelationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryIdentifiers chains the current query on the "identifiers" edge.
+func (_q *AgentQuery) QueryIdentifiers() *AgentIdentifierQuery {
+	query := (&AgentIdentifierClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agent.Table, agent.FieldID, selector),
+			sqlgraph.To(agentidentifier.Table, agentidentifier.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agent.IdentifiersTable, agent.IdentifiersColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -518,6 +542,7 @@ func (_q *AgentQuery) Clone() *AgentQuery {
 		withVariantNames:               _q.withVariantNames.Clone(),
 		withOutgoingRelations:          _q.withOutgoingRelations.Clone(),
 		withIncomingRelations:          _q.withIncomingRelations.Clone(),
+		withIdentifiers:                _q.withIdentifiers.Clone(),
 		withProfile:                    _q.withProfile.Clone(),
 		withNationalities:              _q.withNationalities.Clone(),
 		withResidenceCountries:         _q.withResidenceCountries.Clone(),
@@ -592,6 +617,17 @@ func (_q *AgentQuery) WithIncomingRelations(opts ...func(*AgentRelationQuery)) *
 		opt(query)
 	}
 	_q.withIncomingRelations = query
+	return _q
+}
+
+// WithIdentifiers tells the query-builder to eager-load the nodes that are connected to
+// the "identifiers" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AgentQuery) WithIdentifiers(opts ...func(*AgentIdentifierQuery)) *AgentQuery {
+	query := (&AgentIdentifierClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withIdentifiers = query
 	return _q
 }
 
@@ -728,13 +764,14 @@ func (_q *AgentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Agent,
 	var (
 		nodes       = []*Agent{}
 		_spec       = _q.querySpec()
-		loadedTypes = [11]bool{
+		loadedTypes = [12]bool{
 			_q.withWorkContributions != nil,
 			_q.withExpressionContributions != nil,
 			_q.withManifestationContributions != nil,
 			_q.withVariantNames != nil,
 			_q.withOutgoingRelations != nil,
 			_q.withIncomingRelations != nil,
+			_q.withIdentifiers != nil,
 			_q.withProfile != nil,
 			_q.withNationalities != nil,
 			_q.withResidenceCountries != nil,
@@ -803,6 +840,13 @@ func (_q *AgentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Agent,
 		if err := _q.loadIncomingRelations(ctx, query, nodes,
 			func(n *Agent) { n.Edges.IncomingRelations = []*AgentRelation{} },
 			func(n *Agent, e *AgentRelation) { n.Edges.IncomingRelations = append(n.Edges.IncomingRelations, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withIdentifiers; query != nil {
+		if err := _q.loadIdentifiers(ctx, query, nodes,
+			func(n *Agent) { n.Edges.Identifiers = []*AgentIdentifier{} },
+			func(n *Agent, e *AgentIdentifier) { n.Edges.Identifiers = append(n.Edges.Identifiers, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1016,6 +1060,36 @@ func (_q *AgentQuery) loadIncomingRelations(ctx context.Context, query *AgentRel
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "target_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *AgentQuery) loadIdentifiers(ctx context.Context, query *AgentIdentifierQuery, nodes []*Agent, init func(*Agent), assign func(*Agent, *AgentIdentifier)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Agent)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agentidentifier.FieldAgentID)
+	}
+	query.Where(predicate.AgentIdentifier(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(agent.IdentifiersColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.AgentID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "agent_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

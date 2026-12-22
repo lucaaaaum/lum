@@ -9,6 +9,9 @@ import (
 // Agent is the predicate function for agent builders.
 type Agent func(*sql.Selector)
 
+// AgentIdentifier is the predicate function for agentidentifier builders.
+type AgentIdentifier func(*sql.Selector)
+
 // AgentName is the predicate function for agentname builders.
 type AgentName func(*sql.Selector)
 

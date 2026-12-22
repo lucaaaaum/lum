@@ -10,7 +10,6 @@ import (
 	"lum/ent/agentportrait"
 	"lum/ent/agentprofile"
 	"lum/ent/agentprofiletext"
-	"lum/internal/domain/catalog"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -59,44 +58,16 @@ func (_c *AgentProfileCreate) SetAgentID(v uuid.UUID) *AgentProfileCreate {
 	return _c
 }
 
-// SetSource sets the "source" field.
-func (_c *AgentProfileCreate) SetSource(v catalog.AgentSourceName) *AgentProfileCreate {
-	_c.mutation.SetSource(v)
+// SetFound sets the "found" field.
+func (_c *AgentProfileCreate) SetFound(v bool) *AgentProfileCreate {
+	_c.mutation.SetFound(v)
 	return _c
 }
 
-// SetNillableSource sets the "source" field if the given value is not nil.
-func (_c *AgentProfileCreate) SetNillableSource(v *catalog.AgentSourceName) *AgentProfileCreate {
+// SetNillableFound sets the "found" field if the given value is not nil.
+func (_c *AgentProfileCreate) SetNillableFound(v *bool) *AgentProfileCreate {
 	if v != nil {
-		_c.SetSource(*v)
-	}
-	return _c
-}
-
-// SetIdentifier sets the "identifier" field.
-func (_c *AgentProfileCreate) SetIdentifier(v string) *AgentProfileCreate {
-	_c.mutation.SetIdentifier(v)
-	return _c
-}
-
-// SetNillableIdentifier sets the "identifier" field if the given value is not nil.
-func (_c *AgentProfileCreate) SetNillableIdentifier(v *string) *AgentProfileCreate {
-	if v != nil {
-		_c.SetIdentifier(*v)
-	}
-	return _c
-}
-
-// SetURL sets the "url" field.
-func (_c *AgentProfileCreate) SetURL(v string) *AgentProfileCreate {
-	_c.mutation.SetURL(v)
-	return _c
-}
-
-// SetNillableURL sets the "url" field if the given value is not nil.
-func (_c *AgentProfileCreate) SetNillableURL(v *string) *AgentProfileCreate {
-	if v != nil {
-		_c.SetURL(*v)
+		_c.SetFound(*v)
 	}
 	return _c
 }
@@ -211,6 +182,10 @@ func (_c *AgentProfileCreate) defaults() {
 		v := agentprofile.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Found(); !ok {
+		v := agentprofile.DefaultFound
+		_c.mutation.SetFound(v)
+	}
 	if _, ok := _c.mutation.LookedUpAt(); !ok {
 		v := agentprofile.DefaultLookedUpAt()
 		_c.mutation.SetLookedUpAt(v)
@@ -232,20 +207,8 @@ func (_c *AgentProfileCreate) check() error {
 	if _, ok := _c.mutation.AgentID(); !ok {
 		return &ValidationError{Name: "agent_id", err: errors.New(`ent: missing required field "AgentProfile.agent_id"`)}
 	}
-	if v, ok := _c.mutation.Source(); ok {
-		if err := agentprofile.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.source": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.Identifier(); ok {
-		if err := agentprofile.IdentifierValidator(v); err != nil {
-			return &ValidationError{Name: "identifier", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.identifier": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.URL(); ok {
-		if err := agentprofile.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AgentProfile.url": %w`, err)}
-		}
+	if _, ok := _c.mutation.Found(); !ok {
+		return &ValidationError{Name: "found", err: errors.New(`ent: missing required field "AgentProfile.found"`)}
 	}
 	if _, ok := _c.mutation.LookedUpAt(); !ok {
 		return &ValidationError{Name: "looked_up_at", err: errors.New(`ent: missing required field "AgentProfile.looked_up_at"`)}
@@ -296,17 +259,9 @@ func (_c *AgentProfileCreate) createSpec() (*AgentProfile, *sqlgraph.CreateSpec)
 		_spec.SetField(agentprofile.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.Source(); ok {
-		_spec.SetField(agentprofile.FieldSource, field.TypeEnum, value)
-		_node.Source = &value
-	}
-	if value, ok := _c.mutation.Identifier(); ok {
-		_spec.SetField(agentprofile.FieldIdentifier, field.TypeString, value)
-		_node.Identifier = value
-	}
-	if value, ok := _c.mutation.URL(); ok {
-		_spec.SetField(agentprofile.FieldURL, field.TypeString, value)
-		_node.URL = value
+	if value, ok := _c.mutation.Found(); ok {
+		_spec.SetField(agentprofile.FieldFound, field.TypeBool, value)
+		_node.Found = value
 	}
 	if value, ok := _c.mutation.LookedUpAt(); ok {
 		_spec.SetField(agentprofile.FieldLookedUpAt, field.TypeTime, value)

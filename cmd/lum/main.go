@@ -215,7 +215,8 @@ func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource
 // settings in force pick which ones a lookup asks.
 func agentSources() map[catalog.AgentSourceName]catalog.AgentSource {
 	return map[catalog.AgentSourceName]catalog.AgentSource{
-		catalog.AgentSourceWikimedia: wikimedia.New(wikimedia.DefaultEndpoints(), &http.Client{Timeout: sourceTimeout}, userAgent()),
+		catalog.AgentSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, userAgent()),
+		catalog.AgentSourceWikimedia:   wikimedia.New(wikimedia.DefaultEndpoints(), &http.Client{Timeout: sourceTimeout}, userAgent()),
 	}
 }
 

@@ -118,7 +118,7 @@ const noMetadataSources = "none"
 
 var defaultMetadataSources = []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary}
 
-var defaultAgentSources = []catalog.AgentSourceName{catalog.AgentSourceWikimedia}
+var defaultAgentSources = []catalog.AgentSourceName{catalog.AgentSourceOpenLibrary, catalog.AgentSourceWikimedia}
 
 type kind int
 

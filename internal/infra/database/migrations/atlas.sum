@@ -1,4 +1,4 @@
-h1:jCP7TuRgw2p176kq4LkRbl4gxOgYHsz987xG69mmSjM=
+h1:PL9zTJxDL6NlVbjCHM9l2qbAbf3UjozvdqBSbWk4LnY=
 20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
 20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
 20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=
@@ -18,4 +18,4 @@ h1:jCP7TuRgw2p176kq4LkRbl4gxOgYHsz987xG69mmSjM=
 20261222093618_add_annotation_collections.up.sql h1:zyXMhWEp/8O9yH5ahoQl5mBtWN4xyL58P+2CjxZcEPw=
 20261222104538_keep_annotations_of_removed_documents.up.sql h1:vXeJludZx+FASOvAifEDunGa7G5XCzBXtZOaxEhF4ZY=
 20261222110314_add_reader_typography.up.sql h1:XcbFaqf5IP7BdHE4q4r8qfxHseKmWxtGVDogXn3cd0g=
-20261222174006_add_agent_profiles.up.sql h1:/4sVc93rwxoRI0zJPW5gzxGabrPfOyTjNrBCdwJLzqY=
+20261222175455_add_agent_profiles.up.sql h1:SzZgBoeshen8tx2qWcsyGTLUMvpY+ugcMG/BfbMOBDw=

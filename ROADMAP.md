@@ -227,9 +227,17 @@
 - [ ] Subjects (Thema).
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
-- [ ] Agent biography, portrait, notable works and quotes filled from external sources (Wikidata, Wikipedia, Wikiquote), like the metadata of editions.
+- [x] Agent biography, portrait and quotes filled from external sources (Open Library, Wikidata, Wikipedia, Wikiquote, Wikimedia Commons), like the metadata of editions.
+- [x] Agent source contract in the domain, and the Open Library and Wikimedia adapters, asked in turn, each filling what the ones before left.
+- [x] Agent identifiers (Wikidata, Open Library, VIAF, ISNI).
+- [x] Setting that lists the active agent sources.
+- [x] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
 - [ ] Notable works an Agent is known for, kept even when the library holds none of their Documents.
-- [ ] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
+- [ ] Look agent profiles up again after a while, and on request.
+- [ ] Per-user choice of agent sources, within those the instance enables.
+- [ ] Edit an Agent's identifiers, and choose its profile's portrait and texts by hand.
+- [ ] Profiles of collective agents (publishers, organizations).
+- [ ] Biographies and quotes in languages beyond the interface's.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
 ## Clients
@@ -255,6 +263,9 @@
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
 - [x] Documents screen as a grid of covers.
+- [x] Author screen (portrait, biography, quote, identifiers, works) and a card that previews an author when their link is pointed at or focused.
+- [ ] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
+- [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
 - [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.

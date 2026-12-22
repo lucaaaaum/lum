@@ -78,6 +78,8 @@ func (Agent) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("incoming_relations", AgentRelation.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("identifiers", AgentIdentifier.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("profile", AgentProfile.Type).
 			Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),

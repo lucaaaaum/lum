@@ -77,6 +77,41 @@ var (
 			},
 		},
 	}
+	// AgentIdentifiersColumns holds the columns for the "agent_identifiers" table.
+	AgentIdentifiersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "scheme", Type: field.TypeEnum, Enums: []string{"wikidata", "open_library", "viaf", "isni"}},
+		{Name: "value", Type: field.TypeString, Size: 100},
+		{Name: "agent_id", Type: field.TypeUUID},
+	}
+	// AgentIdentifiersTable holds the schema information for the "agent_identifiers" table.
+	AgentIdentifiersTable = &schema.Table{
+		Name:       "agent_identifiers",
+		Columns:    AgentIdentifiersColumns,
+		PrimaryKey: []*schema.Column{AgentIdentifiersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_identifiers_agents_identifiers",
+				Columns:    []*schema.Column{AgentIdentifiersColumns[5]},
+				RefColumns: []*schema.Column{AgentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agentidentifier_agent_id_scheme_value",
+				Unique:  true,
+				Columns: []*schema.Column{AgentIdentifiersColumns[5], AgentIdentifiersColumns[3], AgentIdentifiersColumns[4]},
+			},
+			{
+				Name:    "agentidentifier_scheme_value",
+				Unique:  false,
+				Columns: []*schema.Column{AgentIdentifiersColumns[3], AgentIdentifiersColumns[4]},
+			},
+		},
+	}
 	// AgentNamesColumns holds the columns for the "agent_names" table.
 	AgentNamesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -155,9 +190,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "source", Type: field.TypeEnum, Nullable: true, Enums: []string{"wikimedia"}},
-		{Name: "identifier", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "found", Type: field.TypeBool, Default: false},
 		{Name: "looked_up_at", Type: field.TypeTime},
 		{Name: "agent_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -169,7 +202,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agent_profiles_agents_profile",
-				Columns:    []*schema.Column{AgentProfilesColumns[7]},
+				Columns:    []*schema.Column{AgentProfilesColumns[5]},
 				RefColumns: []*schema.Column{AgentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1094,6 +1127,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AgentsTable,
+		AgentIdentifiersTable,
 		AgentNamesTable,
 		AgentPortraitsTable,
 		AgentProfilesTable,
@@ -1130,6 +1164,7 @@ var (
 func init() {
 	AgentsTable.ForeignKeys[0].RefTable = CountriesTable
 	AgentsTable.ForeignKeys[1].RefTable = CountriesTable
+	AgentIdentifiersTable.ForeignKeys[0].RefTable = AgentsTable
 	AgentNamesTable.ForeignKeys[0].RefTable = AgentsTable
 	AgentPortraitsTable.ForeignKeys[0].RefTable = AgentProfilesTable
 	AgentProfilesTable.ForeignKeys[0].RefTable = AgentsTable

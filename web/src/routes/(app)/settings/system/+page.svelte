@@ -28,6 +28,7 @@
 		{ value: 'openlibrary', label: 'Open Library', hint: m.source_openlibrary_hint() }
 	];
 	const agentSources: { value: AgentSource[number]; label: string; hint: string }[] = [
+		{ value: 'openlibrary', label: 'Open Library', hint: m.agent_source_openlibrary_hint() },
 		{ value: 'wikimedia', label: 'Wikimedia', hint: m.source_wikimedia_hint() }
 	];
 

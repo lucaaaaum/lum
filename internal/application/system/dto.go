@@ -102,7 +102,7 @@ type MetadataSourcesSettingDto struct {
 }
 
 type AgentSourcesSettingDto struct {
-	Value  []catalog.AgentSourceName `json:"value" enum:"wikimedia"`
+	Value  []catalog.AgentSourceName `json:"value" enum:"openlibrary,wikimedia"`
 	Locked bool                      `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
@@ -215,7 +215,7 @@ type SystemSettingsChangesDto struct {
 	} `json:"library,omitempty"`
 	Metadata *struct {
 		Sources      *[]documents.MetadataSourceName `json:"sources,omitempty" enum:"openlibrary" doc:"External catalogs that fill in what a file leaves out, in order of preference; an empty list turns lookups off"`
-		AgentSources *[]catalog.AgentSourceName      `json:"agent_sources,omitempty" enum:"wikimedia" doc:"External sources of agents' portraits, biographies and quotes, in order of preference; an empty list turns their lookups off"`
+		AgentSources *[]catalog.AgentSourceName      `json:"agent_sources,omitempty" enum:"openlibrary,wikimedia" doc:"External sources of agents' portraits, biographies and quotes, in order of preference; an empty list turns their lookups off"`
 	} `json:"metadata,omitempty"`
 	Reader *struct {
 		FetchAhead  *int `json:"fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader may fetch beyond the one shown, a page being a screen when scrolling; each user may fetch less"`

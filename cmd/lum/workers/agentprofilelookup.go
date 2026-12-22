@@ -47,8 +47,9 @@ func EnqueueAgentProfileLookup(inserter *river.Client[*sql.Tx]) func(context.Con
 }
 
 // AgentProfileLookupWorker looks an Agent up in the sources the settings in
-// force list, in order of preference, and keeps the first profile found, or
-// the fact that none knew the agent.
+// force list, in order of preference: each receives the identifiers the ones
+// before it found and fills only what they left missing, and lum keeps what
+// they found together, or the fact that none knew the agent.
 type AgentProfileLookupWorker struct {
 	river.WorkerDefaults[AgentProfileLookupArgs]
 	uow        *uow.Manager
@@ -90,28 +91,10 @@ func (w *AgentProfileLookupWorker) Work(ctx context.Context, job *river.Job[Agen
 		return err
 	}
 
-	var source catalog.AgentSourceName
 	var profile *catalog.AgentProfile
 	if person {
-		asked := 0
-		for _, name := range names {
-			found, ok := w.sources[name]
-			if !ok {
-				continue
-			}
-			asked++
-			profile, err = found.Profile(ctx, query)
-			if errors.Is(err, catalog.ErrAgentNotFound) {
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			source = name
-			break
-		}
-		if asked == 0 {
-			return river.JobCancel(errors.New("every source of agents' profiles is turned off"))
+		if profile, err = w.lookup(ctx, names, query); err != nil {
+			return err
 		}
 	}
 
@@ -120,10 +103,43 @@ func (w *AgentProfileLookupWorker) Work(ctx context.Context, job *river.Job[Agen
 		if err != nil {
 			return err
 		}
-		return appdocuments.SaveAgentProfile(ctx, client, job.Args.AgentId, source, profile)
+		return appdocuments.SaveAgentProfile(ctx, client, job.Args.AgentId, profile)
 	})
 	if ent.IsNotFound(err) {
 		return nil
 	}
 	return err
+}
+
+// errSourcesOff cancels a lookup that no source may answer.
+var errSourcesOff = errors.New("every source of agents' profiles is turned off")
+
+// lookup asks each source in turn and merges what they know, or returns nil
+// when none knew the agent.
+func (w *AgentProfileLookupWorker) lookup(ctx context.Context, names []catalog.AgentSourceName, query catalog.AgentQuery) (*catalog.AgentProfile, error) {
+	var merged *catalog.AgentProfile
+	asked := 0
+	for _, name := range names {
+		source, ok := w.sources[name]
+		if !ok {
+			continue
+		}
+		asked++
+		found, err := source.Profile(ctx, query)
+		if errors.Is(err, catalog.ErrAgentNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if merged == nil {
+			merged = &catalog.AgentProfile{}
+		}
+		merged.FillMissing(*found)
+		query.Identifiers = merged.Identifiers
+	}
+	if asked == 0 {
+		return nil, river.JobCancel(errSourcesOff)
+	}
+	return merged, nil
 }

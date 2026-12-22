@@ -25,10 +25,8 @@ type creditBody struct {
 }
 
 type profileBody struct {
-	Status     string
-	Source     string
-	Identifier string
-	Portrait   *struct {
+	Status   string
+	Portrait *struct {
 		MediaType string `json:"media_type"`
 		Width     int
 		Height    int
@@ -66,11 +64,9 @@ func TestAgentProfilesAreLookedUpOnceAndServed(t *testing.T) {
 	expectStatus(t, api.Get(path+"/portrait", capitu), http.StatusNotFound)
 
 	client := openTestClient(t, dir)
-	source := catalog.AgentSourceWikimedia
-	err := appdocuments.SaveAgentProfile(t.Context(), client, uuid.MustParse(agentId), source, &catalog.AgentProfile{
-		Identifier: "Q311145",
-		URL:        "https://www.wikidata.org/wiki/Q311145",
-		Portrait:   &catalog.Portrait{MediaType: "image/jpeg", Content: []byte("jpeg"), Width: 480, Height: 600, Credit: catalog.License{Name: "Public domain"}},
+	err := appdocuments.SaveAgentProfile(t.Context(), client, uuid.MustParse(agentId), &catalog.AgentProfile{
+		Identifiers: []catalog.AgentIdentifier{{Scheme: catalog.AgentIdentifierWikidata, Value: "Q311145"}},
+		Portrait:    &catalog.Portrait{MediaType: "image/jpeg", Content: []byte("jpeg"), Width: 480, Height: 600, Credit: catalog.License{Name: "Public domain"}},
 		Texts: []catalog.ProfileText{
 			{Kind: catalog.ProfileTextBiography, Language: "pt", Text: "Escritor brasileiro.", Credit: catalog.License{Name: "CC BY-SA 4.0", SourceName: "Wikipedia"}},
 			{Kind: catalog.ProfileTextQuote, Language: "pt", Text: "Não tive filhos."},
@@ -81,7 +77,7 @@ func TestAgentProfilesAreLookedUpOnceAndServed(t *testing.T) {
 	}
 
 	found := decode[profileBody](t, api.Get(path+"/profile", capitu))
-	if found.Status != "found" || found.Source != "wikimedia" || found.Identifier != "Q311145" ||
+	if found.Status != "found" ||
 		found.Portrait == nil || found.Portrait.Width != 480 ||
 		len(found.Biographies) != 1 || found.Biographies[0].Credit.SourceName != "Wikipedia" ||
 		len(found.Quotes) != 1 || found.Quotes[0].Text != "Não tive filhos." {
@@ -100,7 +96,14 @@ func TestAgentProfilesAreLookedUpOnceAndServed(t *testing.T) {
 	expectStatus(t, cached, http.StatusNotModified)
 	expectStatus(t, api.Get(path+"/portrait", bentinho), http.StatusNotFound)
 
-	if err := appdocuments.SaveAgentProfile(t.Context(), client, uuid.MustParse(agentId), "", nil); err != nil {
+	identified := decode[struct {
+		Identifiers []struct{ Scheme, Value string }
+	}](t, api.Get(path, capitu))
+	if len(identified.Identifiers) != 1 || identified.Identifiers[0].Scheme != "wikidata" || identified.Identifiers[0].Value != "Q311145" {
+		t.Errorf("agent identifiers = %+v, want the Wikidata item found", identified.Identifiers)
+	}
+
+	if err := appdocuments.SaveAgentProfile(t.Context(), client, uuid.MustParse(agentId), nil); err != nil {
 		t.Fatalf("SaveAgentProfile of none: %v", err)
 	}
 	if notFound := decode[profileBody](t, api.Get(path+"/profile", capitu)); notFound.Status != "not_found" || notFound.Portrait != nil || len(notFound.Biographies) != 0 {

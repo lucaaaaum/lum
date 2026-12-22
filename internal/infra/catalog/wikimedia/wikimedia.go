@@ -77,10 +77,7 @@ func (s *Source) Profile(ctx context.Context, query catalog.AgentQuery) (*catalo
 	if err != nil {
 		return nil, err
 	}
-	profile := &catalog.AgentProfile{
-		Identifier: found.Id,
-		URL:        "https://www.wikidata.org/wiki/" + found.Id,
-	}
+	profile := &catalog.AgentProfile{Identifiers: found.identifiers()}
 	if file := found.firstString("P18"); file != "" {
 		if profile.Portrait, err = s.portrait(ctx, file); err != nil {
 			return nil, err
@@ -185,10 +182,20 @@ var writing = []string{
 	"Q901",      // scientist
 }
 
-// find searches Wikidata for the agent's names and keeps the first human the
-// search ranks whose years match the catalog's. When the catalog knows no
-// year, only a writer matches, so a homonym is not taken for the author.
+// find reads the Wikidata item the query already names, or else searches
+// Wikidata for the agent's names and keeps the first human the search ranks
+// whose years match the catalog's. When the catalog knows no year, only a
+// writer matches, so a homonym is not taken for the author.
 func (s *Source) find(ctx context.Context, query catalog.AgentQuery, languages []string) (*entity, error) {
+	if id := query.Identifier(catalog.AgentIdentifierWikidata); id != "" {
+		entities, err := s.entities(ctx, []string{id}, languages)
+		if err != nil {
+			return nil, err
+		}
+		if known, ok := entities[id]; ok && known.Id == id {
+			return &known, nil
+		}
+	}
 	var ids []string
 	for _, name := range distinctNames(query) {
 		for _, language := range languages {
@@ -342,6 +349,27 @@ func (e entity) years(property string) []int {
 		years = append(years, year)
 	}
 	return years
+}
+
+// identifierProperties are the Wikidata properties holding the identifiers
+// lum keeps for an agent.
+var identifierProperties = []struct {
+	property string
+	scheme   catalog.AgentIdentifierScheme
+}{
+	{"P648", catalog.AgentIdentifierOpenLibrary},
+	{"P214", catalog.AgentIdentifierVIAF},
+	{"P213", catalog.AgentIdentifierISNI},
+}
+
+func (e entity) identifiers() []catalog.AgentIdentifier {
+	identifiers := []catalog.AgentIdentifier{{Scheme: catalog.AgentIdentifierWikidata, Value: e.Id}}
+	for _, known := range identifierProperties {
+		if value := strings.ReplaceAll(e.firstString(known.property), " ", ""); value != "" {
+			identifiers = append(identifiers, catalog.AgentIdentifier{Scheme: known.scheme, Value: value})
+		}
+	}
+	return identifiers
 }
 
 func (e entity) firstString(property string) string {

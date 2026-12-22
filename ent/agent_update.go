@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
 	"lum/ent/agentprofile"
 	"lum/ent/agentrelation"
@@ -434,6 +435,21 @@ func (_u *AgentUpdate) AddIncomingRelations(v ...*AgentRelation) *AgentUpdate {
 	return _u.AddIncomingRelationIDs(ids...)
 }
 
+// AddIdentifierIDs adds the "identifiers" edge to the AgentIdentifier entity by IDs.
+func (_u *AgentUpdate) AddIdentifierIDs(ids ...uuid.UUID) *AgentUpdate {
+	_u.mutation.AddIdentifierIDs(ids...)
+	return _u
+}
+
+// AddIdentifiers adds the "identifiers" edges to the AgentIdentifier entity.
+func (_u *AgentUpdate) AddIdentifiers(v ...*AgentIdentifier) *AgentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddIdentifierIDs(ids...)
+}
+
 // SetProfileID sets the "profile" edge to the AgentProfile entity by ID.
 func (_u *AgentUpdate) SetProfileID(id uuid.UUID) *AgentUpdate {
 	_u.mutation.SetProfileID(id)
@@ -622,6 +638,27 @@ func (_u *AgentUpdate) RemoveIncomingRelations(v ...*AgentRelation) *AgentUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveIncomingRelationIDs(ids...)
+}
+
+// ClearIdentifiers clears all "identifiers" edges to the AgentIdentifier entity.
+func (_u *AgentUpdate) ClearIdentifiers() *AgentUpdate {
+	_u.mutation.ClearIdentifiers()
+	return _u
+}
+
+// RemoveIdentifierIDs removes the "identifiers" edge to AgentIdentifier entities by IDs.
+func (_u *AgentUpdate) RemoveIdentifierIDs(ids ...uuid.UUID) *AgentUpdate {
+	_u.mutation.RemoveIdentifierIDs(ids...)
+	return _u
+}
+
+// RemoveIdentifiers removes "identifiers" edges to AgentIdentifier entities.
+func (_u *AgentUpdate) RemoveIdentifiers(v ...*AgentIdentifier) *AgentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveIdentifierIDs(ids...)
 }
 
 // ClearProfile clears the "profile" edge to the AgentProfile entity.
@@ -1152,6 +1189,51 @@ func (_u *AgentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentrelation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.IdentifiersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedIdentifiersIDs(); len(nodes) > 0 && !_u.mutation.IdentifiersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.IdentifiersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1754,6 +1836,21 @@ func (_u *AgentUpdateOne) AddIncomingRelations(v ...*AgentRelation) *AgentUpdate
 	return _u.AddIncomingRelationIDs(ids...)
 }
 
+// AddIdentifierIDs adds the "identifiers" edge to the AgentIdentifier entity by IDs.
+func (_u *AgentUpdateOne) AddIdentifierIDs(ids ...uuid.UUID) *AgentUpdateOne {
+	_u.mutation.AddIdentifierIDs(ids...)
+	return _u
+}
+
+// AddIdentifiers adds the "identifiers" edges to the AgentIdentifier entity.
+func (_u *AgentUpdateOne) AddIdentifiers(v ...*AgentIdentifier) *AgentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddIdentifierIDs(ids...)
+}
+
 // SetProfileID sets the "profile" edge to the AgentProfile entity by ID.
 func (_u *AgentUpdateOne) SetProfileID(id uuid.UUID) *AgentUpdateOne {
 	_u.mutation.SetProfileID(id)
@@ -1942,6 +2039,27 @@ func (_u *AgentUpdateOne) RemoveIncomingRelations(v ...*AgentRelation) *AgentUpd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveIncomingRelationIDs(ids...)
+}
+
+// ClearIdentifiers clears all "identifiers" edges to the AgentIdentifier entity.
+func (_u *AgentUpdateOne) ClearIdentifiers() *AgentUpdateOne {
+	_u.mutation.ClearIdentifiers()
+	return _u
+}
+
+// RemoveIdentifierIDs removes the "identifiers" edge to AgentIdentifier entities by IDs.
+func (_u *AgentUpdateOne) RemoveIdentifierIDs(ids ...uuid.UUID) *AgentUpdateOne {
+	_u.mutation.RemoveIdentifierIDs(ids...)
+	return _u
+}
+
+// RemoveIdentifiers removes "identifiers" edges to AgentIdentifier entities.
+func (_u *AgentUpdateOne) RemoveIdentifiers(v ...*AgentIdentifier) *AgentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveIdentifierIDs(ids...)
 }
 
 // ClearProfile clears the "profile" edge to the AgentProfile entity.
@@ -2502,6 +2620,51 @@ func (_u *AgentUpdateOne) sqlSave(ctx context.Context) (_node *Agent, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentrelation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.IdentifiersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedIdentifiersIDs(); len(nodes) > 0 && !_u.mutation.IdentifiersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.IdentifiersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agent.IdentifiersTable,
+			Columns: []string{agent.IdentifiersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentidentifier.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
