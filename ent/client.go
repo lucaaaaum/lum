@@ -26,6 +26,7 @@ import (
 	"lum/ent/manifestationidentifier"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/removeddocument"
 	"lum/ent/shelf"
 	"lum/ent/shelfentry"
 	"lum/ent/systemsettings"
@@ -77,6 +78,8 @@ type Client struct {
 	ReaderProfile *ReaderProfileClient
 	// Reading is the client for interacting with the Reading builders.
 	Reading *ReadingClient
+	// RemovedDocument is the client for interacting with the RemovedDocument builders.
+	RemovedDocument *RemovedDocumentClient
 	// Shelf is the client for interacting with the Shelf builders.
 	Shelf *ShelfClient
 	// ShelfEntry is the client for interacting with the ShelfEntry builders.
@@ -119,6 +122,7 @@ func (c *Client) init() {
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
 	c.ReaderProfile = NewReaderProfileClient(c.config)
 	c.Reading = NewReadingClient(c.config)
+	c.RemovedDocument = NewRemovedDocumentClient(c.config)
 	c.Shelf = NewShelfClient(c.config)
 	c.ShelfEntry = NewShelfEntryClient(c.config)
 	c.SystemSettings = NewSystemSettingsClient(c.config)
@@ -234,6 +238,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
+		RemovedDocument:           NewRemovedDocumentClient(cfg),
 		Shelf:                     NewShelfClient(cfg),
 		ShelfEntry:                NewShelfEntryClient(cfg),
 		SystemSettings:            NewSystemSettingsClient(cfg),
@@ -276,6 +281,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
+		RemovedDocument:           NewRemovedDocumentClient(cfg),
 		Shelf:                     NewShelfClient(cfg),
 		ShelfEntry:                NewShelfEntryClient(cfg),
 		SystemSettings:            NewSystemSettingsClient(cfg),
@@ -316,8 +322,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
 		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
-		c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
-		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
+		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
+		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -330,8 +337,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Agent, c.AgentName, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
 		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
-		c.ReaderProfile, c.Reading, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
-		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
+		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
+		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -370,6 +378,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ReaderProfile.mutate(ctx, m)
 	case *ReadingMutation:
 		return c.Reading.mutate(ctx, m)
+	case *RemovedDocumentMutation:
+		return c.RemovedDocument.mutate(ctx, m)
 	case *ShelfMutation:
 		return c.Shelf.mutate(ctx, m)
 	case *ShelfEntryMutation:
@@ -1134,6 +1144,22 @@ func (c *AnnotationClient) QueryDocument(_m *Annotation) *DocumentQuery {
 			sqlgraph.From(annotation.Table, annotation.FieldID, id),
 			sqlgraph.To(document.Table, document.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, annotation.DocumentTable, annotation.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRemovedDocument queries the removed_document edge of a Annotation.
+func (c *AnnotationClient) QueryRemovedDocument(_m *Annotation) *RemovedDocumentQuery {
+	query := (&RemovedDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, id),
+			sqlgraph.To(removeddocument.Table, removeddocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.RemovedDocumentTable, annotation.RemovedDocumentColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3145,6 +3171,155 @@ func (c *ReadingClient) mutate(ctx context.Context, m *ReadingMutation) (Value, 
 	}
 }
 
+// RemovedDocumentClient is a client for the RemovedDocument schema.
+type RemovedDocumentClient struct {
+	config
+}
+
+// NewRemovedDocumentClient returns a client for the RemovedDocument from the given config.
+func NewRemovedDocumentClient(c config) *RemovedDocumentClient {
+	return &RemovedDocumentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `removeddocument.Hooks(f(g(h())))`.
+func (c *RemovedDocumentClient) Use(hooks ...Hook) {
+	c.hooks.RemovedDocument = append(c.hooks.RemovedDocument, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `removeddocument.Intercept(f(g(h())))`.
+func (c *RemovedDocumentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RemovedDocument = append(c.inters.RemovedDocument, interceptors...)
+}
+
+// Create returns a builder for creating a RemovedDocument entity.
+func (c *RemovedDocumentClient) Create() *RemovedDocumentCreate {
+	mutation := newRemovedDocumentMutation(c.config, OpCreate)
+	return &RemovedDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RemovedDocument entities.
+func (c *RemovedDocumentClient) CreateBulk(builders ...*RemovedDocumentCreate) *RemovedDocumentCreateBulk {
+	return &RemovedDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RemovedDocumentClient) MapCreateBulk(slice any, setFunc func(*RemovedDocumentCreate, int)) *RemovedDocumentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RemovedDocumentCreateBulk{err: fmt.Errorf("calling to RemovedDocumentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RemovedDocumentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RemovedDocumentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RemovedDocument.
+func (c *RemovedDocumentClient) Update() *RemovedDocumentUpdate {
+	mutation := newRemovedDocumentMutation(c.config, OpUpdate)
+	return &RemovedDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RemovedDocumentClient) UpdateOne(_m *RemovedDocument) *RemovedDocumentUpdateOne {
+	mutation := newRemovedDocumentMutation(c.config, OpUpdateOne, withRemovedDocument(_m))
+	return &RemovedDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RemovedDocumentClient) UpdateOneID(id uuid.UUID) *RemovedDocumentUpdateOne {
+	mutation := newRemovedDocumentMutation(c.config, OpUpdateOne, withRemovedDocumentID(id))
+	return &RemovedDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RemovedDocument.
+func (c *RemovedDocumentClient) Delete() *RemovedDocumentDelete {
+	mutation := newRemovedDocumentMutation(c.config, OpDelete)
+	return &RemovedDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RemovedDocumentClient) DeleteOne(_m *RemovedDocument) *RemovedDocumentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RemovedDocumentClient) DeleteOneID(id uuid.UUID) *RemovedDocumentDeleteOne {
+	builder := c.Delete().Where(removeddocument.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RemovedDocumentDeleteOne{builder}
+}
+
+// Query returns a query builder for RemovedDocument.
+func (c *RemovedDocumentClient) Query() *RemovedDocumentQuery {
+	return &RemovedDocumentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRemovedDocument},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RemovedDocument entity by its id.
+func (c *RemovedDocumentClient) Get(ctx context.Context, id uuid.UUID) (*RemovedDocument, error) {
+	return c.Query().Where(removeddocument.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RemovedDocumentClient) GetX(ctx context.Context, id uuid.UUID) *RemovedDocument {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAnnotations queries the annotations edge of a RemovedDocument.
+func (c *RemovedDocumentClient) QueryAnnotations(_m *RemovedDocument) *AnnotationQuery {
+	query := (&AnnotationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(removeddocument.Table, removeddocument.FieldID, id),
+			sqlgraph.To(annotation.Table, annotation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, removeddocument.AnnotationsTable, removeddocument.AnnotationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RemovedDocumentClient) Hooks() []Hook {
+	return c.hooks.RemovedDocument
+}
+
+// Interceptors returns the client interceptors.
+func (c *RemovedDocumentClient) Interceptors() []Interceptor {
+	return c.inters.RemovedDocument
+}
+
+func (c *RemovedDocumentClient) mutate(ctx context.Context, m *RemovedDocumentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RemovedDocumentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RemovedDocumentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RemovedDocumentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RemovedDocumentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RemovedDocument mutation op: %q", m.Op())
+	}
+}
+
 // ShelfClient is a client for the Shelf schema.
 type ShelfClient struct {
 	config
@@ -4522,14 +4697,14 @@ type (
 		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
 		Document, Expression, ExpressionContribution, File, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
-		Shelf, ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
-		WorkContribution []ent.Hook
+		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,
+		UserSettings, Work, WorkContribution []ent.Hook
 	}
 	inters struct {
 		Agent, AgentName, AgentRelation, Annotation, AnnotationCollection, Country,
 		Document, Expression, ExpressionContribution, File, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
-		Shelf, ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
-		WorkContribution []ent.Interceptor
+		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,
+		UserSettings, Work, WorkContribution []ent.Interceptor
 	}
 )

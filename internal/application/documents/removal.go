@@ -1,0 +1,69 @@
+package documents
+
+import (
+	"context"
+
+	"lum/ent"
+	"lum/ent/annotation"
+	"lum/ent/document"
+	"lum/internal/application/uow"
+	documentsdomain "lum/internal/domain/documents"
+)
+
+// Remove takes a Document out of the library, with its Readings and its places
+// on shelves, and deletes its File when no other Document has it. Annotations
+// stay with the users who made them, whoever owned the Document. It needs the
+// Document's File loaded, and its Manifestation as WithManifestationSummary
+// loads it.
+func Remove(ctx context.Context, client *ent.Client, storage documentsdomain.StorageService, d *ent.Document) error {
+	if err := keepAnnotations(ctx, client, d); err != nil {
+		return err
+	}
+	if err := client.Document.DeleteOne(d).Exec(ctx); err != nil {
+		return err
+	}
+	return deleteUnusedFile(ctx, client, storage, d.Edges.File)
+}
+
+func keepAnnotations(ctx context.Context, client *ent.Client, d *ent.Document) error {
+	annotated, err := client.Annotation.Query().Where(annotation.DocumentID(d.ID)).Exist(ctx)
+	if err != nil || !annotated {
+		return err
+	}
+	title, authors := namesOf(d)
+	removed, err := client.RemovedDocument.Create().
+		SetTitle(title).
+		SetAuthors(authors).
+		SetSha256(d.Edges.File.Sha256).
+		Save(ctx)
+	if err != nil {
+		return err
+	}
+	return client.Annotation.Update().
+		Where(annotation.DocumentID(d.ID)).
+		ClearDocumentID().
+		SetRemovedDocumentID(removed.ID).
+		Exec(ctx)
+}
+
+func namesOf(d *ent.Document) (title string, authors []string) {
+	summary := manifestationSummaryOf(d)
+	if summary == nil {
+		return d.OriginalFilename, nil
+	}
+	for _, author := range summary.Authors {
+		authors = append(authors, author.Name)
+	}
+	return summary.Title, authors
+}
+
+func deleteUnusedFile(ctx context.Context, client *ent.Client, storage documentsdomain.StorageService, f *ent.File) error {
+	used, err := client.Document.Query().Where(document.FileID(f.ID)).Exist(ctx)
+	if err != nil || used {
+		return err
+	}
+	if err := client.File.DeleteOne(f).Exec(ctx); err != nil {
+		return err
+	}
+	return uow.OnCommit(ctx, func() { removeStored(ctx, storage, f.Path) })
+}

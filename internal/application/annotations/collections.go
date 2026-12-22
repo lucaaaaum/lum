@@ -10,6 +10,7 @@ import (
 	"lum/ent"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/predicate"
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/domain/catalog"
 )
@@ -82,19 +83,26 @@ func Collection(ctx context.Context, client *ent.Client, viewer *ent.User, colle
 		Only(ctx)
 }
 
-// AnnotationCount counts the passages of a collection of viewer's in the
-// Documents they still see.
+// AnnotationCount counts the passages of a collection of viewer's that they
+// still reach.
 func AnnotationCount(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection) (int, error) {
 	return client.Annotation.Query().
-		Where(annotation.CollectionID(c.ID), onVisibleDocument(viewer)).
+		Where(annotation.CollectionID(c.ID), reachedBy(viewer)).
 		Count(ctx)
 }
 
+// reachedBy keeps viewer's annotations on the Documents they still see and on
+// those removed from the library; one on a Document its owner made private is
+// hidden until they see it again.
+func reachedBy(viewer *ent.User) predicate.Annotation {
+	return annotation.Or(annotation.RemovedDocumentIDNotNil(), onVisibleDocument(viewer))
+}
+
 // Collected lists the passages of a collection of viewer's, the last one made
-// first, in every Document they still see, with their Users, their collection
-// and the summary of their Documents.
+// first, that they still reach, with their Users, their collection and the
+// summary of their Documents, or what is left of the removed ones.
 func Collected(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection, page appdocuments.Page) ([]*ent.Annotation, int, error) {
-	query := client.Annotation.Query().Where(annotation.CollectionID(c.ID), onVisibleDocument(viewer))
+	query := client.Annotation.Query().Where(annotation.CollectionID(c.ID), reachedBy(viewer))
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -103,6 +111,7 @@ func Collected(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent
 		WithUser().
 		WithCollection().
 		WithDocument(func(q *ent.DocumentQuery) { appdocuments.WithManifestationSummary(q) }).
+		WithRemovedDocument().
 		Order(annotation.ByCreatedAt(sql.OrderDesc()), annotation.ByID(sql.OrderDesc())).
 		Offset(page.Offset).
 		Limit(page.Limit).

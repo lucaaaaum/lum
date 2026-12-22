@@ -42,6 +42,8 @@ type Tx struct {
 	ReaderProfile *ReaderProfileClient
 	// Reading is the client for interacting with the Reading builders.
 	Reading *ReadingClient
+	// RemovedDocument is the client for interacting with the RemovedDocument builders.
+	RemovedDocument *RemovedDocumentClient
 	// Shelf is the client for interacting with the Shelf builders.
 	Shelf *ShelfClient
 	// ShelfEntry is the client for interacting with the ShelfEntry builders.
@@ -204,6 +206,7 @@ func (tx *Tx) init() {
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
 	tx.ReaderProfile = NewReaderProfileClient(tx.config)
 	tx.Reading = NewReadingClient(tx.config)
+	tx.RemovedDocument = NewRemovedDocumentClient(tx.config)
 	tx.Shelf = NewShelfClient(tx.config)
 	tx.ShelfEntry = NewShelfEntryClient(tx.config)
 	tx.SystemSettings = NewSystemSettingsClient(tx.config)

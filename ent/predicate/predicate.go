@@ -51,6 +51,9 @@ type ReaderProfile func(*sql.Selector)
 // Reading is the predicate function for entreading builders.
 type Reading func(*sql.Selector)
 
+// RemovedDocument is the predicate function for removeddocument builders.
+type RemovedDocument func(*sql.Selector)
+
 // Shelf is the predicate function for shelf builders.
 type Shelf func(*sql.Selector)
 

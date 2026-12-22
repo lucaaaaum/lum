@@ -188,6 +188,18 @@ func (f ReadingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReadingMutation", m)
 }
 
+// The RemovedDocumentFunc type is an adapter to allow the use of ordinary
+// function as RemovedDocument mutator.
+type RemovedDocumentFunc func(context.Context, *ent.RemovedDocumentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RemovedDocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RemovedDocumentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RemovedDocumentMutation", m)
+}
+
 // The ShelfFunc type is an adapter to allow the use of ordinary
 // function as Shelf mutator.
 type ShelfFunc func(context.Context, *ent.ShelfMutation) (ent.Value, error)

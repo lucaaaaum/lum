@@ -108,7 +108,8 @@
 - [ ] A user's readings summed up per Work, across the copies of it they read.
 - [ ] Who may upload Documents (`everyone` by default, or `admin` only, leaving the other users read-only), as an instance setting.
 - [ ] Configurable behavior for a deleted user's Documents.
-- [ ] Orphan cleanup of Files no longer referenced.
+- [x] Removal of a Document by its owner, told first how many annotations it has and from how many users, private ones aside; everyone's annotations are kept.
+- [x] File deleted with the last Document that has it.
 
 ### Shelves
 
@@ -140,7 +141,9 @@
 - [x] Highlights over one another, even on the very same passage, each with its own group and note.
 - [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
 - [ ] Highlights that run across the pages of a PDF.
-- [ ] Screen with the user's annotations on every book, searched by passage and note.
+- [ ] Screen with every annotation the user sees, on every book: their own, those of removed Documents included, and the public ones of others, searched by passage and note.
+- [x] Annotations kept when their Document is removed.
+- [ ] Annotations moved by their user from one Document to another, those of a removed Document included, as when a book removed by accident is added again.
 - [ ] Popular highlights: the most highlighted passages of a book.
 - [x] Instance setting to turn public annotations off.
 - [ ] Instance setting to turn reactions and popular highlights off.

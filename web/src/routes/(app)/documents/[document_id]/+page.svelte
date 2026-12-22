@@ -15,6 +15,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import DocumentCover from '#lib/components/document-cover.svelte';
+	import DocumentRemoval from '#lib/components/document-removal.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
 	import ChoiceField from '#lib/components/choice-field.svelte';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
@@ -295,6 +296,10 @@
 			</form>
 		{:else if shown.description}
 			<p class="border-t pt-6 break-words whitespace-pre-line">{shown.description}</p>
+		{/if}
+
+		{#if owned}
+			<DocumentRemoval document={shown} {instance} />
 		{/if}
 	{/if}
 </div>

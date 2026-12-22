@@ -55,6 +55,10 @@ type CreateAnnotationRequest struct {
 	}
 }
 
+type AnnotationsSummaryResponse struct {
+	Body *appannotations.SummaryDto
+}
+
 type UpdateAnnotationRequest struct {
 	AnnotationPath
 	Body struct {
@@ -72,6 +76,7 @@ func (h *AnnotationsHandler) MapEndpoints(api huma.API) {
 	})
 	read, write := newReadWriteRouters(group, h.uow)
 	get(read, "", h.ListAnnotations, describe("Lists the annotations of a document the user sees: their own highlights, notes and bookmarks, and the public highlights and notes of the accounts they see. Only the user's own while the annotations.visibility setting is private."))
+	get(read, "/summary", h.SummarizeAnnotations, describe("Counts the annotations of a document the user sees: their own, and those of others, with how many users made them. Private annotations of others are never counted."))
 	post(write, "", h.CreateAnnotation, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
 		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, and a public annotation while the instance keeps them private answer 422."
@@ -116,6 +121,18 @@ func (h *AnnotationsHandler) annotator(ctx context.Context, documentId uuid.UUID
 	}
 	policies = appannotations.Policies{Annotations: settings.AnnotationVisibility, Users: settings.UserVisibility}
 	return viewer, client, policies, nil
+}
+
+func (h *AnnotationsHandler) SummarizeAnnotations(ctx context.Context, request *DocumentPath) (*AnnotationsSummaryResponse, error) {
+	viewer, client, policies, err := h.annotator(ctx, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	summary, err := appannotations.Summarize(ctx, client, viewer, policies, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	return &AnnotationsSummaryResponse{Body: appannotations.SummaryFrom(summary)}, nil
 }
 
 func (h *AnnotationsHandler) CreateAnnotation(ctx context.Context, request *CreateAnnotationRequest) (*AnnotationResponse, error) {

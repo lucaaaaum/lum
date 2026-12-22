@@ -76,7 +76,7 @@ func (h *AnnotationCollectionsHandler) MapEndpoints(api huma.API) {
 		o.DefaultStatus = http.StatusNoContent
 		o.Description = "Deletes an annotation collection. Its highlights and their notes stay, in no collection."
 	})
-	get(read, "/{collection_id}/annotations", h.ListAnnotations, describe("Lists the highlights of a collection, the last one made first, each with the document it is in. Those in documents the user no longer sees are left out."))
+	get(read, "/{collection_id}/annotations", h.ListAnnotations, describe("Lists the highlights of a collection, the last one made first, each with the document it is in. Those in documents the user no longer sees are left out; those in a document removed from the library stay, with its title and authors in removed_document."))
 }
 
 func (h *AnnotationCollectionsHandler) ListCollections(ctx context.Context, request *ListAnnotationCollectionsRequest) (*PageResponse[*appannotations.CollectionDto], error) {

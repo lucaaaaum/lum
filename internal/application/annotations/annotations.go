@@ -53,6 +53,40 @@ func onVisibleDocument(viewer *ent.User) predicate.Annotation {
 	return annotation.HasDocumentWith(appdocuments.VisibleTo(viewer.ID))
 }
 
+// Summary counts the annotations of a Document a user sees.
+type Summary struct {
+	Own int
+	// Others counts what other users made public, and OtherUsers who made it.
+	Others, OtherUsers int
+}
+
+// Summarize counts the annotations viewer sees on a Document. What others keep
+// private is never counted, so nobody learns that it exists.
+func Summarize(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, documentId uuid.UUID) (Summary, error) {
+	own, err := client.Annotation.Query().
+		Where(annotation.DocumentID(documentId), annotation.UserID(viewer.ID)).
+		Count(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	var others []struct {
+		Annotations int
+		Users       int
+	}
+	err = client.Annotation.Query().
+		Where(annotation.DocumentID(documentId), annotation.UserIDNEQ(viewer.ID), VisibleTo(viewer, policies)).
+		Aggregate(ent.As(ent.Count(), "annotations"), distinctUsers).
+		Scan(ctx, &others)
+	if err != nil {
+		return Summary{}, err
+	}
+	return Summary{Own: own, Others: others[0].Annotations, OtherUsers: others[0].Users}, nil
+}
+
+func distinctUsers(s *sql.Selector) string {
+	return sql.As(sql.Count(sql.Distinct(s.C(annotation.FieldUserID))), "users")
+}
+
 // Sort is the order of a listing of annotations.
 type Sort string
 

@@ -9,6 +9,7 @@ import (
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
 	"lum/ent/document"
+	"lum/ent/removeddocument"
 	"lum/ent/user"
 	"lum/internal/domain/annotations"
 	"lum/internal/domain/sharing"
@@ -63,6 +64,28 @@ func (_c *AnnotationCreate) SetUserID(v uuid.UUID) *AnnotationCreate {
 // SetDocumentID sets the "document_id" field.
 func (_c *AnnotationCreate) SetDocumentID(v uuid.UUID) *AnnotationCreate {
 	_c.mutation.SetDocumentID(v)
+	return _c
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_c *AnnotationCreate) SetNillableDocumentID(v *uuid.UUID) *AnnotationCreate {
+	if v != nil {
+		_c.SetDocumentID(*v)
+	}
+	return _c
+}
+
+// SetRemovedDocumentID sets the "removed_document_id" field.
+func (_c *AnnotationCreate) SetRemovedDocumentID(v uuid.UUID) *AnnotationCreate {
+	_c.mutation.SetRemovedDocumentID(v)
+	return _c
+}
+
+// SetNillableRemovedDocumentID sets the "removed_document_id" field if the given value is not nil.
+func (_c *AnnotationCreate) SetNillableRemovedDocumentID(v *uuid.UUID) *AnnotationCreate {
+	if v != nil {
+		_c.SetRemovedDocumentID(*v)
+	}
 	return _c
 }
 
@@ -212,6 +235,11 @@ func (_c *AnnotationCreate) SetDocument(v *Document) *AnnotationCreate {
 	return _c.SetDocumentID(v.ID)
 }
 
+// SetRemovedDocument sets the "removed_document" edge to the RemovedDocument entity.
+func (_c *AnnotationCreate) SetRemovedDocument(v *RemovedDocument) *AnnotationCreate {
+	return _c.SetRemovedDocumentID(v.ID)
+}
+
 // SetCollection sets the "collection" edge to the AnnotationCollection entity.
 func (_c *AnnotationCreate) SetCollection(v *AnnotationCollection) *AnnotationCreate {
 	return _c.SetCollectionID(v.ID)
@@ -281,9 +309,6 @@ func (_c *AnnotationCreate) check() error {
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "Annotation.user_id"`)}
 	}
-	if _, ok := _c.mutation.DocumentID(); !ok {
-		return &ValidationError{Name: "document_id", err: errors.New(`ent: missing required field "Annotation.document_id"`)}
-	}
 	if _, ok := _c.mutation.Motivation(); !ok {
 		return &ValidationError{Name: "motivation", err: errors.New(`ent: missing required field "Annotation.motivation"`)}
 	}
@@ -351,9 +376,6 @@ func (_c *AnnotationCreate) check() error {
 	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "Annotation.user"`)}
-	}
-	if len(_c.mutation.DocumentIDs()) == 0 {
-		return &ValidationError{Name: "document", err: errors.New(`ent: missing required edge "Annotation.document"`)}
 	}
 	return nil
 }
@@ -469,7 +491,24 @@ func (_c *AnnotationCreate) createSpec() (*Annotation, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.DocumentID = nodes[0]
+		_node.DocumentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RemovedDocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.RemovedDocumentTable,
+			Columns: []string{annotation.RemovedDocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(removeddocument.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RemovedDocumentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.CollectionIDs(); len(nodes) > 0 {

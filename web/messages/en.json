@@ -354,5 +354,34 @@
 	"color_green": "Green",
 	"annotations_here": "More than one highlight here. Which one?",
 	"annotation_highlight_again": "Highlight this passage again",
-	"collection_none": "No group"
+	"collection_none": "No group",
+	"document_remove": "Remove document",
+	"document_remove_title": "Remove “{title}”?",
+	"document_remove_hint": "It leaves the library and every shelf, for everyone who sees it, and each reader’s progress, status and rating of it are lost. This cannot be undone.",
+	"document_remove_counting": "Counting the annotations on it…",
+	"document_remove_others": "It has {annotations} from {users}, not counting private ones.",
+	"document_remove_no_others": "No other reader has annotations on it that you can see. Private ones are not counted.",
+	"document_remove_own": "You have {annotations} on it.",
+	"document_remove_kept": "Highlights, notes and bookmarks are not deleted: they stay with whoever made them.",
+	"document_removed": "Removed from the library",
+	"annotation_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} annotation",
+				"countPlural=other": "{count} annotations"
+			}
+		}
+	],
+	"other_reader_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} other reader",
+				"countPlural=other": "{count} other readers"
+			}
+		}
+	]
 }

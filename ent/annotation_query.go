@@ -9,6 +9,7 @@ import (
 	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/predicate"
+	"lum/ent/removeddocument"
 	"lum/ent/user"
 	"math"
 
@@ -22,13 +23,14 @@ import (
 // AnnotationQuery is the builder for querying Annotation entities.
 type AnnotationQuery struct {
 	config
-	ctx            *QueryContext
-	order          []annotation.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.Annotation
-	withUser       *UserQuery
-	withDocument   *DocumentQuery
-	withCollection *AnnotationCollectionQuery
+	ctx                 *QueryContext
+	order               []annotation.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.Annotation
+	withUser            *UserQuery
+	withDocument        *DocumentQuery
+	withRemovedDocument *RemovedDocumentQuery
+	withCollection      *AnnotationCollectionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -102,6 +104,28 @@ func (_q *AnnotationQuery) QueryDocument() *DocumentQuery {
 			sqlgraph.From(annotation.Table, annotation.FieldID, selector),
 			sqlgraph.To(document.Table, document.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, annotation.DocumentTable, annotation.DocumentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryRemovedDocument chains the current query on the "removed_document" edge.
+func (_q *AnnotationQuery) QueryRemovedDocument() *RemovedDocumentQuery {
+	query := (&RemovedDocumentClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotation.Table, annotation.FieldID, selector),
+			sqlgraph.To(removeddocument.Table, removeddocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotation.RemovedDocumentTable, annotation.RemovedDocumentColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -318,14 +342,15 @@ func (_q *AnnotationQuery) Clone() *AnnotationQuery {
 		return nil
 	}
 	return &AnnotationQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]annotation.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.Annotation{}, _q.predicates...),
-		withUser:       _q.withUser.Clone(),
-		withDocument:   _q.withDocument.Clone(),
-		withCollection: _q.withCollection.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]annotation.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.Annotation{}, _q.predicates...),
+		withUser:            _q.withUser.Clone(),
+		withDocument:        _q.withDocument.Clone(),
+		withRemovedDocument: _q.withRemovedDocument.Clone(),
+		withCollection:      _q.withCollection.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -351,6 +376,17 @@ func (_q *AnnotationQuery) WithDocument(opts ...func(*DocumentQuery)) *Annotatio
 		opt(query)
 	}
 	_q.withDocument = query
+	return _q
+}
+
+// WithRemovedDocument tells the query-builder to eager-load the nodes that are connected to
+// the "removed_document" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AnnotationQuery) WithRemovedDocument(opts ...func(*RemovedDocumentQuery)) *AnnotationQuery {
+	query := (&RemovedDocumentClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withRemovedDocument = query
 	return _q
 }
 
@@ -443,9 +479,10 @@ func (_q *AnnotationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	var (
 		nodes       = []*Annotation{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withUser != nil,
 			_q.withDocument != nil,
+			_q.withRemovedDocument != nil,
 			_q.withCollection != nil,
 		}
 	)
@@ -476,6 +513,12 @@ func (_q *AnnotationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	if query := _q.withDocument; query != nil {
 		if err := _q.loadDocument(ctx, query, nodes, nil,
 			func(n *Annotation, e *Document) { n.Edges.Document = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withRemovedDocument; query != nil {
+		if err := _q.loadRemovedDocument(ctx, query, nodes, nil,
+			func(n *Annotation, e *RemovedDocument) { n.Edges.RemovedDocument = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -521,7 +564,10 @@ func (_q *AnnotationQuery) loadDocument(ctx context.Context, query *DocumentQuer
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Annotation)
 	for i := range nodes {
-		fk := nodes[i].DocumentID
+		if nodes[i].DocumentID == nil {
+			continue
+		}
+		fk := *nodes[i].DocumentID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -539,6 +585,38 @@ func (_q *AnnotationQuery) loadDocument(ctx context.Context, query *DocumentQuer
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "document_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *AnnotationQuery) loadRemovedDocument(ctx context.Context, query *RemovedDocumentQuery, nodes []*Annotation, init func(*Annotation), assign func(*Annotation, *RemovedDocument)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Annotation)
+	for i := range nodes {
+		if nodes[i].RemovedDocumentID == nil {
+			continue
+		}
+		fk := *nodes[i].RemovedDocumentID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(removeddocument.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "removed_document_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -609,6 +687,9 @@ func (_q *AnnotationQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withDocument != nil {
 			_spec.Node.AddColumnOnce(annotation.FieldDocumentID)
+		}
+		if _q.withRemovedDocument != nil {
+			_spec.Node.AddColumnOnce(annotation.FieldRemovedDocumentID)
 		}
 		if _q.withCollection != nil {
 			_spec.Node.AddColumnOnce(annotation.FieldCollectionID)
