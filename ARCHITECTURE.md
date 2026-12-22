@@ -148,12 +148,19 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - `User` also has a role: `admin`, who manages the instance's accounts, or `member`;
 - `UserPassword`: The password credential of a `User`, which stores only the hash;
 - `UserSettings`: The preferences of a `User`: the visibility new Documents get, whether they may be downloaded, whether other users see the account, the visibility new readings get, the visibility new highlights get, the visibility new shelves get, whether opening an abandoned book takes it up again, and how many pages the reader fetches ahead and back;
-- `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them.
+- `ReaderProfile`: A named set of reader settings of a `User`, chosen on each device, holding only the settings it changes (see *Reader*). Two of one user's profiles never share a name, and deleting the user deletes them;
+- `Invitation`: A link a `User` hands out so someone may create an account, with an optional label, expiry and limit of uses, the count of accounts it created and, once revoked, when. Each account records the invitation it came through.
 
 #### Domain Rules
 
 - A user registers with a username and a password, and may add a name, a bio and whether other users see the account;
-- The first account of an instance becomes its administrator. After it, registration follows the `auth.registration` setting: closed by default, which answers `403` and leaves account creation to the administrator (`POST /users`), or open;
+- The first account of an instance becomes its administrator. After it, registration follows the `auth.registration` setting: `closed` by default, which answers `403` and leaves account creation to the administrator (`POST /users`); `admin_invitations`, which admits whoever holds an invitation link the administrator created; `invitations`, which admits whoever holds one any user created; or `open`, where anyone registers. The administrator creates accounts under every value;
+- An invitation link admits someone while it is not revoked, has not expired, has uses left and the setting accepts links from its creator's role. The setting is read on every request, so a link it stops accepting is suspended at once, not deleted, and works again if the setting changes back;
+- Creating a link follows the same rule: the administrator may under `admin_invitations`, any user under `invitations` and `open`, and nobody under `closed`. A link cannot be created already expired;
+- A link's secret is 32 random bytes in base64url, shown once when the link is created. lum keeps only its SHA-256 digest, so the database alone never yields a working link. The interface puts the secret in the fragment of the address (`/register#invitation=…`), which browsers never send to a server, so it stays out of access logs;
+- Registering through a link counts a use in the same transaction that creates the account, so a failed registration, such as one with a taken username, gives the use back. A link that admits no one answers `403` whatever the reason, so a guess learns nothing;
+- Each client, named by its address without the port, may present 10 links that admit no one in 15 minutes, between the check and registration; after that both answer `429` with `Retry-After` until the window passes. Behind a reverse proxy every client shares the proxy's address, and so shares the count;
+- A link's creator and the administrator may revoke it, which keeps it listed to its creator as revoked. Users see the links they created, whatever their status; the administrator sees every link that admits someone now. Deleting a user deletes their links, and the accounts those links created stay;
 - An instance that already had accounts before roles existed makes its oldest account the administrator;
 - The username is normalized before saving, so `Machado` and `machado` are the same account, and a taken username is rejected with `409`;
 - The name is a single free-form field in natural order, with no given/family split. Extra spaces are trimmed and collapsed;
@@ -161,7 +168,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
 - Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
-- Every endpoint but the server description, registration and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
+- Every endpoint but the server description, registration, the invitation check and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
 - A user without saved settings has every default: private Documents that may be downloaded, a private account, and the reader fetching as far as the instance allows;
@@ -174,6 +181,7 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html): The password length policy;
 - [JWT](https://www.rfc-editor.org/rfc/rfc7519) (RFC 7519), signed with HS256 (RFC 7518) and following the JWT best practices (RFC 8725);
 - [Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) (RFC 6750): How the token is sent, and the challenge of a `401`;
+- [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585): `429 Too Many Requests`, sent with `Retry-After` (RFC 9110, section 10.2.3);
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): Every error response.
 
 ### Hashing

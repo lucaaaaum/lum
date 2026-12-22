@@ -8,6 +8,8 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
+	"github.com/google/uuid"
 	"golang.org/x/text/secure/precis"
 
 	gen "lum/ent"
@@ -45,6 +47,11 @@ func (User) Fields() []ent.Field {
 		field.Enum("role").
 			GoType(auth.Role("")).
 			Default(string(auth.RoleMember)),
+		// The invitation the account was created through, if any.
+		field.UUID("invitation_id", uuid.UUID{}).
+			Optional().
+			Nillable().
+			Immutable(),
 	}
 }
 
@@ -72,6 +79,22 @@ func (User) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("shelves", Shelf.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("invitations", Invitation.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.From("invitation", Invitation.Type).
+			Ref("users").
+			Field("invitation_id").
+			Unique().
+			Immutable(),
+	}
+}
+
+// Indexes of the User.
+func (User) Indexes() []ent.Index {
+	return []ent.Index{
+		// Deleting an invitation, as deleting its creator does, clears it on
+		// every account created through it.
+		index.Fields("invitation_id"),
 	}
 }
 

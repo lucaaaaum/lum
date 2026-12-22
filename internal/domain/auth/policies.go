@@ -18,12 +18,19 @@ func (Role) Values() []string {
 }
 
 // Registration says who may create an account once the first one, the
-// administrator's, exists.
+// administrator's, exists. The administrator may create accounts under every
+// policy.
 type Registration string
 
 const (
 	// RegistrationClosed leaves account creation to the administrator.
 	RegistrationClosed Registration = "closed"
+	// RegistrationAdminInvitations admits whoever holds an invitation link
+	// the administrator created.
+	RegistrationAdminInvitations Registration = "admin_invitations"
+	// RegistrationInvitations admits whoever holds an invitation link any
+	// user created.
+	RegistrationInvitations Registration = "invitations"
 	// RegistrationOpen lets anyone who reaches the instance register.
 	RegistrationOpen Registration = "open"
 )
@@ -31,7 +38,23 @@ const (
 func (Registration) Values() []string {
 	return []string{
 		string(RegistrationClosed),
+		string(RegistrationAdminInvitations),
+		string(RegistrationInvitations),
 		string(RegistrationOpen),
+	}
+}
+
+// AcceptsInvitationsFrom says whether the policy admits someone through an
+// invitation a user of the given role created. An invitation the policy no
+// longer accepts is kept, and works again if the policy returns.
+func (r Registration) AcceptsInvitationsFrom(role Role) bool {
+	switch r {
+	case RegistrationAdminInvitations:
+		return role == RoleAdmin
+	case RegistrationInvitations, RegistrationOpen:
+		return true
+	default:
+		return false
 	}
 }
 

@@ -189,9 +189,11 @@ in
               setting
                 (types.enum [
                   "open"
+                  "invitations"
+                  "admin_invitations"
                   "closed"
                 ])
-                "Whether anyone may create an account (`open`) or only the administrator (`closed`, lum's default).";
+                "Who may create an account: anyone (`open`), whoever holds an invitation link from any user (`invitations`) or from the administrator (`admin_invitations`), or only the administrator, who creates them (`closed`, lum's default).";
             user_visibility = setting (types.enum [
               "public"
               "private"
