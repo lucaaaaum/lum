@@ -40,6 +40,8 @@ type Tx struct {
 	ExpressionContribution *ExpressionContributionClient
 	// File is the client for interacting with the File builders.
 	File *FileClient
+	// Invitation is the client for interacting with the Invitation builders.
+	Invitation *InvitationClient
 	// Manifestation is the client for interacting with the Manifestation builders.
 	Manifestation *ManifestationClient
 	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
@@ -213,6 +215,7 @@ func (tx *Tx) init() {
 	tx.Expression = NewExpressionClient(tx.config)
 	tx.ExpressionContribution = NewExpressionContributionClient(tx.config)
 	tx.File = NewFileClient(tx.config)
+	tx.Invitation = NewInvitationClient(tx.config)
 	tx.Manifestation = NewManifestationClient(tx.config)
 	tx.ManifestationContribution = NewManifestationContributionClient(tx.config)
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)

@@ -17,6 +17,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/file"
+	"lum/ent/invitation"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -956,6 +957,71 @@ func init() {
 	fileDescID := fileMixinFields0[0].Descriptor()
 	// file.DefaultID holds the default value on creation for the id field.
 	file.DefaultID = fileDescID.Default.(func() uuid.UUID)
+	invitationMixin := schema.Invitation{}.Mixin()
+	invitationMixinFields0 := invitationMixin[0].Fields()
+	_ = invitationMixinFields0
+	invitationFields := schema.Invitation{}.Fields()
+	_ = invitationFields
+	// invitationDescCreatedAt is the schema descriptor for created_at field.
+	invitationDescCreatedAt := invitationMixinFields0[1].Descriptor()
+	// invitation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	invitation.DefaultCreatedAt = invitationDescCreatedAt.Default.(func() time.Time)
+	// invitationDescUpdatedAt is the schema descriptor for updated_at field.
+	invitationDescUpdatedAt := invitationMixinFields0[2].Descriptor()
+	// invitation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	invitation.DefaultUpdatedAt = invitationDescUpdatedAt.Default.(func() time.Time)
+	// invitation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	invitation.UpdateDefaultUpdatedAt = invitationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// invitationDescTokenHash is the schema descriptor for token_hash field.
+	invitationDescTokenHash := invitationFields[1].Descriptor()
+	// invitation.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	invitation.TokenHashValidator = func() func(string) error {
+		validators := invitationDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// invitationDescLabel is the schema descriptor for label field.
+	invitationDescLabel := invitationFields[2].Descriptor()
+	// invitation.LabelValidator is a validator for the "label" field. It is called by the builders before save.
+	invitation.LabelValidator = func() func(string) error {
+		validators := invitationDescLabel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(label string) error {
+			for _, fn := range fns {
+				if err := fn(label); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// invitationDescMaxUses is the schema descriptor for max_uses field.
+	invitationDescMaxUses := invitationFields[4].Descriptor()
+	// invitation.MaxUsesValidator is a validator for the "max_uses" field. It is called by the builders before save.
+	invitation.MaxUsesValidator = invitationDescMaxUses.Validators[0].(func(int) error)
+	// invitationDescUseCount is the schema descriptor for use_count field.
+	invitationDescUseCount := invitationFields[5].Descriptor()
+	// invitation.DefaultUseCount holds the default value on creation for the use_count field.
+	invitation.DefaultUseCount = invitationDescUseCount.Default.(int)
+	// invitation.UseCountValidator is a validator for the "use_count" field. It is called by the builders before save.
+	invitation.UseCountValidator = invitationDescUseCount.Validators[0].(func(int) error)
+	// invitationDescID is the schema descriptor for id field.
+	invitationDescID := invitationMixinFields0[0].Descriptor()
+	// invitation.DefaultID holds the default value on creation for the id field.
+	invitation.DefaultID = invitationDescID.Default.(func() uuid.UUID)
 	manifestationMixin := schema.Manifestation{}.Mixin()
 	manifestationMixinHooks1 := manifestationMixin[1].Hooks()
 	manifestationMixinHooks2 := manifestationMixin[2].Hooks()

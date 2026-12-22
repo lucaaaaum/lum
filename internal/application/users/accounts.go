@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
+
 	"lum/ent"
 	"lum/internal/domain/auth"
 	"lum/internal/domain/sharing"
@@ -23,13 +25,17 @@ type NewAccount struct {
 	// ProfileVisibility is the user's own choice, used when the instance lets
 	// users choose; unset keeps the default.
 	ProfileVisibility *sharing.Visibility
+	// InvitationId names the invitation the account comes through, which the
+	// caller already redeemed against the policy.
+	InvitationId *uuid.UUID
 }
 
 // Register creates an account for someone registering on their own. The first
 // account of an instance becomes its administrator, whatever the policy, so a
-// new instance can always be set up; after it, registration follows the
-// policy. Run it in a write unit of work: the count and the insert must not
-// interleave with another registration.
+// new instance can always be set up; after it, an account coming through a
+// redeemed invitation is admitted, and any other follows the policy. Run it in
+// a write unit of work: the count and the insert must not interleave with
+// another registration.
 func Register(ctx context.Context, client *ent.Client, registration auth.Registration, account NewAccount) (*ent.User, error) {
 	exists, err := client.User.Query().Exist(ctx)
 	if err != nil {
@@ -38,7 +44,7 @@ func Register(ctx context.Context, client *ent.Client, registration auth.Registr
 	if !exists {
 		return CreateAccount(ctx, client, account, auth.RoleAdmin)
 	}
-	if registration != auth.RegistrationOpen {
+	if account.InvitationId == nil && registration != auth.RegistrationOpen {
 		return nil, ErrRegistrationClosed
 	}
 	return CreateAccount(ctx, client, account, auth.RoleMember)
@@ -51,6 +57,7 @@ func CreateAccount(ctx context.Context, client *ent.Client, account NewAccount, 
 		SetNillableName(account.Name).
 		SetNillableBio(account.Bio).
 		SetRole(role).
+		SetNillableInvitationID(account.InvitationId).
 		Save(ctx)
 	if err != nil {
 		return nil, err

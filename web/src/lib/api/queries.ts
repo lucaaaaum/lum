@@ -391,3 +391,28 @@ export const collectedAnnotationsQuery = (collectionId: string, page = 0, perPag
 			})
 		)
 });
+
+/** How many invitation links a page of a list shows. */
+export const invitationsPerPage = 20;
+
+/** One page of the links the user created, newest first. */
+export const myInvitationsQuery = (page: number) => ({
+	queryKey: ['invitations', 'mine', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/invitations', {
+				params: { query: { limit: invitationsPerPage, offset: page * invitationsPerPage } }
+			})
+		)
+});
+
+/** One page of every link that admits someone now, which only the administrator reads. */
+export const validInvitationsQuery = (page: number) => ({
+	queryKey: ['invitations', 'valid', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/invitations', {
+				params: { query: { limit: invitationsPerPage, offset: page * invitationsPerPage } }
+			})
+		)
+});

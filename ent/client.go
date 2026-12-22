@@ -25,6 +25,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/file"
+	"lum/ent/invitation"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -80,6 +81,8 @@ type Client struct {
 	ExpressionContribution *ExpressionContributionClient
 	// File is the client for interacting with the File builders.
 	File *FileClient
+	// Invitation is the client for interacting with the Invitation builders.
+	Invitation *InvitationClient
 	// Manifestation is the client for interacting with the Manifestation builders.
 	Manifestation *ManifestationClient
 	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
@@ -133,6 +136,7 @@ func (c *Client) init() {
 	c.Expression = NewExpressionClient(c.config)
 	c.ExpressionContribution = NewExpressionContributionClient(c.config)
 	c.File = NewFileClient(c.config)
+	c.Invitation = NewInvitationClient(c.config)
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
@@ -253,6 +257,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Expression:                NewExpressionClient(cfg),
 		ExpressionContribution:    NewExpressionContributionClient(cfg),
 		File:                      NewFileClient(cfg),
+		Invitation:                NewInvitationClient(cfg),
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
@@ -300,6 +305,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Expression:                NewExpressionClient(cfg),
 		ExpressionContribution:    NewExpressionContributionClient(cfg),
 		File:                      NewFileClient(cfg),
+		Invitation:                NewInvitationClient(cfg),
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
@@ -346,10 +352,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Agent, c.AgentIdentifier, c.AgentName, c.AgentPortrait, c.AgentProfile,
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
-		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
-		c.WorkContribution,
+		c.Invitation, c.Manifestation, c.ManifestationContribution,
+		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.RemovedDocument,
+		c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
+		c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -362,10 +368,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Agent, c.AgentIdentifier, c.AgentName, c.AgentPortrait, c.AgentProfile,
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.Country, c.Document, c.Expression, c.ExpressionContribution, c.File,
-		c.Manifestation, c.ManifestationContribution, c.ManifestationIdentifier,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
-		c.WorkContribution,
+		c.Invitation, c.Manifestation, c.ManifestationContribution,
+		c.ManifestationIdentifier, c.ReaderProfile, c.Reading, c.RemovedDocument,
+		c.Shelf, c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword,
+		c.UserSettings, c.Work, c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -402,6 +408,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ExpressionContribution.mutate(ctx, m)
 	case *FileMutation:
 		return c.File.mutate(ctx, m)
+	case *InvitationMutation:
+		return c.Invitation.mutate(ctx, m)
 	case *ManifestationMutation:
 		return c.Manifestation.mutate(ctx, m)
 	case *ManifestationContributionMutation:
@@ -3022,6 +3030,171 @@ func (c *FileClient) mutate(ctx context.Context, m *FileMutation) (Value, error)
 	}
 }
 
+// InvitationClient is a client for the Invitation schema.
+type InvitationClient struct {
+	config
+}
+
+// NewInvitationClient returns a client for the Invitation from the given config.
+func NewInvitationClient(c config) *InvitationClient {
+	return &InvitationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `invitation.Hooks(f(g(h())))`.
+func (c *InvitationClient) Use(hooks ...Hook) {
+	c.hooks.Invitation = append(c.hooks.Invitation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `invitation.Intercept(f(g(h())))`.
+func (c *InvitationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Invitation = append(c.inters.Invitation, interceptors...)
+}
+
+// Create returns a builder for creating a Invitation entity.
+func (c *InvitationClient) Create() *InvitationCreate {
+	mutation := newInvitationMutation(c.config, OpCreate)
+	return &InvitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Invitation entities.
+func (c *InvitationClient) CreateBulk(builders ...*InvitationCreate) *InvitationCreateBulk {
+	return &InvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *InvitationClient) MapCreateBulk(slice any, setFunc func(*InvitationCreate, int)) *InvitationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &InvitationCreateBulk{err: fmt.Errorf("calling to InvitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*InvitationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &InvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Invitation.
+func (c *InvitationClient) Update() *InvitationUpdate {
+	mutation := newInvitationMutation(c.config, OpUpdate)
+	return &InvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *InvitationClient) UpdateOne(_m *Invitation) *InvitationUpdateOne {
+	mutation := newInvitationMutation(c.config, OpUpdateOne, withInvitation(_m))
+	return &InvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *InvitationClient) UpdateOneID(id uuid.UUID) *InvitationUpdateOne {
+	mutation := newInvitationMutation(c.config, OpUpdateOne, withInvitationID(id))
+	return &InvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Invitation.
+func (c *InvitationClient) Delete() *InvitationDelete {
+	mutation := newInvitationMutation(c.config, OpDelete)
+	return &InvitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *InvitationClient) DeleteOne(_m *Invitation) *InvitationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *InvitationClient) DeleteOneID(id uuid.UUID) *InvitationDeleteOne {
+	builder := c.Delete().Where(invitation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &InvitationDeleteOne{builder}
+}
+
+// Query returns a query builder for Invitation.
+func (c *InvitationClient) Query() *InvitationQuery {
+	return &InvitationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeInvitation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Invitation entity by its id.
+func (c *InvitationClient) Get(ctx context.Context, id uuid.UUID) (*Invitation, error) {
+	return c.Query().Where(invitation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *InvitationClient) GetX(ctx context.Context, id uuid.UUID) *Invitation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCreator queries the creator edge of a Invitation.
+func (c *InvitationClient) QueryCreator(_m *Invitation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(invitation.Table, invitation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, invitation.CreatorTable, invitation.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUsers queries the users edge of a Invitation.
+func (c *InvitationClient) QueryUsers(_m *Invitation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(invitation.Table, invitation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, invitation.UsersTable, invitation.UsersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *InvitationClient) Hooks() []Hook {
+	return c.hooks.Invitation
+}
+
+// Interceptors returns the client interceptors.
+func (c *InvitationClient) Interceptors() []Interceptor {
+	return c.inters.Invitation
+}
+
+func (c *InvitationClient) mutate(ctx context.Context, m *InvitationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&InvitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&InvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&InvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&InvitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Invitation mutation op: %q", m.Op())
+	}
+}
+
 // ManifestationClient is a client for the Manifestation schema.
 type ManifestationClient struct {
 	config
@@ -4714,6 +4887,38 @@ func (c *UserClient) QueryShelves(_m *User) *ShelfQuery {
 	return query
 }
 
+// QueryInvitations queries the invitations edge of a User.
+func (c *UserClient) QueryInvitations(_m *User) *InvitationQuery {
+	query := (&InvitationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(invitation.Table, invitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.InvitationsTable, user.InvitationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInvitation queries the invitation edge of a User.
+func (c *UserClient) QueryInvitation(_m *User) *InvitationQuery {
+	query := (&InvitationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(invitation.Table, invitation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, user.InvitationTable, user.InvitationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -5390,7 +5595,7 @@ type (
 	hooks struct {
 		Agent, AgentIdentifier, AgentName, AgentPortrait, AgentProfile,
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection, Country,
-		Document, Expression, ExpressionContribution, File, Manifestation,
+		Document, Expression, ExpressionContribution, File, Invitation, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
 		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,
 		UserSettings, Work, WorkContribution []ent.Hook
@@ -5398,7 +5603,7 @@ type (
 	inters struct {
 		Agent, AgentIdentifier, AgentName, AgentPortrait, AgentProfile,
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection, Country,
-		Document, Expression, ExpressionContribution, File, Manifestation,
+		Document, Expression, ExpressionContribution, File, Invitation, Manifestation,
 		ManifestationContribution, ManifestationIdentifier, ReaderProfile, Reading,
 		RemovedDocument, Shelf, ShelfEntry, SystemSettings, User, UserPassword,
 		UserSettings, Work, WorkContribution []ent.Interceptor

@@ -105,6 +105,7 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
+	NewInvitationsHandler(manager, configured).MapEndpoints(api)
 	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager, configured, enqueueProfileLookup).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
@@ -391,7 +392,7 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 	}
 }
 
-func TestRegisterLoginAndTheServerNeedNoToken(t *testing.T) {
+func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()
 
@@ -400,7 +401,7 @@ func TestRegisterLoginAndTheServerNeedNoToken(t *testing.T) {
 			if o == nil {
 				continue
 			}
-			public := path == "/auth/register" || path == "/auth/login" || path == "/server"
+			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/invitations/check" || path == "/server"
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}

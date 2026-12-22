@@ -101,7 +101,7 @@ var (
 // RegistrationValidator is a validator for the "registration" field enum values. It is called by the builders before save.
 func RegistrationValidator(r auth.Registration) error {
 	switch r {
-	case "closed", "open":
+	case "closed", "admin_invitations", "invitations", "open":
 		return nil
 	default:
 		return fmt.Errorf("systemsettings: invalid enum value for registration field: %q", r)
