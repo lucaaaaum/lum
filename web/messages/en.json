@@ -383,5 +383,12 @@
 				"countPlural=other": "{count} other readers"
 			}
 		}
-	]
+	],
+	"reader_text": "Text",
+	"reader_text_hint": "For books whose text adapts to the screen, such as EPUBs. A PDF’s pages stay as they are.",
+	"reader_font_size": "Size",
+	"reader_line_height": "Space between lines",
+	"reader_text_sample": "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.",
+	"decrease": "Decrease: {label}",
+	"increase": "Increase: {label}"
 }

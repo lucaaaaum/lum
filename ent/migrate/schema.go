@@ -550,6 +550,8 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "flow", Type: field.TypeEnum, Nullable: true, Enums: []string{"paged", "scrolled"}},
 		{Name: "wheel_paging", Type: field.TypeEnum, Nullable: true, Enums: []string{"forward", "backward", "off"}},
+		{Name: "font_size", Type: field.TypeInt, Nullable: true},
+		{Name: "line_height", Type: field.TypeFloat64, Nullable: true},
 		{Name: "fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "note_popups", Type: field.TypeBool, Nullable: true},
@@ -565,7 +567,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_profiles_users_reader_profiles",
-				Columns:    []*schema.Column{ReaderProfilesColumns[11]},
+				Columns:    []*schema.Column{ReaderProfilesColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -574,7 +576,7 @@ var (
 			{
 				Name:    "readerprofile_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderProfilesColumns[11], ReaderProfilesColumns[3]},
+				Columns: []*schema.Column{ReaderProfilesColumns[13], ReaderProfilesColumns[3]},
 			},
 		},
 	}

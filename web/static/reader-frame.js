@@ -26,6 +26,9 @@
 	let behind = 5;
 	let page = 0;
 	let shown = false;
+	/** Where the reader last moved to, which a new layout returns to.
+	 * @type {Target | null} */
+	let resting = null;
 
 	/** @param {Record<string, unknown>} message */
 	function post(message) {
@@ -51,7 +54,8 @@
 				dataArrived(message.request, message.bytes);
 				break;
 			case 'settings':
-				keepingPlace(() => applySettings(message.settings));
+				relayout();
+				applySettings(message.settings);
 				break;
 			case 'go':
 				go(message.direction);
@@ -99,6 +103,7 @@
 		wordNodes = null;
 		shownUnit = message.id;
 		shownText = null;
+		resting = null;
 		ranges.clear();
 		for (const [id, blob] of Object.entries(message.files)) {
 			urls.set(id, URL.createObjectURL(blob));
@@ -146,6 +151,7 @@
 		for (const style of body.querySelectorAll('style')) {
 			style.textContent = withUrls(style.textContent ?? '');
 		}
+		freeFontSizes();
 		observe();
 
 		await document.fonts.ready;
@@ -187,6 +193,62 @@
 		});
 	}
 
+	/** CSS pixels in each absolute unit of length. */
+	const PIXELS = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 };
+	/** The ratio of each absolute size to medium, from CSS Fonts Level 4. */
+	const NAMED_SIZES = {
+		'xx-small': 3 / 5,
+		'x-small': 3 / 4,
+		small: 8 / 9,
+		medium: 1,
+		large: 6 / 5,
+		'x-large': 3 / 2,
+		'xx-large': 2,
+		'xxx-large': 3
+	};
+
+	// Many books give their text a size in pixels or points, which would never
+	// follow the size the reader chose. Each becomes the same share of that
+	// size as it was of the browser's usual 16 pixels.
+	function freeFontSizes() {
+		for (const style of document.querySelectorAll('style[data-lum-book], body style')) {
+			const { sheet } = /** @type {HTMLStyleElement} */ (style);
+			if (sheet) {
+				freeRules(sheet.cssRules);
+			}
+		}
+		for (const element of document.body.querySelectorAll('[style]')) {
+			if (element instanceof HTMLElement) {
+				freeFontSize(element.style);
+			}
+		}
+		freeFontSize(document.body.style);
+	}
+
+	/** @param {CSSRuleList} rules */
+	function freeRules(rules) {
+		for (const rule of rules) {
+			if (rule instanceof CSSStyleRule) {
+				freeFontSize(rule.style);
+			}
+			if ('cssRules' in rule) {
+				freeRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
+			}
+		}
+	}
+
+	/** @param {CSSStyleDeclaration} style */
+	function freeFontSize(style) {
+		const size = style.fontSize.toLowerCase();
+		const [, number, unit] = /^([\d.]+)(px|pt|pc|in|cm|mm|q)$/.exec(size) ?? [];
+		const share = unit
+			? (Number(number) * PIXELS[/** @type {keyof PIXELS} */ (unit)]) / 16
+			: NAMED_SIZES[/** @type {keyof NAMED_SIZES} */ (size)];
+		if (share !== undefined) {
+			style.setProperty('font-size', `${share}rem`, style.getPropertyPriority('font-size'));
+		}
+	}
+
 	/**
 	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
 	 * @param {Settings} settings
@@ -201,13 +263,23 @@
 		observe();
 	}
 
-	/** @param {() => void} change */
-	function keepingPlace(change) {
-		const place = shown ? here() : { at: 0 };
-		change();
-		if (shown) {
-			requestAnimationFrame(() => goToTarget(place));
+	let relaying = false;
+
+	// Returns to the place the reader was at once the text is laid out again.
+	// By the time a resize is known the text has already moved, so the place is
+	// the one kept, never the one on screen; and it stays kept until the reader
+	// moves, so growing the text and shrinking it back never drifts.
+	function relayout() {
+		if (!shown || relaying) {
+			return;
 		}
+		relaying = true;
+		const place = resting ?? here();
+		requestAnimationFrame(() => {
+			relaying = false;
+			goToTarget(place);
+			resting = place;
+		});
 	}
 
 	// Images come as they get close to the screen: up to `ahead` pages
@@ -347,6 +419,9 @@
 	}
 
 	function report() {
+		if (!relaying) {
+			resting = here();
+		}
 		post({ type: 'position', ...position(), ...anchor() });
 		reportMarks();
 		if (selected) {
@@ -731,10 +806,7 @@
 	});
 
 	window.addEventListener('resize', () => {
-		if (shown) {
-			const place = here();
-			whenSettled(() => goToTarget(place));
-		}
+		relayout();
 	});
 
 	const NEXT_KEYS = ['ArrowRight', 'PageDown', ' '];

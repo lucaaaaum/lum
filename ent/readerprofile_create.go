@@ -91,6 +91,34 @@ func (_c *ReaderProfileCreate) SetNillableWheelPaging(v *reader.WheelPaging) *Re
 	return _c
 }
 
+// SetFontSize sets the "font_size" field.
+func (_c *ReaderProfileCreate) SetFontSize(v int) *ReaderProfileCreate {
+	_c.mutation.SetFontSize(v)
+	return _c
+}
+
+// SetNillableFontSize sets the "font_size" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableFontSize(v *int) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetFontSize(*v)
+	}
+	return _c
+}
+
+// SetLineHeight sets the "line_height" field.
+func (_c *ReaderProfileCreate) SetLineHeight(v float64) *ReaderProfileCreate {
+	_c.mutation.SetLineHeight(v)
+	return _c
+}
+
+// SetNillableLineHeight sets the "line_height" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableLineHeight(v *float64) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetLineHeight(*v)
+	}
+	return _c
+}
+
 // SetFetchAhead sets the "fetch_ahead" field.
 func (_c *ReaderProfileCreate) SetFetchAhead(v int) *ReaderProfileCreate {
 	_c.mutation.SetFetchAhead(v)
@@ -258,6 +286,16 @@ func (_c *ReaderProfileCreate) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.FontSize(); ok {
+		if err := readerprofile.FontSizeValidator(v); err != nil {
+			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.LineHeight(); ok {
+		if err := readerprofile.LineHeightValidator(v); err != nil {
+			return &ValidationError{Name: "line_height", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.line_height": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.FetchAhead(); ok {
 		if err := readerprofile.FetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.fetch_ahead": %w`, err)}
@@ -325,6 +363,14 @@ func (_c *ReaderProfileCreate) createSpec() (*ReaderProfile, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.WheelPaging(); ok {
 		_spec.SetField(readerprofile.FieldWheelPaging, field.TypeEnum, value)
 		_node.WheelPaging = &value
+	}
+	if value, ok := _c.mutation.FontSize(); ok {
+		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)
+		_node.FontSize = &value
+	}
+	if value, ok := _c.mutation.LineHeight(); ok {
+		_spec.SetField(readerprofile.FieldLineHeight, field.TypeFloat64, value)
+		_node.LineHeight = &value
 	}
 	if value, ok := _c.mutation.FetchAhead(); ok {
 		_spec.SetField(readerprofile.FieldFetchAhead, field.TypeInt, value)

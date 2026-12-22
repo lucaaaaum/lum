@@ -306,7 +306,8 @@
 - [ ] Skeuomorphic 3D scroll (parchment) mode.
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
 - [x] Position and progress always visible.
-- [ ] Typographic settings: typeface (dyslexia typefaces included), size, line height, letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [x] Text size and line height, as profile settings.
+- [ ] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
 - [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
