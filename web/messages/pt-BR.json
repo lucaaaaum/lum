@@ -310,5 +310,46 @@
 	"annotation_visibility_public_option": "Quem vê o documento e a minha conta",
 	"annotation_visibility_policy": "Quem vê as marcações e notas dos outros",
 	"annotation_visibility_user_choice_hint": "Cada uma é privada até que quem a fez a mostre para quem vê o documento e a sua conta.",
-	"annotation_visibility_private_hint": "Cada uma fica só com quem a fez, e nenhuma nova pode ser pública. As que já eram públicas voltam a aparecer se você mudar isto de novo."
+	"annotation_visibility_private_hint": "Cada uma fica só com quem a fez, e nenhuma nova pode ser pública. As que já eram públicas voltam a aparecer se você mudar isto de novo.",
+	"reading_stopped_at": "Você tinha parado em “{place}” ({progress}).",
+	"collection": "Grupo",
+	"collections": "Grupos de marcação",
+	"collections_empty": "Nenhum grupo ainda",
+	"collections_empty_hint": "Grupos reúnem trechos de todos os livros, como “Erros ortográficos”, “Frases bem feitas” ou “A revisar”, cada um com a sua cor. Escolha um ao marcar um trecho.",
+	"collections_none_found": "Nenhum grupo com esse nome.",
+	"collections_search": "Procurar um grupo",
+	"collections_filter": "Filtrar por grupo",
+	"collection_new": "Novo grupo",
+	"collection_edit": "Editar grupo",
+	"collection_create": "Criar grupo",
+	"collection_name": "Nome",
+	"collection_name_example": "A revisar",
+	"collection_name_taken": "Você já tem um grupo com esse nome.",
+	"collection_color": "Cor",
+	"collection_other_color": "Outra",
+	"collection_highlight_in": "Marcar em um grupo",
+	"collection_not_found": "Este grupo não existe.",
+	"collection_empty": "Nenhum trecho ainda. Selecione um em um livro e escolha este grupo.",
+	"collection_no_annotations": "Vazio",
+	"collection_annotation_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} trecho",
+				"countPlural=other": "{count} trechos"
+			}
+		}
+	],
+	"collection_delete_title": "Apagar “{name}”?",
+	"collection_delete_hint": "O grupo some, mas as marcações e notas dele continuam nos livros.",
+	"annotations_none_in_collections": "Nenhuma marcação destes grupos neste livro.",
+	"color_yellow": "Amarelo",
+	"color_orange": "Laranja",
+	"color_red": "Vermelho",
+	"color_pink": "Rosa",
+	"color_purple": "Roxo",
+	"color_blue": "Azul",
+	"color_teal": "Turquesa",
+	"color_green": "Verde"
 }

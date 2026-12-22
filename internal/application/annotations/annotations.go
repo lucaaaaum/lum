@@ -5,6 +5,7 @@ package annotations
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"entgo.io/ent/dialect/sql"
@@ -75,10 +76,14 @@ type Filter struct {
 	// Owned keeps only viewer's own annotations when true, and only other
 	// users' when false.
 	Owned *bool
-	Sort  Sort
+	// CollectionIds keeps only viewer's own annotations in any of these
+	// collections.
+	CollectionIds []uuid.UUID
+	Sort          Sort
 }
 
-// List lists the annotations viewer sees on a Document, with their Users.
+// List lists the annotations viewer sees on a Document, with their Users and
+// collections.
 func List(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, documentId uuid.UUID, filter Filter, page appdocuments.Page) ([]*ent.Annotation, int, error) {
 	query := client.Annotation.Query().Where(annotation.DocumentID(documentId), VisibleTo(viewer, policies))
 	if len(filter.UnitIds) > 0 {
@@ -94,6 +99,9 @@ func List(ctx context.Context, client *ent.Client, viewer *ent.User, policies Po
 			query.Where(annotation.UserIDNEQ(viewer.ID))
 		}
 	}
+	if len(filter.CollectionIds) > 0 {
+		query.Where(annotation.UserID(viewer.ID), annotation.CollectionIDIn(filter.CollectionIds...))
+	}
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -103,7 +111,7 @@ func List(ctx context.Context, client *ent.Client, viewer *ent.User, policies Po
 	} else {
 		query.Order(annotation.ByTotalProgression(), annotation.ByID())
 	}
-	found, err := query.WithUser().Offset(page.Offset).Limit(page.Limit).All(ctx)
+	found, err := query.WithUser().WithCollection().Offset(page.Offset).Limit(page.Limit).All(ctx)
 	return found, total, err
 }
 
@@ -127,7 +135,9 @@ type Draft struct {
 	Body       string
 	// Visibility nil takes the user's default.
 	Visibility *sharing.Visibility
-	Target     Target
+	// CollectionId is one of the user's collections, or nil for none.
+	CollectionId *uuid.UUID
+	Target       Target
 }
 
 var (
@@ -138,6 +148,13 @@ var (
 	// ErrPublicForbidden is returned for an annotation made public while the
 	// instance keeps them all private.
 	ErrPublicForbidden = errors.New("this instance keeps every annotation private")
+	// ErrBookmarkCollected is returned for a bookmark put in a collection.
+	ErrBookmarkCollected = errors.New("only a highlight goes in a collection")
+	// ErrNoCollection is returned for a collection the user does not have.
+	ErrNoCollection = errors.New("the user has no such collection")
+	// ErrSetAndCleared is returned for a change that both sets the collection
+	// and clears it, whose meaning is unclear.
+	ErrSetAndCleared = errors.New("a field cannot be both set and cleared")
 	// ErrNotOwner is returned for a change to another user's annotation.
 	ErrNotOwner = errors.New("only who made an annotation may change it")
 )
@@ -151,9 +168,14 @@ func Create(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	if err != nil {
 		return nil, err
 	}
+	collection, err := collectionOf(ctx, client, viewer, draft.Motivation, draft.CollectionId)
+	if err != nil {
+		return nil, err
+	}
 	created, err := client.Annotation.Create().
 		SetUserID(viewer.ID).
 		SetDocumentID(documentId).
+		SetNillableCollectionID(draft.CollectionId).
 		SetMotivation(draft.Motivation).
 		SetVisibility(visibility).
 		SetBody(strings.TrimSpace(draft.Body)).
@@ -169,6 +191,7 @@ func Create(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 		return nil, err
 	}
 	created.Edges.User = viewer
+	created.Edges.Collection = collection
 	return created, nil
 }
 
@@ -201,24 +224,52 @@ func mayShow(motivation annotations.Motivation, policies Policies, visibility sh
 	}
 }
 
+// collectionOf finds the collection a highlight goes in, which must be
+// viewer's own; nil for none.
+func collectionOf(ctx context.Context, client *ent.Client, viewer *ent.User, motivation annotations.Motivation, collectionId *uuid.UUID) (*ent.AnnotationCollection, error) {
+	if collectionId == nil {
+		return nil, nil
+	}
+	if motivation == annotations.Bookmarking {
+		return nil, ErrBookmarkCollected
+	}
+	found, err := Collection(ctx, client, viewer, *collectionId)
+	if ent.IsNotFound(err) {
+		return nil, ErrNoCollection
+	}
+	return found, err
+}
+
 // Find finds an annotation viewer sees on a Document; any other is not found.
 func Find(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, documentId, annotationId uuid.UUID) (*ent.Annotation, error) {
 	return client.Annotation.Query().
 		Where(annotation.ID(annotationId), annotation.DocumentID(documentId), VisibleTo(viewer, policies)).
 		WithUser().
+		WithCollection().
 		Only(ctx)
+}
+
+// Field names what a user may clear on an annotation.
+type Field string
+
+const FieldCollection Field = "collection"
+
+func (Field) Values() []string {
+	return []string{string(FieldCollection)}
 }
 
 // Changes holds what the user changes on an annotation; nil fields stay as
 // they are. What it marks never changes.
 type Changes struct {
 	// Body empty removes the note.
-	Body       *string
-	Visibility *sharing.Visibility
+	Body         *string
+	Visibility   *sharing.Visibility
+	CollectionId *uuid.UUID
+	Clear        []Field
 }
 
-// Update changes an annotation of viewer's.
-func Update(ctx context.Context, viewer *ent.User, policies Policies, a *ent.Annotation, changes Changes) (*ent.Annotation, error) {
+// Update changes an annotation of viewer's, found with its collection.
+func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, a *ent.Annotation, changes Changes) (*ent.Annotation, error) {
 	if a.UserID != viewer.ID {
 		return nil, ErrNotOwner
 	}
@@ -227,7 +278,22 @@ func Update(ctx context.Context, viewer *ent.User, policies Policies, a *ent.Ann
 			return nil, err
 		}
 	}
-	update := a.Update().SetNillableVisibility(changes.Visibility)
+	leaves := slices.Contains(changes.Clear, FieldCollection)
+	if leaves && changes.CollectionId != nil {
+		return nil, ErrSetAndCleared
+	}
+	collection, err := collectionOf(ctx, client, viewer, a.Motivation, changes.CollectionId)
+	if err != nil {
+		return nil, err
+	}
+	update := a.Update().
+		SetNillableVisibility(changes.Visibility).
+		SetNillableCollectionID(changes.CollectionId)
+	if leaves {
+		update.ClearCollectionID()
+	} else if collection == nil {
+		collection = a.Edges.Collection
+	}
 	if changes.Body != nil {
 		update.SetBody(strings.TrimSpace(*changes.Body))
 	}
@@ -236,6 +302,7 @@ func Update(ctx context.Context, viewer *ent.User, policies Policies, a *ent.Ann
 		return nil, err
 	}
 	updated.Edges.User = viewer
+	updated.Edges.Collection = collection
 	return updated, nil
 }
 

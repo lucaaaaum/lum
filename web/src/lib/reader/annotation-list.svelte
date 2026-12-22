@@ -4,6 +4,7 @@
 	import type { Annotation } from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import { type AnnotationFilters, annotationsQuery } from '#lib/api/queries.js';
+	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
 	import { formatDate } from '#lib/documents.js';
@@ -41,6 +42,11 @@
 		placeholderData: keepPreviousData
 	}));
 	const pages = $derived(Math.ceil((listed.data?.total_count ?? 0) / perPage));
+
+	$effect(() => {
+		JSON.stringify(filters);
+		page = 0;
+	});
 
 	// Deleting the last annotation of the last page leaves that page empty.
 	$effect(() => {
@@ -85,6 +91,7 @@
 											? 'border-s-2 border-[#d9a400] ps-2'
 											: 'border-s-2 border-[#4a90c2] ps-2'
 								]}
+								style:border-color={annotation.collection?.color}
 							>
 								{annotation.target.exact}
 							</span>
@@ -122,6 +129,11 @@
 							<Globe class="size-3" role="img" aria-label={m.annotation_public()} />
 						{/if}
 						{formatDate(annotation.created_at)}
+						{#if annotation.collection}
+							<span aria-hidden="true">·</span>
+							<CollectionDot color={annotation.collection.color} />
+							<span class="min-w-0 truncate">{annotation.collection.name}</span>
+						{/if}
 					</p>
 				{/if}
 			</li>

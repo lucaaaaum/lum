@@ -310,5 +310,46 @@
 	"annotation_visibility_public_option": "Those who see the document and my account",
 	"annotation_visibility_policy": "Who sees other users’ highlights and notes",
 	"annotation_visibility_user_choice_hint": "Each one is private until who made it shows it to those who see the document and their account.",
-	"annotation_visibility_private_hint": "Each one stays with who made it, and no new one can be public. The ones already public come back if you change this again."
+	"annotation_visibility_private_hint": "Each one stays with who made it, and no new one can be public. The ones already public come back if you change this again.",
+	"reading_stopped_at": "You had stopped at “{place}” ({progress}).",
+	"collection": "Group",
+	"collections": "Highlight groups",
+	"collections_empty": "No groups yet",
+	"collections_empty_hint": "Groups gather passages from every book, like “Spelling mistakes”, “Well-turned phrases” or “To review”, each with its color. Pick one when you highlight a passage.",
+	"collections_none_found": "No group has that name.",
+	"collections_search": "Find a group",
+	"collections_filter": "Filter by group",
+	"collection_new": "New group",
+	"collection_edit": "Edit group",
+	"collection_create": "Create group",
+	"collection_name": "Name",
+	"collection_name_example": "To review",
+	"collection_name_taken": "You already have a group with that name.",
+	"collection_color": "Color",
+	"collection_other_color": "Other",
+	"collection_highlight_in": "Highlight in a group",
+	"collection_not_found": "This group doesn’t exist.",
+	"collection_empty": "No passages yet. Select one in a book and pick this group.",
+	"collection_no_annotations": "Empty",
+	"collection_annotation_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} passage",
+				"countPlural=other": "{count} passages"
+			}
+		}
+	],
+	"collection_delete_title": "Delete “{name}”?",
+	"collection_delete_hint": "The group goes away, but its highlights and notes stay in their books.",
+	"annotations_none_in_collections": "No highlights in these groups in this book.",
+	"color_yellow": "Yellow",
+	"color_orange": "Orange",
+	"color_red": "Red",
+	"color_pink": "Pink",
+	"color_purple": "Purple",
+	"color_blue": "Blue",
+	"color_teal": "Teal",
+	"color_green": "Green"
 }

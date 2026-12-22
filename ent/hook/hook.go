@@ -56,6 +56,18 @@ func (f AnnotationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AnnotationMutation", m)
 }
 
+// The AnnotationCollectionFunc type is an adapter to allow the use of ordinary
+// function as AnnotationCollection mutator.
+type AnnotationCollectionFunc func(context.Context, *ent.AnnotationCollectionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AnnotationCollectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AnnotationCollectionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AnnotationCollectionMutation", m)
+}
+
 // The CountryFunc type is an adapter to allow the use of ordinary
 // function as Country mutator.
 type CountryFunc func(context.Context, *ent.CountryMutation) (ent.Value, error)

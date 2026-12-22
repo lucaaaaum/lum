@@ -280,3 +280,51 @@ export const othersAnnotationsInQuery = (
 			)
 		).items ?? []
 });
+
+/** Every query of the user's annotation collections, and of what is in them, starts with this key. */
+export const annotationCollectionsKey = ['annotation-collections'];
+
+export type AnnotationCollectionFilters = Omit<
+	NonNullable<operations['get-users-me-annotation-collections']['parameters']['query']>,
+	'limit' | 'offset'
+>;
+
+/** A page of the user's annotation collections that pass the filters. */
+export const annotationCollectionsQuery = (
+	filters: AnnotationCollectionFilters = {},
+	page = 0,
+	perPage = 12
+) => ({
+	queryKey: [...annotationCollectionsKey, 'list', { filters, page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections', {
+				params: { query: { ...filters, limit: perPage, offset: page * perPage } }
+			})
+		)
+});
+
+/** One of the user's annotation collections. */
+export const annotationCollectionQuery = (collectionId: string) => ({
+	queryKey: [...annotationCollectionsKey, 'one', collectionId],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections/{collection_id}', {
+				params: { path: { collection_id: collectionId } }
+			})
+		)
+});
+
+/** A page of the passages in a collection, from every document, the last one made first. */
+export const collectedAnnotationsQuery = (collectionId: string, page = 0, perPage = 20) => ({
+	queryKey: [...annotationCollectionsKey, 'one', collectionId, 'annotations', { page, perPage }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/annotation-collections/{collection_id}/annotations', {
+				params: {
+					path: { collection_id: collectionId },
+					query: { limit: perPage, offset: page * perPage }
+				}
+			})
+		)
+});

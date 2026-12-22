@@ -89,6 +89,7 @@
 				'absolute overflow-y-auto rounded-md border-s-2 bg-[#fffaf0] px-3 py-2 text-sm text-[#221e19] shadow-sm',
 				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
 			]}
+			style:border-color={annotation.collection?.color}
 			style:left="{edge + gap}px"
 			style:top="{tops[i]}px"
 			style:width="{Math.min(room, widest)}px"
@@ -119,6 +120,7 @@
 				'absolute grid place-items-center rounded-full border border-black/10 bg-[#fffaf0] shadow-sm',
 				own ? 'text-[#a87b00]' : 'text-[#2f6f9f]'
 			]}
+			style:border-color={annotation.collection?.color}
 			style:left="{Math.min(edge, width - iconSize)}px"
 			style:top="{tops[i]}px"
 			style:width="{iconSize}px"

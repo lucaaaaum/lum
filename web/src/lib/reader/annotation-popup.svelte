@@ -17,6 +17,7 @@
 	import Popup from '#lib/components/popup/popup.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import CollectionPicker from './collection-picker.svelte';
 	import AnnotationForm from './annotation-form.svelte';
 
 	let {
@@ -42,8 +43,12 @@
 	} = $props();
 
 	const highlight = createMutation(() => ({
-		mutationFn: (target: AnnotationTarget) =>
-			createAnnotation(documentId, { motivation: 'highlighting', target }),
+		mutationFn: ({ target, collectionId }: { target: AnnotationTarget; collectionId?: string }) =>
+			createAnnotation(documentId, {
+				motivation: 'highlighting',
+				target,
+				collection_id: collectionId
+			}),
 		onSuccess: onclose
 	}));
 </script>
@@ -81,13 +86,21 @@
 				size="sm"
 				variant="ghost"
 				disabled={highlight.isPending}
-				onclick={() => highlight.mutate(target)}
+				onclick={() => highlight.mutate({ target })}
 			>
 				<Highlighter />{m.annotation_highlight()}
 			</Button>
 			<Button size="sm" variant="ghost" disabled={highlight.isPending} onclick={onwrite}>
 				<NotebookPen />{m.annotation_write_note()}
 			</Button>
+		</div>
+		<div class="mt-3 w-[min(22rem,calc(100vw-3rem))] border-t pt-3">
+			<p class="mb-2 text-xs text-muted-foreground">{m.collection_highlight_in()}</p>
+			<CollectionPicker
+				disabled={highlight.isPending}
+				{instance}
+				onpick={({ id }) => highlight.mutate({ target, collectionId: id })}
+			/>
 		</div>
 		{#if highlight.error}
 			<p class="mt-2 text-destructive" role="alert">{describe(highlight.error, instance)}</p>

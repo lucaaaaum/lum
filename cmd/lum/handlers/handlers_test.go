@@ -104,6 +104,7 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 	NewShelvesHandler(manager, configured).MapEndpoints(api)
 	NewReadingsHandler(manager, configured).MapEndpoints(api)
 	NewAnnotationsHandler(manager, configured).MapEndpoints(api)
+	NewAnnotationCollectionsHandler(manager).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
 	NewServerHandler(manager, "test", configured).MapEndpoints(api)
 	return humatest.Wrap(t, api)

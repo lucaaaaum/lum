@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import {
 		type Annotation,
+		type AnnotationChanges,
 		type AnnotationTarget,
 		createAnnotation,
 		deleteAnnotation,
@@ -17,6 +18,8 @@
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+
+	import CollectionPicker, { type PickedCollection } from './collection-picker.svelte';
 
 	let {
 		documentId,
@@ -47,6 +50,8 @@
 	let body = $state(annotation?.body ?? '');
 	// svelte-ignore state_referenced_locally
 	let visibility = $state(annotation?.visibility ?? (shareable ? defaultVisibility : 'private'));
+	// svelte-ignore state_referenced_locally
+	let collection = $state.raw<PickedCollection | undefined>(annotation?.collection);
 	let confirming = $state(false);
 	let form: HTMLFormElement | undefined = $state();
 
@@ -57,19 +62,28 @@
 			if (annotation) {
 				await updateAnnotation(documentId, annotation.id, {
 					...(body === (annotation.body ?? '') ? {} : { body }),
-					...(visibility === annotation.visibility ? {} : { visibility })
+					...(visibility === annotation.visibility ? {} : { visibility }),
+					...collectionChange(annotation)
 				});
 			} else if (target) {
 				await createAnnotation(documentId, {
 					motivation: 'highlighting',
 					body,
 					visibility,
+					collection_id: collection?.id,
 					target
 				});
 			}
 		},
 		onSuccess: onclose
 	}));
+
+	function collectionChange({ collection: before }: Annotation): AnnotationChanges {
+		if (collection?.id === before?.id) {
+			return {};
+		}
+		return collection ? { collection_id: collection.id } : { clear: ['collection'] };
+	}
 
 	const remove = createMutation(() => ({
 		mutationFn: async () => {
@@ -130,6 +144,16 @@
 			<p id="{id}-hint" class="text-xs text-muted-foreground">{m.annotation_note_hint()}</p>
 		{/if}
 	</div>
+	{#if !bookmark}
+		<fieldset class="min-w-0">
+			<legend class="mb-1.5 text-sm font-medium">{m.collection()}</legend>
+			<CollectionPicker
+				chosen={collection}
+				{instance}
+				onpick={(picked) => (collection = picked.id === collection?.id ? undefined : picked)}
+			/>
+		</fieldset>
+	{/if}
 	{#if shareable && !bookmark}
 		<div class="flex items-start gap-3">
 			<Switch

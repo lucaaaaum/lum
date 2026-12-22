@@ -134,9 +134,11 @@
 - [x] Markdown in notes, drawn without trusting HTML.
 - [ ] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
 - [ ] Highlight colors, including new ones the user creates.
-- [ ] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
-- [ ] Highlights filtered by group in the annotations panel.
-- [ ] Screen of a highlight group, with its passages from every book, each opening the book there.
+- [x] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
+- [x] Highlights filtered by group in the annotations panel.
+- [x] Screen of a highlight group, with its passages from every book, each opening the book there.
+- [ ] A highlight in more than one group.
+- [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
 - [ ] Highlights that run across the pages of a PDF.
 - [ ] Screen with the user's annotations on every book, searched by passage and note.
 - [ ] Popular highlights: the most highlighted passages of a book.

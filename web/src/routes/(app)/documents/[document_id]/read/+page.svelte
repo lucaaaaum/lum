@@ -49,6 +49,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import CollectionFilter from '#lib/reader/collection-filter.svelte';
 	import { Book, type Heading } from '#lib/reader/book.js';
 	import {
 		deviceProfile,
@@ -83,7 +84,8 @@
 	// device.
 	const addressed = {
 		unitId: page.url.searchParams.get('unit') ?? undefined,
-		at: Number(page.url.searchParams.get('at') ?? Number.NaN)
+		at: Number(page.url.searchParams.get('at') ?? Number.NaN),
+		cfi: page.url.searchParams.get('cfi') ?? undefined
 	};
 	const start = $derived.by(() => {
 		const saved = reading.data?.position;
@@ -207,6 +209,7 @@
 
 	let focus = $state.raw<Focus | undefined>();
 	let annotationsOpen = $state(false);
+	let collectionIds = $state.raw<string[]>([]);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
 	const writing = $derived(
 		focus?.kind === 'passage'
@@ -268,6 +271,7 @@
 		const url = new URL(page.url.href);
 		url.searchParams.set('unit', reached.unitId);
 		url.searchParams.set('at', reached.at.toFixed(4));
+		url.searchParams.delete('cfi');
 		replaceState(url, page.state);
 
 		const position = positionOf(reached);
@@ -489,12 +493,21 @@
 								<Tabs.Trigger value="others">{m.annotations_others()}</Tabs.Trigger>
 							{/if}
 						</Tabs.List>
-						<Tabs.Content value="highlights" class="pt-3">
-							<AnnotationList
-								{...list}
-								filters={{ owner: 'me', motivation: 'highlighting' }}
-								empty={m.annotations_empty()}
-							/>
+						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
+							<CollectionFilter {documentId} bind:chosen={collectionIds} />
+							<div>
+								<AnnotationList
+									{...list}
+									filters={{
+										owner: 'me',
+										motivation: 'highlighting',
+										collection_id: collectionIds.length > 0 ? collectionIds : undefined
+									}}
+									empty={collectionIds.length > 0
+										? m.annotations_none_in_collections()
+										: m.annotations_empty()}
+								/>
+							</div>
 						</Tabs.Content>
 						<Tabs.Content value="bookmarks" class="pt-3">
 							<AnnotationList
@@ -684,7 +697,9 @@
 					role="status"
 				>
 					<p class="min-w-0 flex-1">
-						{m.reading_elsewhere({ place: elsewhere.place, progress: elsewhere.progress })}
+						{tracker?.openedElsewhere
+							? m.reading_stopped_at(elsewhere)
+							: m.reading_elsewhere(elsewhere)}
 					</p>
 					<div class="flex gap-2">
 						<Button size="sm" onclick={goElsewhere}>{m.reading_elsewhere_go()}</Button>

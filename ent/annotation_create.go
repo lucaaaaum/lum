@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/user"
 	"lum/internal/domain/annotations"
@@ -62,6 +63,20 @@ func (_c *AnnotationCreate) SetUserID(v uuid.UUID) *AnnotationCreate {
 // SetDocumentID sets the "document_id" field.
 func (_c *AnnotationCreate) SetDocumentID(v uuid.UUID) *AnnotationCreate {
 	_c.mutation.SetDocumentID(v)
+	return _c
+}
+
+// SetCollectionID sets the "collection_id" field.
+func (_c *AnnotationCreate) SetCollectionID(v uuid.UUID) *AnnotationCreate {
+	_c.mutation.SetCollectionID(v)
+	return _c
+}
+
+// SetNillableCollectionID sets the "collection_id" field if the given value is not nil.
+func (_c *AnnotationCreate) SetNillableCollectionID(v *uuid.UUID) *AnnotationCreate {
+	if v != nil {
+		_c.SetCollectionID(*v)
+	}
 	return _c
 }
 
@@ -195,6 +210,11 @@ func (_c *AnnotationCreate) SetUser(v *User) *AnnotationCreate {
 // SetDocument sets the "document" edge to the Document entity.
 func (_c *AnnotationCreate) SetDocument(v *Document) *AnnotationCreate {
 	return _c.SetDocumentID(v.ID)
+}
+
+// SetCollection sets the "collection" edge to the AnnotationCollection entity.
+func (_c *AnnotationCreate) SetCollection(v *AnnotationCollection) *AnnotationCreate {
+	return _c.SetCollectionID(v.ID)
 }
 
 // Mutation returns the AnnotationMutation object of the builder.
@@ -450,6 +470,23 @@ func (_c *AnnotationCreate) createSpec() (*Annotation, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.DocumentID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CollectionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotation.CollectionTable,
+			Columns: []string{annotation.CollectionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CollectionID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

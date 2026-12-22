@@ -1,0 +1,188 @@
+package handlers
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"lum/ent"
+	appannotations "lum/internal/application/annotations"
+	"lum/internal/application/uow"
+)
+
+type AnnotationCollectionsHandler struct {
+	uow *uow.Manager
+}
+
+func NewAnnotationCollectionsHandler(uow *uow.Manager) *AnnotationCollectionsHandler {
+	return &AnnotationCollectionsHandler{uow: uow}
+}
+
+type AnnotationCollectionResponse struct {
+	Body *appannotations.CollectionDto
+}
+
+type AnnotationCollectionPath struct {
+	CollectionId uuid.UUID `path:"collection_id" doc:"Unique identifier of the collection (UUIDv7)"`
+}
+
+type ListAnnotationCollectionsRequest struct {
+	PageRequest
+	Query      string                        `query:"q" maxLength:"200" doc:"Only the collections whose name holds this text, ignoring case, accents and punctuation"`
+	DocumentId string                        `query:"document_id" format:"uuid" doc:"Only the collections with a passage of this document"`
+	Sort       appannotations.CollectionSort `query:"sort" enum:"name,recent" default:"name" doc:"By name, or starting with the one that holds the last highlight made (recent), a new one counting from its creation"`
+}
+
+type CreateAnnotationCollectionRequest struct {
+	Body struct {
+		Name  string `json:"name" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's"`
+		Color string `json:"color" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	}
+}
+
+type UpdateAnnotationCollectionRequest struct {
+	AnnotationCollectionPath
+	Body struct {
+		Name  *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's"`
+		Color *string `json:"color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	}
+}
+
+type ListCollectedAnnotationsRequest struct {
+	AnnotationCollectionPath
+	PageRequest
+}
+
+func (h *AnnotationCollectionsHandler) MapEndpoints(api huma.API) {
+	group := huma.NewGroup(api, "/users/me/annotation-collections")
+	group.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Annotation collections")
+	})
+	read, write := newReadWriteRouters(group, h.uow)
+	get(read, "", h.ListCollections, describe("Lists the user's annotation collections: the groups they gather highlights in, across every document, each with a name and a color. No one else sees them."))
+	post(write, "", h.CreateCollection, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusCreated
+		o.Description = "Creates an annotation collection. A name the user already gave another one answers 409."
+		o.Errors = append(o.Errors, http.StatusConflict)
+	})
+	get(read, "/{collection_id}", h.GetCollection)
+	patch(write, "/{collection_id}", h.UpdateCollection, func(o *huma.Operation) {
+		o.Description = "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one answers 409."
+		o.Errors = append(o.Errors, http.StatusConflict)
+	})
+	del(write, "/{collection_id}", h.DeleteCollection, func(o *huma.Operation) {
+		o.DefaultStatus = http.StatusNoContent
+		o.Description = "Deletes an annotation collection. Its highlights and their notes stay, in no collection."
+	})
+	get(read, "/{collection_id}/annotations", h.ListAnnotations, describe("Lists the highlights of a collection, the last one made first, each with the document it is in. Those in documents the user no longer sees are left out."))
+}
+
+func (h *AnnotationCollectionsHandler) ListCollections(ctx context.Context, request *ListAnnotationCollectionsRequest) (*PageResponse[*appannotations.CollectionDto], error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	found, total, err := appannotations.Collections(ctx, client, viewer, appannotations.CollectionFilter{
+		Query:      request.Query,
+		DocumentId: optionalId(request.DocumentId),
+		Sort:       request.Sort,
+	}, request.page())
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*appannotations.CollectionDto, len(found))
+	for i, collection := range found {
+		if items[i], err = collectionDto(ctx, client, viewer, collection); err != nil {
+			return nil, err
+		}
+	}
+	return &PageResponse[*appannotations.CollectionDto]{Body: PageBody[*appannotations.CollectionDto]{TotalCount: total, Items: items}}, nil
+}
+
+func collectionDto(ctx context.Context, client *ent.Client, viewer *ent.User, collection *ent.AnnotationCollection) (*appannotations.CollectionDto, error) {
+	count, err := appannotations.AnnotationCount(ctx, client, viewer, collection)
+	if err != nil {
+		return nil, err
+	}
+	return appannotations.CollectionFromEntity(collection, count), nil
+}
+
+func (h *AnnotationCollectionsHandler) CreateCollection(ctx context.Context, request *CreateAnnotationCollectionRequest) (*AnnotationCollectionResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	created, err := appannotations.CreateCollection(ctx, client, viewer, appannotations.CollectionChanges{
+		Name:  &request.Body.Name,
+		Color: &request.Body.Color,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return collectionResponse(ctx, client, viewer, created)
+}
+
+func collectionResponse(ctx context.Context, client *ent.Client, viewer *ent.User, collection *ent.AnnotationCollection) (*AnnotationCollectionResponse, error) {
+	dto, err := collectionDto(ctx, client, viewer, collection)
+	if err != nil {
+		return nil, err
+	}
+	return &AnnotationCollectionResponse{Body: dto}, nil
+}
+
+func (h *AnnotationCollectionsHandler) GetCollection(ctx context.Context, request *AnnotationCollectionPath) (*AnnotationCollectionResponse, error) {
+	viewer, client, collection, err := ownCollection(ctx, request.CollectionId)
+	if err != nil {
+		return nil, err
+	}
+	return collectionResponse(ctx, client, viewer, collection)
+}
+
+// Another user's collection answers 404, as if it did not exist.
+func ownCollection(ctx context.Context, collectionId uuid.UUID) (*ent.User, *ent.Client, *ent.AnnotationCollection, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	collection, err := appannotations.Collection(ctx, client, viewer, collectionId)
+	if ent.IsNotFound(err) {
+		return nil, nil, nil, huma.Error404NotFound("Annotation collection not found")
+	}
+	return viewer, client, collection, err
+}
+
+func (h *AnnotationCollectionsHandler) UpdateCollection(ctx context.Context, request *UpdateAnnotationCollectionRequest) (*AnnotationCollectionResponse, error) {
+	viewer, client, collection, err := ownCollection(ctx, request.CollectionId)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := appannotations.UpdateCollection(ctx, collection, appannotations.CollectionChanges{
+		Name:  request.Body.Name,
+		Color: request.Body.Color,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return collectionResponse(ctx, client, viewer, updated)
+}
+
+func (h *AnnotationCollectionsHandler) DeleteCollection(ctx context.Context, request *AnnotationCollectionPath) (*struct{}, error) {
+	_, client, collection, err := ownCollection(ctx, request.CollectionId)
+	if err != nil {
+		return nil, err
+	}
+	return nil, appannotations.DeleteCollection(ctx, client, collection)
+}
+
+func (h *AnnotationCollectionsHandler) ListAnnotations(ctx context.Context, request *ListCollectedAnnotationsRequest) (*PageResponse[*appannotations.CollectedAnnotationDto], error) {
+	viewer, client, collection, err := ownCollection(ctx, request.CollectionId)
+	if err != nil {
+		return nil, err
+	}
+	found, total, err := appannotations.Collected(ctx, client, viewer, collection, request.page())
+	return pageOf(found, total, err, func(a *ent.Annotation) *appannotations.CollectedAnnotationDto {
+		return appannotations.CollectedFromEntity(a, viewer)
+	})
+}

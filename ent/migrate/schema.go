@@ -185,6 +185,7 @@ var (
 		{Name: "suffix", Type: field.TypeString, Nullable: true, Size: 200},
 		{Name: "progression", Type: field.TypeFloat64},
 		{Name: "total_progression", Type: field.TypeFloat64},
+		{Name: "collection_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "document_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
@@ -195,14 +196,20 @@ var (
 		PrimaryKey: []*schema.Column{AnnotationsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "annotations_documents_annotations",
+				Symbol:     "annotations_annotation_collections_annotations",
 				Columns:    []*schema.Column{AnnotationsColumns[13]},
+				RefColumns: []*schema.Column{AnnotationCollectionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "annotations_documents_annotations",
+				Columns:    []*schema.Column{AnnotationsColumns[14]},
 				RefColumns: []*schema.Column{DocumentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "annotations_users_annotations",
-				Columns:    []*schema.Column{AnnotationsColumns[14]},
+				Columns:    []*schema.Column{AnnotationsColumns[15]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -211,17 +218,58 @@ var (
 			{
 				Name:    "annotation_document_id_user_id_total_progression",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[14], AnnotationsColumns[12]},
+				Columns: []*schema.Column{AnnotationsColumns[14], AnnotationsColumns[15], AnnotationsColumns[12]},
 			},
 			{
 				Name:    "annotation_document_id_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[6]},
+				Columns: []*schema.Column{AnnotationsColumns[14], AnnotationsColumns[6]},
 			},
 			{
 				Name:    "annotation_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[14]},
+				Columns: []*schema.Column{AnnotationsColumns[15]},
+			},
+			{
+				Name:    "annotation_collection_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[1]},
+			},
+		},
+	}
+	// AnnotationCollectionsColumns holds the columns for the "annotation_collections" table.
+	AnnotationCollectionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "color", Type: field.TypeString, Size: 7},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// AnnotationCollectionsTable holds the schema information for the "annotation_collections" table.
+	AnnotationCollectionsTable = &schema.Table{
+		Name:       "annotation_collections",
+		Columns:    AnnotationCollectionsColumns,
+		PrimaryKey: []*schema.Column{AnnotationCollectionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "annotation_collections_users_annotation_collections",
+				Columns:    []*schema.Column{AnnotationCollectionsColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "annotationcollection_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationCollectionsColumns[3]},
+			},
+			{
+				Name:    "annotationcollection_user_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{AnnotationCollectionsColumns[6], AnnotationCollectionsColumns[4]},
 			},
 		},
 	}
@@ -927,6 +975,7 @@ var (
 		AgentNamesTable,
 		AgentRelationsTable,
 		AnnotationsTable,
+		AnnotationCollectionsTable,
 		CountriesTable,
 		DocumentsTable,
 		ExpressionsTable,
@@ -963,13 +1012,16 @@ func init() {
 		"agent_relation_not_self":        "source_id <> target_id",
 		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
 	}
-	AnnotationsTable.ForeignKeys[0].RefTable = DocumentsTable
-	AnnotationsTable.ForeignKeys[1].RefTable = UsersTable
+	AnnotationsTable.ForeignKeys[0].RefTable = AnnotationCollectionsTable
+	AnnotationsTable.ForeignKeys[1].RefTable = DocumentsTable
+	AnnotationsTable.ForeignKeys[2].RefTable = UsersTable
 	AnnotationsTable.Annotation = &entsql.Annotation{}
 	AnnotationsTable.Annotation.Checks = map[string]string{
-		"annotation_bookmark_private": "motivation <> 'bookmarking' OR visibility = 'private'",
-		"annotation_highlight_quotes": "motivation <> 'highlighting' OR exact IS NOT NULL",
+		"annotation_bookmark_private":     "motivation <> 'bookmarking' OR visibility = 'private'",
+		"annotation_bookmark_uncollected": "motivation <> 'bookmarking' OR collection_id IS NULL",
+		"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",
 	}
+	AnnotationCollectionsTable.ForeignKeys[0].RefTable = UsersTable
 	DocumentsTable.ForeignKeys[0].RefTable = FilesTable
 	DocumentsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	DocumentsTable.ForeignKeys[2].RefTable = UsersTable
