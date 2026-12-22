@@ -98,3 +98,26 @@ export const readingsQuery = (documentId: string) => ({
 			})
 		)
 });
+
+/**
+ * The image on a document's cover, or null when it has none. It is fetched
+ * with the token, which an image's own request cannot send, and kept for the
+ * whole session, since a File's cover never changes.
+ */
+export const coverQuery = (documentId: string) => ({
+	queryKey: ['documents', 'one', documentId, 'cover'],
+	staleTime: Infinity,
+	queryFn: async () => {
+		const { data, response } = await api.GET('/documents/{document_id}/cover', {
+			params: { path: { document_id: documentId } },
+			parseAs: 'blob'
+		});
+		if (response.status === 404) {
+			return null;
+		}
+		if (!response.ok || !data) {
+			throw new ApiError(response.status);
+		}
+		return data as Blob;
+	}
+});
