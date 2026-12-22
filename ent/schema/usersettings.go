@@ -63,6 +63,13 @@ func (UserSettings) Fields() []ent.Field {
 			NonNegative().
 			Optional().
 			Nillable(),
+		// The language the interface speaks to the user, as a BCP 47 tag;
+		// NULL leaves it to each device.
+		field.String("interface_language").
+			MaxLen(languageTagMaxLen).
+			Validate(validateLanguageTag).
+			Optional().
+			Nillable(),
 	}
 }
 

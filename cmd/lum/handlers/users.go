@@ -60,6 +60,7 @@ type UpdateSettingsRequest struct {
 		ResumeAbandonedReadings     *bool               `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
 		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		InterfaceLanguage           *string             `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
 	}
 }
 
@@ -193,6 +194,10 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 	if err != nil {
 		return nil, err
 	}
+	interfaceLanguage, err := canonicalLanguageChoice(request.Body.InterfaceLanguage)
+	if err != nil {
+		return nil, err
+	}
 	settings, err := users.UpdateSettings(ctx, client, viewer.ID, users.SettingsChanges{
 		DefaultDocumentVisibility:   request.Body.DefaultDocumentVisibility,
 		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
@@ -203,6 +208,7 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		ResumeAbandonedReadings:     request.Body.ResumeAbandonedReadings,
 		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
 		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
+		InterfaceLanguage:           interfaceLanguage,
 	}, instance.ReaderFetch)
 	if errors.Is(err, documents.ErrAboveReaderFetchLimit) {
 		return nil, huma.Error422UnprocessableEntity(err.Error())
@@ -211,6 +217,17 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		return nil, err
 	}
 	return &SettingsResponse{Body: users.SettingsFromEntity(settings, instance.ReaderFetch)}, nil
+}
+
+func canonicalLanguageChoice(value *string) (*string, error) {
+	if value == nil {
+		return nil, nil
+	}
+	canonical, err := canonicalLanguage(*value)
+	if err != nil {
+		return nil, err
+	}
+	return &canonical, nil
 }
 
 // An account the user may not see answers 404, as if it did not exist (RFC

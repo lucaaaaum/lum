@@ -392,6 +392,30 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 	}
 }
 
+func TestTheInterfaceLanguageIsSavedAsACanonicalTag(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+	language := func(response *httptest.ResponseRecorder) any {
+		t.Helper()
+		expectStatus(t, response, http.StatusOK)
+		return decode[map[string]any](t, response)["interface_language"]
+	}
+
+	if got := language(api.Get("/users/me/settings", machado)); got != nil {
+		t.Errorf("interface_language before a choice = %v, want none", got)
+	}
+	if got := language(api.Patch("/users/me/settings", machado, map[string]any{"interface_language": "PT_br"})); got != "pt-BR" {
+		t.Errorf("interface_language after choosing PT_br = %v, want pt-BR", got)
+	}
+	expectStatus(t, api.Patch("/users/me/settings", machado, map[string]any{"interface_language": "not a language"}), http.StatusUnprocessableEntity)
+	if got := language(api.Get("/users/me/settings", machado)); got != "pt-BR" {
+		t.Errorf("interface_language after a refused change = %v, want pt-BR kept", got)
+	}
+	if got := language(api.Patch("/users/me/settings", machado, map[string]any{"interface_language": ""})); got != nil {
+		t.Errorf("interface_language after leaving it to the devices = %v, want none", got)
+	}
+}
+
 func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()

@@ -27726,6 +27726,7 @@ type UserSettingsMutation struct {
 	addreader_fetch_ahead         *int
 	reader_fetch_behind           *int
 	addreader_fetch_behind        *int
+	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
 	cleareduser                   bool
@@ -28338,6 +28339,55 @@ func (m *UserSettingsMutation) ResetReaderFetchBehind() {
 	delete(m.clearedFields, usersettings.FieldReaderFetchBehind)
 }
 
+// SetInterfaceLanguage sets the "interface_language" field.
+func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
+	m.interface_language = &s
+}
+
+// InterfaceLanguage returns the value of the "interface_language" field in the mutation.
+func (m *UserSettingsMutation) InterfaceLanguage() (r string, exists bool) {
+	v := m.interface_language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInterfaceLanguage returns the old "interface_language" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldInterfaceLanguage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInterfaceLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInterfaceLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterfaceLanguage: %w", err)
+	}
+	return oldValue.InterfaceLanguage, nil
+}
+
+// ClearInterfaceLanguage clears the value of the "interface_language" field.
+func (m *UserSettingsMutation) ClearInterfaceLanguage() {
+	m.interface_language = nil
+	m.clearedFields[usersettings.FieldInterfaceLanguage] = struct{}{}
+}
+
+// InterfaceLanguageCleared returns if the "interface_language" field was cleared in this mutation.
+func (m *UserSettingsMutation) InterfaceLanguageCleared() bool {
+	_, ok := m.clearedFields[usersettings.FieldInterfaceLanguage]
+	return ok
+}
+
+// ResetInterfaceLanguage resets all changes to the "interface_language" field.
+func (m *UserSettingsMutation) ResetInterfaceLanguage() {
+	m.interface_language = nil
+	delete(m.clearedFields, usersettings.FieldInterfaceLanguage)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *UserSettingsMutation) ClearUser() {
 	m.cleareduser = true
@@ -28399,7 +28449,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -28436,6 +28486,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.reader_fetch_behind != nil {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.interface_language != nil {
+		fields = append(fields, usersettings.FieldInterfaceLanguage)
+	}
 	return fields
 }
 
@@ -28468,6 +28521,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ReaderFetchAhead()
 	case usersettings.FieldReaderFetchBehind:
 		return m.ReaderFetchBehind()
+	case usersettings.FieldInterfaceLanguage:
+		return m.InterfaceLanguage()
 	}
 	return nil, false
 }
@@ -28501,6 +28556,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldReaderFetchAhead(ctx)
 	case usersettings.FieldReaderFetchBehind:
 		return m.OldReaderFetchBehind(ctx)
+	case usersettings.FieldInterfaceLanguage:
+		return m.OldInterfaceLanguage(ctx)
 	}
 	return nil, fmt.Errorf("unknown UserSettings field %s", name)
 }
@@ -28594,6 +28651,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReaderFetchBehind(v)
 		return nil
+	case usersettings.FieldInterfaceLanguage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInterfaceLanguage(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserSettings field %s", name)
 }
@@ -28657,6 +28721,9 @@ func (m *UserSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(usersettings.FieldReaderFetchBehind) {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.FieldCleared(usersettings.FieldInterfaceLanguage) {
+		fields = append(fields, usersettings.FieldInterfaceLanguage)
+	}
 	return fields
 }
 
@@ -28676,6 +28743,9 @@ func (m *UserSettingsMutation) ClearField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ClearReaderFetchBehind()
+		return nil
+	case usersettings.FieldInterfaceLanguage:
+		m.ClearInterfaceLanguage()
 		return nil
 	}
 	return fmt.Errorf("unknown UserSettings nullable field %s", name)
@@ -28720,6 +28790,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ResetReaderFetchBehind()
+		return nil
+	case usersettings.FieldInterfaceLanguage:
+		m.ResetInterfaceLanguage()
 		return nil
 	}
 	return fmt.Errorf("unknown UserSettings field %s", name)

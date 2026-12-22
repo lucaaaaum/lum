@@ -1614,6 +1614,24 @@ func init() {
 	usersettingsDescReaderFetchBehind := usersettingsFields[9].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
+	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
+	usersettingsDescInterfaceLanguage := usersettingsFields[10].Descriptor()
+	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
+	usersettings.InterfaceLanguageValidator = func() func(string) error {
+		validators := usersettingsDescInterfaceLanguage.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(interface_language string) error {
+			for _, fn := range fns {
+				if err := fn(interface_language); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// usersettingsDescID is the schema descriptor for id field.
 	usersettingsDescID := usersettingsMixinFields0[0].Descriptor()
 	// usersettings.DefaultID holds the default value on creation for the id field.

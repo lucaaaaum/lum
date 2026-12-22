@@ -14,7 +14,7 @@
 		name: string;
 		legend: string;
 		description?: string;
-		options: { value: T; label: string; hint?: string }[];
+		options: { value: T; label: string; hint?: string; lang?: string }[];
 		disabled?: boolean;
 	} = $props();
 </script>
@@ -37,7 +37,7 @@
 			<div class="flex items-start gap-3">
 				<RadioGroup.Item value={option.value} id="{name}-{option.value}" />
 				<div class="grid gap-1">
-					<Label for="{name}-{option.value}">{option.label}</Label>
+					<Label for="{name}-{option.value}" lang={option.lang}>{option.label}</Label>
 					{#if option.hint}
 						<p class="text-sm text-muted-foreground">{option.hint}</p>
 					{/if}

@@ -12,7 +12,7 @@
 		"build": "npm run api && vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"messages": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --silent",
+		"messages": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy custom-choice baseLocale --silent",
 		"api": "openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts --silent",
 		"check": "npm run messages && npm run api && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "npm run messages && npm run api && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",

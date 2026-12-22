@@ -187,6 +187,26 @@ func (_u *UserSettingsUpdate) ClearReaderFetchBehind() *UserSettingsUpdate {
 	return _u
 }
 
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
+	_u.mutation.SetInterfaceLanguage(v)
+	return _u
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableInterfaceLanguage(v *string) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetInterfaceLanguage(*v)
+	}
+	return _u
+}
+
+// ClearInterfaceLanguage clears the value of the "interface_language" field.
+func (_u *UserSettingsUpdate) ClearInterfaceLanguage() *UserSettingsUpdate {
+	_u.mutation.ClearInterfaceLanguage()
+	return _u
+}
+
 // Mutation returns the UserSettingsMutation object of the builder.
 func (_u *UserSettingsUpdate) Mutation() *UserSettingsMutation {
 	return _u.mutation
@@ -265,6 +285,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -324,6 +349,12 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+	}
+	if _u.mutation.InterfaceLanguageCleared() {
+		_spec.ClearField(usersettings.FieldInterfaceLanguage, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -503,6 +534,26 @@ func (_u *UserSettingsUpdateOne) ClearReaderFetchBehind() *UserSettingsUpdateOne
 	return _u
 }
 
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
+	_u.mutation.SetInterfaceLanguage(v)
+	return _u
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableInterfaceLanguage(v *string) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetInterfaceLanguage(*v)
+	}
+	return _u
+}
+
+// ClearInterfaceLanguage clears the value of the "interface_language" field.
+func (_u *UserSettingsUpdateOne) ClearInterfaceLanguage() *UserSettingsUpdateOne {
+	_u.mutation.ClearInterfaceLanguage()
+	return _u
+}
+
 // Mutation returns the UserSettingsMutation object of the builder.
 func (_u *UserSettingsUpdateOne) Mutation() *UserSettingsMutation {
 	return _u.mutation
@@ -594,6 +645,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -670,6 +726,12 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+	}
+	if _u.mutation.InterfaceLanguageCleared() {
+		_spec.ClearField(usersettings.FieldInterfaceLanguage, field.TypeString)
 	}
 	_node = &UserSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

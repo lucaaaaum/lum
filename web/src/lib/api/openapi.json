@@ -3281,6 +3281,10 @@
             ],
             "type": "string"
           },
+          "interface_language": {
+            "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's",
+            "type": "string"
+          },
           "profile_visibility": {
             "description": "Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)",
             "enum": [
@@ -4075,6 +4079,11 @@
               "private",
               "public"
             ],
+            "type": "string"
+          },
+          "interface_language": {
+            "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again",
+            "maxLength": 35,
             "type": "string"
           },
           "profile_visibility": {
