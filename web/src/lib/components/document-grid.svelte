@@ -42,12 +42,15 @@
 				/>
 				<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
 					{#if document.visibility === 'private'}
-						<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm">
+						<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm opaque:bg-background">
 							<Lock class="size-3" aria-label={m.visibility_private()} />
 						</span>
 					{/if}
 					{#if !document.readable}
-						<Badge variant="secondary" class="bg-background/80 backdrop-blur-sm">
+						<Badge
+							variant="secondary"
+							class="bg-background/80 backdrop-blur-sm opaque:bg-background"
+						>
 							{formatOf(document)}
 						</Badge>
 					{/if}

@@ -7,12 +7,15 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import LiveRegions from '#lib/components/live-regions.svelte';
 	import SkipLink from '#lib/components/skip-link.svelte';
+	import { followDisplay } from '#lib/display.svelte.js';
 	import { focusHeading } from '#lib/focus.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	followDisplay();
 
 	$effect(() => {
 		document.documentElement.lang = getLocale();

@@ -51,6 +51,7 @@
 		new_collections_of_book,
 		reader_fetch_ahead,
 		reader_fetch_behind,
+		motion,
 		interface_language
 	}: Settings): Draft {
 		return {
@@ -64,6 +65,7 @@
 			new_collections_of_book,
 			reader_fetch_ahead,
 			reader_fetch_behind,
+			motion,
 			interface_language: interface_language ?? ''
 		};
 	}
@@ -141,6 +143,19 @@
 						})
 					},
 					...locales.map((locale) => ({ value: locale, label: nameOf(locale), lang: locale }))
+				]}
+			/>
+
+			<h2 class="border-t pt-6 text-lg font-medium">{m.display()}</h2>
+			<ChoiceField
+				bind:value={draft.motion}
+				name="motion"
+				legend={m.motion()}
+				description={m.motion_description()}
+				options={[
+					{ value: 'system', label: m.motion_system(), hint: m.motion_system_hint() },
+					{ value: 'reduce', label: m.motion_reduce(), hint: m.motion_reduce_hint() },
+					{ value: 'full', label: m.motion_full(), hint: m.motion_full_hint() }
 				]}
 			/>
 

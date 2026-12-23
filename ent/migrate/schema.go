@@ -1056,6 +1056,7 @@ var (
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "single_key_shortcuts", Type: field.TypeBool, Default: true},
 		{Name: "shortcut_keys", Type: field.TypeJSON, Nullable: true},
+		{Name: "motion", Type: field.TypeEnum, Enums: []string{"system", "reduce", "full"}, Default: "system"},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -1067,7 +1068,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[16]},
+				Columns:    []*schema.Column{UserSettingsColumns[17]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

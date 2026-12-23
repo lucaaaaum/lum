@@ -4,6 +4,7 @@ package usersettings
 
 import (
 	"fmt"
+	"lum/internal/domain/display"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -47,6 +48,8 @@ const (
 	FieldSingleKeyShortcuts = "single_key_shortcuts"
 	// FieldShortcutKeys holds the string denoting the shortcut_keys field in the database.
 	FieldShortcutKeys = "shortcut_keys"
+	// FieldMotion holds the string denoting the motion field in the database.
+	FieldMotion = "motion"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -80,6 +83,7 @@ var Columns = []string{
 	FieldReaderFetchBehind,
 	FieldSingleKeyShortcuts,
 	FieldShortcutKeys,
+	FieldMotion,
 	FieldInterfaceLanguage,
 }
 
@@ -178,6 +182,18 @@ func DefaultShelfVisibilityValidator(dsv sharing.Visibility) error {
 	}
 }
 
+const DefaultMotion display.Motion = "system"
+
+// MotionValidator is a validator for the "motion" field enum values. It is called by the builders before save.
+func MotionValidator(m display.Motion) error {
+	switch m {
+	case "system", "reduce", "full":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for motion field: %q", m)
+	}
+}
+
 // OrderOption defines the ordering options for the UserSettings queries.
 type OrderOption func(*sql.Selector)
 
@@ -254,6 +270,11 @@ func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
 // BySingleKeyShortcuts orders the results by the single_key_shortcuts field.
 func BySingleKeyShortcuts(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSingleKeyShortcuts, opts...).ToFunc()
+}
+
+// ByMotion orders the results by the motion field.
+func ByMotion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMotion, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

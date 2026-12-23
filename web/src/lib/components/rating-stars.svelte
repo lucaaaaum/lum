@@ -57,10 +57,13 @@
 
 {#snippet star(fill: number)}
 	<span class="relative inline-block {size}">
-		<Star class="absolute inset-0 {size} text-current opacity-30" aria-hidden="true" />
+		<Star class="absolute inset-0 {size} text-muted-foreground" aria-hidden="true" />
 		{#if fill > 0}
 			<span class="absolute inset-y-0 left-0 overflow-hidden" style:width="{fill * 100}%">
-				<Star class="{size} fill-amber-500 text-amber-500" aria-hidden="true" />
+				<Star
+					class="{size} fill-amber-600 text-amber-600 dark:fill-amber-500 dark:text-amber-500"
+					aria-hidden="true"
+				/>
 			</span>
 		{/if}
 	</span>

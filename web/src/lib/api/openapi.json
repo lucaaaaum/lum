@@ -3642,6 +3642,15 @@
             "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's",
             "type": "string"
           },
+          "motion": {
+            "description": "How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates",
+            "enum": [
+              "system",
+              "reduce",
+              "full"
+            ],
+            "type": "string"
+          },
           "new_collections_of_book": {
             "description": "Whether a highlight group created while reading belongs to that document alone unless the user says otherwise",
             "type": "boolean"
@@ -3694,7 +3703,8 @@
           "reader_fetch_ahead",
           "reader_fetch_behind",
           "single_key_shortcuts",
-          "shortcut_keys"
+          "shortcut_keys",
+          "motion"
         ],
         "type": "object"
       },
@@ -4583,6 +4593,15 @@
           "interface_language": {
             "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again",
             "maxLength": 35,
+            "type": "string"
+          },
+          "motion": {
+            "description": "How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates",
+            "enum": [
+              "system",
+              "reduce",
+              "full"
+            ],
             "type": "string"
           },
           "new_collections_of_book": {

@@ -582,5 +582,14 @@
 	"shortcut_taken": "Essas teclas já são de “{action}”.",
 	"shortcuts_reset_all": "Restaurar todos os padrões",
 	"shortcut_column_action": "Ação",
-	"shortcut_column_keys": "Teclas"
+	"shortcut_column_keys": "Teclas",
+	"display": "Exibição",
+	"motion": "Movimento",
+	"motion_description": "Viradas de página, transições e tudo o mais que se mexe na tela.",
+	"motion_system": "Como o meu aparelho diz",
+	"motion_system_hint": "Segue a configuração de reduzir movimento de cada aparelho que você usa.",
+	"motion_reduce": "Reduzido",
+	"motion_reduce_hint": "As mudanças acontecem de uma vez, sem nada deslizando, esmaecendo ou girando.",
+	"motion_full": "Completo",
+	"motion_full_hint": "Anima, mesmo num aparelho configurado para reduzir movimento."
 }

@@ -63,7 +63,9 @@ async function checkFocus(page: Page, stops = 25) {
 
 function forEachScreen(list: Screen[]) {
 	for (const screen of list) {
-		test(`${screen.name} has form controls whose boundaries contrast 3:1`, async ({ page }) => {
+		test(`${screen.name} has form controls whose boundaries contrast 3:1 @theme`, async ({
+			page
+		}) => {
 			await open(page, screen);
 			const faint = (await controlBoundaries(page)).filter(({ contrast }) => contrast < 3);
 			expect(faint).toEqual([]);
@@ -76,7 +78,7 @@ function forEachScreen(list: Screen[]) {
 			await open(page, screen);
 			await checkReflow(page);
 		});
-		test(`${screen.name} shows focus on every control`, async ({ page }) => {
+		test(`${screen.name} shows focus on every control @theme`, async ({ page }) => {
 			await open(page, screen);
 			await checkFocus(page);
 		});

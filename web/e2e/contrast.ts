@@ -122,3 +122,45 @@ export async function focusOutline(page: Page) {
 		};
 	});
 }
+
+/**
+ * The contrast of each pair of CSS variables as an element sees them (the
+ * root unless `within` names another), against the minimum WCAG asks of it.
+ */
+export async function contrastOf(page: Page, pairs: [string, string, number][], within = ':root') {
+	return page.evaluate(
+		({ pairs, within }) => {
+			const element = document.querySelector(within)!;
+			const style = getComputedStyle(element);
+			const context = document.createElement('canvas').getContext('2d', {
+				willReadFrequently: true
+			})!;
+			const rgb = (color: string, under = [255, 255, 255]) => {
+				context.clearRect(0, 0, 1, 1);
+				context.fillStyle = `rgb(${under.join(' ')})`;
+				context.fillRect(0, 0, 1, 1);
+				context.fillStyle = color;
+				context.fillRect(0, 0, 1, 1);
+				return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+			};
+			const luminance = (channels: number[]) => {
+				const [r, g, b] = channels.map((channel) => {
+					const c = channel / 255;
+					return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			return pairs.map(([front, back, minimum]) => {
+				const behind = rgb(style.getPropertyValue(back).trim());
+				const ahead = rgb(style.getPropertyValue(front).trim(), behind);
+				const [light, dark] = [luminance(ahead), luminance(behind)].sort((a, b) => b - a);
+				return {
+					pair: `${front} on ${back}`,
+					contrast: Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100,
+					minimum
+				};
+			});
+		},
+		{ pairs, within }
+	);
+}

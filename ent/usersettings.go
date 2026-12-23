@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"lum/ent/user"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
 	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"strings"
@@ -52,6 +53,8 @@ type UserSettings struct {
 	SingleKeyShortcuts bool `json:"single_key_shortcuts,omitempty"`
 	// ShortcutKeys holds the value of the "shortcut_keys" field.
 	ShortcutKeys keyboard.Keys `json:"shortcut_keys,omitempty"`
+	// Motion holds the value of the "motion" field.
+	Motion display.Motion `json:"motion,omitempty"`
 	// InterfaceLanguage holds the value of the "interface_language" field.
 	InterfaceLanguage *string `json:"interface_language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -91,7 +94,7 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldInterfaceLanguage:
+		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldMotion, usersettings.FieldInterfaceLanguage:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -212,6 +215,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field shortcut_keys: %w", err)
 				}
 			}
+		case usersettings.FieldMotion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field motion", values[i])
+			} else if value.Valid {
+				_m.Motion = display.Motion(value.String)
+			}
 		case usersettings.FieldInterfaceLanguage:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field interface_language", values[i])
@@ -308,6 +317,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("shortcut_keys=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ShortcutKeys))
+	builder.WriteString(", ")
+	builder.WriteString("motion=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Motion))
 	builder.WriteString(", ")
 	if v := _m.InterfaceLanguage; v != nil {
 		builder.WriteString("interface_language=")

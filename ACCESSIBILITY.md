@@ -17,7 +17,7 @@ Automated checks find only part of the problems, so the main flows are also trie
 lum is a work in progress, and these parts are known not to meet the target yet. Each is planned, in this order, in the [roadmap](ROADMAP.md#accessibility):
 
 - Keyboard: highlighting a passage and writing a note need a pointer, until a selection made with the keyboard can be highlighted;
-- Motion: animations follow the system's reduced motion setting only where the browser applies it, with no setting of lum's own;
+- Motion: a book's own animations keep moving inside the reader when motion is reduced;
 - Screen readers in the reader: page turns, highlights and margin notes are not announced yet, and moving through a book with a screen reader does not yet turn its pages;
 - The books' own accessibility: lum does not yet read or show a book's accessibility metadata.
 

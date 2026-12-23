@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/predicate"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
 	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"time"
@@ -228,6 +229,20 @@ func (_u *UserSettingsUpdate) ClearShortcutKeys() *UserSettingsUpdate {
 	return _u
 }
 
+// SetMotion sets the "motion" field.
+func (_u *UserSettingsUpdate) SetMotion(v display.Motion) *UserSettingsUpdate {
+	_u.mutation.SetMotion(v)
+	return _u
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableMotion(v *display.Motion) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetMotion(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -331,6 +346,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -407,6 +427,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.ShortcutKeysCleared() {
 		_spec.ClearField(usersettings.FieldShortcutKeys, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -632,6 +655,20 @@ func (_u *UserSettingsUpdateOne) ClearShortcutKeys() *UserSettingsUpdateOne {
 	return _u
 }
 
+// SetMotion sets the "motion" field.
+func (_u *UserSettingsUpdateOne) SetMotion(v display.Motion) *UserSettingsUpdateOne {
+	_u.mutation.SetMotion(v)
+	return _u
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableMotion(v *display.Motion) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetMotion(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -748,6 +785,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -841,6 +883,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if _u.mutation.ShortcutKeysCleared() {
 		_spec.ClearField(usersettings.FieldShortcutKeys, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

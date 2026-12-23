@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 
+	"lum/internal/domain/display"
 	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 )
@@ -74,6 +75,10 @@ func (UserSettings) Fields() []ent.Field {
 		// The keys the user chose for the interface's actions, in place of
 		// its defaults; an action left out keeps its default.
 		field.JSON("shortcut_keys", keyboard.Keys{}).Optional(),
+		// How much the interface moves: as the device says, reduced or full.
+		field.Enum("motion").
+			GoType(display.Motion("")).
+			Default(string(display.MotionSystem)),
 		// The language the interface speaks to the user, as a BCP 47 tag;
 		// NULL leaves it to each device.
 		field.String("interface_language").
