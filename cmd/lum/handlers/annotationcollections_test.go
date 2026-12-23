@@ -24,8 +24,8 @@ type collectionBody struct {
 
 type collectedBody struct {
 	annotationBody
-	Collection *collectionBody
-	Document   struct {
+	Collections []collectionBody
+	Document    struct {
 		Id               string
 		OriginalFilename string `json:"original_filename"`
 		Manifestation    *struct {
@@ -102,15 +102,23 @@ func TestAUserKeepsAnnotationCollections(t *testing.T) {
 	expectStatus(t, api.Get(path, capitu), http.StatusNotFound)
 }
 
-func collectionOf(t *testing.T, api humatest.TestAPI, user, documentId, annotationId string) *collectionBody {
+func collectionsOf(t *testing.T, api humatest.TestAPI, user, documentId, annotationId string) string {
 	t.Helper()
 	for _, item := range decode[page[collectedBody]](t, api.Get(annotationsOf(documentId), user)).Items {
 		if item.Id == annotationId {
-			return item.Collection
+			return namesOf(item.Collections)
 		}
 	}
 	t.Fatalf("annotation %s is not listed", annotationId)
-	return nil
+	return ""
+}
+
+func namesOf(collections []collectionBody) string {
+	var names []string
+	for _, c := range collections {
+		names = append(names, c.Name)
+	}
+	return strings.Join(names, ",")
 }
 
 func TestHighlightsGoInTheirUsersCollections(t *testing.T) {
@@ -120,47 +128,61 @@ func TestHighlightsGoInTheirUsersCollections(t *testing.T) {
 	doc := upload(t, api, machado, map[string]string{"visibility": "public"})
 	phrases := createCollection(t, api, machado, "Frases", "#4a90c2")
 	review := createCollection(t, api, machado, "A revisar", "#d0021b")
+	context := createCollection(t, api, machado, "Contexto", "#3e9b4f")
 	foreign := createCollection(t, api, capitu, "De Capitu", "#000000")
 
-	marked := annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": phrases.Id, "visibility": "public", "body": "phrase"}))
+	marked := annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{phrases.Id, review.Id, phrases.Id}, "visibility": "public", "body": "phrase"}))
 	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.2, map[string]any{"body": "loose"}))
 	path := annotationsOf(doc.Id) + "/" + marked.Id
 
-	if got := collectionOf(t, api, machado, doc.Id, marked.Id); got == nil || got.Name != "Frases" || got.Color != "#4a90c2" {
-		t.Errorf("collection = %+v, want its name and color", got)
+	if got := collectionsOf(t, api, machado, doc.Id, marked.Id); got != "Frases,A revisar" {
+		t.Errorf("collections = %q, want Frases and A revisar, in that order and once each", got)
 	}
-	if got := collectionOf(t, api, capitu, doc.Id, marked.Id); got != nil {
-		t.Errorf("capitu sees the collection %+v, want it kept from her", got)
+	listed := decode[page[collectedBody]](t, api.Get(annotationsOf(doc.Id), machado)).Items[0].Collections
+	if len(listed) == 0 || listed[0].Color != "#4a90c2" {
+		t.Errorf("collections = %+v, want their colors", listed)
+	}
+	if got := collectionsOf(t, api, capitu, doc.Id, marked.Id); got != "" {
+		t.Errorf("capitu sees the collections %q, want them kept from her", got)
 	}
 	if got := bodiesOf(decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id)+"?collection_id="+phrases.Id+"&collection_id="+review.Id, machado))); !reflect.DeepEqual(got, []string{"phrase"}) {
-		t.Errorf("annotations in the collections = %q, want the one in Frases", got)
+		t.Errorf("annotations in the collections = %q, want the one in Frases, once", got)
 	}
 	if got := bodiesOf(decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id)+"?collection_id="+phrases.Id, capitu))); len(got) != 0 {
 		t.Errorf("capitu finds %q by machado's collection, want nothing", got)
 	}
 
-	kept := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"body": "note"}))
-	if kept.Collection == nil || kept.Collection.Id != phrases.Id {
-		t.Errorf("collection = %+v, want it kept when only the note changes", kept.Collection)
+	if kept := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"body": "note"})); namesOf(kept.Collections) != "Frases,A revisar" {
+		t.Errorf("collections = %q, want them kept when only the note changes", namesOf(kept.Collections))
 	}
-	moved := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"collection_id": review.Id}))
-	if moved.Collection == nil || moved.Collection.Id != review.Id {
-		t.Errorf("collection = %+v, want A revisar", moved.Collection)
+	if regrouped := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"collection_ids": []string{context.Id, review.Id}})); namesOf(regrouped.Collections) != "A revisar,Contexto" {
+		t.Errorf("collections = %q, want A revisar kept in its place and Contexto added after it", namesOf(regrouped.Collections))
 	}
-	expectStatus(t, api.Patch(path, machado, map[string]any{"collection_id": phrases.Id, "clear": []string{"collection"}}), http.StatusUnprocessableEntity)
-	expectStatus(t, api.Patch(path, machado, map[string]any{"collection_id": foreign.Id}), http.StatusUnprocessableEntity)
-	if left := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"clear": []string{"collection"}})); left.Collection != nil {
-		t.Errorf("collection = %+v, want none", left.Collection)
+	if got := collectionsOf(t, api, machado, doc.Id, marked.Id); got != "A revisar,Contexto" {
+		t.Errorf("collections = %q, want the new ones saved", got)
 	}
-	if got := collectionOf(t, api, machado, doc.Id, marked.Id); got != nil {
-		t.Errorf("collection = %+v, want none saved", got)
+	if got := decode[collectionBody](t, api.Get(collectionsPath+"/"+phrases.Id, machado)); got.AnnotationCount != 0 {
+		t.Errorf("count of Frases = %d, want the highlight gone from it", got.AnnotationCount)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"collection_ids": []string{phrases.Id}, "clear": []string{"collections"}}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(path, machado, map[string]any{"collection_ids": []string{review.Id, foreign.Id}}), http.StatusUnprocessableEntity)
+	if got := collectionsOf(t, api, machado, doc.Id, marked.Id); got != "A revisar,Contexto" {
+		t.Errorf("collections = %q, want them untouched by a refused change", got)
+	}
+	if left := decode[collectedBody](t, api.Patch(path, machado, map[string]any{"clear": []string{"collections"}})); len(left.Collections) != 0 {
+		t.Errorf("collections = %+v, want none", left.Collections)
+	}
+	if got := collectionsOf(t, api, machado, doc.Id, marked.Id); got != "" {
+		t.Errorf("collections = %q, want none saved", got)
 	}
 
-	expectStatus(t, api.Post(annotationsOf(doc.Id), machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": foreign.Id})), http.StatusUnprocessableEntity)
-	expectStatus(t, api.Post(annotationsOf(doc.Id), machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": uuid.NewString()})), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Post(annotationsOf(doc.Id), machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{foreign.Id}})), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Post(annotationsOf(doc.Id), machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{uuid.NewString()}})), http.StatusUnprocessableEntity)
 	collectedBookmark := bookmark("chapter-1", 0.1)
-	collectedBookmark["collection_id"] = phrases.Id
+	collectedBookmark["collection_ids"] = []string{phrases.Id}
 	expectStatus(t, api.Post(annotationsOf(doc.Id), machado, collectedBookmark), http.StatusUnprocessableEntity)
+	saved := annotate(t, api, doc.Id, machado, bookmark("chapter-1", 0.3))
+	expectStatus(t, api.Patch(annotationsOf(doc.Id)+"/"+saved.Id, machado, map[string]any{"collection_ids": []string{phrases.Id}}), http.StatusUnprocessableEntity)
 }
 
 func TestACollectionGathersPassagesOfEveryDocument(t *testing.T) {
@@ -173,13 +195,13 @@ func TestACollectionGathersPassagesOfEveryDocument(t *testing.T) {
 	phrases := createCollection(t, api, machado, "Frases", "#4a90c2")
 	createCollection(t, api, machado, "Nova", "#d0021b")
 
-	annotate(t, api, iliad, machado, highlight("chapter-1", 0, map[string]any{"collection_id": phrases.Id, "body": "first"}))
-	annotate(t, api, portrait, machado, highlight("chapter-3", 0.5, map[string]any{"collection_id": phrases.Id, "body": "second"}))
+	first := annotate(t, api, iliad, machado, highlight("chapter-1", 0, map[string]any{"collection_ids": []string{phrases.Id}, "body": "first"}))
+	annotate(t, api, portrait, machado, highlight("chapter-3", 0.5, map[string]any{"collection_ids": []string{phrases.Id}, "body": "second"}))
 	annotate(t, api, portrait, machado, highlight("chapter-3", 0.6, nil))
 
 	gathered := decode[page[collectedBody]](t, api.Get(collectionsPath+"/"+phrases.Id+"/annotations", machado))
 	if gathered.TotalCount != 2 || gathered.Items[0].Body != "second" || gathered.Items[1].Body != "first" {
-		t.Fatalf("passages = %+v, want both, the last one made first", gathered)
+		t.Fatalf("passages = %+v, want both, the last one put in first", gathered)
 	}
 	if book := gathered.Items[1].Document; book.Id != iliad || book.Manifestation == nil || book.Manifestation.Title != "Ilíada" || book.Manifestation.Authors[0].Name != "Homero" {
 		t.Errorf("document = %+v, want the Iliad with its title and author", book)
@@ -191,6 +213,12 @@ func TestACollectionGathersPassagesOfEveryDocument(t *testing.T) {
 	if got := collectionNames(t, api, machado, "?sort=recent"); got != "Frases,Nova" {
 		t.Errorf("collections = %q, want the last one used first", got)
 	}
+	later := createCollection(t, api, machado, "Depois", "#000000")
+	expectStatus(t, api.Patch(annotationsOf(iliad)+"/"+first.Id, machado, map[string]any{"collection_ids": []string{phrases.Id, later.Id}}), http.StatusOK)
+	if got := collectionNames(t, api, machado, "?sort=recent"); got != "Depois,Frases,Nova" {
+		t.Errorf("collections = %q, want the one the old highlight was just put in first", got)
+	}
+	expectStatus(t, api.Delete(collectionsPath+"/"+later.Id, machado), http.StatusNoContent)
 	if got := collectionNames(t, api, machado, "?document_id="+iliad); got != "Frases" {
 		t.Errorf("collections in the Iliad = %q, want Frases", got)
 	}
@@ -207,7 +235,7 @@ func TestACollectionGathersPassagesOfEveryDocument(t *testing.T) {
 	}
 
 	expectStatus(t, api.Delete(collectionsPath+"/"+phrases.Id, machado), http.StatusNoContent)
-	if kept := decode[page[collectedBody]](t, api.Get(annotationsOf(portrait), machado)); kept.TotalCount != 2 || kept.Items[0].Collection != nil {
+	if kept := decode[page[collectedBody]](t, api.Get(annotationsOf(portrait), machado)); kept.TotalCount != 2 || len(kept.Items[0].Collections) != 0 {
 		t.Errorf("annotations = %+v, want both kept, in no collection", kept)
 	}
 }
@@ -239,8 +267,8 @@ func TestHighlightsMayOverlap(t *testing.T) {
 	inside := highlight("chapter-1", 0.1, map[string]any{"body": "inside"})
 	inside["target"].(map[string]any)["exact"] = "cigana oblíqua"
 	inside["target"].(map[string]any)["cfi"] = "/4/2,/1:22,/1:36"
-	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "first", "collection_id": phrases.Id}))
-	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "second", "collection_id": review.Id}))
+	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "first", "collection_ids": []string{phrases.Id}}))
+	annotate(t, api, doc.Id, machado, highlight("chapter-1", 0.1, map[string]any{"body": "second", "collection_ids": []string{review.Id}}))
 	annotate(t, api, doc.Id, machado, inside)
 
 	if got := bodiesOf(decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id), machado))); !reflect.DeepEqual(got, []string{"first", "second", "inside"}) {
@@ -290,13 +318,13 @@ func TestACollectionMayBelongToOneDocumentAlone(t *testing.T) {
 		t.Errorf("collections usable in the Iliad = %q, want only those of every document", got)
 	}
 
-	marked := annotate(t, api, casmurro, machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": characters.Id, "body": "Capitu"}))
-	if got := collectionOf(t, api, machado, casmurro, marked.Id); got == nil || got.Id != characters.Id {
-		t.Errorf("collection = %+v, want Personagens", got)
+	marked := annotate(t, api, casmurro, machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{characters.Id, phrases.Id}, "body": "Capitu"}))
+	if got := collectionsOf(t, api, machado, casmurro, marked.Id); got != "Personagens,Frases" {
+		t.Errorf("collections = %q, want Personagens and Frases", got)
 	}
-	expectStatus(t, api.Post(annotationsOf(iliad), machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": characters.Id})), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Post(annotationsOf(iliad), machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{phrases.Id, characters.Id}})), http.StatusUnprocessableEntity)
 	elsewhere := annotate(t, api, iliad, machado, highlight("chapter-1", 0.1, nil))
-	expectStatus(t, api.Patch(annotationsOf(iliad)+"/"+elsewhere.Id, machado, map[string]any{"collection_id": characters.Id}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(annotationsOf(iliad)+"/"+elsewhere.Id, machado, map[string]any{"collection_ids": []string{characters.Id}}), http.StatusUnprocessableEntity)
 
 	expectStatus(t, api.Patch("/documents/"+casmurro, machado, map[string]any{"visibility": "private"}), http.StatusOK)
 	expectStatus(t, api.Post(collectionsPath, capitu, map[string]any{"name": "Dela", "color": "#000000", "document_id": casmurro}), http.StatusUnprocessableEntity)

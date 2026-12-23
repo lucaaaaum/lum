@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import type { Annotation as Highlight } from '#lib/annotations.js';
 	export type Flow = 'paged' | 'scrolled';
 	export type WheelPaging = 'forward' | 'backward' | 'off';
 
@@ -7,6 +8,9 @@
 
 	/** The text at a place, as an EPUB CFI from its document's root and the passage that starts there. */
 	export type TextAnchor = { cfi?: string; text?: string };
+
+	/** The user's own highlights of a passage selected: of that very passage, the oldest first, and of a part of it. */
+	export type HighlightsOver = { same: Highlight[]; overlapping: Highlight[] };
 
 	/** Where the reader is, as the frame reports it. */
 	export type Place = {
@@ -85,8 +89,11 @@
 		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
-		/** Called with the passage the user selected and where it is, and without them once none is. */
-		onselect: (target?: AnnotationTarget, anchor?: Anchor) => void;
+		/**
+		 * Called with the passage the user selected, where it is and the user's
+		 * own highlights of it or of a part of it, and without them once none is.
+		 */
+		onselect: (target?: AnnotationTarget, anchor?: Anchor, over?: HighlightsOver) => void;
 		/**
 		 * Called when the user opens an annotation from its note, or those a
 		 * click on the text falls on, the one on top first.
@@ -354,12 +361,12 @@ ${layout}
 
 	// Only what finds the passages goes to the frame, never what users wrote.
 	$effect(() => {
-		const sent = annotations.map(({ id, motivation, body, user, target, collection }) => ({
+		const sent = annotations.map(({ id, motivation, body, user, target, collections }) => ({
 			id,
 			unit: target.unit_id,
 			bookmark: motivation === 'bookmarking',
 			own: user.id === userId,
-			color: collection?.color ?? '',
+			colors: (collections ?? []).map(({ color }) => color),
 			marked: motivation === 'bookmarking' || !!body,
 			cfi: target.cfi ?? '',
 			exact: target.exact ?? '',
@@ -457,6 +464,12 @@ ${layout}
 		};
 	}
 
+	function ownAmong(ids: unknown): Annotation[] {
+		return (Array.isArray(ids) ? ids : []).flatMap(
+			(id) => annotations.find((each) => each.id === id && each.user.id === userId) ?? []
+		);
+	}
+
 	function prefetch(index: number | undefined) {
 		if (index !== undefined) {
 			book.prepare(book.readingOrder[index]).catch(() => {});
@@ -491,7 +504,10 @@ ${layout}
 				const target = targetOf(message);
 				const anchor = anchorOf(message.rect);
 				if (target && anchor) {
-					onselect(target, anchor);
+					onselect(target, anchor, {
+						same: ownAmong(message.same),
+						overlapping: ownAmong(message.overlapping)
+					});
 				}
 				break;
 			}

@@ -37,9 +37,6 @@ func (Annotation) Fields() []ent.Field {
 		field.UUID("removed_document_id", uuid.UUID{}).
 			Optional().
 			Nillable(),
-		field.UUID("collection_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
 		field.Enum("motivation").
 			GoType(annotations.Motivation("")).
 			Immutable(),
@@ -104,10 +101,9 @@ func (Annotation) Edges() []ent.Edge {
 			Ref("annotations").
 			Field("removed_document_id").
 			Unique(),
-		edge.From("collection", AnnotationCollection.Type).
-			Ref("annotations").
-			Field("collection_id").
-			Unique(),
+		// Taking a highlight out of a collection never deletes it.
+		edge.To("collection_entries", CollectionEntry.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
@@ -117,7 +113,6 @@ func (Annotation) Indexes() []ent.Index {
 		index.Fields("document_id", "user_id", "total_progression"),
 		index.Fields("document_id", "unit_id"),
 		index.Fields("user_id"),
-		index.Fields("collection_id", "created_at"),
 		index.Fields("removed_document_id"),
 	}
 }
@@ -126,10 +121,9 @@ func (Annotation) Indexes() []ent.Index {
 func (Annotation) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Checks(map[string]string{
-			"annotation_one_document":         "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
-			"annotation_bookmark_private":     "motivation <> 'bookmarking' OR visibility = 'private'",
-			"annotation_bookmark_uncollected": "motivation <> 'bookmarking' OR collection_id IS NULL",
-			"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",
+			"annotation_one_document":     "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
+			"annotation_bookmark_private": "motivation <> 'bookmarking' OR visibility = 'private'",
+			"annotation_highlight_quotes": "motivation <> 'highlighting' OR exact IS NOT NULL",
 		}),
 	}
 }

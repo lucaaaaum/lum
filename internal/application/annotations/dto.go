@@ -13,15 +13,15 @@ import (
 )
 
 type AnnotationDto struct {
-	Id         uuid.UUID              `json:"id" doc:"Unique identifier of the annotation (UUIDv7)"`
-	Motivation annotations.Motivation `json:"motivation" enum:"highlighting,bookmarking" doc:"Why it was made, after the W3C Web Annotation Vocabulary: highlighting (a passage, with or without a note) or bookmarking (a place to come back to)"`
-	Visibility sharing.Visibility     `json:"visibility" enum:"private,public" doc:"Who besides its user sees it: private (no one) or public (every user who sees the document and the account), which applies only when the instance lets users choose (the annotations.visibility setting is user_choice)"`
-	Body       string                 `json:"body,omitempty" doc:"The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text"`
-	Target     TargetDto              `json:"target" doc:"The passage or the place it is about"`
-	Collection *CollectionSummaryDto  `json:"collection,omitempty" doc:"The collection its user put the highlight in; absent when there is none, and on another user's annotation, since collections are always private"`
-	User       *users.UserSummaryDto  `json:"user" doc:"Who made it"`
-	CreatedAt  time.Time              `json:"created_at" doc:"When it was made (RFC 3339, UTC)"`
-	UpdatedAt  time.Time              `json:"updated_at" doc:"When it last changed (RFC 3339, UTC)"`
+	Id          uuid.UUID              `json:"id" doc:"Unique identifier of the annotation (UUIDv7)"`
+	Motivation  annotations.Motivation `json:"motivation" enum:"highlighting,bookmarking" doc:"Why it was made, after the W3C Web Annotation Vocabulary: highlighting (a passage, with or without a note) or bookmarking (a place to come back to)"`
+	Visibility  sharing.Visibility     `json:"visibility" enum:"private,public" doc:"Who besides its user sees it: private (no one) or public (every user who sees the document and the account), which applies only when the instance lets users choose (the annotations.visibility setting is user_choice)"`
+	Body        string                 `json:"body,omitempty" doc:"The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text"`
+	Target      TargetDto              `json:"target" doc:"The passage or the place it is about"`
+	Collections []CollectionSummaryDto `json:"collections,omitempty" doc:"The collections its user put the highlight in, in the order it was put in them; absent when there is none, and on another user's annotation, since collections are always private"`
+	User        *users.UserSummaryDto  `json:"user" doc:"Who made it"`
+	CreatedAt   time.Time              `json:"created_at" doc:"When it was made (RFC 3339, UTC)"`
+	UpdatedAt   time.Time              `json:"updated_at" doc:"When it last changed (RFC 3339, UTC)"`
 }
 
 // TargetDto joins an EPUB CFI and a W3C TextQuoteSelector.
@@ -40,11 +40,14 @@ func (t TargetDto) Target() Target {
 	return Target(t)
 }
 
-// FromEntity needs the annotation's User and collection loaded.
+// FromEntity needs the annotation's User and collections loaded, as List and
+// Find load them.
 func FromEntity(a *ent.Annotation, viewer *ent.User) *AnnotationDto {
-	var collection *CollectionSummaryDto
-	if a.UserID == viewer.ID && a.Edges.Collection != nil {
-		collection = collectionSummaryFromEntity(a.Edges.Collection)
+	var collections []CollectionSummaryDto
+	if a.UserID == viewer.ID {
+		for _, c := range collectionsIn(a) {
+			collections = append(collections, *collectionSummaryFromEntity(c))
+		}
 	}
 	return &AnnotationDto{
 		Id:         a.ID,
@@ -60,10 +63,10 @@ func FromEntity(a *ent.Annotation, viewer *ent.User) *AnnotationDto {
 			Progression:      a.Progression,
 			TotalProgression: a.TotalProgression,
 		},
-		Collection: collection,
-		User:       users.SummaryFromEntity(a.Edges.User),
-		CreatedAt:  a.CreatedAt,
-		UpdatedAt:  a.UpdatedAt,
+		Collections: collections,
+		User:        users.SummaryFromEntity(a.Edges.User),
+		CreatedAt:   a.CreatedAt,
+		UpdatedAt:   a.UpdatedAt,
 	}
 }
 

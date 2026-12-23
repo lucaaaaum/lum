@@ -13,6 +13,7 @@ import (
 
 	"lum/ent"
 	"lum/ent/annotation"
+	"lum/ent/collectionentry"
 	"lum/ent/predicate"
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/application/users"
@@ -134,7 +135,7 @@ func List(ctx context.Context, client *ent.Client, viewer *ent.User, policies Po
 		}
 	}
 	if len(filter.CollectionIds) > 0 {
-		query.Where(annotation.UserID(viewer.ID), annotation.CollectionIDIn(filter.CollectionIds...))
+		query.Where(annotation.UserID(viewer.ID), annotation.HasCollectionEntriesWith(collectionentry.CollectionIDIn(filter.CollectionIds...)))
 	}
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
@@ -145,8 +146,26 @@ func List(ctx context.Context, client *ent.Client, viewer *ent.User, policies Po
 	} else {
 		query.Order(annotation.ByTotalProgression(), annotation.ByID())
 	}
-	found, err := query.WithUser().WithCollection().Offset(page.Offset).Limit(page.Limit).All(ctx)
+	found, err := withCollections(query.WithUser()).Offset(page.Offset).Limit(page.Limit).All(ctx)
 	return found, total, err
+}
+
+// withCollections loads the collections of each annotation, in the order
+// they were put in, as Collections reads them.
+func withCollections(query *ent.AnnotationQuery) *ent.AnnotationQuery {
+	return query.WithCollectionEntries(func(q *ent.CollectionEntryQuery) {
+		q.WithCollection().Order(collectionentry.ByCreatedAt(), collectionentry.ByID())
+	})
+}
+
+// collectionsIn gives the collections of an annotation loaded by List, Find,
+// Create or Update, in the order they were put in.
+func collectionsIn(a *ent.Annotation) []*ent.AnnotationCollection {
+	collections := make([]*ent.AnnotationCollection, 0, len(a.Edges.CollectionEntries))
+	for _, entry := range a.Edges.CollectionEntries {
+		collections = append(collections, entry.Edges.Collection)
+	}
+	return collections
 }
 
 // Target is the passage or the place an annotation is about.
@@ -169,9 +188,10 @@ type Draft struct {
 	Body       string
 	// Visibility nil takes the user's default.
 	Visibility *sharing.Visibility
-	// CollectionId is one of the user's collections, or nil for none.
-	CollectionId *uuid.UUID
-	Target       Target
+	// CollectionIds are the user's collections the highlight goes in, in this
+	// order; none leaves it out of every one.
+	CollectionIds []uuid.UUID
+	Target        Target
 }
 
 var (
@@ -189,8 +209,8 @@ var (
 	// ErrCollectionOfAnotherDocument is returned for a highlight put in a
 	// collection that belongs to another Document alone.
 	ErrCollectionOfAnotherDocument = errors.New("the collection belongs to another document")
-	// ErrSetAndCleared is returned for a change that both sets the collection
-	// and clears it, whose meaning is unclear.
+	// ErrSetAndCleared is returned for a change that both sets the
+	// collections and clears them, whose meaning is unclear.
 	ErrSetAndCleared = errors.New("a field cannot be both set and cleared")
 	// ErrBookmarkMoved is returned for a new passage given to a bookmark,
 	// which marks a place rather than a passage.
@@ -211,14 +231,13 @@ func Create(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	if err != nil {
 		return nil, err
 	}
-	collection, err := collectionOf(ctx, client, viewer, documentId, draft.Motivation, draft.CollectionId)
+	collections, err := collectionsOf(ctx, client, viewer, documentId, draft.Motivation, draft.CollectionIds)
 	if err != nil {
 		return nil, err
 	}
 	created, err := client.Annotation.Create().
 		SetUserID(viewer.ID).
 		SetDocumentID(documentId).
-		SetNillableCollectionID(draft.CollectionId).
 		SetMotivation(draft.Motivation).
 		SetVisibility(visibility).
 		SetBody(strings.TrimSpace(draft.Body)).
@@ -234,8 +253,27 @@ func Create(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 		return nil, err
 	}
 	created.Edges.User = viewer
-	created.Edges.Collection = collection
-	return created, nil
+	created.Edges.CollectionEntries, err = putIn(ctx, client, created, collections)
+	return created, err
+}
+
+// putIn puts an annotation in collections, in this order.
+func putIn(ctx context.Context, client *ent.Client, a *ent.Annotation, collections []*ent.AnnotationCollection) ([]*ent.CollectionEntry, error) {
+	if len(collections) == 0 {
+		return nil, nil
+	}
+	builders := make([]*ent.CollectionEntryCreate, 0, len(collections))
+	for _, c := range collections {
+		builders = append(builders, client.CollectionEntry.Create().SetAnnotationID(a.ID).SetCollectionID(c.ID))
+	}
+	entries, err := client.CollectionEntry.CreateBulk(builders...).Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i, entry := range entries {
+		entry.Edges.Collection = collections[i]
+	}
+	return entries, nil
 }
 
 // While the instance keeps annotations private, a user's public default does
@@ -267,61 +305,70 @@ func mayShow(motivation annotations.Motivation, policies Policies, visibility sh
 	}
 }
 
-// collectionOf finds the collection a highlight on a Document goes in, which
-// must be viewer's own and span every Document or belong to that one; nil for
-// none.
-func collectionOf(ctx context.Context, client *ent.Client, viewer *ent.User, documentId uuid.UUID, motivation annotations.Motivation, collectionId *uuid.UUID) (*ent.AnnotationCollection, error) {
-	if collectionId == nil {
+// collectionsOf finds the collections a highlight on a Document goes in, in
+// the order given, once each. Every one must be viewer's own and span every
+// Document or belong to that one.
+func collectionsOf(ctx context.Context, client *ent.Client, viewer *ent.User, documentId uuid.UUID, motivation annotations.Motivation, collectionIds []uuid.UUID) ([]*ent.AnnotationCollection, error) {
+	if len(collectionIds) == 0 {
 		return nil, nil
 	}
 	if motivation == annotations.Bookmarking {
 		return nil, ErrBookmarkCollected
 	}
-	found, err := Collection(ctx, client, viewer, *collectionId)
-	if ent.IsNotFound(err) {
-		return nil, ErrNoCollection
+	collections := make([]*ent.AnnotationCollection, 0, len(collectionIds))
+	for _, collectionId := range collectionIds {
+		if slices.ContainsFunc(collections, func(c *ent.AnnotationCollection) bool { return c.ID == collectionId }) {
+			continue
+		}
+		found, err := Collection(ctx, client, viewer, collectionId)
+		if ent.IsNotFound(err) {
+			return nil, ErrNoCollection
+		}
+		if err != nil {
+			return nil, err
+		}
+		if found.RemovedDocumentID != nil || (found.DocumentID != nil && *found.DocumentID != documentId) {
+			return nil, ErrCollectionOfAnotherDocument
+		}
+		collections = append(collections, found)
 	}
-	if err != nil {
-		return nil, err
-	}
-	if found.RemovedDocumentID != nil || (found.DocumentID != nil && *found.DocumentID != documentId) {
-		return nil, ErrCollectionOfAnotherDocument
-	}
-	return found, nil
+	return collections, nil
 }
 
 // Find finds an annotation viewer sees on a Document; any other is not found.
 func Find(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, documentId, annotationId uuid.UUID) (*ent.Annotation, error) {
-	return client.Annotation.Query().
+	query := client.Annotation.Query().
 		Where(annotation.ID(annotationId), annotation.DocumentID(documentId), VisibleTo(viewer, policies)).
-		WithUser().
-		WithCollection().
-		Only(ctx)
+		WithUser()
+	return withCollections(query).Only(ctx)
 }
 
 // Field names what a user may clear on an annotation.
 type Field string
 
-const FieldCollection Field = "collection"
+const FieldCollections Field = "collections"
 
 func (Field) Values() []string {
-	return []string{string(FieldCollection)}
+	return []string{string(FieldCollections)}
 }
 
 // Changes holds what the user changes on an annotation; nil fields stay as
 // they are.
 type Changes struct {
 	// Body empty removes the note.
-	Body         *string
-	Visibility   *sharing.Visibility
-	CollectionId *uuid.UUID
-	Clear        []Field
+	Body       *string
+	Visibility *sharing.Visibility
+	// CollectionIds, when not empty, are every collection the highlight is
+	// in afterwards: it leaves the others and stays where it was in those it
+	// keeps.
+	CollectionIds []uuid.UUID
+	Clear         []Field
 	// Target is the passage a highlight marks now, stretched or narrowed
 	// within its unit.
 	Target *Target
 }
 
-// Update changes an annotation of viewer's, found with its collection.
+// Update changes an annotation of viewer's, found with its collections.
 func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies Policies, a *ent.Annotation, changes Changes) (*ent.Annotation, error) {
 	if a.UserID != viewer.ID {
 		return nil, ErrNotOwner
@@ -336,22 +383,15 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 			return nil, err
 		}
 	}
-	leaves := slices.Contains(changes.Clear, FieldCollection)
-	if leaves && changes.CollectionId != nil {
+	leaves := slices.Contains(changes.Clear, FieldCollections)
+	if leaves && len(changes.CollectionIds) > 0 {
 		return nil, ErrSetAndCleared
 	}
-	collection, err := collectionOf(ctx, client, viewer, *a.DocumentID, a.Motivation, changes.CollectionId)
+	collections, err := collectionsOf(ctx, client, viewer, *a.DocumentID, a.Motivation, changes.CollectionIds)
 	if err != nil {
 		return nil, err
 	}
-	update := a.Update().
-		SetNillableVisibility(changes.Visibility).
-		SetNillableCollectionID(changes.CollectionId)
-	if leaves {
-		update.ClearCollectionID()
-	} else if collection == nil {
-		collection = a.Edges.Collection
-	}
+	update := a.Update().SetNillableVisibility(changes.Visibility)
 	if changes.Body != nil {
 		update.SetBody(strings.TrimSpace(*changes.Body))
 	}
@@ -368,8 +408,38 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 		return nil, err
 	}
 	updated.Edges.User = viewer
-	updated.Edges.Collection = collection
-	return updated, nil
+	updated.Edges.CollectionEntries = a.Edges.CollectionEntries
+	if leaves || len(collections) > 0 {
+		updated.Edges.CollectionEntries, err = regroup(ctx, client, updated, collections)
+	}
+	return updated, err
+}
+
+// regroup leaves a highlight in exactly these collections, keeping the
+// entries of those it was already in, so it keeps its place in them.
+func regroup(ctx context.Context, client *ent.Client, a *ent.Annotation, collections []*ent.AnnotationCollection) ([]*ent.CollectionEntry, error) {
+	kept := make([]*ent.CollectionEntry, 0, len(collections))
+	var left []uuid.UUID
+	for _, entry := range a.Edges.CollectionEntries {
+		if slices.ContainsFunc(collections, func(c *ent.AnnotationCollection) bool { return c.ID == entry.CollectionID }) {
+			kept = append(kept, entry)
+		} else {
+			left = append(left, entry.ID)
+		}
+	}
+	if len(left) > 0 {
+		if _, err := client.CollectionEntry.Delete().Where(collectionentry.IDIn(left...)).Exec(ctx); err != nil {
+			return nil, err
+		}
+	}
+	var joined []*ent.AnnotationCollection
+	for _, c := range collections {
+		if !slices.ContainsFunc(kept, func(entry *ent.CollectionEntry) bool { return entry.CollectionID == c.ID }) {
+			joined = append(joined, c)
+		}
+	}
+	added, err := putIn(ctx, client, a, joined)
+	return append(kept, added...), err
 }
 
 // A highlight's passage may grow or shrink, as a reader corrects where it

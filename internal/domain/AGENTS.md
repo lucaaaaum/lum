@@ -32,7 +32,7 @@ User ─1:1─ UserPassword
 User ─1:1─ UserSettings
 User ─1:N─ Reading ─N:1─ Document            (one per user and Document)
 User ─1:N─ Annotation ─N:1─ Document         (any number per user and Document; or a RemovedDocument in its place)
-User ─1:N─ AnnotationCollection ─1:N─ Annotation   (optional on the Annotation side)
+User ─1:N─ AnnotationCollection ─1:N─ CollectionEntry ─N:1─ Annotation   (a highlight in any number of collections)
 User ─1:N─ ReaderProfile
 User ─1:N─ Shelf ─1:N─ ShelfEntry ─N:1─ Document   (a Shelf without owner is the instance's)
 ```

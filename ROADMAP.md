@@ -142,6 +142,9 @@
 - [x] A highlight's ends dragged to stretch or narrow its passage, as an e-reader's selection is, with a mouse or a finger, a word at a time, and buttons that do the same from the keyboard.
 - [ ] Highlight ends dragged past the end of a unit, onto the next chapter.
 - [ ] Handles that move a highlight's ends by a character instead of a word, as a setting.
+- [x] A highlight in several groups at once, put in and taken out of them by selecting its passage again or from its form, each group underlining it in its color.
+- [x] Highlights of the very same passage made before a highlight could be in several groups merged into one, keeping the one with a note.
+- [ ] User setting: which group gives a highlight in several its fill color (the first it was put in).
 - [x] Highlight groups of one book alone ("Characters" in a novel), created while highlighting in it, offered beside those of every book and kept when the book is removed.
 - [ ] A book's group widened to every book, and a group of every book narrowed to the one book its passages are in.
 - [ ] The groups of a book listed in the reader, renamed, recolored and deleted there.

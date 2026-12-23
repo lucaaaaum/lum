@@ -47,11 +47,11 @@ type ListAnnotationsRequest struct {
 type CreateAnnotationRequest struct {
 	DocumentPath
 	Body struct {
-		Motivation   annotations.Motivation   `json:"motivation" enum:"highlighting,bookmarking" doc:"highlighting for a passage, with or without a note, or bookmarking for a place to come back to"`
-		Body         string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown (CommonMark with GitHub's extensions), or the name of a bookmark"`
-		Visibility   *sharing.Visibility      `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account). Defaults to the user's default_annotation_visibility setting, or to private for a bookmark, which is never public, and while the instance keeps annotations private"`
-		CollectionId *uuid.UUID               `json:"collection_id,omitempty" doc:"The user's collection the highlight goes in, which spans every document or belongs to this one alone; left out, it goes in none. A bookmark goes in none"`
-		Target       appannotations.TargetDto `json:"target" doc:"The passage or the place it is about"`
+		Motivation    annotations.Motivation   `json:"motivation" enum:"highlighting,bookmarking" doc:"highlighting for a passage, with or without a note, or bookmarking for a place to come back to"`
+		Body          string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown (CommonMark with GitHub's extensions), or the name of a bookmark"`
+		Visibility    *sharing.Visibility      `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account). Defaults to the user's default_annotation_visibility setting, or to private for a bookmark, which is never public, and while the instance keeps annotations private"`
+		CollectionIds []uuid.UUID              `json:"collection_ids,omitempty" maxItems:"100" doc:"The user's collections the highlight goes in, in this order, each spanning every document or belonging to this one alone; left out, it goes in none. A bookmark goes in none"`
+		Target        appannotations.TargetDto `json:"target" doc:"The passage or the place it is about"`
 	}
 }
 
@@ -62,11 +62,11 @@ type AnnotationsSummaryResponse struct {
 type UpdateAnnotationRequest struct {
 	AnnotationPath
 	Body struct {
-		Body         *string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
-		CollectionId *uuid.UUID                `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to, which spans every document or belongs to this one alone"`
-		Clear        []appannotations.Field    `json:"clear,omitempty" enum:"collection" doc:"Fields left without a value; a field cannot be both set and cleared"`
-		Visibility   *sharing.Visibility       `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
-		Target       *appannotations.TargetDto `json:"target,omitempty" doc:"The passage a highlight marks now, as when its user stretches or narrows it; it stays in the unit it is in, and a bookmark's place never changes"`
+		Body          *string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
+		CollectionIds []uuid.UUID               `json:"collection_ids,omitempty" maxItems:"100" doc:"Every one of the user's collections the highlight is in afterwards, each spanning every document or belonging to this one alone: it leaves the others, keeps its place in those it was already in and goes last in the new ones. Clear collections to leave them all"`
+		Clear         []appannotations.Field    `json:"clear,omitempty" enum:"collections" doc:"Fields left without a value; a field cannot be both set and cleared"`
+		Visibility    *sharing.Visibility       `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
+		Target        *appannotations.TargetDto `json:"target,omitempty" doc:"The passage a highlight marks now, as when its user stretches or narrows it; it stays in the unit it is in, and a bookmark's place never changes"`
 	}
 }
 
@@ -142,11 +142,11 @@ func (h *AnnotationsHandler) CreateAnnotation(ctx context.Context, request *Crea
 		return nil, err
 	}
 	created, err := appannotations.Create(ctx, client, viewer, policies, request.DocumentId, appannotations.Draft{
-		Motivation:   request.Body.Motivation,
-		Body:         request.Body.Body,
-		Visibility:   request.Body.Visibility,
-		CollectionId: request.Body.CollectionId,
-		Target:       request.Body.Target.Target(),
+		Motivation:    request.Body.Motivation,
+		Body:          request.Body.Body,
+		Visibility:    request.Body.Visibility,
+		CollectionIds: request.Body.CollectionIds,
+		Target:        request.Body.Target.Target(),
 	})
 	if err != nil {
 		return nil, refusedAnnotation(err)
@@ -183,11 +183,11 @@ func (h *AnnotationsHandler) UpdateAnnotation(ctx context.Context, request *Upda
 		return nil, err
 	}
 	updated, err := appannotations.Update(ctx, client, viewer, policies, found, appannotations.Changes{
-		Body:         request.Body.Body,
-		Visibility:   request.Body.Visibility,
-		CollectionId: request.Body.CollectionId,
-		Clear:        request.Body.Clear,
-		Target:       targetOf(request.Body.Target),
+		Body:          request.Body.Body,
+		Visibility:    request.Body.Visibility,
+		CollectionIds: request.Body.CollectionIds,
+		Clear:         request.Body.Clear,
+		Target:        targetOf(request.Body.Target),
 	})
 	if err != nil {
 		return nil, refusedAnnotation(err)

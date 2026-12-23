@@ -104,7 +104,7 @@
 				side === 'left' ? 'border-r-2' : 'border-l-2',
 				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
 			]}
-			style:border-color={annotation.collection?.color}
+			style:border-color={annotation.collections?.[0]?.color}
 			style:left="{noteLeft}px"
 			style:top="{tops[i]}px"
 			style:width="{noteWidth}px"
@@ -135,7 +135,7 @@
 				'absolute grid place-items-center rounded-full border border-current/20 bg-(--reader-panel) shadow-sm',
 				own ? 'text-[#a87b00] dark:text-[#e0b030]' : 'text-[#2f6f9f] dark:text-[#7fb8e0]'
 			]}
-			style:border-color={annotation.collection?.color}
+			style:border-color={annotation.collections?.[0]?.color}
 			style:left="{iconLeft}px"
 			style:top="{tops[i]}px"
 			style:width="{iconSize}px"

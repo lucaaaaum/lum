@@ -6,8 +6,8 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
-	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/collectionentry"
 	"lum/ent/document"
 	"lum/ent/predicate"
 	"lum/ent/removeddocument"
@@ -31,7 +31,7 @@ type AnnotationCollectionQuery struct {
 	withUser            *UserQuery
 	withDocument        *DocumentQuery
 	withRemovedDocument *RemovedDocumentQuery
-	withAnnotations     *AnnotationQuery
+	withEntries         *CollectionEntryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -134,9 +134,9 @@ func (_q *AnnotationCollectionQuery) QueryRemovedDocument() *RemovedDocumentQuer
 	return query
 }
 
-// QueryAnnotations chains the current query on the "annotations" edge.
-func (_q *AnnotationCollectionQuery) QueryAnnotations() *AnnotationQuery {
-	query := (&AnnotationClient{config: _q.config}).Query()
+// QueryEntries chains the current query on the "entries" edge.
+func (_q *AnnotationCollectionQuery) QueryEntries() *CollectionEntryQuery {
+	query := (&CollectionEntryClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -147,8 +147,8 @@ func (_q *AnnotationCollectionQuery) QueryAnnotations() *AnnotationQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(annotationcollection.Table, annotationcollection.FieldID, selector),
-			sqlgraph.To(annotation.Table, annotation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, annotationcollection.AnnotationsTable, annotationcollection.AnnotationsColumn),
+			sqlgraph.To(collectionentry.Table, collectionentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, annotationcollection.EntriesTable, annotationcollection.EntriesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -351,7 +351,7 @@ func (_q *AnnotationCollectionQuery) Clone() *AnnotationCollectionQuery {
 		withUser:            _q.withUser.Clone(),
 		withDocument:        _q.withDocument.Clone(),
 		withRemovedDocument: _q.withRemovedDocument.Clone(),
-		withAnnotations:     _q.withAnnotations.Clone(),
+		withEntries:         _q.withEntries.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -391,14 +391,14 @@ func (_q *AnnotationCollectionQuery) WithRemovedDocument(opts ...func(*RemovedDo
 	return _q
 }
 
-// WithAnnotations tells the query-builder to eager-load the nodes that are connected to
-// the "annotations" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AnnotationCollectionQuery) WithAnnotations(opts ...func(*AnnotationQuery)) *AnnotationCollectionQuery {
-	query := (&AnnotationClient{config: _q.config}).Query()
+// WithEntries tells the query-builder to eager-load the nodes that are connected to
+// the "entries" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AnnotationCollectionQuery) WithEntries(opts ...func(*CollectionEntryQuery)) *AnnotationCollectionQuery {
+	query := (&CollectionEntryClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAnnotations = query
+	_q.withEntries = query
 	return _q
 }
 
@@ -484,7 +484,7 @@ func (_q *AnnotationCollectionQuery) sqlAll(ctx context.Context, hooks ...queryH
 			_q.withUser != nil,
 			_q.withDocument != nil,
 			_q.withRemovedDocument != nil,
-			_q.withAnnotations != nil,
+			_q.withEntries != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -523,10 +523,10 @@ func (_q *AnnotationCollectionQuery) sqlAll(ctx context.Context, hooks ...queryH
 			return nil, err
 		}
 	}
-	if query := _q.withAnnotations; query != nil {
-		if err := _q.loadAnnotations(ctx, query, nodes,
-			func(n *AnnotationCollection) { n.Edges.Annotations = []*Annotation{} },
-			func(n *AnnotationCollection, e *Annotation) { n.Edges.Annotations = append(n.Edges.Annotations, e) }); err != nil {
+	if query := _q.withEntries; query != nil {
+		if err := _q.loadEntries(ctx, query, nodes,
+			func(n *AnnotationCollection) { n.Edges.Entries = []*CollectionEntry{} },
+			func(n *AnnotationCollection, e *CollectionEntry) { n.Edges.Entries = append(n.Edges.Entries, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -626,7 +626,7 @@ func (_q *AnnotationCollectionQuery) loadRemovedDocument(ctx context.Context, qu
 	}
 	return nil
 }
-func (_q *AnnotationCollectionQuery) loadAnnotations(ctx context.Context, query *AnnotationQuery, nodes []*AnnotationCollection, init func(*AnnotationCollection), assign func(*AnnotationCollection, *Annotation)) error {
+func (_q *AnnotationCollectionQuery) loadEntries(ctx context.Context, query *CollectionEntryQuery, nodes []*AnnotationCollection, init func(*AnnotationCollection), assign func(*AnnotationCollection, *CollectionEntry)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*AnnotationCollection)
 	for i := range nodes {
@@ -637,10 +637,10 @@ func (_q *AnnotationCollectionQuery) loadAnnotations(ctx context.Context, query 
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(annotation.FieldCollectionID)
+		query.ctx.AppendFieldOnce(collectionentry.FieldCollectionID)
 	}
-	query.Where(predicate.Annotation(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(annotationcollection.AnnotationsColumn), fks...))
+	query.Where(predicate.CollectionEntry(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(annotationcollection.EntriesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -648,12 +648,9 @@ func (_q *AnnotationCollectionQuery) loadAnnotations(ctx context.Context, query 
 	}
 	for _, n := range neighbors {
 		fk := n.CollectionID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "collection_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "collection_id" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "collection_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

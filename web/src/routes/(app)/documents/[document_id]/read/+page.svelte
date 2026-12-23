@@ -62,7 +62,7 @@
 	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
 	import ProfileForm from '#lib/reader/profile-form.svelte';
 	import { colorsOf, isDark, palettes, typographyOf } from '#lib/reader/typography.js';
-	import Reader, { type Place } from '#lib/reader/reader.svelte';
+	import Reader, { type HighlightsOver, type Place } from '#lib/reader/reader.svelte';
 	import { ReadingProgress } from '#lib/reader/progress.svelte.js';
 	import { type Position, formatProgress } from '#lib/readings.js';
 	import type { components } from '#lib/api/schema.js';
@@ -224,12 +224,22 @@
 	// What the user changed and did not save yet stays open whatever they
 	// select. A form they only opened gives way to a new selection, so a part of
 	// a highlight can be selected right after clicking it.
-	function selected(target?: AnnotationTarget, anchor?: Anchor) {
+	function selected(target?: AnnotationTarget, anchor?: Anchor, over?: HighlightsOver) {
 		if (unsaved) {
 			return;
 		}
 		if (target && anchor) {
-			focus = { kind: 'passage', anchor, target, selected: true, writing: false };
+			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+			const overlapping = over?.overlapping ?? [];
+			focus = {
+				kind: 'passage',
+				anchor,
+				target,
+				selected: true,
+				writing: false,
+				same,
+				overlapping
+			};
 		} else if (focus?.kind === 'passage' && focus.selected && !focus.writing) {
 			focus = undefined;
 		}
@@ -789,17 +799,6 @@
 							if (focus) {
 								reader?.emphasize(null);
 								focus = { kind: 'annotation', anchor: focus.anchor, annotation };
-							}
-						}}
-						onagain={({ target }) => {
-							if (focus) {
-								focus = {
-									kind: 'passage',
-									anchor: focus.anchor,
-									target,
-									selected: false,
-									writing: false
-								};
 							}
 						}}
 						onemphasize={(id) => reader?.emphasize(id)}

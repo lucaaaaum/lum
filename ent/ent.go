@@ -15,6 +15,7 @@ import (
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/collectionentry"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
@@ -111,6 +112,7 @@ func checkColumn(t, c string) error {
 			agentrelation.Table:             agentrelation.ValidColumn,
 			annotation.Table:                annotation.ValidColumn,
 			annotationcollection.Table:      annotationcollection.ValidColumn,
+			collectionentry.Table:           collectionentry.ValidColumn,
 			country.Table:                   country.ValidColumn,
 			document.Table:                  document.ValidColumn,
 			expression.Table:                expression.ValidColumn,

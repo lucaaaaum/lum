@@ -51,8 +51,8 @@ type AnnotationCollectionEdges struct {
 	Document *Document `json:"document,omitempty"`
 	// RemovedDocument holds the value of the removed_document edge.
 	RemovedDocument *RemovedDocument `json:"removed_document,omitempty"`
-	// Annotations holds the value of the annotations edge.
-	Annotations []*Annotation `json:"annotations,omitempty"`
+	// Entries holds the value of the entries edge.
+	Entries []*CollectionEntry `json:"entries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [4]bool
@@ -91,13 +91,13 @@ func (e AnnotationCollectionEdges) RemovedDocumentOrErr() (*RemovedDocument, err
 	return nil, &NotLoadedError{edge: "removed_document"}
 }
 
-// AnnotationsOrErr returns the Annotations value or an error if the edge
+// EntriesOrErr returns the Entries value or an error if the edge
 // was not loaded in eager-loading.
-func (e AnnotationCollectionEdges) AnnotationsOrErr() ([]*Annotation, error) {
+func (e AnnotationCollectionEdges) EntriesOrErr() ([]*CollectionEntry, error) {
 	if e.loadedTypes[3] {
-		return e.Annotations, nil
+		return e.Entries, nil
 	}
-	return nil, &NotLoadedError{edge: "annotations"}
+	return nil, &NotLoadedError{edge: "entries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -212,9 +212,9 @@ func (_m *AnnotationCollection) QueryRemovedDocument() *RemovedDocumentQuery {
 	return NewAnnotationCollectionClient(_m.config).QueryRemovedDocument(_m)
 }
 
-// QueryAnnotations queries the "annotations" edge of the AnnotationCollection entity.
-func (_m *AnnotationCollection) QueryAnnotations() *AnnotationQuery {
-	return NewAnnotationCollectionClient(_m.config).QueryAnnotations(_m)
+// QueryEntries queries the "entries" edge of the AnnotationCollection entity.
+func (_m *AnnotationCollection) QueryEntries() *CollectionEntryQuery {
+	return NewAnnotationCollectionClient(_m.config).QueryEntries(_m)
 }
 
 // Update returns a builder for updating this AnnotationCollection.

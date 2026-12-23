@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/collectionentry"
 	"lum/ent/document"
 	"lum/ent/removeddocument"
 	"lum/ent/user"
@@ -142,19 +142,19 @@ func (_c *AnnotationCollectionCreate) SetRemovedDocument(v *RemovedDocument) *An
 	return _c.SetRemovedDocumentID(v.ID)
 }
 
-// AddAnnotationIDs adds the "annotations" edge to the Annotation entity by IDs.
-func (_c *AnnotationCollectionCreate) AddAnnotationIDs(ids ...uuid.UUID) *AnnotationCollectionCreate {
-	_c.mutation.AddAnnotationIDs(ids...)
+// AddEntryIDs adds the "entries" edge to the CollectionEntry entity by IDs.
+func (_c *AnnotationCollectionCreate) AddEntryIDs(ids ...uuid.UUID) *AnnotationCollectionCreate {
+	_c.mutation.AddEntryIDs(ids...)
 	return _c
 }
 
-// AddAnnotations adds the "annotations" edges to the Annotation entity.
-func (_c *AnnotationCollectionCreate) AddAnnotations(v ...*Annotation) *AnnotationCollectionCreate {
+// AddEntries adds the "entries" edges to the CollectionEntry entity.
+func (_c *AnnotationCollectionCreate) AddEntries(v ...*CollectionEntry) *AnnotationCollectionCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAnnotationIDs(ids...)
+	return _c.AddEntryIDs(ids...)
 }
 
 // Mutation returns the AnnotationCollectionMutation object of the builder.
@@ -359,15 +359,15 @@ func (_c *AnnotationCollectionCreate) createSpec() (*AnnotationCollection, *sqlg
 		_node.RemovedDocumentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AnnotationsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.EntriesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   annotationcollection.AnnotationsTable,
-			Columns: []string{annotationcollection.AnnotationsColumn},
+			Table:   annotationcollection.EntriesTable,
+			Columns: []string{annotationcollection.EntriesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(collectionentry.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
