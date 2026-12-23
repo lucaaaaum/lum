@@ -19,7 +19,9 @@
 		type Annotation,
 		type AnnotationTarget,
 		createAnnotation,
-		deleteAnnotation
+		deleteAnnotation,
+		maxPassageLength,
+		updateAnnotation
 	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
@@ -239,7 +241,69 @@
 		}
 		focus = undefined;
 		unsaved = false;
+		adjustFailure = undefined;
+		adjustedTooLong = false;
 		reader?.emphasize(null);
+	}
+
+	// The user's own highlight, once opened, can be stretched or narrowed from
+	// its ends, which the reader shows while it is open.
+	const adjustable = $derived(
+		focus?.kind === 'annotation' &&
+			focus.annotation.motivation === 'highlighting' &&
+			focus.annotation.user.id === me.data?.id
+			? focus.annotation.id
+			: null
+	);
+	$effect(() => reader?.adjust(adjustable));
+	/** The passage the open highlight marks now, and where it is, once the user moved its ends. */
+	let adjusted = $state.raw<{ focus: Focus; target: AnnotationTarget; anchor?: Anchor }>();
+	const adjustedHere = $derived(adjusted?.focus === focus ? adjusted : undefined);
+	let draggingEnd = $state(false);
+	/** The room the handles take above and below the passage, which the popup leaves free. */
+	const handleRoom = 24;
+	const popupAnchor = $derived.by(() => {
+		const anchor = adjustedHere?.anchor ?? focus?.anchor;
+		return anchor && adjustable
+			? { ...anchor, top: anchor.top - handleRoom, bottom: anchor.bottom + handleRoom }
+			: anchor;
+	});
+	let adjustFailure = $state<unknown>();
+	let adjustedTooLong = $state(false);
+	let nextAdjustment: { id: string; target: AnnotationTarget } | undefined;
+	let savingAdjustment = false;
+
+	// Saves one change at a time, and of those that come meanwhile only the
+	// last, so the passage saved is always the one the user ended on.
+	async function saveAdjusted(annotationId: string, target: AnnotationTarget, anchor?: Anchor) {
+		adjustFailure = undefined;
+		adjustedTooLong = (target.exact?.length ?? 0) > maxPassageLength;
+		if (adjustedTooLong) {
+			reader?.adjust(annotationId);
+			return;
+		}
+		if (focus) {
+			adjusted = { focus, target, anchor: anchor ?? adjustedHere?.anchor };
+		}
+		nextAdjustment = { id: annotationId, target };
+		if (savingAdjustment) {
+			return;
+		}
+		savingAdjustment = true;
+		try {
+			while (nextAdjustment) {
+				const { id, target } = nextAdjustment;
+				nextAdjustment = undefined;
+				await updateAnnotation(documentId, id, { target });
+			}
+		} catch (error) {
+			nextAdjustment = undefined;
+			adjustFailure = error;
+			adjusted = undefined;
+			reader?.adjust(annotationId);
+		} finally {
+			savingAdjustment = false;
+		}
 	}
 
 	function openAnnotations(opened: Annotation[], anchor: Anchor) {
@@ -695,6 +759,8 @@
 				onselect={selected}
 				onannotations={openAnnotations}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
+				onadjust={saveAdjusted}
+				onadjusting={(dragging) => (draggingEnd = dragging)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
@@ -706,6 +772,10 @@
 					<AnnotationPopup
 						{documentId}
 						{focus}
+						anchor={popupAnchor}
+						passage={adjustedHere?.target.exact}
+						hidden={draggingEnd}
+						onstep={(edge, direction) => reader?.step(edge, direction)}
 						userId={me.data?.id}
 						shareable={annotationsShareable}
 						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
@@ -737,6 +807,17 @@
 						onclose={unfocus}
 					/>
 				{/key}
+			{/if}
+			{#if adjustFailure || adjustedTooLong}
+				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">
+					<Alert.Root variant="destructive">
+						<Alert.Description>
+							{adjustedTooLong
+								? m.annotation_passage_too_long_to_save()
+								: m.annotation_passage_not_saved({ reason: describe(adjustFailure, instance) })}
+						</Alert.Description>
+					</Alert.Root>
+				</div>
 			{/if}
 			{#if bookmarkFailure}
 				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">

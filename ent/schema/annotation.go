@@ -54,6 +54,8 @@ func (Annotation) Fields() []ent.Field {
 		field.String("body").
 			MaxLen(40000).
 			Optional(),
+		// The unit the passage is in, which its user may stretch or narrow
+		// but never take to another unit.
 		field.String("unit_id").
 			MaxLen(1000).
 			NotEmpty().
@@ -62,32 +64,26 @@ func (Annotation) Fields() []ent.Field {
 		// point for a bookmark. A PDF's page has none.
 		field.String("cfi").
 			MaxLen(4000).
-			Optional().
-			Immutable(),
+			Optional(),
 		// The W3C TextQuoteSelector: the passage and the text around it,
 		// which find it where there is no CFI and tell apart passages that
 		// read the same.
 		field.String("exact").
 			MaxLen(40000).
-			Optional().
-			Immutable(),
+			Optional(),
 		field.String("prefix").
 			MaxLen(200).
-			Optional().
-			Immutable(),
+			Optional(),
 		field.String("suffix").
 			MaxLen(200).
-			Optional().
-			Immutable(),
+			Optional(),
 		// The fraction of the unit before the passage.
 		field.Float("progression").
-			Range(0, 1).
-			Immutable(),
+			Range(0, 1),
 		// The fraction of the whole book before the passage, which orders a
 		// Document's annotations as the book reads.
 		field.Float("total_progression").
-			Range(0, 1).
-			Immutable(),
+			Range(0, 1),
 	}
 }
 

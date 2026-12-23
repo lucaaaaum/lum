@@ -192,6 +192,12 @@ var (
 	// ErrSetAndCleared is returned for a change that both sets the collection
 	// and clears it, whose meaning is unclear.
 	ErrSetAndCleared = errors.New("a field cannot be both set and cleared")
+	// ErrBookmarkMoved is returned for a new passage given to a bookmark,
+	// which marks a place rather than a passage.
+	ErrBookmarkMoved = errors.New("only a highlight's passage changes")
+	// ErrAnotherUnit is returned for a highlight taken to another unit than
+	// the one it is in.
+	ErrAnotherUnit = errors.New("a highlight stays in the unit it is in")
 	// ErrNotOwner is returned for a change to another user's annotation.
 	ErrNotOwner = errors.New("only who made an annotation may change it")
 )
@@ -303,13 +309,16 @@ func (Field) Values() []string {
 }
 
 // Changes holds what the user changes on an annotation; nil fields stay as
-// they are. What it marks never changes.
+// they are.
 type Changes struct {
 	// Body empty removes the note.
 	Body         *string
 	Visibility   *sharing.Visibility
 	CollectionId *uuid.UUID
 	Clear        []Field
+	// Target is the passage a highlight marks now, stretched or narrowed
+	// within its unit.
+	Target *Target
 }
 
 // Update changes an annotation of viewer's, found with its collection.
@@ -319,6 +328,11 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	}
 	if changes.Visibility != nil {
 		if err := mayShow(a.Motivation, policies, *changes.Visibility); err != nil {
+			return nil, err
+		}
+	}
+	if changes.Target != nil {
+		if err := mayMove(a, *changes.Target); err != nil {
 			return nil, err
 		}
 	}
@@ -341,6 +355,14 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	if changes.Body != nil {
 		update.SetBody(strings.TrimSpace(*changes.Body))
 	}
+	if t := changes.Target; t != nil {
+		update.SetCfi(t.Cfi).
+			SetExact(t.Exact).
+			SetPrefix(t.Prefix).
+			SetSuffix(t.Suffix).
+			SetProgression(t.Progression).
+			SetTotalProgression(t.TotalProgression)
+	}
 	updated, err := update.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -348,6 +370,22 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	updated.Edges.User = viewer
 	updated.Edges.Collection = collection
 	return updated, nil
+}
+
+// A highlight's passage may grow or shrink, as a reader corrects where it
+// starts or ends, but stays in its unit, whose id is what the reader asks
+// annotations by.
+func mayMove(a *ent.Annotation, target Target) error {
+	switch {
+	case a.Motivation != annotations.Highlighting:
+		return ErrBookmarkMoved
+	case target.UnitId != a.UnitID:
+		return ErrAnotherUnit
+	case strings.TrimSpace(target.Exact) == "":
+		return ErrNothingQuoted
+	default:
+		return nil
+	}
 }
 
 // Delete deletes an annotation of viewer's.

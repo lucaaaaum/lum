@@ -133,6 +133,128 @@ func (_u *AnnotationUpdate) ClearBody() *AnnotationUpdate {
 	return _u
 }
 
+// SetCfi sets the "cfi" field.
+func (_u *AnnotationUpdate) SetCfi(v string) *AnnotationUpdate {
+	_u.mutation.SetCfi(v)
+	return _u
+}
+
+// SetNillableCfi sets the "cfi" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableCfi(v *string) *AnnotationUpdate {
+	if v != nil {
+		_u.SetCfi(*v)
+	}
+	return _u
+}
+
+// ClearCfi clears the value of the "cfi" field.
+func (_u *AnnotationUpdate) ClearCfi() *AnnotationUpdate {
+	_u.mutation.ClearCfi()
+	return _u
+}
+
+// SetExact sets the "exact" field.
+func (_u *AnnotationUpdate) SetExact(v string) *AnnotationUpdate {
+	_u.mutation.SetExact(v)
+	return _u
+}
+
+// SetNillableExact sets the "exact" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableExact(v *string) *AnnotationUpdate {
+	if v != nil {
+		_u.SetExact(*v)
+	}
+	return _u
+}
+
+// ClearExact clears the value of the "exact" field.
+func (_u *AnnotationUpdate) ClearExact() *AnnotationUpdate {
+	_u.mutation.ClearExact()
+	return _u
+}
+
+// SetPrefix sets the "prefix" field.
+func (_u *AnnotationUpdate) SetPrefix(v string) *AnnotationUpdate {
+	_u.mutation.SetPrefix(v)
+	return _u
+}
+
+// SetNillablePrefix sets the "prefix" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillablePrefix(v *string) *AnnotationUpdate {
+	if v != nil {
+		_u.SetPrefix(*v)
+	}
+	return _u
+}
+
+// ClearPrefix clears the value of the "prefix" field.
+func (_u *AnnotationUpdate) ClearPrefix() *AnnotationUpdate {
+	_u.mutation.ClearPrefix()
+	return _u
+}
+
+// SetSuffix sets the "suffix" field.
+func (_u *AnnotationUpdate) SetSuffix(v string) *AnnotationUpdate {
+	_u.mutation.SetSuffix(v)
+	return _u
+}
+
+// SetNillableSuffix sets the "suffix" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableSuffix(v *string) *AnnotationUpdate {
+	if v != nil {
+		_u.SetSuffix(*v)
+	}
+	return _u
+}
+
+// ClearSuffix clears the value of the "suffix" field.
+func (_u *AnnotationUpdate) ClearSuffix() *AnnotationUpdate {
+	_u.mutation.ClearSuffix()
+	return _u
+}
+
+// SetProgression sets the "progression" field.
+func (_u *AnnotationUpdate) SetProgression(v float64) *AnnotationUpdate {
+	_u.mutation.ResetProgression()
+	_u.mutation.SetProgression(v)
+	return _u
+}
+
+// SetNillableProgression sets the "progression" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableProgression(v *float64) *AnnotationUpdate {
+	if v != nil {
+		_u.SetProgression(*v)
+	}
+	return _u
+}
+
+// AddProgression adds value to the "progression" field.
+func (_u *AnnotationUpdate) AddProgression(v float64) *AnnotationUpdate {
+	_u.mutation.AddProgression(v)
+	return _u
+}
+
+// SetTotalProgression sets the "total_progression" field.
+func (_u *AnnotationUpdate) SetTotalProgression(v float64) *AnnotationUpdate {
+	_u.mutation.ResetTotalProgression()
+	_u.mutation.SetTotalProgression(v)
+	return _u
+}
+
+// SetNillableTotalProgression sets the "total_progression" field if the given value is not nil.
+func (_u *AnnotationUpdate) SetNillableTotalProgression(v *float64) *AnnotationUpdate {
+	if v != nil {
+		_u.SetTotalProgression(*v)
+	}
+	return _u
+}
+
+// AddTotalProgression adds value to the "total_progression" field.
+func (_u *AnnotationUpdate) AddTotalProgression(v float64) *AnnotationUpdate {
+	_u.mutation.AddTotalProgression(v)
+	return _u
+}
+
 // SetDocument sets the "document" edge to the Document entity.
 func (_u *AnnotationUpdate) SetDocument(v *Document) *AnnotationUpdate {
 	return _u.SetDocumentID(v.ID)
@@ -219,6 +341,36 @@ func (_u *AnnotationUpdate) check() error {
 			return &ValidationError{Name: "body", err: fmt.Errorf(`ent: validator failed for field "Annotation.body": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Cfi(); ok {
+		if err := annotation.CfiValidator(v); err != nil {
+			return &ValidationError{Name: "cfi", err: fmt.Errorf(`ent: validator failed for field "Annotation.cfi": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Exact(); ok {
+		if err := annotation.ExactValidator(v); err != nil {
+			return &ValidationError{Name: "exact", err: fmt.Errorf(`ent: validator failed for field "Annotation.exact": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Prefix(); ok {
+		if err := annotation.PrefixValidator(v); err != nil {
+			return &ValidationError{Name: "prefix", err: fmt.Errorf(`ent: validator failed for field "Annotation.prefix": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Suffix(); ok {
+		if err := annotation.SuffixValidator(v); err != nil {
+			return &ValidationError{Name: "suffix", err: fmt.Errorf(`ent: validator failed for field "Annotation.suffix": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Progression(); ok {
+		if err := annotation.ProgressionValidator(v); err != nil {
+			return &ValidationError{Name: "progression", err: fmt.Errorf(`ent: validator failed for field "Annotation.progression": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TotalProgression(); ok {
+		if err := annotation.TotalProgressionValidator(v); err != nil {
+			return &ValidationError{Name: "total_progression", err: fmt.Errorf(`ent: validator failed for field "Annotation.total_progression": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Annotation.user"`)
 	}
@@ -249,17 +401,41 @@ func (_u *AnnotationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.BodyCleared() {
 		_spec.ClearField(annotation.FieldBody, field.TypeString)
 	}
+	if value, ok := _u.mutation.Cfi(); ok {
+		_spec.SetField(annotation.FieldCfi, field.TypeString, value)
+	}
 	if _u.mutation.CfiCleared() {
 		_spec.ClearField(annotation.FieldCfi, field.TypeString)
+	}
+	if value, ok := _u.mutation.Exact(); ok {
+		_spec.SetField(annotation.FieldExact, field.TypeString, value)
 	}
 	if _u.mutation.ExactCleared() {
 		_spec.ClearField(annotation.FieldExact, field.TypeString)
 	}
+	if value, ok := _u.mutation.Prefix(); ok {
+		_spec.SetField(annotation.FieldPrefix, field.TypeString, value)
+	}
 	if _u.mutation.PrefixCleared() {
 		_spec.ClearField(annotation.FieldPrefix, field.TypeString)
 	}
+	if value, ok := _u.mutation.Suffix(); ok {
+		_spec.SetField(annotation.FieldSuffix, field.TypeString, value)
+	}
 	if _u.mutation.SuffixCleared() {
 		_spec.ClearField(annotation.FieldSuffix, field.TypeString)
+	}
+	if value, ok := _u.mutation.Progression(); ok {
+		_spec.SetField(annotation.FieldProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedProgression(); ok {
+		_spec.AddField(annotation.FieldProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.TotalProgression(); ok {
+		_spec.SetField(annotation.FieldTotalProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalProgression(); ok {
+		_spec.AddField(annotation.FieldTotalProgression, field.TypeFloat64, value)
 	}
 	if _u.mutation.DocumentCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -468,6 +644,128 @@ func (_u *AnnotationUpdateOne) ClearBody() *AnnotationUpdateOne {
 	return _u
 }
 
+// SetCfi sets the "cfi" field.
+func (_u *AnnotationUpdateOne) SetCfi(v string) *AnnotationUpdateOne {
+	_u.mutation.SetCfi(v)
+	return _u
+}
+
+// SetNillableCfi sets the "cfi" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableCfi(v *string) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetCfi(*v)
+	}
+	return _u
+}
+
+// ClearCfi clears the value of the "cfi" field.
+func (_u *AnnotationUpdateOne) ClearCfi() *AnnotationUpdateOne {
+	_u.mutation.ClearCfi()
+	return _u
+}
+
+// SetExact sets the "exact" field.
+func (_u *AnnotationUpdateOne) SetExact(v string) *AnnotationUpdateOne {
+	_u.mutation.SetExact(v)
+	return _u
+}
+
+// SetNillableExact sets the "exact" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableExact(v *string) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetExact(*v)
+	}
+	return _u
+}
+
+// ClearExact clears the value of the "exact" field.
+func (_u *AnnotationUpdateOne) ClearExact() *AnnotationUpdateOne {
+	_u.mutation.ClearExact()
+	return _u
+}
+
+// SetPrefix sets the "prefix" field.
+func (_u *AnnotationUpdateOne) SetPrefix(v string) *AnnotationUpdateOne {
+	_u.mutation.SetPrefix(v)
+	return _u
+}
+
+// SetNillablePrefix sets the "prefix" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillablePrefix(v *string) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetPrefix(*v)
+	}
+	return _u
+}
+
+// ClearPrefix clears the value of the "prefix" field.
+func (_u *AnnotationUpdateOne) ClearPrefix() *AnnotationUpdateOne {
+	_u.mutation.ClearPrefix()
+	return _u
+}
+
+// SetSuffix sets the "suffix" field.
+func (_u *AnnotationUpdateOne) SetSuffix(v string) *AnnotationUpdateOne {
+	_u.mutation.SetSuffix(v)
+	return _u
+}
+
+// SetNillableSuffix sets the "suffix" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableSuffix(v *string) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetSuffix(*v)
+	}
+	return _u
+}
+
+// ClearSuffix clears the value of the "suffix" field.
+func (_u *AnnotationUpdateOne) ClearSuffix() *AnnotationUpdateOne {
+	_u.mutation.ClearSuffix()
+	return _u
+}
+
+// SetProgression sets the "progression" field.
+func (_u *AnnotationUpdateOne) SetProgression(v float64) *AnnotationUpdateOne {
+	_u.mutation.ResetProgression()
+	_u.mutation.SetProgression(v)
+	return _u
+}
+
+// SetNillableProgression sets the "progression" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableProgression(v *float64) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetProgression(*v)
+	}
+	return _u
+}
+
+// AddProgression adds value to the "progression" field.
+func (_u *AnnotationUpdateOne) AddProgression(v float64) *AnnotationUpdateOne {
+	_u.mutation.AddProgression(v)
+	return _u
+}
+
+// SetTotalProgression sets the "total_progression" field.
+func (_u *AnnotationUpdateOne) SetTotalProgression(v float64) *AnnotationUpdateOne {
+	_u.mutation.ResetTotalProgression()
+	_u.mutation.SetTotalProgression(v)
+	return _u
+}
+
+// SetNillableTotalProgression sets the "total_progression" field if the given value is not nil.
+func (_u *AnnotationUpdateOne) SetNillableTotalProgression(v *float64) *AnnotationUpdateOne {
+	if v != nil {
+		_u.SetTotalProgression(*v)
+	}
+	return _u
+}
+
+// AddTotalProgression adds value to the "total_progression" field.
+func (_u *AnnotationUpdateOne) AddTotalProgression(v float64) *AnnotationUpdateOne {
+	_u.mutation.AddTotalProgression(v)
+	return _u
+}
+
 // SetDocument sets the "document" edge to the Document entity.
 func (_u *AnnotationUpdateOne) SetDocument(v *Document) *AnnotationUpdateOne {
 	return _u.SetDocumentID(v.ID)
@@ -567,6 +865,36 @@ func (_u *AnnotationUpdateOne) check() error {
 			return &ValidationError{Name: "body", err: fmt.Errorf(`ent: validator failed for field "Annotation.body": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Cfi(); ok {
+		if err := annotation.CfiValidator(v); err != nil {
+			return &ValidationError{Name: "cfi", err: fmt.Errorf(`ent: validator failed for field "Annotation.cfi": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Exact(); ok {
+		if err := annotation.ExactValidator(v); err != nil {
+			return &ValidationError{Name: "exact", err: fmt.Errorf(`ent: validator failed for field "Annotation.exact": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Prefix(); ok {
+		if err := annotation.PrefixValidator(v); err != nil {
+			return &ValidationError{Name: "prefix", err: fmt.Errorf(`ent: validator failed for field "Annotation.prefix": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Suffix(); ok {
+		if err := annotation.SuffixValidator(v); err != nil {
+			return &ValidationError{Name: "suffix", err: fmt.Errorf(`ent: validator failed for field "Annotation.suffix": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Progression(); ok {
+		if err := annotation.ProgressionValidator(v); err != nil {
+			return &ValidationError{Name: "progression", err: fmt.Errorf(`ent: validator failed for field "Annotation.progression": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TotalProgression(); ok {
+		if err := annotation.TotalProgressionValidator(v); err != nil {
+			return &ValidationError{Name: "total_progression", err: fmt.Errorf(`ent: validator failed for field "Annotation.total_progression": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Annotation.user"`)
 	}
@@ -614,17 +942,41 @@ func (_u *AnnotationUpdateOne) sqlSave(ctx context.Context) (_node *Annotation, 
 	if _u.mutation.BodyCleared() {
 		_spec.ClearField(annotation.FieldBody, field.TypeString)
 	}
+	if value, ok := _u.mutation.Cfi(); ok {
+		_spec.SetField(annotation.FieldCfi, field.TypeString, value)
+	}
 	if _u.mutation.CfiCleared() {
 		_spec.ClearField(annotation.FieldCfi, field.TypeString)
+	}
+	if value, ok := _u.mutation.Exact(); ok {
+		_spec.SetField(annotation.FieldExact, field.TypeString, value)
 	}
 	if _u.mutation.ExactCleared() {
 		_spec.ClearField(annotation.FieldExact, field.TypeString)
 	}
+	if value, ok := _u.mutation.Prefix(); ok {
+		_spec.SetField(annotation.FieldPrefix, field.TypeString, value)
+	}
 	if _u.mutation.PrefixCleared() {
 		_spec.ClearField(annotation.FieldPrefix, field.TypeString)
 	}
+	if value, ok := _u.mutation.Suffix(); ok {
+		_spec.SetField(annotation.FieldSuffix, field.TypeString, value)
+	}
 	if _u.mutation.SuffixCleared() {
 		_spec.ClearField(annotation.FieldSuffix, field.TypeString)
+	}
+	if value, ok := _u.mutation.Progression(); ok {
+		_spec.SetField(annotation.FieldProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedProgression(); ok {
+		_spec.AddField(annotation.FieldProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.TotalProgression(); ok {
+		_spec.SetField(annotation.FieldTotalProgression, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedTotalProgression(); ok {
+		_spec.AddField(annotation.FieldTotalProgression, field.TypeFloat64, value)
 	}
 	if _u.mutation.DocumentCleared() {
 		edge := &sqlgraph.EdgeSpec{

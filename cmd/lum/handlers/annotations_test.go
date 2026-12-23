@@ -114,6 +114,64 @@ func TestAUserAnnotatesADocument(t *testing.T) {
 	}
 }
 
+func TestAUserStretchesAndNarrowsTheirHighlight(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	doc := upload(t, api, machado, map[string]string{"visibility": "public"})
+	noted := annotate(t, api, doc.Id, machado, highlight("chapter-32", 0.3, map[string]any{"body": "Os olhos", "visibility": "public"}))
+	path := annotationsOf(doc.Id) + "/" + noted.Id
+
+	stretched := map[string]any{
+		"unit_id":           "chapter-32",
+		"cfi":               "/4/2,/1:7,/1:41",
+		"exact":             "tinha olhos de cigana oblíqua e dissimulada",
+		"prefix":            "Capitu ",
+		"suffix":            ". Pois",
+		"progression":       0.39,
+		"total_progression": 0.29,
+	}
+	changed := decode[annotationBody](t, api.Patch(path, machado, map[string]any{"target": stretched}))
+	if changed.Target.Cfi != "/4/2,/1:7,/1:41" || changed.Target.Exact != "tinha olhos de cigana oblíqua e dissimulada" || changed.Target.Prefix != "Capitu " || changed.Target.Suffix != ". Pois" || changed.Target.Progression != 0.39 || changed.Target.TotalProgression != 0.29 {
+		t.Errorf("target = %+v, want the stretched passage", changed.Target)
+	}
+	if changed.Body != "Os olhos" || changed.Visibility != "public" {
+		t.Errorf("annotation = %+v, want its note and visibility kept", changed)
+	}
+	if seen := decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id), capitu)); seen.TotalCount != 1 || seen.Items[0].Target.Exact != changed.Target.Exact {
+		t.Errorf("capitu sees %+v, want the passage as it is now", seen)
+	}
+
+	elsewhere := map[string]any{}
+	for key, value := range stretched {
+		elsewhere[key] = value
+	}
+	elsewhere["unit_id"] = "chapter-33"
+	quoteless := map[string]any{"unit_id": "chapter-32", "exact": " ", "progression": 0.4, "total_progression": 0.3}
+	marked := annotate(t, api, doc.Id, machado, bookmark("chapter-32", 0.3))
+	for name, request := range map[string]struct {
+		path string
+		body map[string]any
+		want int
+	}{
+		"a passage in another unit":     {path, map[string]any{"target": elsewhere}, http.StatusUnprocessableEntity},
+		"a passage that quotes nothing": {path, map[string]any{"target": quoteless}, http.StatusUnprocessableEntity},
+		"a new place for a bookmark":    {annotationsOf(doc.Id) + "/" + marked.Id, map[string]any{"target": stretched}, http.StatusUnprocessableEntity},
+		"another user's highlight":      {path, map[string]any{"target": stretched}, http.StatusForbidden},
+	} {
+		token := machado
+		if request.want == http.StatusForbidden {
+			token = capitu
+		}
+		if response := api.Patch(request.path, token, request.body); response.Code != request.want {
+			t.Errorf("%s answers %d, want %d", name, response.Code, request.want)
+		}
+	}
+	if kept := decode[page[annotationBody]](t, api.Get(annotationsOf(doc.Id)+"?motivation=highlighting", machado)); kept.Items[0].Target.Exact != changed.Target.Exact || kept.Items[0].Target.UnitId != "chapter-32" {
+		t.Errorf("highlight = %+v, want it as it was before the refused changes", kept.Items[0].Target)
+	}
+}
+
 func TestAnnotationsAreFilteredAndSorted(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
 	machado := registerAndLogin(t, api, "machado", nil)
