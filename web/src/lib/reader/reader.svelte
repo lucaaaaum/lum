@@ -51,6 +51,7 @@
 	import { loadTypeface } from './typefaces.js';
 	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
+	import { display } from '#lib/display.svelte.js';
 
 	let {
 		book,
@@ -63,6 +64,7 @@
 		popups,
 		annotations,
 		marginNotes,
+		ribbon,
 		userId,
 		start,
 		title,
@@ -94,6 +96,8 @@
 		annotations: Annotation[];
 		/** Whether notes show beside the page, or only in their highlights' popups. */
 		marginNotes: boolean;
+		/** The color of the ribbon that marks a bookmarked page, the cover's. */
+		ribbon: string;
 		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
@@ -127,10 +131,38 @@
 	const fontFamily = $derived(fontFamilyOf(typography.typeface));
 	const textSize = $derived(`${textSizeOf(typography.font_size)}rem`);
 
+	const darkPage = $derived(isDark(colors.background));
+
+	/**
+	 * How the theme marks highlights in the book (DESIGN.md R22): the plain
+	 * theme's fill, the soft highlighter of paper and light, or the colored
+	 * pencil of the card-catalog desk, a little lighter on a dark page.
+	 */
+	const marker = $derived.by(() => {
+		switch (display.theme) {
+			case 'paper':
+				return {
+					style: 'fill',
+					own: darkPage ? '#d6b03c' : '#f0cd5a',
+					alpha: darkPage ? '4d' : '61',
+					fill: darkPage ? 'rgb(214 176 60 / 0.3)' : 'rgb(240 205 90 / 0.38)'
+				};
+			case 'desk':
+				return {
+					style: 'pencil',
+					own: darkPage ? '#c9a23a' : '#c9971a',
+					alpha: '59',
+					fill: 'transparent'
+				};
+			default:
+				return { style: 'fill', own: '#d9a400', alpha: '59', fill: 'rgb(255 200 0 / 0.35)' };
+		}
+	});
+
 	// Translucent, so a PDF's page shows through its text layer.
-	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
+	const highlightColors = $derived(`::highlight(lum-own) { background-color: ${marker.fill}; }
 ::highlight(lum-others) { background-color: rgb(74 144 194 / 0.25); }
-::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`;
+::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`);
 
 	let frame: HTMLIFrameElement | undefined = $state();
 	/** The space beside a page that holds a note comfortably, in pixels. */
@@ -265,7 +297,8 @@ ${layout}
 
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
-		return { flow, wheelPaging, columns, ahead, behind, css };
+		const { style, own, alpha } = marker;
+		return { flow, wheelPaging, columns, ahead, behind, css, marker: { style, own, alpha } };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -475,6 +508,20 @@ ${layout}
 			: 0
 	);
 	const frameLeft = $derived(besideBook - bookShift);
+
+	// The bookmark hangs from the top of the page beside the text, in the
+	// margin, never over it (R22, R29); a fixed layout's pages have no margin
+	// of the reader's to hang it in.
+	const bookmarkWidth = $derived(display.theme === 'desk' ? 34 : 12);
+	const bookmarkLeft = $derived.by(() => {
+		if (book.fixed || bookmarks.length === 0 || display.theme === 'plain') {
+			return undefined;
+		}
+		const side = Math.min(typography.margin_inline, (0.3 * bookWidth) / columns);
+		const room = side + besideBook + bookShift;
+		const gap = Math.min(18, (room - bookmarkWidth) / 2);
+		return gap >= 4 ? bookWidth - side + gap : undefined;
+	});
 	const notesByColumn = $derived(
 		Array.from({ length: columns }, (_, column) => ({
 			side: sideOf(column),
@@ -907,7 +954,7 @@ ${layout}
 	let applied: string | undefined;
 	$effect(() => {
 		const look = book.fixed ? [hasNotes, colors] : typography;
-		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look]);
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -943,6 +990,23 @@ ${layout}
 			style:width={narrowestColumnOf(typography)}
 			bind:clientWidth={narrowest}
 		></div>
+		{#if bookmarkLeft !== undefined}
+			<div
+				data-slot="bookmark"
+				aria-hidden="true"
+				class="pointer-events-none absolute top-0"
+				style:left="{bookmarkLeft}px"
+				style:--ribbon={ribbon}
+			>
+				<span data-ribbon></span>
+				<span data-tag>
+					<svg width="34" height="30" viewBox="0 0 34 30" fill="none">
+						<path d="M17 26 C 10 18, 24 12, 14 2" stroke-width="2" stroke-linecap="round" />
+					</svg>
+					<span data-card><span data-hole></span></span>
+				</span>
+			</div>
+		{/if}
 		<iframe
 			bind:this={frame}
 			id="book"

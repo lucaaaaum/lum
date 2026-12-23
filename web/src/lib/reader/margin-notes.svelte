@@ -105,49 +105,63 @@
 	{@const own = annotation.user.id === userId}
 	{@const passage = startOf(annotation)}
 	{@const who = annotation.user.name || annotation.user.username}
+	{@const group = own ? annotation.collections?.[0] : undefined}
 	{#if roomy}
 		<aside
 			data-note
-			class={[
-				'absolute overflow-y-auto rounded-md bg-(--reader-panel) px-3 py-2 text-sm text-(--reader-text) shadow-sm',
-				side === 'left' ? 'border-r-2' : 'border-l-2',
-				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
-			]}
-			style:border-color={annotation.collections?.[0]?.color}
+			data-slot="margin-note"
+			data-side={side}
+			class="absolute"
 			style:left="{noteLeft}px"
 			style:top="{tops[i]}px"
 			style:width="{noteWidth}px"
-			style:max-height="{tallest}px"
 			aria-label={m.annotation_note_on({ passage })}
 			onpointerenter={() => onemphasize(annotation.id)}
 			onpointerleave={() => onemphasize(null)}
 			bind:offsetHeight={heights[annotation.id]}
 		>
-			{#if own}
-				<button
-					class="float-right ms-2 rounded p-1 text-current/70 hover:bg-current/10 hover:text-current"
-					aria-label={m.annotation_edit_note_on({ passage })}
-					onclick={(event) => open(annotation, event)}
-					onfocus={() => onemphasize(annotation.id)}
-					onblur={() => onemphasize(null)}
-				>
-					<Pencil class="size-3.5" aria-hidden="true" />
-				</button>
-			{:else}
-				<button
-					class="mb-0.5 block rounded text-xs text-current/70 hover:text-current"
-					aria-label={m.annotation_open_note_by({ who, passage })}
-					onclick={(event) => open(annotation, event)}
-					onfocus={() => onemphasize(annotation.id)}
-					onblur={() => onemphasize(null)}
-				>
-					{who}
-				</button>
-			{/if}
-			<Markdown source={annotation.body ?? ''} />
+			<div
+				data-slot="margin-note-paper"
+				class={[
+					'overflow-y-auto rounded-md bg-(--reader-panel) px-3 py-2 text-sm text-(--reader-text) shadow-sm',
+					side === 'left' ? 'border-r-2' : 'border-l-2',
+					own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
+				]}
+				style:border-color={annotation.collections?.[0]?.color}
+				style:max-height="{tallest}px"
+			>
+				{#if own}
+					<button
+						class="float-right ms-2 rounded p-1 text-current/70 hover:bg-current/10 hover:text-current"
+						aria-label={m.annotation_edit_note_on({ passage })}
+						onclick={(event) => open(annotation, event)}
+						onfocus={() => onemphasize(annotation.id)}
+						onblur={() => onemphasize(null)}
+					>
+						<Pencil class="size-3.5" aria-hidden="true" />
+					</button>
+				{:else}
+					<button
+						class="mb-0.5 block rounded text-xs text-current/70 hover:text-current"
+						aria-label={m.annotation_open_note_by({ who, passage })}
+						onclick={(event) => open(annotation, event)}
+						onfocus={() => onemphasize(annotation.id)}
+						onblur={() => onemphasize(null)}
+					>
+						{who}
+					</button>
+				{/if}
+				{#if group}
+					<p data-slot="margin-note-group" class="hidden" style:--group={group.color}>
+						{group.name}
+					</p>
+				{/if}
+				<div data-slot="margin-note-text"><Markdown source={annotation.body ?? ''} /></div>
+			</div>
 		</aside>
 	{:else}
 		<button
+			data-slot="margin-note-icon"
 			class={[
 				'absolute grid place-items-center rounded-full border border-current/20 bg-(--reader-panel) shadow-sm',
 				own ? 'text-[#a87b00] dark:text-[#e0b030]' : 'text-[#2f6f9f] dark:text-[#7fb8e0]'
