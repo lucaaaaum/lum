@@ -233,3 +233,113 @@
 [data-theme='desk'] [data-slot='card-description'] {
 	font-family: var(--font-catalog);
 }
+
+/*
+ * In the reader the page stays calm (R22): only what a reader adds takes the
+ * desk. A bookmark is a catalog card on a string, hanging in the margin, a
+ * note a sticky note in a hand's writing, and a highlight a colored-pencil
+ * line under the passage (reader.svelte) (R29, R36). Colors follow the
+ * reader's palette, light or dark, not the system's.
+ */
+[data-theme='desk'] [data-slot='reader'] {
+	--sticky: #f2d763;
+	--sticky-text: #3d3415;
+	--sticky-label: #665619;
+	--card-stock: #dcc892;
+	--string: #8a3b2e;
+	--sticky-shadow: drop-shadow(0 3px 4px rgb(40 40 30 / 0.35));
+}
+
+[data-theme='desk'] [data-slot='reader'].dark {
+	--sticky: #6b5d2a;
+	--sticky-text: #f5ecd0;
+	--sticky-label: #ddd0a2;
+	--card-stock: #7d6f4c;
+	--string: #b0574a;
+	--sticky-shadow: drop-shadow(0 3px 4px rgb(0 0 0 / 0.5));
+}
+
+[data-theme='desk'] [data-slot='bookmark'] [data-tag] {
+	display: block;
+	position: relative;
+	width: 34px;
+	height: 70px;
+}
+
+[data-theme='desk'] [data-slot='bookmark'] svg {
+	position: absolute;
+	inset: 0 auto auto 0;
+	stroke: var(--string);
+}
+
+[data-theme='desk'] [data-slot='bookmark'] [data-card] {
+	position: absolute;
+	top: 20px;
+	left: 3px;
+	width: 28px;
+	height: 50px;
+	border-radius: 4px 4px 0 0;
+	background: var(--card-stock);
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='desk'] [data-slot='bookmark'] [data-hole] {
+	display: block;
+	width: 6px;
+	height: 6px;
+	margin: 6px auto 0;
+	border-radius: 50%;
+	background: var(--reader-background);
+	box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4);
+}
+
+/* Tilted a little as a hand sticks one, and still: nothing moves beside the text (R56). */
+[data-theme='desk'] [data-slot='margin-note'] {
+	filter: var(--sticky-shadow);
+	rotate: 1.5deg;
+}
+
+[data-theme='desk'] [data-slot='margin-note'][data-side='left'] {
+	rotate: -1.5deg;
+}
+
+[data-theme='desk'] [data-slot='margin-note-paper'] {
+	border: 0;
+	border-radius: 0;
+	padding: 0.75rem 1rem;
+	background: var(--sticky);
+	color: var(--sticky-text);
+	box-shadow: none;
+	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.5rem), calc(100% - 1.5rem) 100%, 0 100%);
+}
+
+[data-theme='desk'] [data-slot='margin-note-group'] {
+	display: block;
+	font-family: var(--font-catalog);
+	font-size: 0.6875rem;
+	color: var(--sticky-label);
+}
+
+[data-theme='desk'] [data-slot='margin-note-text'] {
+	margin-top: 0.25rem;
+	font-family: 'Caveat', cursive;
+	font-size: 1.5625rem;
+	font-weight: 500;
+	line-height: 1.1;
+}
+
+[data-theme='desk'] [data-slot='margin-note-icon'] {
+	border: 0;
+	border-radius: 2px;
+	background: var(--sticky);
+	color: var(--sticky-text);
+	box-shadow: none;
+	filter: var(--sticky-shadow);
+}
+
+@media (forced-colors: active) {
+	[data-theme='desk'] [data-slot='margin-note-paper'] {
+		border: 1px solid CanvasText;
+		clip-path: none;
+	}
+}

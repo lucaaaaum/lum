@@ -398,10 +398,18 @@
 	}
 
 	/**
-	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string}} Settings
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string, marker?: Marker}} Settings
 	 * @param {Settings} settings
 	 */
 	function applySettings(settings) {
+		const nextMarker = markerOf(settings.marker);
+		if (JSON.stringify(nextMarker) !== JSON.stringify(marker)) {
+			marker = nextMarker;
+			forgetStyles();
+			if (annotations.length > 0) {
+				paint();
+			}
+		}
 		flow = settings.flow;
 		wheelPaging = settings.wheelPaging;
 		columns = settings.columns;
@@ -2071,7 +2079,9 @@
 		for (const [unit, spans] of spansByUnit()) {
 			const flat = textOfUnit(unit);
 			if (flat) {
-				fill(spans, flat, painted);
+				if (marker.style === 'fill') {
+					fill(spans, flat, painted);
+				}
 				underline(spans, flat, painted);
 			}
 		}
@@ -2184,15 +2194,37 @@
 			return 'lum-own';
 		}
 		const name = `lum-collection-${color.slice(1)}`;
-		style(name, `background-color: ${color}59`);
+		style(name, `background-color: ${color}${marker.alpha}`);
 		return name;
 	}
 
 	const COLOR = /^#[0-9a-f]{6}$/;
-	const UNGROUPED = '#d9a400';
+	const ALPHA = /^[0-9a-f]{2}$/;
 	const OTHERS = '#4a90c2';
 	/** As many lines as fit between two lines of text. */
 	const LINES = 3;
+
+	/**
+	 * How the theme marks a highlight: a translucent fill, with each that
+	 * overlaps another also underlined, or a pencil line under each, on lines
+	 * of their own where they overlap. own is the color of the user's
+	 * highlights in no group, and alpha the opacity of a group's fill, in
+	 * hexadecimal.
+	 * @typedef {{style: 'fill' | 'pencil', own: string, alpha: string}} Marker
+	 */
+
+	/** @type {Marker} */
+	let marker = { style: 'fill', own: '#d9a400', alpha: '59' };
+
+	/** @param {unknown} value @returns {Marker} */
+	function markerOf(value) {
+		const given = /** @type {Partial<Marker>} */ (value ?? {});
+		return {
+			style: given.style === 'pencil' ? 'pencil' : 'fill',
+			own: typeof given.own === 'string' && COLOR.test(given.own) ? given.own : '#d9a400',
+			alpha: typeof given.alpha === 'string' && ALPHA.test(given.alpha) ? given.alpha : '59'
+		};
+	}
 
 	/**
 	 * Underlines every highlight that overlaps another, from its start to its
@@ -2221,7 +2253,7 @@
 			placed.push(added);
 		}
 		for (const { annotation, color, start, end, line, overlaps } of placed) {
-			if (overlaps && line < LINES) {
+			if ((overlaps || marker.style === 'pencil') && line < LINES) {
 				add(painted, lineOf(annotation.own, color, line), rangeOf(flat, start, end));
 			}
 		}
@@ -2239,11 +2271,12 @@
 	 * @param {number} line
 	 */
 	function lineOf(own, color, line) {
-		const shown = own ? (COLOR.test(color) ? color : UNGROUPED) : OTHERS;
+		const shown = own ? (COLOR.test(color) ? color : marker.own) : OTHERS;
 		const name = `lum-line-${line}-${shown.slice(1)}`;
+		const [thickness, first, step] = marker.style === 'pencil' ? [0.14, 0.3, 0.2] : [0.1, 0.12, 0.15];
 		style(
 			name,
-			`text-decoration: underline 0.1em ${shown}; text-underline-offset: ${(0.12 + line * 0.15).toFixed(2)}em`
+			`text-decoration: underline ${thickness}em ${shown}; text-underline-offset: ${(first + line * step).toFixed(2)}em`
 		);
 		return name;
 	}
@@ -2254,6 +2287,14 @@
 	document.adoptedStyleSheets = [highlightStyles];
 	/** @type {Set<string>} */
 	const styled = new Set();
+
+	/** Drops every rule written, so the next paint writes them as the theme now marks highlights. */
+	function forgetStyles() {
+		while (highlightStyles.cssRules.length > 0) {
+			highlightStyles.deleteRule(0);
+		}
+		styled.clear();
+	}
 
 	/**
 	 * @param {string} name

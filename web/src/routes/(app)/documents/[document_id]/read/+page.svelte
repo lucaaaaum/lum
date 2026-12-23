@@ -30,7 +30,9 @@
 		updateAnnotation
 	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
+	import { clothOf, ribbonOfCover } from '#lib/covers.js';
 	import {
+		coverQuery,
 		documentQuery,
 		meQuery,
 		mySettingsQuery,
@@ -85,6 +87,21 @@
 	const profiles = createQuery(readerProfilesQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
+
+	// A bookmark's ribbon is dyed in the cover's color, or in the cloth of the
+	// cover lum draws for a book without one.
+	const cover = createQuery(() => ({
+		...coverQuery(documentId),
+		enabled: document.data?.readable === true
+	}));
+	let ribbon = $state<string>();
+	$effect(() => {
+		const image = cover.data;
+		ribbon = undefined;
+		if (image) {
+			ribbonOfCover(image).then((color) => (ribbon = color));
+		}
+	});
 	const authors = $derived(document.data ? authorListOf(document.data) : []);
 
 	const publicSettings = createQuery(publicSettingsQuery);
@@ -800,6 +817,7 @@
 {/snippet}
 
 <div
+	data-slot="reader"
 	class={[
 		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
 		isDark(colors.background) && 'dark'
@@ -1115,6 +1133,7 @@
 				}}
 				{annotations}
 				marginNotes={!bare}
+				ribbon={ribbon ?? clothOf(documentId)}
 				userId={me.data?.id}
 				onselect={selected}
 				onannotations={openAnnotations}

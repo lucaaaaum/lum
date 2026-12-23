@@ -319,9 +319,10 @@
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
 - [x] "Paper and light" theme for the library, menus and bars, the default look: light skeuomorphism with paper sheets on one scale of elevation, a single light from above, frosted glass only on the top bar, covers with a spine, and the accent only on the main action (DESIGN.md R21, R24, R32–R38, R42).
-- [ ] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
+- [x] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
 - [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
-- [ ] "Card-catalog desk" in the reader and the documents grid: a card bookmark on a string, sticky notes, colored-pencil underlines, and typed catalog cards beside the covers (DESIGN.md R22, R29).
+- [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil underlines (DESIGN.md R22, R29).
+- [ ] "Card-catalog desk" in the documents grid: typed catalog cards beside the covers (DESIGN.md R29).
 - [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
 - [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
 - [x] Theme choice, as a user setting.

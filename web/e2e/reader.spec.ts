@@ -48,13 +48,13 @@ test.beforeAll(async () => {
 
 const polite = (page: Page) => page.locator('[aria-live="polite"]');
 
-async function openBook(page: Page, unit = 'c1') {
+async function openBook(page: Page, unit = 'c1', profile = profileId) {
 	await page.addInitScript(
 		([token, id]) => {
 			localStorage.setItem('lum.token', token);
 			localStorage.setItem('lum.reader.profile', id);
 		},
-		[token, profileId]
+		[token, profile]
 	);
 	await page.goto(`/documents/${created().documentId}/read?unit=${unit}&at=0`);
 	await settled(page);
@@ -228,8 +228,15 @@ test('hides the interface and brings it back every way, never trapping focus', a
 
 	await page.keyboard.press('i');
 	await expect(banner).toBeHidden();
-	const box = (await page.locator('#book').boundingBox())!;
-	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	// The end of the chapter's title lies in the middle third of the page, away from every highlight.
+	const frame = (await page.locator('#book').boundingBox())!;
+	const title = await book.locator('h1').evaluate((heading) => {
+		const range = heading.ownerDocument.createRange();
+		range.selectNodeContents(heading);
+		const { right, top, bottom } = range.getBoundingClientRect();
+		return { x: right - 4, y: (top + bottom) / 2 };
+	});
+	await page.mouse.click(frame.x + title.x, frame.y + title.y);
 	await expect(banner).toBeVisible();
 	await expect(book.locator('h1')).toBeVisible();
 });
@@ -249,3 +256,85 @@ test('opens with the interface hidden when the profile says so', async ({ page }
 	});
 	await context.dispose();
 });
+
+/** The contrast of an element's text against the paper it is written on, as WCAG computes it. */
+async function textContrast(page: Page, text: string, paper: string) {
+	return page.evaluate(
+		([text, paper]) => {
+			const context = document.createElement('canvas').getContext('2d')!;
+			const rgb = (color: string) => {
+				context.clearRect(0, 0, 1, 1);
+				context.fillStyle = color;
+				context.fillRect(0, 0, 1, 1);
+				return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+			};
+			const luminance = (color: number[]) => {
+				const [r, g, b] = color.map((value) => {
+					const channel = value / 255;
+					return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			const [a, b] = [
+				luminance(rgb(getComputedStyle(document.querySelector(text)!).color)),
+				luminance(rgb(getComputedStyle(document.querySelector(paper)!).backgroundColor))
+			].sort((x, y) => y - x);
+			return (a + 0.05) / (b + 0.05);
+		},
+		[text, paper]
+	);
+}
+
+for (const theme of ['paper', 'desk'] as const) {
+	test(`marks bookmarks, notes and highlights in the ${theme} theme, legible in light and dark`, async ({
+		page
+	}) => {
+		const context = await api();
+		const { documentId } = created();
+		await context.patch('users/me/settings', { data: { theme } });
+		const bookmark = await (
+			await context.post(`documents/${documentId}/annotations`, {
+				data: {
+					motivation: 'bookmarking',
+					target: { unit_id: 'c1', exact: 'Uma noite destas', progression: 0, total_progression: 0 }
+				}
+			})
+		).json();
+		const ownPalettes = { light: profileId, dark: '' };
+		ownPalettes.dark = (
+			await (
+				await context.post('users/me/reader-profiles', {
+					data: { name: `Noite ${theme}`, palette: 'night', column_count: 1 }
+				})
+			).json()
+		).id;
+		await page.setViewportSize({ width: 1400, height: 800 });
+		for (const [scheme, profile] of Object.entries(ownPalettes)) {
+			const book = await openBook(page, 'c1', profile);
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			await expect(page.locator('[data-slot="bookmark"]')).toBeVisible();
+			await expect(page.locator('[data-note]').first()).toBeVisible();
+			expect(
+				await textContrast(
+					page,
+					'[data-slot="margin-note-text"]',
+					'[data-slot="margin-note-paper"]'
+				),
+				`note text in ${scheme}`
+			).toBeGreaterThanOrEqual(4.5);
+			const underlined = await book
+				.locator('html')
+				.evaluate(() =>
+					[...document.adoptedStyleSheets[0].cssRules].some((rule) =>
+						rule.cssText.includes('underline')
+					)
+				);
+			expect(underlined).toBe(theme === 'desk');
+			expect(await axeViolations(page)).toEqual([]);
+		}
+		await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);
+		await context.delete(`users/me/reader-profiles/${ownPalettes.dark}`);
+		await context.patch('users/me/settings', { data: { theme: 'paper' } });
+		await context.dispose();
+	});
+}

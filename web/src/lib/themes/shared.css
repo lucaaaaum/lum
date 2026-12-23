@@ -7,6 +7,11 @@
 	box-shadow: var(--elevation-2);
 }
 
+/* Each theme with depth shows its own bookmark, and only its own. */
+[data-slot='bookmark'] > span {
+	display: none;
+}
+
 /*
  * A cover lum draws, for a book whose file brings none, is bound in cloth of
  * the book's own color, with its lettering light on it (R42).
