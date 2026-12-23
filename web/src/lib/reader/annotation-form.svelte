@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { ChevronLeft, ChevronRight, Trash2 } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { onMount } from 'svelte';
@@ -204,7 +205,7 @@
 		<fieldset class="min-w-0" aria-describedby="{id}-passage-hint">
 			<legend class="mb-1 text-sm font-medium">{m.annotation_passage()}</legend>
 			{#if passage}
-				<p class="mb-1.5 line-clamp-2 font-serif break-words" aria-live="polite">{passage}</p>
+				<p class="mb-1.5 line-clamp-2 font-serif break-words" {@attach announced()}>{passage}</p>
 			{/if}
 			<p id="{id}-passage-hint" class="mb-1.5 text-xs text-muted-foreground">
 				{m.annotation_passage_hint()}
@@ -242,7 +243,9 @@
 		</div>
 	{/if}
 	{#if failure}
-		<p class="text-sm text-destructive" role="alert">{describe(failure, instance)}</p>
+		<p class="text-sm text-destructive" {@attach announced('assertive')}>
+			{describe(failure, instance)}
+		</p>
 	{/if}
 	<div class="flex items-center gap-2">
 		<Button type="submit" size="sm" disabled={pending}>{m.save()}</Button>

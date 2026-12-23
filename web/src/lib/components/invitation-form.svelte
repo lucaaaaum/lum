@@ -1,4 +1,6 @@
 <script lang="ts">
+	import FieldError from '#lib/components/field-error.svelte';
+	import { describedBy, fieldErrorsOf, focusFirstInvalid } from '#lib/field-errors.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { Check, Copy } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -51,6 +53,9 @@
 		}
 	}));
 
+	let form = $state<HTMLFormElement>();
+	const errors = $derived(fieldErrorsOf(create.error));
+
 	// The link lasts through the chosen day where the user is.
 	function endOf(day: string): string {
 		const [year, month, date] = day.split('-').map(Number);
@@ -69,6 +74,12 @@
 			copied = true;
 		}
 	}
+
+	$effect(() => {
+		if (create.error) {
+			focusFirstInvalid(form);
+		}
+	});
 </script>
 
 <Dialog.Root bind:open>
@@ -102,6 +113,7 @@
 			</div>
 		{:else}
 			<form
+				bind:this={form}
 				class="grid gap-5"
 				onsubmit={(event) => {
 					event.preventDefault();
@@ -114,8 +126,13 @@
 						id="invitation-label"
 						bind:value={label}
 						maxlength={100}
-						aria-describedby="invitation-label-hint"
+						aria-describedby={describedBy(
+							'invitation-label-hint',
+							errors.label && 'invitation-label-error'
+						)}
+						aria-invalid={errors.label ? true : undefined}
 					/>
+					<FieldError id="invitation-label-error" message={errors.label} />
 					<p id="invitation-label-hint" class="text-sm text-muted-foreground">
 						{m.invitation_label_hint()}
 					</p>
@@ -127,8 +144,13 @@
 						type="date"
 						bind:value={lastDay}
 						min={today()}
-						aria-describedby="invitation-expires-hint"
+						aria-describedby={describedBy(
+							'invitation-expires-hint',
+							errors.expires_at && 'invitation-expires-error'
+						)}
+						aria-invalid={errors.expires_at ? true : undefined}
 					/>
+					<FieldError id="invitation-expires-error" message={errors.expires_at} />
 					<p id="invitation-expires-hint" class="text-sm text-muted-foreground">
 						{m.invitation_expires_hint()}
 					</p>
@@ -141,13 +163,18 @@
 						bind:value={maxUses}
 						min={1}
 						step={1}
-						aria-describedby="invitation-uses-hint"
+						aria-describedby={describedBy(
+							'invitation-uses-hint',
+							errors.max_uses && 'invitation-uses-error'
+						)}
+						aria-invalid={errors.max_uses ? true : undefined}
 					/>
+					<FieldError id="invitation-uses-error" message={errors.max_uses} />
 					<p id="invitation-uses-hint" class="text-sm text-muted-foreground">
 						{m.invitation_max_uses_hint()}
 					</p>
 				</div>
-				{#if create.error}
+				{#if create.error && Object.keys(errors).length === 0}
 					<Alert.Root variant="destructive">
 						<Alert.Description class="whitespace-pre-line">
 							{describe(create.error, instance, { 403: m.invitations_not_allowed({ instance }) })}

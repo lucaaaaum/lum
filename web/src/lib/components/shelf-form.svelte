@@ -11,6 +11,8 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import FieldError from '#lib/components/field-error.svelte';
+	import { describedBy, fieldErrorsOf, focusFirstInvalid } from '#lib/field-errors.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { type Shelf, remember } from '#lib/shelves.js';
 
@@ -35,6 +37,7 @@
 	let description = $state('');
 	let visibility = $state<Shelf['visibility']>('private');
 	let instance = $state(false);
+	let form = $state<HTMLFormElement>();
 
 	$effect(() => {
 		if (open) {
@@ -68,6 +71,14 @@
 			onsaved?.(saved);
 		}
 	}));
+
+	const errors = $derived(fieldErrorsOf(save.error));
+
+	$effect(() => {
+		if (save.error) {
+			focusFirstInvalid(form);
+		}
+	});
 </script>
 
 <Dialog.Root bind:open>
@@ -76,6 +87,7 @@
 			<Dialog.Title>{shelf ? m.shelf_edit() : m.shelf_new()}</Dialog.Title>
 		</Dialog.Header>
 		<form
+			bind:this={form}
 			class="grid gap-5"
 			onsubmit={(event) => {
 				event.preventDefault();
@@ -84,11 +96,27 @@
 		>
 			<div class="grid gap-2">
 				<Label for="shelf-name">{m.shelf_name()}</Label>
-				<Input id="shelf-name" bind:value={name} maxlength={100} required />
+				<Input
+					id="shelf-name"
+					bind:value={name}
+					maxlength={100}
+					required
+					aria-invalid={errors.name ? true : undefined}
+					aria-describedby={describedBy(errors.name && 'shelf-name-error')}
+				/>
+				<FieldError id="shelf-name-error" message={errors.name} />
 			</div>
 			<div class="grid gap-2">
 				<Label for="shelf-description">{m.description()}</Label>
-				<Textarea id="shelf-description" bind:value={description} maxlength={4000} rows={3} />
+				<Textarea
+					id="shelf-description"
+					bind:value={description}
+					maxlength={4000}
+					rows={3}
+					aria-invalid={errors.description ? true : undefined}
+					aria-describedby={describedBy(errors.description && 'shelf-description-error')}
+				/>
+				<FieldError id="shelf-description-error" message={errors.description} />
 			</div>
 			{#if !shelf && me.data?.role === 'admin'}
 				<SwitchField
@@ -113,7 +141,7 @@
 					]}
 				/>
 			{/if}
-			{#if save.error}
+			{#if save.error && Object.keys(errors).length === 0}
 				<Alert.Root variant="destructive">
 					<Alert.Description class="whitespace-pre-line">
 						{describe(save.error, instanceName, { 403: m.shelf_not_yours() })}

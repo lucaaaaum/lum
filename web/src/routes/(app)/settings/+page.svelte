@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -278,7 +279,7 @@
 						{m.discard_changes()}
 					</Button>
 				{:else if save.isSuccess}
-					<span class="text-sm text-muted-foreground" role="status">{m.saved()}</span>
+					<span class="text-sm text-muted-foreground" {@attach announced()}>{m.saved()}</span>
 				{/if}
 			</div>
 		</form>

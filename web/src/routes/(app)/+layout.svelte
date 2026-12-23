@@ -69,9 +69,10 @@
 				<a href={resolve('/(app)/documents')} class="min-w-12 flex-1 truncate py-3 font-semibold">
 					{server.data?.name ?? 'lum'}
 				</a>
-				<!-- On a phone the links take a line of their own, which scrolls when they do not fit. -->
+				<!-- On a phone the links take lines of their own, wrapping rather than
+				scrolling sideways (WCAG 1.4.10). -->
 				<nav
-					class="order-last -mx-2 flex w-[calc(100%+1rem)] [scrollbar-width:none] items-center gap-0.5 overflow-x-auto pb-2 text-sm sm:order-none sm:mx-0 sm:w-auto sm:shrink-0 sm:gap-3 sm:pb-0"
+					class="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center gap-0.5 pb-2 text-sm sm:order-none sm:mx-0 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-3 sm:pb-0"
 				>
 					{#each links as link (link.href)}
 						<a
@@ -89,7 +90,7 @@
 				</Button>
 			</div>
 		</header>
-		<main class="mx-auto w-full max-w-5xl flex-1 p-4">
+		<main id="content" class="mx-auto w-full max-w-5xl flex-1 p-4">
 			{@render children()}
 		</main>
 	</div>

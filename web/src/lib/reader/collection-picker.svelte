@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { BookOpen, Plus } from '@lucide/svelte';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { tick } from 'svelte';
@@ -128,7 +129,7 @@
 			hint={m.collection_only_this_book_hint()}
 		/>
 		{#if create.error}
-			<p class="text-sm text-destructive" role="alert">
+			<p class="text-sm text-destructive" {@attach announced('assertive')}>
 				{describe(create.error, instance, { 409: m.collection_name_taken() })}
 			</p>
 		{/if}
@@ -174,7 +175,9 @@
 			</button>
 		</div>
 		{#if found.error}
-			<p class="text-sm text-destructive" role="alert">{describe(found.error, instance)}</p>
+			<p class="text-sm text-destructive" {@attach announced('assertive')}>
+				{describe(found.error, instance)}
+			</p>
 		{/if}
 	</div>
 {/if}

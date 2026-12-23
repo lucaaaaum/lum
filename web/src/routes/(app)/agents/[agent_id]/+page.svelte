@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -123,7 +124,7 @@
 			</div>
 		</header>
 
-		<p class="text-sm text-muted-foreground" aria-live="polite">
+		<p class="text-sm text-muted-foreground" {@attach announced()}>
 			{#if profile.data?.status === 'pending'}
 				{m.agent_profile_pending()}
 			{:else if profile.data?.status === 'not_found' && !shown.description}

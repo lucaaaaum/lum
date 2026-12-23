@@ -4,8 +4,14 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import FieldError from '#lib/components/field-error.svelte';
+	import { describedBy } from '#lib/field-errors.js';
 
-	let { name = $bindable(), color = $bindable() }: { name: string; color: string } = $props();
+	let {
+		name = $bindable(),
+		color = $bindable(),
+		nameError
+	}: { name: string; color: string; nameError?: string } = $props();
 
 	const id = $props.id();
 	const custom = $derived(!collectionColors.some(({ value }) => value === color));
@@ -19,7 +25,10 @@
 		maxlength={100}
 		placeholder={m.collection_name_example()}
 		required
+		aria-invalid={nameError ? true : undefined}
+		aria-describedby={describedBy(nameError && `${id}-name-error`)}
 	/>
+	<FieldError id="{id}-name-error" message={nameError} />
 </div>
 <fieldset>
 	<legend class="mb-1.5 text-sm font-medium">{m.collection_color()}</legend>

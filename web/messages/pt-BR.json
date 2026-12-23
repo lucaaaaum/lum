@@ -549,5 +549,8 @@
 	"annotations_export_markdown_hint": "Para ler ou guardar num app de notas: cada trecho citado sob o seu capítulo, com a nota, os grupos e a data.",
 	"annotations_export_json_ld": "Web Annotations (JSON-LD)",
 	"annotations_export_json_ld_hint": "Para outros programas, no padrão do W3C para anotações, cada trecho achado pelo lugar no livro e pelo texto.",
-	"annotations_export_download": "Baixar"
+	"annotations_export_download": "Baixar",
+	"skip_to_content": "Pular para o conteúdo",
+	"skip_to_book": "Pular para o livro",
+	"close": "Fechar"
 }

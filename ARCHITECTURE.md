@@ -345,7 +345,7 @@ A first reader is implemented for EPUB and PDF: the API side (see *Documents*) a
 
 ## Accessibility
 
-Accessibility is planned, and little of it is built yet: the reader's frame carries the book's title, upload messages are announced, and the reader's typographic settings already serve readers with low vision (see *Reader*). Like the Reader section, this section records the decisions ahead of the implementation, because every screen and component is built against them. Its items are in the *Accessibility* part of the roadmap, in the order they are to be done.
+The foundations are built and checked on every pull request (see *Tests*): landmarks, one heading and a matching title on every screen, skip links, focus moved to each new screen's heading, a visible focus outline, live regions in the root layout, errors tied to their fields, translated names, touch targets and reflow at 320 CSS pixels. The reader's typographic settings already serve readers with low vision (see *Reader*). The rest is planned: like the Reader section, this section records the decisions ahead of the implementation, because every screen and component is built against them. Its items are in the *Accessibility* part of the roadmap, in the order they are to be done, and [ACCESSIBILITY.md](ACCESSIBILITY.md) tells users the target, the known gaps and how to report a problem.
 
 ### Target
 
@@ -373,10 +373,21 @@ The work is done in this order, so the earliest steps protect everything built a
 - Composite widgets use a roving `tabindex`: one tab stop for the whole widget and the arrow keys within it, as the APG recommends, so the browser scrolls the focused item into view;
 - Focus is never lost: closing a dialog, a popup or a panel returns it to the control that opened it, and deleting an item moves it to the next one, or to the list;
 - Focus is always visible: an outline at least 2 CSS pixels thick, contrasting 3:1 with the colors around it, never replaced by a change of shadow, and never hidden under a sticky header, a popup or the 3D book (WCAG 2.4.7, 2.4.11 and 2.4.13);
-- Status messages (an upload's progress, saving, "marked as read", an error) go to one polite live region in the root layout, and errors that stop the user to an assertive one, so they are announced without moving focus (WCAG 4.1.3). A form error is tied to its field with `aria-describedby` and `aria-invalid`, and focus goes to the first field in error;
+- Status messages (an upload's progress, saving, "marked as read", an error) go to one polite live region in the root layout, and errors that stop the user to an assertive one, so they are announced without moving focus (WCAG 4.1.3). An error drawn where it happened as an alert box keeps that box's own `role="alert"`, which assistive technology announces when it appears. A form error is tied to its field with `aria-describedby` and `aria-invalid`, and focus goes to the first field in error;
 - Every name a screen reader reads is a Paraglide message, translated like any text, `aria-label` included, and the interface's root carries the locale in `lang`. Decorative icons are hidden with `aria-hidden`, and a button with only an icon has a name;
 - Targets are at least 24 by 24 CSS pixels (WCAG 2.5.8), and 44 on touch screens. Every action done by dragging has another way that is not (WCAG 2.5.7), as uploading has its button beside the drop area;
 - Sign-in lets the user paste and lets password managers fill the form, and asks no cognitive test (WCAG 3.3.8).
+
+### Limits every theme keeps
+
+The interface's colors are still shadcn-svelte's neutral ones, changed only where WCAG required it, until lum's own theme follows its design guide. Every theme, festive and high-contrast ones included, keeps these limits, which the tests check on every screen:
+
+- Text contrasts 4.5:1 with what lies behind it, and large text (24 CSS pixels, or 18.66 bold) 3:1 (WCAG 1.4.3); placeholder text and muted text are text too;
+- The boundary of every field, radio button, switch and checkbox contrasts 3:1 with the page (WCAG 1.4.11): today `--input`, a mid gray, where shadcn-svelte's pale one did not; and so does whatever shows a state (checked, selected, pressed), beside a change of shape or an icon, never by color alone (WCAG 1.4.1);
+- Focus is a solid outline at least 2 CSS pixels thick, offset 2 pixels from the control, in `--focus-ring`, contrasting 3:1 with the background around it (WCAG 2.4.11 and 2.4.13). A theme sets `--focus-ring` for each of its surfaces; a control may add its own ring, never remove the outline;
+- Controls measure at least 24 by 24 CSS pixels, or keep 24 pixels of space around them (WCAG 2.5.8), and 44 by 44 on touch screens; a theme may change how a control looks, not shrink where it can be pressed;
+- Nothing scrolls sideways at 320 CSS pixels wide, and text spacing raised as WCAG 1.4.12 describes clips nothing;
+- Motion and depth follow *Themes, motion and depth* below.
 
 ### Keyboard
 
@@ -437,7 +448,8 @@ The work is done in this order, so the earliest steps protect everything built a
 
 ### Tests
 
-- Every screen is checked by [axe-core](https://github.com/dequelabs/axe-core) through [Playwright](https://playwright.dev/docs/accessibility-testing) (`@axe-core/playwright`), with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, in each theme and with reduced motion emulated, and any violation fails CI. The reader is checked with a sample book; if axe cannot reach inside the sandboxed frame, a test page shows the same sample unit outside it;
+- Every screen is checked by [axe-core](https://github.com/dequelabs/axe-core) through [Playwright](https://playwright.dev/docs/accessibility-testing) (`@axe-core/playwright`), with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, with reduced motion emulated too, and any violation fails CI (the `Accessibility` job). The tests run against a lum of their own, built from the pull request, on an empty database that a setup fills with a sample EPUB (*Dom Casmurro*, in the public domain), a shelf, a group and a reader profile in each palette; they live in `web/e2e`, and `web/AGENTS.md` lists them. The reader is checked with that book in each of its palettes (paper, white, sepia, night) and with each of its panels open, axe reaching inside the sandboxed frame through Playwright, as are the dialogs and the profile chooser. The interface has one theme today; each new theme joins the same checks;
+- Beyond axe, the tests check on every screen what axe does not: one `h1`, the landmarks, a `<title>` starting with the heading's words, the root's `lang`, the live regions, decorative icons hidden, the skip links and where they lead, focus on the new screen's heading after a navigation, a solid outline of 2 CSS pixels or more contrasting 3:1 on every control the keyboard reaches, field boundaries contrasting 3:1, no sideways scrolling at 320 CSS pixels, controls of 44 by 44 CSS pixels on a phone, a sign-in that takes pasting and password managers, and errors tied to their fields with focus on the first;
 - Automated checks find only part of the problems, about 57% of them by volume in Deque's study of 2,000 audits ([Deque](https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues)), so Playwright also runs the main flows with the keyboard alone (sign in, upload, find a book, read it, highlight, write a note) and checks focus at each step;
 - `npm run check` fails on Svelte's accessibility warnings, which the compiler raises for missing alternative text, handlers on elements that are not controls and similar faults;
 - Before each release, the reader and the main flows are tried by hand with screen readers, following a checklist in the `release` skill: NVDA and JAWS on Windows, VoiceOver on macOS and iOS, TalkBack on Android and Orca on Linux;

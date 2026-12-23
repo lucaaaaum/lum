@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { Highlighter, Merge, NotebookPen } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import {
@@ -311,7 +312,9 @@
 			{/if}
 		{/if}
 		{#if failure}
-			<p class="mt-2 text-destructive" role="alert">{describe(failure, instance)}</p>
+			<p class="mt-2 text-destructive" {@attach announced('assertive')}>
+				{describe(failure, instance)}
+			</p>
 		{/if}
 	</Popup>
 </div>

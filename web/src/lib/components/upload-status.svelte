@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { LoaderCircle, X } from '@lucide/svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -11,7 +12,7 @@
 {#if uploads.queue.length > 0 || uploads.failed.length > 0}
 	<div class="grid gap-3">
 		{#if uploads.queue.length > 0}
-			<p class="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+			<p class="flex items-center gap-2 text-sm text-muted-foreground" {@attach announced()}>
 				<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
 				<span class="truncate">
 					{m.uploading({ name: uploads.queue[0].file.name, remaining: uploads.queue.length })}
