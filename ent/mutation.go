@@ -20410,6 +20410,7 @@ type ReaderProfileMutation struct {
 	note_popups          *bool
 	link_popups          *bool
 	external_link_popups *bool
+	announce_pages       *bool
 	clearedFields        map[string]struct{}
 	user                 *uuid.UUID
 	cleareduser          bool
@@ -21975,6 +21976,55 @@ func (m *ReaderProfileMutation) ResetExternalLinkPopups() {
 	delete(m.clearedFields, readerprofile.FieldExternalLinkPopups)
 }
 
+// SetAnnouncePages sets the "announce_pages" field.
+func (m *ReaderProfileMutation) SetAnnouncePages(b bool) {
+	m.announce_pages = &b
+}
+
+// AnnouncePages returns the value of the "announce_pages" field in the mutation.
+func (m *ReaderProfileMutation) AnnouncePages() (r bool, exists bool) {
+	v := m.announce_pages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnnouncePages returns the old "announce_pages" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldAnnouncePages(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnnouncePages is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnnouncePages requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnnouncePages: %w", err)
+	}
+	return oldValue.AnnouncePages, nil
+}
+
+// ClearAnnouncePages clears the value of the "announce_pages" field.
+func (m *ReaderProfileMutation) ClearAnnouncePages() {
+	m.announce_pages = nil
+	m.clearedFields[readerprofile.FieldAnnouncePages] = struct{}{}
+}
+
+// AnnouncePagesCleared returns if the "announce_pages" field was cleared in this mutation.
+func (m *ReaderProfileMutation) AnnouncePagesCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldAnnouncePages]
+	return ok
+}
+
+// ResetAnnouncePages resets all changes to the "announce_pages" field.
+func (m *ReaderProfileMutation) ResetAnnouncePages() {
+	m.announce_pages = nil
+	delete(m.clearedFields, readerprofile.FieldAnnouncePages)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *ReaderProfileMutation) ClearUser() {
 	m.cleareduser = true
@@ -22036,7 +22086,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 27)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -22115,6 +22165,9 @@ func (m *ReaderProfileMutation) Fields() []string {
 	if m.external_link_popups != nil {
 		fields = append(fields, readerprofile.FieldExternalLinkPopups)
 	}
+	if m.announce_pages != nil {
+		fields = append(fields, readerprofile.FieldAnnouncePages)
+	}
 	return fields
 }
 
@@ -22175,6 +22228,8 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.LinkPopups()
 	case readerprofile.FieldExternalLinkPopups:
 		return m.ExternalLinkPopups()
+	case readerprofile.FieldAnnouncePages:
+		return m.AnnouncePages()
 	}
 	return nil, false
 }
@@ -22236,6 +22291,8 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldLinkPopups(ctx)
 	case readerprofile.FieldExternalLinkPopups:
 		return m.OldExternalLinkPopups(ctx)
+	case readerprofile.FieldAnnouncePages:
+		return m.OldAnnouncePages(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReaderProfile field %s", name)
 }
@@ -22426,6 +22483,13 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExternalLinkPopups(v)
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnnouncePages(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
@@ -22658,6 +22722,9 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldExternalLinkPopups) {
 		fields = append(fields, readerprofile.FieldExternalLinkPopups)
 	}
+	if m.FieldCleared(readerprofile.FieldAnnouncePages) {
+		fields = append(fields, readerprofile.FieldAnnouncePages)
+	}
 	return fields
 }
 
@@ -22737,6 +22804,9 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldExternalLinkPopups:
 		m.ClearExternalLinkPopups()
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		m.ClearAnnouncePages()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile nullable field %s", name)
@@ -22823,6 +22893,9 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldExternalLinkPopups:
 		m.ResetExternalLinkPopups()
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		m.ResetAnnouncePages()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)

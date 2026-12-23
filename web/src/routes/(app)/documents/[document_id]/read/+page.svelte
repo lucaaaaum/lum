@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
-	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
-	import { announced } from '#lib/announcer.svelte.js';
+	import { ariaKeys, shortcut, shownKeys } from '#lib/shortcuts.svelte.js';
+	import { announce, announced } from '#lib/announcer.svelte.js';
 	import SkipLink from '#lib/components/skip-link.svelte';
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -52,7 +52,7 @@
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import AuthorLinks from '#lib/components/author-links.svelte';
-	import { authorListOf, titleOf } from '#lib/documents.js';
+	import { authorListOf, namesOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
@@ -239,6 +239,7 @@
 			return;
 		}
 		if (target && anchor) {
+			hintSelection(focus);
 			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 			const overlapping = over?.overlapping ?? [];
 			focus = {
@@ -255,9 +256,22 @@
 		}
 	}
 
+	// A screen reader user does not see the popup a selection opens, so they
+	// hear once, as a selection starts, which keys act on it.
+	function hintSelection(before: Focus | undefined) {
+		const keys = { highlight: shownKeys('highlight'), note: shownKeys('note') };
+		if (before?.kind !== 'passage' && keys.highlight && keys.note) {
+			announce(m.reader_selected_hint({ highlight: keys.highlight, note: keys.note }));
+		}
+	}
+
 	function unfocus() {
 		if (focus?.kind === 'passage') {
 			reader?.unselect();
+		}
+		// What had focus in the popup is gone; the book takes it back.
+		if (focus && globalThis.document.activeElement === globalThis.document.body) {
+			globalThis.document.getElementById('book')?.focus();
 		}
 		focus = undefined;
 		unsaved = false;
@@ -373,6 +387,7 @@
 			focus = undefined;
 		}
 		bookmarkFailure = undefined;
+		announcePage(place, reached);
 		place = reached;
 		const url = new URL(page.url.href);
 		url.searchParams.set('unit', reached.unitId);
@@ -389,6 +404,23 @@
 			tracker?.compare(position, pagesOf(reached), false);
 		}
 		tracker?.placed(position);
+	}
+
+	// A screen reader hears the page it turned to, as a printed book shows
+	// its number, though not the one the book opens at, which it reads anyway.
+	function announcePage(from: Place | undefined, to: Place) {
+		if (!from || !profile?.announce_pages.value || !book || !to.page || !to.pages) {
+			return;
+		}
+		if (from.unitId === to.unitId && from.page === to.page) {
+			return;
+		}
+		const pages = { page: to.page, pages: to.pages };
+		announce(
+			book.fixed
+				? m.reader_page_of(pages)
+				: m.reader_page_in_chapter({ ...pages, chapter: book.headingAt(to.index)?.title ?? title })
+		);
 	}
 
 	// The end of the book is the end of its last unit in reading order:
@@ -522,6 +554,121 @@
 		}
 	}
 
+	// The user's own highlights and notes, and others' when shown, in the
+	// order of their passages, which the keyboard moves through.
+	const ordered = $derived(
+		annotations
+			.filter(({ motivation }) => motivation === 'highlighting')
+			.map((annotation) => ({
+				annotation,
+				key: [book?.indexOf(annotation.target.unit_id) ?? 0, annotation.target.progression ?? 0]
+			}))
+			.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
+	);
+	let reached = $state.raw<{ annotation: Annotation; anchor?: Anchor }>();
+
+	function reachAnnotation(step: 1 | -1) {
+		if (!place) {
+			return;
+		}
+		const index = ordered.findIndex(({ annotation }) => annotation.id === reached?.annotation.id);
+		const here = [place.index, place.at];
+		const before = (key: number[]) =>
+			key[0] < here[0] || (key[0] === here[0] && key[1] < here[1] - 1e-4);
+		const next =
+			index >= 0
+				? ordered[index + step]
+				: step > 0
+					? ordered.find(({ key }) => !before(key))
+					: ordered.findLast(({ key }) => before(key));
+		if (!next) {
+			announce(step > 0 ? m.reader_no_annotation_after() : m.reader_no_annotation_before());
+			return;
+		}
+		reached = { annotation: next.annotation };
+		reader?.reach(next.annotation);
+	}
+
+	function reachedAnnotation(annotation: Annotation, anchor?: Anchor) {
+		reached = { annotation, anchor };
+		const passage = sentence(shortened(annotation.target.exact ?? '', 200));
+		const own = annotation.user.id === me.data?.id;
+		const groups = own ? (annotation.collections ?? []).map(({ name }) => name) : [];
+		const parts = [
+			groups.length > 0
+				? m.reader_reached_highlight_in({ groups: namesOf(groups), passage })
+				: m.reader_reached_highlight({ passage }),
+			own ? '' : m.reader_reached_by({ who: annotation.user.name || annotation.user.username }),
+			annotation.body
+				? m.reader_reached_note({ note: sentence(shortened(annotation.body, 300)) })
+				: '',
+			shownKeys('open_annotation')
+				? m.reader_reached_open({ keys: shownKeys('open_annotation')! })
+				: ''
+		];
+		announce(parts.filter(Boolean).join(' '));
+	}
+
+	// Each part ends a sentence, so a screen reader pauses before the next.
+	function sentence(text: string): string {
+		return /[.!?…]$/.test(text) ? text : `${text}.`;
+	}
+
+	function shortened(text: string, length: number): string {
+		const flat = text.replace(/\s+/g, ' ').trim();
+		return flat.length > length ? `${flat.slice(0, length - 1)}…` : flat;
+	}
+
+	const highlightSelected = createMutation(() => ({
+		mutationFn: (target: AnnotationTarget) =>
+			createAnnotation(documentId, { motivation: 'highlighting', target }),
+		onSuccess: () => {
+			unfocus();
+			announce(m.reader_highlighted());
+		},
+		onError: (error: unknown) => announce(describe(error, instance), 'assertive')
+	}));
+
+	$effect(() => shortcut('next_annotation', () => reachAnnotation(1)));
+	$effect(() => shortcut('previous_annotation', () => reachAnnotation(-1)));
+	$effect(() =>
+		shortcut('open_annotation', () => {
+			const anchor = reached?.anchor ?? bookAnchor();
+			if (reached && anchor) {
+				openAnnotations([reached.annotation], anchor);
+			}
+		})
+	);
+	$effect(() =>
+		shortcut('highlight', () => {
+			if (
+				focus?.kind === 'passage' &&
+				!focus.writing &&
+				focus.same.length === 0 &&
+				(focus.target.exact?.length ?? 0) <= maxPassageLength &&
+				!highlightSelected.isPending
+			) {
+				highlightSelected.mutate(focus.target);
+			}
+		})
+	);
+	$effect(() =>
+		shortcut('note', () => {
+			if (focus?.kind === 'passage' && !focus.writing) {
+				focus = { ...focus, writing: true };
+			}
+		})
+	);
+	$effect(() => shortcut('preview', () => reader?.enterPreview()));
+
+	/** The top of the book, where a popup goes when its passage is not on screen. */
+	function bookAnchor(): Anchor | undefined {
+		const box = globalThis.document.getElementById('book')?.getBoundingClientRect();
+		return (
+			box && { left: box.left + 16, top: box.top + 16, right: box.left + 16, bottom: box.top + 16 }
+		);
+	}
+
 	$effect(() => shortcut('next_chapter', () => chapter(1)));
 	$effect(() => shortcut('previous_chapter', () => chapter(-1)));
 	$effect(() => shortcut('contents', () => (contentsOpen = true)));
@@ -542,6 +689,10 @@
 			return;
 		}
 		if (event.key === 'Escape') {
+			reader?.closePreviews();
+			if (target?.closest('[data-preview]')) {
+				globalThis.document.getElementById('book')?.focus();
+			}
 			unfocus();
 		} else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
 			event.preventDefault();
@@ -874,6 +1025,7 @@
 				userId={me.data?.id}
 				onselect={selected}
 				onannotations={openAnnotations}
+				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
 				onadjust={saveAdjusted}
 				onadjusting={(dragging) => (draggingEnd = dragging)}

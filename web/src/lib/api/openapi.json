@@ -869,6 +869,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "description": "Whether each page turned to is announced to screen readers; left out, the profile takes the default, on",
+            "type": "boolean"
+          },
           "background_color": {
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6; left out, the profile takes the default, #f8f2e6",
             "pattern": "^#[0-9a-fA-F]{6}$",
@@ -2603,6 +2607,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether each page turned to is announced to screen readers, with where in the chapter it is"
+          },
           "background_color": {
             "$ref": "#/components/schemas/ProfileColorDto",
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6"
@@ -2724,7 +2732,8 @@
           "fetch_behind",
           "note_popups",
           "link_popups",
-          "external_link_popups"
+          "external_link_popups",
+          "announce_pages"
         ],
         "type": "object"
       },
@@ -3145,6 +3154,10 @@
             ],
             "type": "string"
           },
+          "language": {
+            "description": "Main language of the publication, as a BCP 47 tag (RFC 5646), which a unit naming none of its own is in; absent when the file does not tell",
+            "type": "string"
+          },
           "layout": {
             "description": "Whether the units reflow to the reader's settings (reflowable) or keep the pages their author laid out (fixed)",
             "enum": [
@@ -3182,6 +3195,10 @@
               "array",
               "null"
             ]
+          },
+          "textless": {
+            "description": "Whether no unit holds text, as in a scanned PDF never put through OCR, so a screen reader finds nothing to read in it",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4304,6 +4321,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "description": "Whether each page turned to is announced to screen readers",
+            "type": "boolean"
+          },
           "background_color": {
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6",
             "pattern": "^#[0-9a-fA-F]{6}$",
@@ -4436,7 +4457,8 @@
                 "fetch_behind",
                 "note_popups",
                 "link_popups",
-                "external_link_popups"
+                "external_link_popups",
+                "announce_pages"
               ],
               "type": "string"
             },

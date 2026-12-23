@@ -80,6 +80,9 @@
 				emphasized = message.id;
 				paint();
 				break;
+			case 'reveal':
+				reveal(message.id, message.target);
+				break;
 			case 'unselect':
 				window.getSelection()?.removeAllRanges();
 				break;
@@ -115,7 +118,8 @@
 
 	/**
 	 * @param {{id: string, markup: string, mediaType: string, styles: Record<string, string>,
-	 *   files: Record<string, Blob>, settings: Settings, target: Target}} message
+	 *   files: Record<string, Blob>, settings: Settings, target: Target, language?: string,
+	 *   direction?: string}} message
 	 */
 	async function show(message) {
 		leave();
@@ -153,8 +157,14 @@
 			}
 		}
 
+		// A unit that names no language is in the publication's, which screen
+		// readers need to pronounce it.
 		const html = document.documentElement;
-		html.lang = root.getAttribute('lang') || root.getAttributeNS(XML_NAMESPACE, 'lang') || '';
+		html.lang =
+			root.getAttribute('lang') ||
+			root.getAttributeNS(XML_NAMESPACE, 'lang') ||
+			message.language ||
+			'';
 		html.dir = root.getAttribute('dir') || '';
 		const body = document.body;
 		for (const attribute of Array.from(body.attributes)) {
@@ -171,6 +181,12 @@
 		} else {
 			body.append(document.importNode(root, true));
 		}
+		// The page's direction stays the frame's, which turns pages by columns
+		// from the left; the text of a book read from right to left still is.
+		if (!html.dir && !body.dir && message.direction === 'rtl') {
+			body.dir = 'rtl';
+		}
+		addRoles(body);
 		for (const element of body.querySelectorAll('[style]')) {
 			element.setAttribute('style', withUrls(element.getAttribute('style') ?? ''));
 		}
@@ -185,6 +201,91 @@
 		shown = true;
 		goToTarget(message.target);
 		paint();
+	}
+
+	// EPUB 3 names the parts of a book with epub:type, which no screen reader
+	// reads; DPUB-ARIA's roles say the same to them. A role the book gave
+	// stays, and each goes only on the elements ARIA allows it on.
+	const DPUB_ROLES = /** @type {Record<string, string>} */ ({
+		abstract: 'doc-abstract',
+		acknowledgments: 'doc-acknowledgments',
+		afterword: 'doc-afterword',
+		appendix: 'doc-appendix',
+		backlink: 'doc-backlink',
+		bibliography: 'doc-bibliography',
+		biblioref: 'doc-biblioref',
+		chapter: 'doc-chapter',
+		colophon: 'doc-colophon',
+		conclusion: 'doc-conclusion',
+		cover: 'doc-cover',
+		credit: 'doc-credit',
+		credits: 'doc-credits',
+		dedication: 'doc-dedication',
+		endnotes: 'doc-endnotes',
+		epigraph: 'doc-epigraph',
+		epilogue: 'doc-epilogue',
+		errata: 'doc-errata',
+		example: 'doc-example',
+		footnote: 'doc-footnote',
+		glossary: 'doc-glossary',
+		glossref: 'doc-glossref',
+		index: 'doc-index',
+		introduction: 'doc-introduction',
+		noteref: 'doc-noteref',
+		notice: 'doc-notice',
+		pagebreak: 'doc-pagebreak',
+		'page-list': 'doc-pagelist',
+		part: 'doc-part',
+		preface: 'doc-preface',
+		prologue: 'doc-prologue',
+		pullquote: 'doc-pullquote',
+		qna: 'doc-qna',
+		subtitle: 'doc-subtitle',
+		tip: 'doc-tip',
+		toc: 'doc-toc'
+	});
+	const LINK_ROLES = new Set(['doc-backlink', 'doc-biblioref', 'doc-glossref', 'doc-noteref']);
+	const SECTIONS = new Set(['section', 'div', 'aside', 'nav', 'article', 'p', 'ol', 'ul', 'span', 'blockquote']);
+
+	/** @param {Element} root */
+	function addRoles(root) {
+		for (const element of root.querySelectorAll('*')) {
+			if (element.hasAttribute('role')) {
+				continue;
+			}
+			const role = epubType(element)
+				.split(/\s+/)
+				.map((type) => DPUB_ROLES[type.replace(/^.*:/, '')])
+				.find((each) => each && allowsRole(element, each));
+			if (!role) {
+				continue;
+			}
+			element.setAttribute('role', role);
+			if (role === 'doc-pagebreak' && !element.hasAttribute('aria-label')) {
+				const label = element.getAttribute('title') || (element.textContent ?? '').trim();
+				if (label) {
+					element.setAttribute('aria-label', label);
+				}
+			}
+		}
+	}
+
+	/** @param {Element} element @param {string} role */
+	function allowsRole(element, role) {
+		const name = element.localName;
+		if (LINK_ROLES.has(role)) {
+			return name === 'a' && element.hasAttribute('href');
+		}
+		switch (role) {
+			case 'doc-cover':
+				return name === 'img';
+			case 'doc-subtitle':
+				return /^h[1-6]$/.test(name);
+			case 'doc-pagebreak':
+				return name === 'span' || name === 'hr' || name === 'div';
+			default:
+				return SECTIONS.has(name);
+		}
 	}
 
 	/**
@@ -472,7 +573,14 @@
 		const s = scroller();
 		if (flow === 'paged') {
 			const count = pageCount();
-			return { at: page / count, end: (page + 1) / count, left: count - page - 1, passed: page };
+			return {
+				at: page / count,
+				end: (page + 1) / count,
+				left: count - page - 1,
+				passed: page,
+				page: page + 1,
+				pages: count
+			};
 		}
 		const height = Math.max(s.scrollHeight, 1);
 		const screen = window.innerHeight;
@@ -923,6 +1031,58 @@
 		}
 	});
 
+	// Moving through the book from the keyboard, as a screen reader's cursor
+	// or the browser's caret do, takes the page along, so what has focus or
+	// ends the selection is on screen, and the place saved is where the
+	// reader is.
+	document.addEventListener('focusin', (event) => {
+		const target = event.target;
+		if (target instanceof Element && target !== document.body) {
+			keepInView(target, target.getBoundingClientRect());
+		}
+	});
+
+	document.addEventListener('selectionchange', () => {
+		const selection = window.getSelection();
+		const node = selection?.focusNode;
+		if (dragging || !node || !selection.rangeCount) {
+			return;
+		}
+		const range = document.createRange();
+		range.setStart(node, selection.focusOffset);
+		const rect = range.getClientRects()[0] ?? node.parentElement?.getBoundingClientRect();
+		if (rect) {
+			keepInView(node, rect);
+		}
+	});
+
+	/**
+	 * @param {Node} node
+	 * @param {DOMRect} rect
+	 */
+	function keepInView(node, rect) {
+		if (!shown || handleHost.contains(node)) {
+			return;
+		}
+		if (fixed) {
+			const index = pages.findIndex((page) => page.element.contains(node));
+			if (flow === 'paged' && index >= 0 && (index < current || index > lastTurned())) {
+				turnToPage(index);
+			}
+			return;
+		}
+		if (flow === 'paged') {
+			// The browser may already have scrolled to it, so its page is found
+			// from where it lies in the unit, not on screen.
+			const holding = Math.floor((rect.left + scroller().scrollLeft) / window.innerWidth);
+			if (holding !== page) {
+				turnTo(holding);
+			}
+		} else if (rect.bottom < 0 || rect.top >= window.innerHeight) {
+			scrollToTop(rect.top + scroller().scrollTop - window.innerHeight / 3);
+		}
+	}
+
 	// After calibre's paged mode: a wheel with clicks reports lines or pages,
 	// and each click turns a page at once; a touchpad, or a wheel the browser
 	// smooths, reports pixels, which add up until they pass WHEEL_THRESHOLD
@@ -1130,6 +1290,27 @@
 		if (link) {
 			hovered = link;
 			previewTimer = setTimeout(() => preview(link), PREVIEW_DELAY);
+		}
+	});
+
+	// A link reached from the keyboard previews where it leads as one pointed
+	// at does, and leaving it closes the preview.
+	document.addEventListener('focusin', (event) => {
+		const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+		if (link === hovered) {
+			return;
+		}
+		leave();
+		if (link instanceof HTMLAnchorElement) {
+			hovered = link;
+			previewTimer = setTimeout(() => preview(link), PREVIEW_DELAY);
+		}
+	});
+
+	document.addEventListener('focusout', (event) => {
+		const next = /** @type {Node | null} */ (event.relatedTarget);
+		if (hovered && !(next && hovered.contains(next))) {
+			leave();
 		}
 	});
 
@@ -1720,7 +1901,14 @@
 	// last page.
 	function pagePosition() {
 		if (flow === 'paged') {
-			return { unit: pages[current]?.id, last: pages[lastTurned()]?.id, at: 0, end: 1 };
+			return {
+				unit: pages[current]?.id,
+				last: pages[lastTurned()]?.id,
+				at: 0,
+				end: 1,
+				page: current + 1,
+				pages: pages.length
+			};
 		}
 		const s = scroller();
 		const bottom = s.scrollTop + window.innerHeight;
@@ -2255,6 +2443,25 @@
 			right: rects[0].right,
 			bottom: Math.max(...rects.map((rect) => rect.bottom))
 		};
+	}
+
+	/**
+	 * Takes the reader to an annotation's passage, as moving between them from
+	 * the keyboard does, makes it stand out and tells where it is on screen.
+	 * @param {string} id
+	 * @param {Target} target
+	 */
+	function reveal(id, target) {
+		const range = ranges.get(id);
+		const rect = range?.getClientRects()[0];
+		if (range && rect) {
+			keepInView(range.startContainer, rect);
+		} else {
+			goToTarget(target);
+		}
+		emphasized = id;
+		paint();
+		post({ type: 'revealed', id, rect: range ? linesOnScreen(range) : null });
 	}
 
 	/** Whether a place without text, such as a page of images, is on screen. */

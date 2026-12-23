@@ -89,6 +89,14 @@ export class PopupStack<T> {
 		}
 	}
 
+	/** Locks every popup open now, as a key does for one reached from the keyboard. */
+	lockAll() {
+		for (const entry of this.entries) {
+			clearTimeout(this.lockTimers.get(entry.key));
+			entry.locked = true;
+		}
+	}
+
 	close() {
 		clearTimeout(this.pruneTimer);
 		this.pointer = { on: 'nothing' };

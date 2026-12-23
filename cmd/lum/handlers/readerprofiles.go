@@ -59,6 +59,7 @@ type CreateReaderProfileRequest struct {
 		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup; left out, the profile takes the default, on"`
 		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads; left out, the profile takes the default, on"`
 		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads; left out, the profile takes the default, on"`
+		AnnouncePages      *bool               `json:"announce_pages,omitempty" doc:"Whether each page turned to is announced to screen readers; left out, the profile takes the default, on"`
 	}
 }
 
@@ -88,7 +89,8 @@ type UpdateReaderProfileRequest struct {
 		NotePopups         *bool               `json:"note_popups,omitempty" doc:"Whether pointing at a footnote reference shows the note in a popup"`
 		LinkPopups         *bool               `json:"link_popups,omitempty" doc:"Whether pointing at a link to another part of the book previews where it leads"`
 		ExternalLinkPopups *bool               `json:"external_link_popups,omitempty" doc:"Whether pointing at a link outside the book shows where it leads"`
-		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,column_count,font_size,line_height,typeface,line_length,letter_spacing,word_spacing,paragraph_spacing,margin_inline,margin_block,text_align,hyphenation,palette,text_color,background_color,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
+		AnnouncePages      *bool               `json:"announce_pages,omitempty" doc:"Whether each page turned to is announced to screen readers"`
+		Restore            []appreader.Setting `json:"restore,omitempty" enum:"flow,wheel_paging,column_count,font_size,line_height,typeface,line_length,letter_spacing,word_spacing,paragraph_spacing,margin_inline,margin_block,text_align,hyphenation,palette,text_color,background_color,fetch_ahead,fetch_behind,note_popups,link_popups,external_link_popups,announce_pages" doc:"Settings the profile forgets, so they take their default again; a setting cannot be both changed and restored"`
 	}
 }
 
@@ -190,6 +192,7 @@ func (h *ReaderProfilesHandler) CreateProfile(ctx context.Context, request *Crea
 		NotePopups:         request.Body.NotePopups,
 		LinkPopups:         request.Body.LinkPopups,
 		ExternalLinkPopups: request.Body.ExternalLinkPopups,
+		AnnouncePages:      request.Body.AnnouncePages,
 	}, limit)
 	if err != nil {
 		return nil, refusal(err)
@@ -262,6 +265,7 @@ func (h *ReaderProfilesHandler) UpdateProfile(ctx context.Context, request *Upda
 		NotePopups:         request.Body.NotePopups,
 		LinkPopups:         request.Body.LinkPopups,
 		ExternalLinkPopups: request.Body.ExternalLinkPopups,
+		AnnouncePages:      request.Body.AnnouncePages,
 		Restore:            request.Body.Restore,
 	}, limit)
 	if err != nil {

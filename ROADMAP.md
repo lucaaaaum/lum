@@ -467,17 +467,18 @@ Items marked *with the theme* wait for lum's own theme and its design guide.
 
 ### 4. Screen readers in the reader
 
-- [ ] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
-- [ ] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
-- [ ] `lang` and `dir` set on a unit from the publication when the unit has none.
-- [ ] Page shown and position saved following focus and the selection inside the book.
-- [ ] Page turns announced in the live region, as a profile setting (on by default).
-- [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
-- [ ] Margin notes reachable by keyboard in the order of their passages.
-- [ ] Highlighting and notes from a keyboard selection.
-- [ ] Keyboard flows of highlighting and writing a note tested in Playwright.
-- [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
-- [ ] Notice on the document screen when a PDF has no text to read.
+- [x] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
+- [x] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
+- [x] `lang` and `dir` set on a unit from the publication when the unit has none.
+- [x] Page shown and position saved following focus and the selection inside the book.
+- [x] Page turns announced in the live region, as a profile setting (on by default).
+- [x] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
+- [x] Margin notes reachable by keyboard in the order of their passages.
+- [x] Highlighting and notes from a keyboard selection.
+- [x] Keyboard flows of highlighting and writing a note tested in Playwright.
+- [x] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
+- [x] Notice on the document screen when a PDF has no text to read.
+- [ ] `j` and `k` reaching the annotations of the chapters before and after the one shown.
 - [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.
 
 ### 5. The books' own accessibility

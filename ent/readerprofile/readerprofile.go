@@ -69,6 +69,8 @@ const (
 	FieldLinkPopups = "link_popups"
 	// FieldExternalLinkPopups holds the string denoting the external_link_popups field in the database.
 	FieldExternalLinkPopups = "external_link_popups"
+	// FieldAnnouncePages holds the string denoting the announce_pages field in the database.
+	FieldAnnouncePages = "announce_pages"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// Table holds the table name of the readerprofile in the database.
@@ -111,6 +113,7 @@ var Columns = []string{
 	FieldNotePopups,
 	FieldLinkPopups,
 	FieldExternalLinkPopups,
+	FieldAnnouncePages,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -348,6 +351,11 @@ func ByLinkPopups(opts ...sql.OrderTermOption) OrderOption {
 // ByExternalLinkPopups orders the results by the external_link_popups field.
 func ByExternalLinkPopups(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExternalLinkPopups, opts...).ToFunc()
+}
+
+// ByAnnouncePages orders the results by the announce_pages field.
+func ByAnnouncePages(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAnnouncePages, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.
