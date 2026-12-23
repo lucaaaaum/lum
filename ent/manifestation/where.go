@@ -126,6 +126,21 @@ func Format(v string) predicate.Manifestation {
 	return predicate.Manifestation(sql.FieldEQ(FieldFormat, v))
 }
 
+// ReadableWithoutSight applies equality check predicate on the "readable_without_sight" field. It's identical to ReadableWithoutSightEQ.
+func ReadableWithoutSight(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldReadableWithoutSight, v))
+}
+
+// PrerecordedAudio applies equality check predicate on the "prerecorded_audio" field. It's identical to PrerecordedAudioEQ.
+func PrerecordedAudio(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldPrerecordedAudio, v))
+}
+
+// HazardFree applies equality check predicate on the "hazard_free" field. It's identical to HazardFreeEQ.
+func HazardFree(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldHazardFree, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Manifestation {
 	return predicate.Manifestation(sql.FieldEQ(FieldCreatedAt, v))
@@ -1069,6 +1084,46 @@ func FormatEqualFold(v string) predicate.Manifestation {
 // FormatContainsFold applies the ContainsFold predicate on the "format" field.
 func FormatContainsFold(v string) predicate.Manifestation {
 	return predicate.Manifestation(sql.FieldContainsFold(FieldFormat, v))
+}
+
+// AccessibilityIsNil applies the IsNil predicate on the "accessibility" field.
+func AccessibilityIsNil() predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldIsNull(FieldAccessibility))
+}
+
+// AccessibilityNotNil applies the NotNil predicate on the "accessibility" field.
+func AccessibilityNotNil() predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldNotNull(FieldAccessibility))
+}
+
+// ReadableWithoutSightEQ applies the EQ predicate on the "readable_without_sight" field.
+func ReadableWithoutSightEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldReadableWithoutSight, v))
+}
+
+// ReadableWithoutSightNEQ applies the NEQ predicate on the "readable_without_sight" field.
+func ReadableWithoutSightNEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldNEQ(FieldReadableWithoutSight, v))
+}
+
+// PrerecordedAudioEQ applies the EQ predicate on the "prerecorded_audio" field.
+func PrerecordedAudioEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldPrerecordedAudio, v))
+}
+
+// PrerecordedAudioNEQ applies the NEQ predicate on the "prerecorded_audio" field.
+func PrerecordedAudioNEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldNEQ(FieldPrerecordedAudio, v))
+}
+
+// HazardFreeEQ applies the EQ predicate on the "hazard_free" field.
+func HazardFreeEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldEQ(FieldHazardFree, v))
+}
+
+// HazardFreeNEQ applies the NEQ predicate on the "hazard_free" field.
+func HazardFreeNEQ(v bool) predicate.Manifestation {
+	return predicate.Manifestation(sql.FieldNEQ(FieldHazardFree, v))
 }
 
 // HasExpressions applies the HasEdge predicate on the "expressions" edge.

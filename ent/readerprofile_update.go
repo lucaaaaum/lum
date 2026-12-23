@@ -566,6 +566,26 @@ func (_u *ReaderProfileUpdate) ClearExternalLinkPopups() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetAnnouncePages sets the "announce_pages" field.
+func (_u *ReaderProfileUpdate) SetAnnouncePages(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetAnnouncePages(v)
+	return _u
+}
+
+// SetNillableAnnouncePages sets the "announce_pages" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableAnnouncePages(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetAnnouncePages(*v)
+	}
+	return _u
+}
+
+// ClearAnnouncePages clears the value of the "announce_pages" field.
+func (_u *ReaderProfileUpdate) ClearAnnouncePages() *ReaderProfileUpdate {
+	_u.mutation.ClearAnnouncePages()
+	return _u
+}
+
 // Mutation returns the ReaderProfileMutation object of the builder.
 func (_u *ReaderProfileUpdate) Mutation() *ReaderProfileMutation {
 	return _u.mutation
@@ -892,6 +912,12 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.ExternalLinkPopupsCleared() {
 		_spec.ClearField(readerprofile.FieldExternalLinkPopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.AnnouncePages(); ok {
+		_spec.SetField(readerprofile.FieldAnnouncePages, field.TypeBool, value)
+	}
+	if _u.mutation.AnnouncePagesCleared() {
+		_spec.ClearField(readerprofile.FieldAnnouncePages, field.TypeBool)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -1450,6 +1476,26 @@ func (_u *ReaderProfileUpdateOne) ClearExternalLinkPopups() *ReaderProfileUpdate
 	return _u
 }
 
+// SetAnnouncePages sets the "announce_pages" field.
+func (_u *ReaderProfileUpdateOne) SetAnnouncePages(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetAnnouncePages(v)
+	return _u
+}
+
+// SetNillableAnnouncePages sets the "announce_pages" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableAnnouncePages(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetAnnouncePages(*v)
+	}
+	return _u
+}
+
+// ClearAnnouncePages clears the value of the "announce_pages" field.
+func (_u *ReaderProfileUpdateOne) ClearAnnouncePages() *ReaderProfileUpdateOne {
+	_u.mutation.ClearAnnouncePages()
+	return _u
+}
+
 // Mutation returns the ReaderProfileMutation object of the builder.
 func (_u *ReaderProfileUpdateOne) Mutation() *ReaderProfileMutation {
 	return _u.mutation
@@ -1806,6 +1852,12 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.ExternalLinkPopupsCleared() {
 		_spec.ClearField(readerprofile.FieldExternalLinkPopups, field.TypeBool)
+	}
+	if value, ok := _u.mutation.AnnouncePages(); ok {
+		_spec.SetField(readerprofile.FieldAnnouncePages, field.TypeBool, value)
+	}
+	if _u.mutation.AnnouncePagesCleared() {
+		_spec.ClearField(readerprofile.FieldAnnouncePages, field.TypeBool)
 	}
 	_node = &ReaderProfile{config: _u.config}
 	_spec.Assign = _node.assignValues

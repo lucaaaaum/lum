@@ -3,8 +3,10 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"lum/ent/manifestation"
+	"lum/internal/domain/documents"
 	"strings"
 	"time"
 
@@ -46,6 +48,14 @@ type Manifestation struct {
 	Description string `json:"description,omitempty"`
 	// Format holds the value of the "format" field.
 	Format string `json:"format,omitempty"`
+	// Accessibility holds the value of the "accessibility" field.
+	Accessibility documents.Accessibility `json:"accessibility,omitempty"`
+	// ReadableWithoutSight holds the value of the "readable_without_sight" field.
+	ReadableWithoutSight bool `json:"readable_without_sight,omitempty"`
+	// PrerecordedAudio holds the value of the "prerecorded_audio" field.
+	PrerecordedAudio bool `json:"prerecorded_audio,omitempty"`
+	// HazardFree holds the value of the "hazard_free" field.
+	HazardFree bool `json:"hazard_free,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ManifestationQuery when eager-loading is set.
 	Edges        ManifestationEdges `json:"edges"`
@@ -108,6 +118,10 @@ func (*Manifestation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case manifestation.FieldAccessibility:
+			values[i] = new([]byte)
+		case manifestation.FieldReadableWithoutSight, manifestation.FieldPrerecordedAudio, manifestation.FieldHazardFree:
+			values[i] = new(sql.NullBool)
 		case manifestation.FieldPublicationDateSort:
 			values[i] = new(sql.NullInt64)
 		case manifestation.FieldPublicationDate, manifestation.FieldTitleKey, manifestation.FieldSortKey, manifestation.FieldTitle, manifestation.FieldSubtitle, manifestation.FieldPartNumber, manifestation.FieldPartName, manifestation.FieldSortTitle, manifestation.FieldEditionStatement, manifestation.FieldDescription, manifestation.FieldFormat:
@@ -222,6 +236,32 @@ func (_m *Manifestation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Format = value.String
 			}
+		case manifestation.FieldAccessibility:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field accessibility", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Accessibility); err != nil {
+					return fmt.Errorf("unmarshal field accessibility: %w", err)
+				}
+			}
+		case manifestation.FieldReadableWithoutSight:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field readable_without_sight", values[i])
+			} else if value.Valid {
+				_m.ReadableWithoutSight = value.Bool
+			}
+		case manifestation.FieldPrerecordedAudio:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field prerecorded_audio", values[i])
+			} else if value.Valid {
+				_m.PrerecordedAudio = value.Bool
+			}
+		case manifestation.FieldHazardFree:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field hazard_free", values[i])
+			} else if value.Valid {
+				_m.HazardFree = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -321,6 +361,18 @@ func (_m *Manifestation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("format=")
 	builder.WriteString(_m.Format)
+	builder.WriteString(", ")
+	builder.WriteString("accessibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Accessibility))
+	builder.WriteString(", ")
+	builder.WriteString("readable_without_sight=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReadableWithoutSight))
+	builder.WriteString(", ")
+	builder.WriteString("prerecorded_audio=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PrerecordedAudio))
+	builder.WriteString(", ")
+	builder.WriteString("hazard_free=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HazardFree))
 	builder.WriteByte(')')
 	return builder.String()
 }

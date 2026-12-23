@@ -92,7 +92,8 @@
 		background_color: '#f8f2e6',
 		note_popups: true,
 		link_popups: true,
-		external_link_popups: true
+		external_link_popups: true,
+		announce_pages: true
 	} as const;
 	type Name = keyof typeof systemDefault;
 	type Values = { [Each in Name]: Profile[Each]['value'] };
@@ -489,6 +490,18 @@
 						{@render restoreButton(field.setting)}
 					</div>
 				{/each}
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="mb-2 text-sm font-medium">{m.reader_screen_readers()}</legend>
+				<div class="grid gap-2">
+					<SwitchField
+						bind:checked={draft.announce_pages}
+						id="profile-announce_pages"
+						label={m.reader_announce_pages()}
+						hint={m.reader_announce_pages_hint()}
+					/>
+					{@render restoreButton('announce_pages')}
+				</div>
 			</fieldset>
 		</Tabs.Content>
 	</Tabs.Root>

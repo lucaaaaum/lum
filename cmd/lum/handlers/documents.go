@@ -101,6 +101,8 @@ type ListDocumentsRequest struct {
 	Format    []string `query:"format,explode" enum:"epub,pdf" doc:"Only the documents in one of these formats"`
 	Owner     string   `query:"owner" enum:"me,others" doc:"Only the user's own documents (me), or only other users' (others)"`
 	Cataloged string   `query:"cataloged" enum:"true,false" doc:"Only the documents linked to an edition of the catalog (true), or only those that are not (false)"`
+	Reading   []string `query:"reading,explode" enum:"without_sight,audio" doc:"Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide"`
+	Hazards   string   `query:"hazards" enum:"none" doc:"Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader"`
 }
 
 type LanguagesResponse struct {
@@ -502,13 +504,15 @@ var mediaTypes = map[string]string{
 // against their enums and formats.
 func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter {
 	filter := appdocuments.DocumentFilter{
-		Query:     request.Q,
-		Languages: request.Language,
-		Ids:       ids(request.Id),
-		AuthorIds: ids(request.AuthorId),
-		ShelfIds:  ids(request.ShelfId),
-		Owned:     optionalBool(request.Owner, "me"),
-		Cataloged: optionalBool(request.Cataloged, "true"),
+		Query:      request.Q,
+		Languages:  request.Language,
+		Ids:        ids(request.Id),
+		AuthorIds:  ids(request.AuthorId),
+		ShelfIds:   ids(request.ShelfId),
+		Owned:      optionalBool(request.Owner, "me"),
+		Cataloged:  optionalBool(request.Cataloged, "true"),
+		Reading:    request.Reading,
+		HazardFree: request.Hazards == "none",
 	}
 	for _, status := range request.Status {
 		if status == "none" {

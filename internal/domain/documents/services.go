@@ -80,6 +80,9 @@ type Metadata struct {
 	// carry neither; external sources do.
 	OriginDate      string
 	WorkDescription string
+	// Accessibility is what the file says about how it can be read; external
+	// sources say nothing of it.
+	Accessibility Accessibility
 }
 
 type Contributor struct {
@@ -176,6 +179,7 @@ func (m *Metadata) CleanAndFormat() {
 	m.Description = strings.TrimSpace(m.Description)
 	m.OriginDate = cleanDate(m.OriginDate)
 	m.WorkDescription = strings.TrimSpace(m.WorkDescription)
+	m.Accessibility.Clean()
 }
 
 func cleanTitles(titles []string) []string {

@@ -7,6 +7,8 @@ import (
 type PublicationDto struct {
 	Layout          documentsdomain.Layout    `json:"layout" enum:"reflowable,fixed" doc:"Whether the units reflow to the reader's settings (reflowable) or keep the pages their author laid out (fixed)"`
 	Direction       documentsdomain.Direction `json:"direction" enum:"ltr,rtl,auto" doc:"Order in which pages progress: left to right, right to left, or auto, following the language of the text"`
+	Language        string                    `json:"language,omitempty" doc:"Main language of the publication, as a BCP 47 tag (RFC 5646), which a unit naming none of its own is in; absent when the file does not tell"`
+	Textless        bool                      `json:"textless,omitempty" doc:"Whether no unit holds text, as in a scanned PDF never put through OCR, so a screen reader finds nothing to read in it"`
 	ReadingOrder    []UnitDto                 `json:"reading_order" doc:"Units of the publication in reading order"`
 	TableOfContents []HeadingDto              `json:"table_of_contents" doc:"Table of contents, as a tree"`
 	Resources       []ResourceDto             `json:"resources" doc:"Resources the units need: stylesheets, fonts, images and media"`
@@ -41,6 +43,8 @@ func FromPublication(p *documentsdomain.Publication) *PublicationDto {
 	dto := &PublicationDto{
 		Layout:          p.Layout,
 		Direction:       p.Direction,
+		Language:        p.Language,
+		Textless:        p.Textless,
 		ReadingOrder:    make([]UnitDto, len(p.ReadingOrder)),
 		TableOfContents: headingDtos(p.TableOfContents),
 		Resources:       make([]ResourceDto, len(p.Resources)),

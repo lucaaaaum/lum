@@ -9,6 +9,7 @@
 
 <a
 	href={resolve('/(app)/shelves/[shelf_id]', { shelf_id: shelf.id })}
+	data-shelf={shelf.id}
 	class="grid gap-1 rounded-lg border p-4 transition-colors hover:bg-muted/50"
 >
 	<span class="flex items-start justify-between gap-3">

@@ -14,8 +14,10 @@ import (
 	"lum/internal/application/uow"
 	"lum/internal/application/users"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/display"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/hashing"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 )
 
@@ -61,6 +63,9 @@ type UpdateSettingsRequest struct {
 		NewCollectionsOfBook        *bool               `json:"new_collections_of_book,omitempty" doc:"Whether a highlight group created while reading belongs to that document alone unless the user says otherwise"`
 		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		SingleKeyShortcuts          *bool               `json:"single_key_shortcuts,omitempty" doc:"Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)"`
+		ShortcutKeys                *keyboard.Keys      `json:"shortcut_keys,omitempty" doc:"The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default"`
+		Motion                      *display.Motion     `json:"motion,omitempty" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
 		InterfaceLanguage           *string             `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
 	}
 }
@@ -210,9 +215,12 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		NewCollectionsOfBook:        request.Body.NewCollectionsOfBook,
 		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
 		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
+		SingleKeyShortcuts:          request.Body.SingleKeyShortcuts,
+		ShortcutKeys:                request.Body.ShortcutKeys,
+		Motion:                      request.Body.Motion,
 		InterfaceLanguage:           interfaceLanguage,
 	}, instance.ReaderFetch)
-	if errors.Is(err, documents.ErrAboveReaderFetchLimit) {
+	if errors.Is(err, documents.ErrAboveReaderFetchLimit) || errors.Is(err, keyboard.ErrInvalidKeys) {
 		return nil, huma.Error422UnprocessableEntity(err.Error())
 	}
 	if err != nil {

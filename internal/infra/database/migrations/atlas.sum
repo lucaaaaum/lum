@@ -1,4 +1,4 @@
-h1:AXt5pDI2NnMeGAv6IP/tlkuacbFLhOBVyv/YCtzkw4A=
+h1:ffY34a98IEphq3l4FAlc5agU+C62RYzQNecCs50z63w=
 20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
 20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
 20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=
@@ -26,3 +26,7 @@ h1:AXt5pDI2NnMeGAv6IP/tlkuacbFLhOBVyv/YCtzkw4A=
 20261223135528_annotation_collections_of_a_document.up.sql h1:HWz+XHeclQ5nS8AVkWomYHKFOL2munmzg0tyaP/opCA=
 20261223144205_annotations_in_several_collections.up.sql h1:X2BxM89X2bpodH0PrMfb7kYZw7JMUujhlMVBIh64TAc=
 20261223155117_new_collections_of_book.up.sql h1:rjIpexGodJ2YC0sXXD2bcYEDpqRxfrp1hnMmf6L6YsM=
+20261223184751_user_settings_shortcuts.up.sql h1:0U5ZGZciOFUYkF0tpg2SGf0s/p8ocgEV4DZSZYhVuz8=
+20261223191707_user_settings_motion.up.sql h1:iTqbyY9Nj6Bdbm9im/iGZvTkiDJo1uLU8021RrCEl4I=
+20261223194044_reader_profile_announce_pages.up.sql h1:xRCnCX8HRBv5YYsewRBO7pg5g4HKLsG2UqsGs3t52XA=
+20261223200153_manifestation_accessibility.up.sql h1:FcShExcz1jBVsLqYkgQY0k+u8SjQuAvxtnWpQeWVVRU=

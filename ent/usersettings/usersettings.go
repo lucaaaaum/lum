@@ -4,6 +4,7 @@ package usersettings
 
 import (
 	"fmt"
+	"lum/internal/domain/display"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -43,6 +44,12 @@ const (
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
 	FieldReaderFetchBehind = "reader_fetch_behind"
+	// FieldSingleKeyShortcuts holds the string denoting the single_key_shortcuts field in the database.
+	FieldSingleKeyShortcuts = "single_key_shortcuts"
+	// FieldShortcutKeys holds the string denoting the shortcut_keys field in the database.
+	FieldShortcutKeys = "shortcut_keys"
+	// FieldMotion holds the string denoting the motion field in the database.
+	FieldMotion = "motion"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -74,6 +81,9 @@ var Columns = []string{
 	FieldNewCollectionsOfBook,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
+	FieldSingleKeyShortcuts,
+	FieldShortcutKeys,
+	FieldMotion,
 	FieldInterfaceLanguage,
 }
 
@@ -104,6 +114,8 @@ var (
 	ReaderFetchAheadValidator func(int) error
 	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	ReaderFetchBehindValidator func(int) error
+	// DefaultSingleKeyShortcuts holds the default value on creation for the "single_key_shortcuts" field.
+	DefaultSingleKeyShortcuts bool
 	// InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	InterfaceLanguageValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -167,6 +179,18 @@ func DefaultShelfVisibilityValidator(dsv sharing.Visibility) error {
 		return nil
 	default:
 		return fmt.Errorf("usersettings: invalid enum value for default_shelf_visibility field: %q", dsv)
+	}
+}
+
+const DefaultMotion display.Motion = "system"
+
+// MotionValidator is a validator for the "motion" field enum values. It is called by the builders before save.
+func MotionValidator(m display.Motion) error {
+	switch m {
+	case "system", "reduce", "full":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for motion field: %q", m)
 	}
 }
 
@@ -241,6 +265,16 @@ func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
 // ByReaderFetchBehind orders the results by the reader_fetch_behind field.
 func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReaderFetchBehind, opts...).ToFunc()
+}
+
+// BySingleKeyShortcuts orders the results by the single_key_shortcuts field.
+func BySingleKeyShortcuts(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSingleKeyShortcuts, opts...).ToFunc()
+}
+
+// ByMotion orders the results by the motion field.
+func ByMotion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMotion, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

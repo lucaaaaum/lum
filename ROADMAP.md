@@ -458,72 +458,89 @@
 ### 1. Foundations and checks in CI
 
 - [ ] WCAG 2.2 level AA across the whole interface, the reader included, with 2.1.3, 2.3.3, 2.4.13 and 1.4.8 of level AAA.
-- [ ] Playwright end-to-end tests in CI.
-- [ ] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
-- [ ] Svelte's accessibility warnings failing `npm run check`.
-- [ ] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
-- [ ] "Skip to content" link on every screen, and "Skip to the book" in the reader.
-- [ ] Focus moved to the new screen's heading after every navigation.
-- [ ] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
-- [ ] One polite and one assertive live region in the root layout, for every status and error message.
-- [ ] Form errors tied to their fields, with focus on the first.
-- [ ] Every accessible name a translated message, and the locale in the root's `lang`.
-- [ ] Decorative icons hidden from screen readers, and every icon-only button named.
-- [ ] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
-- [ ] Every action done by dragging also possible without dragging.
-- [ ] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
-- [ ] Sign-in that accepts pasting and password managers.
-- [ ] Accessibility statement in the repository: target, known gaps and how to report.
-- [ ] Issue template for accessibility reports.
+- [x] Playwright end-to-end tests in CI.
+- [x] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
+- [x] Svelte's accessibility warnings failing `npm run check`.
+- [x] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
+- [x] "Skip to content" link on every screen, and "Skip to the book" in the reader.
+- [x] Focus moved to the new screen's heading after every navigation.
+- [x] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
+- [x] One polite and one assertive live region in the root layout, for every status and error message.
+- [x] Form errors tied to their fields, with focus on the first.
+- [x] Every accessible name a translated message, and the locale in the root's `lang`.
+- [x] Decorative icons hidden from screen readers, and every icon-only button named.
+- [x] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
+- [x] Every action done by dragging also possible without dragging.
+- [x] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
+- [x] Sign-in that accepts pasting and password managers.
+- [x] Accessibility statement in the repository: target, known gaps and how to report.
+- [x] Issue template for accessibility reports.
 
 ### 2. Keyboard
 
 - [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
-- [ ] Keyboard shortcuts across the interface, the reader included.
-- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
-- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
-- [ ] Single-character shortcuts turned off as a user setting (on by default).
-- [ ] Every shortcut remappable, as a user setting.
-- [ ] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
-- [ ] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
-- [ ] Roving focus with the arrow keys in the documents grid and the shelves.
-- [ ] Rating stars as an APG radio group.
-- [ ] Focus returned to the control that opened a dialog, popup or panel when it closes.
-- [ ] Keyboard flows (sign in, upload, find, read, highlight, note) tested in Playwright.
+- [x] Keyboard shortcuts across the interface, the reader included.
+- [x] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [x] Decide: the default shortcut map (lum's own, in ARCHITECTURE.md, with calibre's viewer keys as an alternative the user can choose).
+- [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
+- [x] Single-character shortcuts turned off as a user setting (on by default).
+- [x] Every shortcut remappable, as a user setting.
+- [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
+- [x] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
+- [x] Roving focus with the arrow keys in the documents grid and the shelves.
+- [x] Rating stars as an APG radio group.
+- [x] Focus returned to the control that opened a dialog, popup or panel when it closes.
+- [x] Keyboard flows (sign in, upload, find, read) tested in Playwright.
 
 ### 3. Themes and motion
 
-- [ ] Motion as a user setting: follow the system (default), reduce, or full.
-- [ ] Reduced motion: instant or faded page turns, a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
-- [ ] Festive themes with no flashing above three times a second, and any animation longer than five seconds pausable.
-- [ ] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), festive themes included.
-- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth.
-- [ ] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
-- [ ] `prefers-color-scheme` choosing light or dark until the user picks a theme.
-- [ ] High-contrast theme, chosen by `prefers-contrast: more`.
-- [ ] Opaque panels under `prefers-reduced-transparency`.
+Items marked *with the theme* wait for lum's own theme and its design guide.
+
+- [x] Motion as a user setting: follow the system (default), reduce, or full.
+- [x] Reduced motion: instant page turns, and no transition or animation anywhere in the interface.
+- [ ] Reduced motion, with the theme: a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
+- [ ] Festive themes, with the theme: no flashing above three times a second, and any animation longer than five seconds pausable.
+- [x] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), light, dark and the reader's palettes.
+- [ ] Contrast test over the festive themes' color pairs, with the theme.
+- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth, with the theme.
+- [x] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
+- [x] `prefers-color-scheme` choosing light or dark until the user picks a theme.
+- [ ] High-contrast theme, chosen by `prefers-contrast: more`, with the theme.
+- [x] Opaque panels under `prefers-reduced-transparency`.
+- [ ] Book's own animations and transitions stopped in the frame under reduced motion.
 
 ### 4. Screen readers in the reader
 
-- [ ] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
-- [ ] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
-- [ ] `lang` and `dir` set on a unit from the publication when the unit has none.
-- [ ] Page shown and position saved following focus and the selection inside the book.
-- [ ] Page turns announced in the live region, as a profile setting (on by default).
-- [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
-- [ ] Margin notes reachable by keyboard in the order of their passages.
-- [ ] Highlighting and notes from a keyboard selection.
-- [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
-- [ ] Notice on the document screen when a PDF has no text to read.
+- [x] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
+- [x] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
+- [x] `lang` and `dir` set on a unit from the publication when the unit has none.
+- [x] Page shown and position saved following focus and the selection inside the book.
+- [x] Page turns announced in the live region, as a profile setting (on by default).
+- [x] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
+- [x] Margin notes reachable by keyboard in the order of their passages.
+- [x] Highlighting and notes from a keyboard selection.
+- [x] Keyboard flows of highlighting and writing a note tested in Playwright.
+- [x] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
+- [x] Notice on the document screen when a PDF has no text to read.
+- [ ] `j` and `k` reaching the annotations of the chapters before and after the one shown.
 - [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.
 
 ### 5. The books' own accessibility
 
-- [ ] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
-- [ ] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
-- [ ] Filters on the documents screen by ways of reading and by hazards.
+- [x] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
+- [x] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
+- [x] Filters on the documents screen by ways of reading and by hazards.
 - [ ] Accessibility metadata in the OPDS feed.
-- [ ] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
+- [ ] Accessibility metadata read from the files uploaded before lum read it.
+- [x] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
+
+## Performance
+
+- [ ] Benchmark in CI: the main screens (sign in, documents, a document, the reader turning pages) loaded and used in Chromium with the CPU throttled and a slow network, measuring load (LCP), responsiveness (INP and long tasks), layout shifts (CLS), the JavaScript and CSS shipped and memory, failing a pull request that passes a limit or worsens beyond a margin.
+- [ ] Profiles of the slowest devices in the benchmark: an old low-end Android phone, the browser of an E Ink reader and a low-end laptop, each with its CPU slowdown, screen and network.
+- [ ] Decide: the benchmark's limits and margins, per profile.
+- [ ] Budget for the size of the interface's JavaScript, CSS and fonts, checked in CI.
+- [ ] Rich textures and shadows costing about the same as the plain version, measured by the benchmark against the plain theme.
 
 ## AI
 

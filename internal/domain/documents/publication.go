@@ -14,8 +14,15 @@ import (
 // how many pages a unit fills depends on the reader's typeface, size and
 // screen.
 type Publication struct {
-	Layout          Layout
-	Direction       Direction
+	Layout    Layout
+	Direction Direction
+	// Language is the publication's main language as a BCP 47 tag, which
+	// the reader gives a unit that names none of its own; empty when the
+	// format does not tell.
+	Language string
+	// Textless tells that no unit holds text, as in a scanned PDF never put
+	// through OCR, so a screen reader finds nothing to read in it.
+	Textless        bool
 	ReadingOrder    []Unit
 	TableOfContents []Heading
 	Resources       []Resource

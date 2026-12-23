@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ShortcutSettings from '#lib/components/shortcut-settings.svelte';
+	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -22,7 +24,8 @@
 
 	type Settings = Omit<components['schemas']['SettingsDto'], '$schema'>;
 	// An empty language leaves it to each device, as the API takes it.
-	type Draft = Required<Settings>;
+	// The shortcuts save as they change, on their own section.
+	type Draft = Required<Omit<Settings, 'single_key_shortcuts' | 'shortcut_keys'>>;
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
@@ -48,6 +51,7 @@
 		new_collections_of_book,
 		reader_fetch_ahead,
 		reader_fetch_behind,
+		motion,
 		interface_language
 	}: Settings): Draft {
 		return {
@@ -61,6 +65,7 @@
 			new_collections_of_book,
 			reader_fetch_ahead,
 			reader_fetch_behind,
+			motion,
 			interface_language: interface_language ?? ''
 		};
 	}
@@ -138,6 +143,19 @@
 						})
 					},
 					...locales.map((locale) => ({ value: locale, label: nameOf(locale), lang: locale }))
+				]}
+			/>
+
+			<h2 class="border-t pt-6 text-lg font-medium">{m.display()}</h2>
+			<ChoiceField
+				bind:value={draft.motion}
+				name="motion"
+				legend={m.motion()}
+				description={m.motion_description()}
+				options={[
+					{ value: 'system', label: m.motion_system(), hint: m.motion_system_hint() },
+					{ value: 'reduce', label: m.motion_reduce(), hint: m.motion_reduce_hint() },
+					{ value: 'full', label: m.motion_full(), hint: m.motion_full_hint() }
 				]}
 			/>
 
@@ -278,11 +296,13 @@
 						{m.discard_changes()}
 					</Button>
 				{:else if save.isSuccess}
-					<span class="text-sm text-muted-foreground" role="status">{m.saved()}</span>
+					<span class="text-sm text-muted-foreground" {@attach announced()}>{m.saved()}</span>
 				{/if}
 			</div>
 		</form>
 	{/if}
+
+	<ShortcutSettings />
 
 	<ProfileList />
 </div>

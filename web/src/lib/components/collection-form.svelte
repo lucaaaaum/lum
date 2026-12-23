@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fieldErrorsOf, focusFirstInvalid } from '#lib/field-errors.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import {
 		type AnnotationCollection,
@@ -125,6 +126,15 @@
 					}),
 		onSuccess: () => (open = false)
 	}));
+
+	let form = $state<HTMLFormElement>();
+	const errors = $derived(fieldErrorsOf(save.error, { 409: { name: m.collection_name_taken() } }));
+
+	$effect(() => {
+		if (save.error) {
+			focusFirstInvalid(form);
+		}
+	});
 </script>
 
 <Dialog.Root bind:open>
@@ -133,13 +143,14 @@
 			<Dialog.Title>{collection ? m.collection_edit() : m.collection_new()}</Dialog.Title>
 		</Dialog.Header>
 		<form
+			bind:this={form}
 			class="grid gap-5"
 			onsubmit={(event) => {
 				event.preventDefault();
 				save.mutate();
 			}}
 		>
-			<CollectionFields bind:name bind:color />
+			<CollectionFields bind:name bind:color nameError={errors.name} />
 			{#if collection || documentId}
 				<SwitchField
 					bind:checked={oneBook}
@@ -149,13 +160,10 @@
 					disabled={!scopeChangeable}
 				/>
 			{/if}
-			{#if save.error}
+			{#if save.error && !errors.name}
 				<Alert.Root variant="destructive">
 					<Alert.Description>
-						{describe(save.error, instance, {
-							409: m.collection_name_taken(),
-							422: m.collection_spans_several_books()
-						})}
+						{describe(save.error, instance, { 422: m.collection_spans_several_books() })}
 					</Alert.Description>
 				</Alert.Root>
 			{/if}
