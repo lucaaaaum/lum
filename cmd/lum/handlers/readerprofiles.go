@@ -39,7 +39,7 @@ type CreateReaderProfileRequest struct {
 		Name               string              `json:"name" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
 		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book; left out, the profile takes the default, pages"`
 		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages; left out, the profile takes the default, the next one"`
-		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2"`
+		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages; left out, the profile takes the default, 2"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size; left out, the profile takes the default, 100"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height); left out, the profile takes the default, 1.5"`
 		Typeface           *reader.Typeface    `json:"typeface,omitempty" enum:"serif,sans_serif,literata,atkinson_hyperlegible,open_dyslexic,publisher" doc:"Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose; left out, the profile takes the default, the system's serif"`
@@ -68,7 +68,7 @@ type UpdateReaderProfileRequest struct {
 		Name               *string             `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the profile, such as the device it is for; unique among the user's profiles"`
 		Flow               *reader.Flow        `json:"flow,omitempty" enum:"paged,scrolled" doc:"How the reader moves through a book"`
 		WheelPaging        *reader.WheelPaging `json:"wheel_paging,omitempty" enum:"forward,backward,off" doc:"Which page turning the mouse wheel down shows while the reader turns pages"`
-		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text a page shows at most, while the reader turns pages"`
+		ColumnCount        *int                `json:"column_count,omitempty" minimum:"1" maximum:"4" doc:"How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages"`
 		FontSize           *int                `json:"font_size,omitempty" minimum:"1" doc:"Size of the text, as a percentage of the default size"`
 		LineHeight         *float64            `json:"line_height,omitempty" minimum:"1" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height)"`
 		Typeface           *reader.Typeface    `json:"typeface,omitempty" enum:"serif,sans_serif,literata,atkinson_hyperlegible,open_dyslexic,publisher" doc:"Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose"`

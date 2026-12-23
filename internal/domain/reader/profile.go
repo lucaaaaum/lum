@@ -81,7 +81,8 @@ func (Palette) Values() []string {
 	}
 }
 
-// MaxColumnCount is the most columns of text a page may show.
+// MaxColumnCount is the most columns of text, or pages of a fixed layout, that
+// may show at once.
 const MaxColumnCount = 4
 
 // Settings are the reader settings a profile may set. A profile keeps only
@@ -91,8 +92,9 @@ type Settings struct {
 	Flow Flow
 	// WheelPaging is which page turning the mouse wheel down shows.
 	WheelPaging WheelPaging
-	// ColumnCount is how many columns of text a page shows at most; a screen too
-	// narrow for them shows fewer, since the size of the text comes first.
+	// ColumnCount is how many columns of text, or pages of a fixed layout, show at
+	// once at most; a screen too small for them shows fewer, since the size of the
+	// text comes first.
 	ColumnCount int
 	// FontSize is a percentage of the System Default's size, which is itself
 	// relative to the browser's.

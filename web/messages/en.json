@@ -171,7 +171,7 @@
 	"reader_scrolled": "Scrolling",
 	"reader_scrolled_hint": "Scroll through each chapter.",
 	"reader_columns": "Columns",
-	"reader_columns_hint": "How many columns of text a page shows, at most. A PDF’s pages stay as they are.",
+	"reader_columns_hint": "How many columns of text show at once, at most. For a PDF, how many whole pages, side by side.",
 	"reader_columns_fewer": "With text this size, this screen fits fewer columns than the {chosen} chosen: {shown}.",
 	"reader_wheel_paging": "Mouse wheel",
 	"reader_wheel_paging_hint": "Which way the mouse wheel or the touchpad turns the pages.",
