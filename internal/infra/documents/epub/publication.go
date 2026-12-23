@@ -24,7 +24,7 @@ func (Format) Publication(ctx context.Context, r io.ReaderAt, size int64) (*docu
 	if err != nil {
 		return nil, err
 	}
-	publication := &documents.Publication{Layout: b.layout, Direction: b.direction}
+	publication := &documents.Publication{Layout: b.layout, Direction: b.direction, Language: b.language}
 	var resources idSet
 	for _, s := range b.spine {
 		if err := ctx.Err(); err != nil {

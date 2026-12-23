@@ -33,6 +33,7 @@ type ProfileDto struct {
 	NotePopups         ProfileSwitchDto      `json:"note_popups" doc:"Whether pointing at a footnote reference shows the note in a popup"`
 	LinkPopups         ProfileSwitchDto      `json:"link_popups" doc:"Whether pointing at a link to another part of the book previews where it leads in a popup"`
 	ExternalLinkPopups ProfileSwitchDto      `json:"external_link_popups" doc:"Whether pointing at a link outside the book shows where it leads in a popup"`
+	AnnouncePages      ProfileSwitchDto      `json:"announce_pages" doc:"Whether each page turned to is announced to screen readers, with where in the chapter it is"`
 }
 
 type ProfileFlowDto struct {
@@ -139,6 +140,7 @@ func ProfileFromEntity(profile *ent.ReaderProfile, account *ent.UserSettings, li
 		NotePopups:         switchOf(profile.NotePopups, defaults.NotePopups),
 		LinkPopups:         switchOf(profile.LinkPopups, defaults.LinkPopups),
 		ExternalLinkPopups: switchOf(profile.ExternalLinkPopups, defaults.ExternalLinkPopups),
+		AnnouncePages:      switchOf(profile.AnnouncePages, defaults.AnnouncePages),
 	}
 }
 

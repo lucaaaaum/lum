@@ -38,6 +38,7 @@ type book struct {
 	ncxId     string
 	layout    documents.Layout
 	direction documents.Direction
+	language  string
 	// deobfuscate holds, by path, how to restore the fonts the publisher
 	// obfuscated so they could not be copied out of the book by hand.
 	deobfuscate map[string]func([]byte)
@@ -164,7 +165,8 @@ type opfPackage struct {
 			Id    string `xml:"id,attr"`
 			Value string `xml:",chardata"`
 		} `xml:"http://purl.org/dc/elements/1.1/ identifier"`
-		Metas []struct {
+		Languages []string `xml:"http://purl.org/dc/elements/1.1/ language"`
+		Metas     []struct {
 			Property string `xml:"property,attr"`
 			Name     string `xml:"name,attr"`
 			Content  string `xml:"content,attr"`
@@ -218,6 +220,13 @@ func (b *book) index(packagePath string, pkg opfPackage) {
 	for _, meta := range pkg.Metadata.Metas {
 		if meta.Property == "rendition:layout" && strings.TrimSpace(meta.Value) == "pre-paginated" {
 			b.layout = documents.LayoutFixed
+		}
+	}
+	// The first language listed is the publication's main one.
+	for _, language := range pkg.Metadata.Languages {
+		if language = strings.TrimSpace(language); language != "" {
+			b.language = language
+			break
 		}
 	}
 	switch pkg.Spine.Direction {

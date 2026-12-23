@@ -16,9 +16,8 @@ Automated checks find only part of the problems, so the main flows are also trie
 
 lum is a work in progress, and these parts are known not to meet the target yet. Each is planned, in this order, in the [roadmap](ROADMAP.md#accessibility):
 
-- Keyboard: highlighting a passage and writing a note need a pointer, until a selection made with the keyboard can be highlighted;
 - Motion: a book's own animations keep moving inside the reader when motion is reduced;
-- Screen readers in the reader: page turns, highlights and margin notes are not announced yet, and moving through a book with a screen reader does not yet turn its pages;
+- Screen readers in the reader: `j` and `k` move only between the annotations of the chapter shown, and the reader has not yet been tried by hand with every screen reader the release checklist names;
 - The books' own accessibility: lum does not yet read or show a book's accessibility metadata.
 
 ## Reporting a problem

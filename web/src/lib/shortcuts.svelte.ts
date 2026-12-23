@@ -21,7 +21,17 @@ export const actions = {
 	contents: { keys: 't', where: 'reader', label: () => m.reader_contents() },
 	annotations: { keys: 'a', where: 'reader', label: () => m.annotations() },
 	bookmark: { keys: 'b', where: 'reader', label: () => m.shortcut_bookmark() },
-	profiles: { keys: 'p', where: 'reader', label: () => m.reader_settings() }
+	profiles: { keys: 'p', where: 'reader', label: () => m.reader_settings() },
+	next_annotation: { keys: 'j', where: 'reader', label: () => m.shortcut_next_annotation() },
+	previous_annotation: {
+		keys: 'k',
+		where: 'reader',
+		label: () => m.shortcut_previous_annotation()
+	},
+	open_annotation: { keys: 'o', where: 'reader', label: () => m.shortcut_open_annotation() },
+	highlight: { keys: 'h', where: 'reader', label: () => m.shortcut_highlight() },
+	note: { keys: 'n', where: 'reader', label: () => m.shortcut_note() },
+	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() }
 } as const satisfies Record<string, { keys: string; where: Place; label: () => string }>;
 
 export type Action = keyof typeof actions;

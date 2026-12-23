@@ -162,6 +162,11 @@ func ExternalLinkPopups(v bool) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldExternalLinkPopups, v))
 }
 
+// AnnouncePages applies equality check predicate on the "announce_pages" field. It's identical to AnnouncePagesEQ.
+func AnnouncePages(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldAnnouncePages, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldCreatedAt, v))
@@ -1305,6 +1310,26 @@ func ExternalLinkPopupsIsNil() predicate.ReaderProfile {
 // ExternalLinkPopupsNotNil applies the NotNil predicate on the "external_link_popups" field.
 func ExternalLinkPopupsNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldExternalLinkPopups))
+}
+
+// AnnouncePagesEQ applies the EQ predicate on the "announce_pages" field.
+func AnnouncePagesEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldAnnouncePages, v))
+}
+
+// AnnouncePagesNEQ applies the NEQ predicate on the "announce_pages" field.
+func AnnouncePagesNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldAnnouncePages, v))
+}
+
+// AnnouncePagesIsNil applies the IsNil predicate on the "announce_pages" field.
+func AnnouncePagesIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldAnnouncePages))
+}
+
+// AnnouncePagesNotNil applies the NotNil predicate on the "announce_pages" field.
+func AnnouncePagesNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldAnnouncePages))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.
