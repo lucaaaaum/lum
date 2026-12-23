@@ -7,6 +7,19 @@
 	box-shadow: var(--elevation-2);
 }
 
+/*
+ * A cover lum draws, for a book whose file brings none, is bound in cloth of
+ * the book's own color, with its lettering light on it (R42).
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div {
+	background: var(--cloth);
+	color: #f7f3ea;
+}
+
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div > p + p {
+	color: rgb(247 243 234 / 0.85);
+}
+
 /* The spine on a cover's left edge (R42). */
 :is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
 	content: '';
@@ -58,6 +71,10 @@
 	}
 	:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
 		display: none;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		:is([data-slot='sheet'], [data-slot='shelf-card']) {
+		border: 1px solid CanvasText;
 	}
 }
 

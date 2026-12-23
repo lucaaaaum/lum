@@ -136,7 +136,7 @@
 		{:else if passages.data}
 			<ul class="grid gap-4">
 				{#each passages.data.items ?? [] as passage (passage.id)}
-					<li class="overflow-hidden rounded-lg border">
+					<li data-slot="sheet" class="overflow-hidden rounded-lg border">
 						{#if passage.document}
 							{@const document = passage.document}
 							{@const authors = authorListOf(document)}

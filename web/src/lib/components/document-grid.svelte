@@ -62,6 +62,7 @@
 				<a
 					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
 					data-document={document.id}
+					data-slot="document-title"
 					aria-keyshortcuts={ariaKeys('read')}
 					class="line-clamp-2 min-h-6 rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
 				>

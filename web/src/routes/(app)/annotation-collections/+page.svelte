@@ -118,6 +118,7 @@
 						href={resolve('/(app)/annotation-collections/[collection_id]', {
 							collection_id: collection.id
 						})}
+						data-slot="sheet"
 						class="grid gap-1 rounded-lg border p-4 transition-colors hover:bg-muted/50"
 					>
 						<span class="flex min-w-0 items-center gap-2">
