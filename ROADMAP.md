@@ -318,7 +318,10 @@
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
-- [ ] Skeuomorphic theme (a wooden bookcase…), optional, never the default look (DESIGN.md R24).
+- [ ] "Paper and light" theme, the default look: light skeuomorphism that anyone understands at once, with paper sheets on one scale of elevation, a single light from above, frosted glass only on the floating navigation bars, covers with a spine, a thin ribbon bookmark in the cover's color, notes as paper bubbles and soft highlighter (DESIGN.md R21, R24, R32–R38, R42).
+- [ ] "Card-catalog desk" theme, optional: medium skeuomorphism after a 1950s public library, with a felt desk, cardboard folder tabs in the navigation, typed catalog cards beside the covers, a card bookmark on a string, sticky notes and colored-pencil underlines (DESIGN.md R24, R28, R29).
+- [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
+- [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
 - [ ] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
@@ -450,6 +453,8 @@
 - [ ] Optional recall prompt at the end of a chapter.
 - [ ] Spaced review of the reader's highlights.
 - [ ] "Previously" summary when a book is reopened after a pause.
+- [ ] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
+- [ ] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).
