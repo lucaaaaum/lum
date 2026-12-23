@@ -11,6 +11,7 @@ import { administrator, library, reader, stateFile, type Library } from './libra
 export default async function setup(config: FullConfig) {
 	const baseURL = config.projects[0].use.baseURL!;
 	const api = await request.newContext({ baseURL: `${baseURL}/api/v1/` });
+	await mkdir(new URL('.state/', import.meta.url), { recursive: true });
 
 	await expectOk(api.post('auth/register', { data: administrator }));
 	const { token } = await json<{ token: string }>(
@@ -102,7 +103,6 @@ export default async function setup(config: FullConfig) {
 		palettes,
 		agentId: agents.items[0]?.id
 	};
-	await mkdir(new URL('.state/', import.meta.url), { recursive: true });
 	await writeFile(stateFile, JSON.stringify(saved));
 	await writeFile(
 		library.storageState,
