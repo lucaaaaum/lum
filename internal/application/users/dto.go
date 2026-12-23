@@ -43,6 +43,7 @@ type SettingsDto struct {
 	SingleKeyShortcuts          bool               `json:"single_key_shortcuts" doc:"Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)"`
 	ShortcutKeys                keyboard.Keys      `json:"shortcut_keys" doc:"The keys the user chose for the interface's actions, by action, such as {\"contents\": \"Alt+t\"} or {\"go_documents\": \"g d\"}; an action left out keeps the interface's default"`
 	Motion                      display.Motion     `json:"motion" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
+	Theme                       display.Theme      `json:"theme" enum:"paper,desk,plain" doc:"The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes"`
 	InterfaceLanguage           string             `json:"interface_language,omitempty" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's"`
 }
 
@@ -64,6 +65,7 @@ func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *Setti
 		SingleKeyShortcuts:          s.SingleKeyShortcuts,
 		ShortcutKeys:                keysOrNone(s.ShortcutKeys),
 		Motion:                      s.Motion,
+		Theme:                       s.Theme,
 		InterfaceLanguage:           valueOrEmpty(s.InterfaceLanguage),
 	}
 }

@@ -233,6 +233,20 @@ func (_c *UserSettingsCreate) SetNillableMotion(v *display.Motion) *UserSettings
 	return _c
 }
 
+// SetTheme sets the "theme" field.
+func (_c *UserSettingsCreate) SetTheme(v display.Theme) *UserSettingsCreate {
+	_c.mutation.SetTheme(v)
+	return _c
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableTheme(v *display.Theme) *UserSettingsCreate {
+	if v != nil {
+		_c.SetTheme(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -349,6 +363,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultMotion
 		_c.mutation.SetMotion(v)
 	}
+	if _, ok := _c.mutation.Theme(); !ok {
+		v := usersettings.DefaultTheme
+		_c.mutation.SetTheme(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -439,6 +457,14 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.Motion(); ok {
 		if err := usersettings.MotionValidator(v); err != nil {
 			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Theme(); !ok {
+		return &ValidationError{Name: "theme", err: errors.New(`ent: missing required field "UserSettings.theme"`)}
+	}
+	if v, ok := _c.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
@@ -543,6 +569,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Motion(); ok {
 		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
 		_node.Motion = value
+	}
+	if value, ok := _c.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+		_node.Theme = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

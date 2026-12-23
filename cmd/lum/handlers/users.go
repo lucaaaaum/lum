@@ -66,6 +66,7 @@ type UpdateSettingsRequest struct {
 		SingleKeyShortcuts          *bool               `json:"single_key_shortcuts,omitempty" doc:"Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)"`
 		ShortcutKeys                *keyboard.Keys      `json:"shortcut_keys,omitempty" doc:"The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default"`
 		Motion                      *display.Motion     `json:"motion,omitempty" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
+		Theme                       *display.Theme      `json:"theme,omitempty" enum:"paper,desk,plain" doc:"The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes"`
 		InterfaceLanguage           *string             `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
 	}
 }
@@ -218,6 +219,7 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		SingleKeyShortcuts:          request.Body.SingleKeyShortcuts,
 		ShortcutKeys:                request.Body.ShortcutKeys,
 		Motion:                      request.Body.Motion,
+		Theme:                       request.Body.Theme,
 		InterfaceLanguage:           interfaceLanguage,
 	}, instance.ReaderFetch)
 	if errors.Is(err, documents.ErrAboveReaderFetchLimit) || errors.Is(err, keyboard.ErrInvalidKeys) {

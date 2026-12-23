@@ -50,6 +50,8 @@ const (
 	FieldShortcutKeys = "shortcut_keys"
 	// FieldMotion holds the string denoting the motion field in the database.
 	FieldMotion = "motion"
+	// FieldTheme holds the string denoting the theme field in the database.
+	FieldTheme = "theme"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -84,6 +86,7 @@ var Columns = []string{
 	FieldSingleKeyShortcuts,
 	FieldShortcutKeys,
 	FieldMotion,
+	FieldTheme,
 	FieldInterfaceLanguage,
 }
 
@@ -194,6 +197,18 @@ func MotionValidator(m display.Motion) error {
 	}
 }
 
+const DefaultTheme display.Theme = "paper"
+
+// ThemeValidator is a validator for the "theme" field enum values. It is called by the builders before save.
+func ThemeValidator(t display.Theme) error {
+	switch t {
+	case "paper", "desk", "plain":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for theme field: %q", t)
+	}
+}
+
 // OrderOption defines the ordering options for the UserSettings queries.
 type OrderOption func(*sql.Selector)
 
@@ -275,6 +290,11 @@ func BySingleKeyShortcuts(opts ...sql.OrderTermOption) OrderOption {
 // ByMotion orders the results by the motion field.
 func ByMotion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMotion, opts...).ToFunc()
+}
+
+// ByTheme orders the results by the theme field.
+func ByTheme(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTheme, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

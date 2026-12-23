@@ -79,6 +79,10 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("motion").
 			GoType(display.Motion("")).
 			Default(string(display.MotionSystem)),
+		// The look of the interface, which never changes its layout.
+		field.Enum("theme").
+			GoType(display.Theme("")).
+			Default(string(display.ThemePaper)),
 		// The language the interface speaks to the user, as a BCP 47 tag;
 		// NULL leaves it to each device.
 		field.String("interface_language").

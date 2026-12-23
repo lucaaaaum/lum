@@ -30193,6 +30193,7 @@ type UserSettingsMutation struct {
 	single_key_shortcuts          *bool
 	shortcut_keys                 *keyboard.Keys
 	motion                        *display.Motion
+	theme                         *display.Theme
 	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
@@ -30963,6 +30964,42 @@ func (m *UserSettingsMutation) ResetMotion() {
 	m.motion = nil
 }
 
+// SetTheme sets the "theme" field.
+func (m *UserSettingsMutation) SetTheme(d display.Theme) {
+	m.theme = &d
+}
+
+// Theme returns the value of the "theme" field in the mutation.
+func (m *UserSettingsMutation) Theme() (r display.Theme, exists bool) {
+	v := m.theme
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTheme returns the old "theme" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldTheme(ctx context.Context) (v display.Theme, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTheme is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTheme requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTheme: %w", err)
+	}
+	return oldValue.Theme, nil
+}
+
+// ResetTheme resets all changes to the "theme" field.
+func (m *UserSettingsMutation) ResetTheme() {
+	m.theme = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -31073,7 +31110,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -31122,6 +31159,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.motion != nil {
 		fields = append(fields, usersettings.FieldMotion)
 	}
+	if m.theme != nil {
+		fields = append(fields, usersettings.FieldTheme)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -31165,6 +31205,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ShortcutKeys()
 	case usersettings.FieldMotion:
 		return m.Motion()
+	case usersettings.FieldTheme:
+		return m.Theme()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -31208,6 +31250,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldShortcutKeys(ctx)
 	case usersettings.FieldMotion:
 		return m.OldMotion(ctx)
+	case usersettings.FieldTheme:
+		return m.OldTheme(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -31330,6 +31374,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMotion(v)
+		return nil
+	case usersettings.FieldTheme:
+		v, ok := value.(display.Theme)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTheme(v)
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
@@ -31488,6 +31539,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldMotion:
 		m.ResetMotion()
+		return nil
+	case usersettings.FieldTheme:
+		m.ResetTheme()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()
