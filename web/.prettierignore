@@ -13,3 +13,7 @@ build/
 # Written by the Go tests, and generated from it
 src/lib/api/openapi.json
 src/lib/api/schema.d.ts
+# Written by Playwright
+/test-results/
+/playwright-report/
+/e2e/.state/

@@ -38,13 +38,13 @@
 				document too, while the authors' links sit above it. -->
 				<a
 					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
-					class="line-clamp-2 rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
+					class="line-clamp-2 min-h-6 rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
 				>
 					{titleOf(document)}
 				</a>
 				{#if authors.length > 0}
-					<p class="relative z-10 line-clamp-1 text-xs break-words text-muted-foreground">
-						<AuthorLinks {authors} class="hover:text-foreground" />
+					<p class="relative z-10 line-clamp-1 text-xs leading-6 break-words text-muted-foreground">
+						<AuthorLinks {authors} class="py-1 hover:text-foreground" />
 					</p>
 				{/if}
 				{#if document.reading}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
+	import SkipLink from '#lib/components/skip-link.svelte';
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -556,9 +558,11 @@
 	]}
 	style:--reader-background={colors.background}
 	style:--reader-text={colors.text}
+	style:--focus-ring={colors.text}
 	style:--reader-panel="color-mix(in srgb, {colors.background}
 	{isDark(colors.background) ? 90 : 35}%, white)"
 >
+	<SkipLink target="book" label={m.skip_to_book()} />
 	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4">
 		<Button
 			variant="ghost"
@@ -570,7 +574,7 @@
 			<ChevronLeft />
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
-			<span class="font-medium">{title}</span>
+			<h1 class="inline font-medium">{title}</h1>
 			{#if authors.length > 0}<span class="text-current/70">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
@@ -759,7 +763,7 @@
 		</Sheet.Root>
 	</header>
 
-	<main class="relative min-h-0 flex-1">
+	<main id="content" class="relative min-h-0 flex-1">
 		{#if publication.error || document.error}
 			<div class="mx-auto max-w-xl p-4">
 				<Alert.Root variant="destructive">
@@ -854,11 +858,8 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div
-					class="absolute inset-0 grid place-items-center bg-(--reader-background)"
-					role="status"
-				>
-					<span class="flex items-center gap-2 text-sm text-current/70">
+				<div class="absolute inset-0 grid place-items-center bg-(--reader-background)">
+					<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -866,9 +867,8 @@
 			{#if elsewhere}
 				<div
 					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-sm"
-					role="status"
 				>
-					<p class="min-w-0 flex-1">
+					<p class="min-w-0 flex-1" {@attach announced()}>
 						{tracker?.openedElsewhere
 							? m.reading_stopped_at(elsewhere)
 							: m.reading_elsewhere(elsewhere)}
@@ -884,11 +884,14 @@
 			{#if tracker?.finished}
 				<div
 					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-3 text-sm shadow-lg"
-					role="status"
+					role="group"
+					aria-label={m.reading_finished()}
 					onpointerenter={() => clearTimeout(finishedTimer)}
 					onpointerleave={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
+					onfocusin={() => clearTimeout(finishedTimer)}
+					onfocusout={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
 				>
-					<span class="flex items-center gap-2 font-medium">
+					<span class="flex items-center gap-2 font-medium" {@attach announced()}>
 						<Check class="size-4" aria-hidden="true" />{m.reading_finished()}
 					</span>
 					<span class="flex items-center gap-2">
@@ -907,8 +910,8 @@
 				</div>
 			{/if}
 		{:else if !asking}
-			<div class="grid h-full place-items-center" role="status">
-				<span class="flex items-center gap-2 text-sm text-current/70">
+			<div class="grid h-full place-items-center">
+				<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>

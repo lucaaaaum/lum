@@ -549,5 +549,8 @@
 	"annotations_export_markdown_hint": "To read or keep in a notes app: each passage quoted under its chapter, with its note, groups and date.",
 	"annotations_export_json_ld": "Web Annotations (JSON-LD)",
 	"annotations_export_json_ld_hint": "For other programs, in the W3C standard for annotations, each passage found by its place in the book and by its text.",
-	"annotations_export_download": "Download"
+	"annotations_export_download": "Download",
+	"skip_to_content": "Skip to content",
+	"skip_to_book": "Skip to the book",
+	"close": "Close"
 }

@@ -17,3 +17,8 @@ project.inlang/cache/
 
 # Generated from the OpenAPI document
 src/lib/api/schema.d.ts
+
+# Playwright
+/test-results
+/playwright-report
+/e2e/.state

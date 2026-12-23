@@ -844,6 +844,7 @@ ${layout}
 		></div>
 		<iframe
 			bind:this={frame}
+			id="book"
 			{title}
 			sandbox="allow-scripts"
 			srcdoc={document}

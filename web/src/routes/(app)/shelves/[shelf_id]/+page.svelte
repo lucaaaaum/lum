@@ -93,7 +93,7 @@
 				</p>
 			</div>
 			{#if shown.can_edit}
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					<Button size="sm" onclick={() => (choosing = true)}>
 						<ListPlus />{m.shelf_add_documents()}
 					</Button>

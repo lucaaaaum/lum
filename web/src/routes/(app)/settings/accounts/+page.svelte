@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -100,7 +101,7 @@
 					</Alert.Description>
 				</Alert.Root>
 			{:else if create.data}
-				<p class="text-sm text-muted-foreground" role="status">
+				<p class="text-sm text-muted-foreground" {@attach announced()}>
 					{m.account_created({ username: create.data.username })}
 				</p>
 			{/if}

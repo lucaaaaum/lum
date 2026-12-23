@@ -22,7 +22,8 @@
 	--accent-foreground: oklch(0.205 0 0);
 	--destructive: oklch(0.577 0.245 27.325);
 	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
+	/* The boundary of a field, which contrasts 3:1 with the page (WCAG 1.4.11). */
+	--input: oklch(0.6 0 0);
 	--ring: oklch(0.708 0 0);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
@@ -38,6 +39,7 @@
 	--sidebar-accent-foreground: oklch(0.205 0 0);
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
+	--focus-ring: oklch(0.205 0 0);
 }
 
 .dark {
@@ -57,7 +59,7 @@
 	--accent-foreground: oklch(0.985 0 0);
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
+	--input: oklch(0.6 0 0);
 	--ring: oklch(0.556 0 0);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
@@ -72,6 +74,7 @@
 	--sidebar-accent-foreground: oklch(0.985 0 0);
 	--sidebar-border: oklch(1 0 0 / 10%);
 	--sidebar-ring: oklch(0.556 0 0);
+	--focus-ring: oklch(0.922 0 0);
 }
 
 @theme inline {
@@ -118,12 +121,47 @@
 
 @layer base {
 	* {
-		@apply border-border outline-ring/50;
+		@apply border-border;
+		/* The focus color from the start, so a control that animates its
+		colors never shows a fainter outline on its way to it. */
+		outline-color: var(--focus-ring);
 	}
 	body {
 		@apply bg-background text-foreground;
 	}
 	html {
 		@apply font-sans;
+	}
+}
+
+/*
+ * Outside every layer, so it wins over a component's outline-none: focus is
+ * always shown by a solid outline 2 CSS pixels thick, off the control, in a
+ * color contrasting at least 3:1 with the background (WCAG 2.4.7, 2.4.13).
+ */
+:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+/*
+ * On a touch screen, controls take at least 44 by 44 CSS pixels, the size of
+ * a fingertip; links inside a sentence keep the size of their text.
+ */
+@media (pointer: coarse) {
+	:where(
+		button,
+		select,
+		summary,
+		input:not([type='hidden'], [type='checkbox'], [type='radio']),
+		[role='button'],
+		[role='tab'],
+		[role='menuitem'],
+		[role='option'],
+		a[data-slot='button'],
+		nav a
+	) {
+		min-height: 44px;
+		min-width: 44px;
 	}
 }

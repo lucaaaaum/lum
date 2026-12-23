@@ -414,23 +414,23 @@
 ### 1. Foundations and checks in CI
 
 - [ ] WCAG 2.2 level AA across the whole interface, the reader included, with 2.1.3, 2.3.3, 2.4.13 and 1.4.8 of level AAA.
-- [ ] Playwright end-to-end tests in CI.
-- [ ] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
-- [ ] Svelte's accessibility warnings failing `npm run check`.
-- [ ] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
-- [ ] "Skip to content" link on every screen, and "Skip to the book" in the reader.
-- [ ] Focus moved to the new screen's heading after every navigation.
-- [ ] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
-- [ ] One polite and one assertive live region in the root layout, for every status and error message.
-- [ ] Form errors tied to their fields, with focus on the first.
-- [ ] Every accessible name a translated message, and the locale in the root's `lang`.
-- [ ] Decorative icons hidden from screen readers, and every icon-only button named.
-- [ ] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
-- [ ] Every action done by dragging also possible without dragging.
-- [ ] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
-- [ ] Sign-in that accepts pasting and password managers.
-- [ ] Accessibility statement in the repository: target, known gaps and how to report.
-- [ ] Issue template for accessibility reports.
+- [x] Playwright end-to-end tests in CI.
+- [x] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
+- [x] Svelte's accessibility warnings failing `npm run check`.
+- [x] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
+- [x] "Skip to content" link on every screen, and "Skip to the book" in the reader.
+- [x] Focus moved to the new screen's heading after every navigation.
+- [x] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
+- [x] One polite and one assertive live region in the root layout, for every status and error message.
+- [x] Form errors tied to their fields, with focus on the first.
+- [x] Every accessible name a translated message, and the locale in the root's `lang`.
+- [x] Decorative icons hidden from screen readers, and every icon-only button named.
+- [x] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
+- [x] Every action done by dragging also possible without dragging.
+- [x] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
+- [x] Sign-in that accepts pasting and password managers.
+- [x] Accessibility statement in the repository: target, known gaps and how to report.
+- [x] Issue template for accessibility reports.
 
 ### 2. Keyboard
 
