@@ -110,6 +110,8 @@ jobs:
         run: nix develop ..#web --command npm run lint
       - name: Check types
         run: nix develop ..#web --command npm run check
+      - name: Test
+        run: nix develop ..#web --command npm test
 
   # Every screen in a browser, checked against WCAG 2.2 AA (see
   # ACCESSIBILITY.md), on a lum of its own with an empty database.

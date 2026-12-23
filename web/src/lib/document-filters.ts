@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import type { components, operations } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -57,7 +58,15 @@ export function filtersFrom(params: Pick<URLSearchParams, 'get' | 'getAll'>): Do
 	return filters;
 }
 
-export function searchOf(filters: DocumentFilters): string {
+/**
+ * The address of the documents screen showing the filters, whole, so a link
+ * or a navigation never adds a second `?` of its own.
+ */
+export function documentsHref(filters: DocumentFilters): string {
+	return resolve('/(app)/documents') + searchOf(filters);
+}
+
+function searchOf(filters: DocumentFilters): string {
 	const params = new URLSearchParams();
 	for (const [key, value] of Object.entries(filters)) {
 		for (const one of Array.isArray(value) ? value : [value]) {

@@ -10,7 +10,7 @@
 	import AgentPortrait from '#lib/components/agent-portrait.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { searchOf } from '#lib/document-filters.js';
+	import { documentsHref } from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const server = createQuery(serverQuery);
@@ -181,10 +181,7 @@
 				<p class="text-sm text-muted-foreground">{m.agent_no_works()}</p>
 			{/if}
 			<div>
-				<Button
-					variant="outline"
-					href="{resolve('/(app)/documents')}?{searchOf({ author_id: [shown.id] })}"
-				>
+				<Button variant="outline" href={documentsHref({ author_id: [shown.id] })}>
 					<LibraryBig />{m.agent_documents()}
 				</Button>
 			</div>
