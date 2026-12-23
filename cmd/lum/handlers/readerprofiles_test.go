@@ -245,3 +245,48 @@ func TestAProfileSetsTheSizeOfTheTextAndOfItsLines(t *testing.T) {
 		expectStatus(t, api.Patch(path, machado, invalid), http.StatusUnprocessableEntity)
 	}
 }
+
+func TestAProfileSetsTheTypographyAndColors(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+	created := decode[map[string]any](t, api.Post(profiles, machado, map[string]any{"name": "Monitor"}))
+	path := profiles + "/" + created["id"].(string)
+
+	for _, setting := range []struct {
+		name             string
+		fallback, chosen any
+		saved            any
+		invalid          any
+	}{
+		{"typeface", "serif", "literata", "literata", "comic"},
+		{"line_length", 60.0, 45, 45.0, 0},
+		{"letter_spacing", 0.0, 0.12, 0.12, -0.1},
+		{"word_spacing", 0.0, 0.16, 0.16, -0.1},
+		{"paragraph_spacing", 0.0, 2, 2.0, -1},
+		{"margin_inline", 24.0, 0, 0.0, -1},
+		{"margin_block", 32.0, 500, 500.0, -1},
+		{"text_align", "start", "justify", "justify", "center"},
+		{"hyphenation", false, true, true, "sometimes"},
+		{"palette", "paper", "custom", "custom", "neon"},
+		{"text_color", "#221e19", "#FFEEDD", "#ffeedd", "red"},
+		{"background_color", "#f8f2e6", "#101010", "#101010", "#fff"},
+	} {
+		t.Run(setting.name, func(t *testing.T) {
+			expectSetting(t, created, setting.name, setting.fallback, false)
+			changed := decode[map[string]any](t, api.Patch(path, machado, map[string]any{setting.name: setting.chosen}))
+			expectSetting(t, changed, setting.name, setting.saved, true)
+			expectStatus(t, api.Patch(path, machado, map[string]any{setting.name: setting.invalid}), http.StatusUnprocessableEntity)
+			expectStatus(t, api.Patch(path, machado, map[string]any{setting.name: setting.chosen, "restore": []string{setting.name}}), http.StatusUnprocessableEntity)
+			restored := decode[map[string]any](t, api.Patch(path, machado, map[string]any{"restore": []string{setting.name}}))
+			expectSetting(t, restored, setting.name, setting.fallback, false)
+		})
+	}
+}
+
+func expectSetting(t *testing.T, profile map[string]any, name string, value any, customized bool) {
+	t.Helper()
+	setting := profile[name].(map[string]any)
+	if setting["value"] != value || setting["customized"] != customized {
+		t.Errorf("%s = %v, want %v, customized %t", name, setting, value, customized)
+	}
+}

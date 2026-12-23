@@ -59,6 +59,7 @@
 	} from '#lib/reader/device.svelte.js';
 	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
 	import ProfileForm from '#lib/reader/profile-form.svelte';
+	import { colorsOf, isDark, palettes, typographyOf } from '#lib/reader/typography.js';
 	import Reader, { type Place } from '#lib/reader/reader.svelte';
 	import { ReadingProgress } from '#lib/reader/progress.svelte.js';
 	import { type Position, formatProgress } from '#lib/readings.js';
@@ -383,6 +384,8 @@
 	// The profile this device reads with. A device without one, or whose
 	// profile was deleted elsewhere, asks for one before the book opens.
 	const profile = $derived((profiles.data?.items ?? []).find(({ id }) => id === deviceProfile.id));
+	const typography = $derived(profile && typographyOf(profile));
+	const colors = $derived(typography ? colorsOf(typography) : palettes.paper);
 	let choosing = $state(false);
 	let settingsOpen = $state(false);
 	const asking = $derived(profiles.data !== undefined && (!profile || choosing));
@@ -459,8 +462,17 @@
 	</ol>
 {/snippet}
 
-<div class="flex h-svh flex-col bg-[#f8f2e6] text-[#221e19]">
-	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-black/10 px-2 sm:px-4">
+<div
+	class={[
+		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
+		isDark(colors.background) && 'dark'
+	]}
+	style:--reader-background={colors.background}
+	style:--reader-text={colors.text}
+	style:--reader-panel="color-mix(in srgb, {colors.background}
+	{isDark(colors.background) ? 90 : 35}%, white)"
+>
+	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4">
 		<Button
 			variant="ghost"
 			size="icon"
@@ -472,7 +484,7 @@
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
 			<span class="font-medium">{title}</span>
-			{#if authors}<span class="text-black/60"> · {authors}</span>{/if}
+			{#if authors}<span class="text-current/70"> · {authors}</span>{/if}
 		</div>
 
 		<Button
@@ -656,15 +668,14 @@
 					<Alert.Description>{describe(failure ?? profiles.error, instance)}</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if book && profile && readingKnown}
+		{:else if book && profile && typography && readingKnown}
 			<Reader
 				bind:this={reader}
 				{book}
 				flow={profile.flow.value}
 				wheelPaging={profile.wheel_paging.value}
 				columnCount={profile.column_count.value}
-				fontSize={profile.font_size.value}
-				lineHeight={profile.line_height.value}
+				{typography}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
 				popups={{
@@ -728,15 +739,18 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div class="absolute inset-0 grid place-items-center bg-[#f8f2e6]" role="status">
-					<span class="flex items-center gap-2 text-sm text-black/60">
+				<div
+					class="absolute inset-0 grid place-items-center bg-(--reader-background)"
+					role="status"
+				>
+					<span class="flex items-center gap-2 text-sm text-current/70">
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
 			{/if}
 			{#if elsewhere}
 				<div
-					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/10 bg-[#efe6d3] px-4 py-2 text-sm shadow-sm"
+					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-sm"
 					role="status"
 				>
 					<p class="min-w-0 flex-1">
@@ -754,7 +768,7 @@
 			{/if}
 			{#if tracker?.finished}
 				<div
-					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-black/10 bg-[#fffaf0] px-4 py-3 text-sm shadow-lg"
+					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-3 text-sm shadow-lg"
 					role="status"
 					onpointerenter={() => clearTimeout(finishedTimer)}
 					onpointerleave={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
@@ -779,7 +793,7 @@
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center" role="status">
-				<span class="flex items-center gap-2 text-sm text-black/60">
+				<span class="flex items-center gap-2 text-sm text-current/70">
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -793,7 +807,7 @@
 		/>
 	</main>
 
-	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-black/10 px-2 sm:px-4">
+	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4">
 		<Button
 			variant="ghost"
 			size="icon"
@@ -802,18 +816,18 @@
 		>
 			<ChevronLeft />
 		</Button>
-		<span class="min-w-0 flex-1 truncate text-sm text-black/70">{heading?.title ?? ''}</span>
+		<span class="min-w-0 flex-1 truncate text-sm text-current/70">{heading?.title ?? ''}</span>
 		<div
-			class="h-1.5 w-24 overflow-hidden rounded-full bg-black/10 sm:w-48"
+			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
 			role="progressbar"
 			aria-label={m.reader_progress()}
 			aria-valuemin={0}
 			aria-valuemax={100}
 			aria-valuenow={Math.round(progress * 100)}
 		>
-			<div class="h-full bg-black/60" style:width="{progress * 100}%"></div>
+			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-black/70 tabular-nums">{percent}</span>
+		<span class="w-10 text-right text-sm text-current/70 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
 			size="icon"

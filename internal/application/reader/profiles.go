@@ -24,6 +24,18 @@ const (
 	SettingColumnCount        Setting = "column_count"
 	SettingFontSize           Setting = "font_size"
 	SettingLineHeight         Setting = "line_height"
+	SettingTypeface           Setting = "typeface"
+	SettingLineLength         Setting = "line_length"
+	SettingLetterSpacing      Setting = "letter_spacing"
+	SettingWordSpacing        Setting = "word_spacing"
+	SettingParagraphSpacing   Setting = "paragraph_spacing"
+	SettingMarginInline       Setting = "margin_inline"
+	SettingMarginBlock        Setting = "margin_block"
+	SettingTextAlign          Setting = "text_align"
+	SettingHyphenation        Setting = "hyphenation"
+	SettingPalette            Setting = "palette"
+	SettingTextColor          Setting = "text_color"
+	SettingBackgroundColor    Setting = "background_color"
 	SettingFetchAhead         Setting = "fetch_ahead"
 	SettingFetchBehind        Setting = "fetch_behind"
 	SettingNotePopups         Setting = "note_popups"
@@ -34,6 +46,9 @@ const (
 func (Setting) Values() []string {
 	return []string{
 		string(SettingFlow), string(SettingWheelPaging), string(SettingColumnCount), string(SettingFontSize), string(SettingLineHeight),
+		string(SettingTypeface), string(SettingLineLength), string(SettingLetterSpacing), string(SettingWordSpacing),
+		string(SettingParagraphSpacing), string(SettingMarginInline), string(SettingMarginBlock), string(SettingTextAlign),
+		string(SettingHyphenation), string(SettingPalette), string(SettingTextColor), string(SettingBackgroundColor),
 		string(SettingFetchAhead), string(SettingFetchBehind),
 		string(SettingNotePopups), string(SettingLinkPopups), string(SettingExternalLinkPopups),
 	}
@@ -49,6 +64,18 @@ type ProfileChanges struct {
 	ColumnCount        *int
 	FontSize           *int
 	LineHeight         *float64
+	Typeface           *reader.Typeface
+	LineLength         *int
+	LetterSpacing      *float64
+	WordSpacing        *float64
+	ParagraphSpacing   *float64
+	MarginInline       *int
+	MarginBlock        *int
+	TextAlign          *reader.TextAlign
+	Hyphenation        *bool
+	Palette            *reader.Palette
+	TextColor          *string
+	BackgroundColor    *string
 	FetchAhead         *int
 	FetchBehind        *int
 	NotePopups         *bool
@@ -96,6 +123,18 @@ func CreateProfile(ctx context.Context, client *ent.Client, userId uuid.UUID, ch
 		SetNillableColumnCount(changes.ColumnCount).
 		SetNillableFontSize(changes.FontSize).
 		SetNillableLineHeight(changes.LineHeight).
+		SetNillableTypeface(changes.Typeface).
+		SetNillableLineLength(changes.LineLength).
+		SetNillableLetterSpacing(changes.LetterSpacing).
+		SetNillableWordSpacing(changes.WordSpacing).
+		SetNillableParagraphSpacing(changes.ParagraphSpacing).
+		SetNillableMarginInline(changes.MarginInline).
+		SetNillableMarginBlock(changes.MarginBlock).
+		SetNillableTextAlign(changes.TextAlign).
+		SetNillableHyphenation(changes.Hyphenation).
+		SetNillablePalette(changes.Palette).
+		SetNillableTextColor(lowercase(changes.TextColor)).
+		SetNillableBackgroundColor(lowercase(changes.BackgroundColor)).
 		SetNillableFetchAhead(changes.FetchAhead).
 		SetNillableFetchBehind(changes.FetchBehind).
 		SetNillableNotePopups(changes.NotePopups).
@@ -116,6 +155,18 @@ func check(changes ProfileChanges, limit documents.ReaderFetch) error {
 		SettingColumnCount:        changes.ColumnCount != nil,
 		SettingFontSize:           changes.FontSize != nil,
 		SettingLineHeight:         changes.LineHeight != nil,
+		SettingTypeface:           changes.Typeface != nil,
+		SettingLineLength:         changes.LineLength != nil,
+		SettingLetterSpacing:      changes.LetterSpacing != nil,
+		SettingWordSpacing:        changes.WordSpacing != nil,
+		SettingParagraphSpacing:   changes.ParagraphSpacing != nil,
+		SettingMarginInline:       changes.MarginInline != nil,
+		SettingMarginBlock:        changes.MarginBlock != nil,
+		SettingTextAlign:          changes.TextAlign != nil,
+		SettingHyphenation:        changes.Hyphenation != nil,
+		SettingPalette:            changes.Palette != nil,
+		SettingTextColor:          changes.TextColor != nil,
+		SettingBackgroundColor:    changes.BackgroundColor != nil,
 		SettingFetchAhead:         changes.FetchAhead != nil,
 		SettingFetchBehind:        changes.FetchBehind != nil,
 		SettingNotePopups:         changes.NotePopups != nil,
@@ -135,6 +186,15 @@ func nameOf(name *string) string {
 	return strings.TrimSpace(*name)
 }
 
+// lowercase gives a color the one form it is stored in.
+func lowercase(color *string) *string {
+	if color == nil {
+		return nil
+	}
+	lowered := strings.ToLower(*color)
+	return &lowered
+}
+
 // UpdateProfile applies changes to a profile.
 func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes ProfileChanges, limit documents.ReaderFetch) (*ent.ReaderProfile, error) {
 	if err := check(changes, limit); err != nil {
@@ -146,6 +206,18 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 		SetNillableColumnCount(changes.ColumnCount).
 		SetNillableFontSize(changes.FontSize).
 		SetNillableLineHeight(changes.LineHeight).
+		SetNillableTypeface(changes.Typeface).
+		SetNillableLineLength(changes.LineLength).
+		SetNillableLetterSpacing(changes.LetterSpacing).
+		SetNillableWordSpacing(changes.WordSpacing).
+		SetNillableParagraphSpacing(changes.ParagraphSpacing).
+		SetNillableMarginInline(changes.MarginInline).
+		SetNillableMarginBlock(changes.MarginBlock).
+		SetNillableTextAlign(changes.TextAlign).
+		SetNillableHyphenation(changes.Hyphenation).
+		SetNillablePalette(changes.Palette).
+		SetNillableTextColor(lowercase(changes.TextColor)).
+		SetNillableBackgroundColor(lowercase(changes.BackgroundColor)).
 		SetNillableFetchAhead(changes.FetchAhead).
 		SetNillableFetchBehind(changes.FetchBehind).
 		SetNillableNotePopups(changes.NotePopups).
@@ -166,6 +238,30 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 			update.ClearFontSize()
 		case SettingLineHeight:
 			update.ClearLineHeight()
+		case SettingTypeface:
+			update.ClearTypeface()
+		case SettingLineLength:
+			update.ClearLineLength()
+		case SettingLetterSpacing:
+			update.ClearLetterSpacing()
+		case SettingWordSpacing:
+			update.ClearWordSpacing()
+		case SettingParagraphSpacing:
+			update.ClearParagraphSpacing()
+		case SettingMarginInline:
+			update.ClearMarginInline()
+		case SettingMarginBlock:
+			update.ClearMarginBlock()
+		case SettingTextAlign:
+			update.ClearTextAlign()
+		case SettingHyphenation:
+			update.ClearHyphenation()
+		case SettingPalette:
+			update.ClearPalette()
+		case SettingTextColor:
+			update.ClearTextColor()
+		case SettingBackgroundColor:
+			update.ClearBackgroundColor()
 		case SettingFetchAhead:
 			update.ClearFetchAhead()
 		case SettingFetchBehind:

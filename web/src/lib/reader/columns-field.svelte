@@ -2,17 +2,23 @@
 <script lang="ts">
 	import { RadioGroup } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
-	import { columnsThatFit, fontFamily, narrowestColumn, textSizeOf } from './typography.js';
+	import {
+		columnsThatFit,
+		fontFamilyOf,
+		narrowestColumnOf,
+		textSizeOf,
+		type Typography
+	} from './typography.js';
 
 	let {
 		value = $bindable(),
 		name,
-		fontSize
+		typography
 	}: {
 		value: number;
 		name: string;
-		/** The size of the text, which decides how many columns fit this screen. */
-		fontSize: number;
+		/** How the text looks, which decides how many columns fit this screen. */
+		typography: Typography;
 	} = $props();
 
 	const options = [1, 2, 3, 4];
@@ -67,9 +73,9 @@
 	</RadioGroup.Root>
 	<div class="h-0 overflow-hidden" aria-hidden="true">
 		<div
-			style:width={narrowestColumn}
-			style:font-family={fontFamily}
-			style:font-size="{textSizeOf(fontSize)}rem"
+			style:width={narrowestColumnOf(typography)}
+			style:font-family={fontFamilyOf(typography.typeface)}
+			style:font-size="{textSizeOf(typography.font_size)}rem"
 			bind:clientWidth={narrowest}
 		></div>
 	</div>

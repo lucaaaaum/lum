@@ -100,7 +100,7 @@
 		<aside
 			data-note
 			class={[
-				'absolute overflow-y-auto rounded-md bg-[#fffaf0] px-3 py-2 text-sm text-[#221e19] shadow-sm',
+				'absolute overflow-y-auto rounded-md bg-(--reader-panel) px-3 py-2 text-sm text-(--reader-text) shadow-sm',
 				side === 'left' ? 'border-r-2' : 'border-l-2',
 				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
 			]}
@@ -116,14 +116,14 @@
 		>
 			{#if own}
 				<button
-					class="float-right ms-2 rounded p-1 text-black/50 hover:bg-black/5 hover:text-black"
+					class="float-right ms-2 rounded p-1 text-current/70 hover:bg-current/10 hover:text-current"
 					aria-label={m.annotation_edit()}
 					onclick={(event) => open(annotation, event)}
 				>
 					<Pencil class="size-3.5" aria-hidden="true" />
 				</button>
 			{:else}
-				<p class="mb-0.5 text-xs text-black/60">
+				<p class="mb-0.5 text-xs text-current/70">
 					{annotation.user.name || annotation.user.username}
 				</p>
 			{/if}
@@ -132,8 +132,8 @@
 	{:else}
 		<button
 			class={[
-				'absolute grid place-items-center rounded-full border border-black/10 bg-[#fffaf0] shadow-sm',
-				own ? 'text-[#a87b00]' : 'text-[#2f6f9f]'
+				'absolute grid place-items-center rounded-full border border-current/20 bg-(--reader-panel) shadow-sm',
+				own ? 'text-[#a87b00] dark:text-[#e0b030]' : 'text-[#2f6f9f] dark:text-[#7fb8e0]'
 			]}
 			style:border-color={annotation.collection?.color}
 			style:left="{iconLeft}px"

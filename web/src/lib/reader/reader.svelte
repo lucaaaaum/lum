@@ -27,13 +27,17 @@
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
 	import {
-		columnGap,
+		colorsOf,
+		columnGapOf,
 		columnsThatFit,
-		fontFamily,
-		lineLength,
-		narrowestColumn,
-		textSizeOf
+		fontFamilyOf,
+		isDark,
+		longestLineOf,
+		narrowestColumnOf,
+		textSizeOf,
+		type Typography
 	} from './typography.js';
+	import { loadTypeface } from './typefaces.js';
 	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
@@ -42,8 +46,7 @@
 		flow,
 		wheelPaging,
 		columnCount,
-		fontSize,
-		lineHeight,
+		typography,
 		ahead,
 		behind,
 		popups,
@@ -64,10 +67,8 @@
 		wheelPaging: WheelPaging;
 		/** How many columns a page of a reflowable book shows, where they fit. */
 		columnCount: number;
-		/** The size of a reflowable book's text, as a percentage of the default. */
-		fontSize: number;
-		/** The height of its lines, as a multiple of its size. */
-		lineHeight: number;
+		/** How the text and the page look; a fixed layout takes only the page's color. */
+		typography: Typography;
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
@@ -93,11 +94,9 @@
 		onerror: (error: unknown) => void;
 	} = $props();
 
-	// After the research in ARCHITECTURE.md: the system's serif typeface, lines
-	// of at most 60 characters, dark text on a slightly warm background.
-	const textSize = $derived(`${textSizeOf(fontSize)}rem`);
-	const background = '#f8f2e6';
-	const foreground = '#221e19';
+	const colors = $derived(colorsOf(typography));
+	const fontFamily = $derived(fontFamilyOf(typography.typeface));
+	const textSize = $derived(`${textSizeOf(typography.font_size)}rem`);
 
 	// Translucent, so a PDF's page shows through its text layer.
 	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
@@ -120,39 +119,71 @@
 	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
+	let markReady = () => {};
+	const untilReady = new Promise<void>((resolve) => (markReady = resolve));
 
 	const frameScript = new URL('/reader-frame.js', window.location.origin).href;
 	const document = $derived(`<!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}${book.fixed ? " blob: 'wasm-unsafe-eval'" : ''}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
-<style>@layer publisher, reader;</style>
+<style>@layer defaults, publisher, reader;</style>
 <style id="lum-reader"></style>
 <script src="${frameScript}"><\/script>
 </head><body></body></html>`);
 
-	// The book's text sets what a rem is inside the frame, and larger text must
-	// not widen the margins, which would leave it less room.
-	function unscaled(rem: number): string {
-		return `${((rem * 100) / fontSize).toFixed(4)}rem`;
-	}
+	const PROSE = ':where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *)';
 
 	function readerStyles(flow: Flow): string {
-		const gap = unscaled(parseFloat(columnGap));
-		const edge = unscaled(2);
+		const { margin_inline, margin_block, text_align, hyphenation } = typography;
+		// However large the margins chosen, they leave the text most of the screen.
+		const side = `min(${margin_inline}px, ${30 / columns}vw)`;
+		const edge = `min(${margin_block}px, 35vh)`;
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: ${columns}; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
-				: `:root { padding: ${edge} calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
-		return `@layer reader {
-:root { font-size: ${textSize}; background: ${background}; color: ${foreground}; }
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; overflow: hidden; }`
+				: `:root { padding: ${edge} ${side}; overflow-y: auto; ${scrollbar()} }`;
+		// Headings are never justified, though the book may center them.
+		return `@layer defaults { h1, h2, h3, h4, h5, h6, pre { text-align: start; } }
+@layer reader {
+:root { --lum-text-align: ${text_align}; font-size: ${textSize}; font-family: ${fontFamily}; text-align: var(--lum-text-align); background: ${colors.background}; color: ${colors.text}; }
 body { margin: 0; }
-:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: ${lineHeight} !important; }
-body * { hyphens: auto; }
+h1, h2, h3, h4, h5, h6, pre { --lum-text-align: start; }
+${proseStyles()}
+body * { hyphens: ${hyphenation || text_align === 'justify' ? 'auto' : 'manual'}; }
 img, svg, video { max-width: 100%; max-height: calc(100vh - 2 * ${edge}); height: auto; object-fit: contain; break-inside: avoid; }
 a { color: inherit; }
+${colorStyles()}
 ${highlightColors}
 ${layout}
 }`;
+	}
+
+	// Settings at 0, and the publisher's typeface, leave what the book chose.
+	function proseStyles(): string {
+		const { typeface, line_height, letter_spacing, word_spacing, paragraph_spacing } = typography;
+		const rules = [
+			typeface !== 'publisher' && `${PROSE} { font-family: ${fontFamily} !important; }`,
+			`${PROSE} { line-height: ${line_height} !important; }`,
+			letter_spacing > 0 && `${PROSE} { letter-spacing: ${letter_spacing}em !important; }`,
+			word_spacing > 0 && `${PROSE} { word-spacing: ${word_spacing}em !important; }`,
+			paragraph_spacing > 0 && `p { margin-block-end: ${paragraph_spacing}em !important; }`
+		];
+		return rules.filter(Boolean).join('\n');
+	}
+
+	// A book's own colors were chosen for a light page, so they give way on any
+	// other; an image may be black on nothing, and keeps a white page of its own.
+	function colorStyles(): string {
+		if (typography.palette !== 'night' && typography.palette !== 'custom') {
+			return '';
+		}
+		const images = isDark(colors.background) ? 'img { background-color: white !important; }' : '';
+		return `:where(body, body *):not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; }
+${images}`;
+	}
+
+	function scrollbar(): string {
+		return `scrollbar-width: thin; scrollbar-color: color-mix(in srgb, ${colors.text} 30%, transparent) transparent;`;
 	}
 
 	// A fixed page fits the screen when turning pages, and the screen's width
@@ -176,11 +207,11 @@ ${layout}
 .lum-pages { display: grid; height: 100vh; place-items: center; }
 .lum-page { grid-area: 1 / 1; visibility: hidden; width: min(calc(100vw - 2rem), calc((100vh - 2rem) * var(--width) / var(--height))); }
 .lum-page.lum-current { visibility: visible; }`
-				: `:root { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }
+				: `:root { overflow-y: auto; ${scrollbar()} }
 .lum-pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem; }
 .lum-page { width: min(100%, calc(var(--width) * 1.25px)); }`;
 		return `@layer reader {
-:root { background: ${background}; color: ${foreground}; }
+:root { background: ${colors.background}; color: ${colors.text}; }
 body { margin: 0; }
 .lum-page { aspect-ratio: var(--width) / var(--height); background: white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
 ${shift}
@@ -213,12 +244,27 @@ ${layout}
 		}
 		try {
 			const prepared = await book.prepare(unit);
+			await sendTypeface();
 			current = index;
 			whenReady(() =>
 				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
 			);
 		} catch (error) {
 			onerror(error);
+		}
+	}
+
+	const sentTypefaces = new Set<Typography['typeface']>();
+
+	// Without its files, a typeface falls back on the system's, which is still
+	// a book to read.
+	async function sendTypeface() {
+		const { typeface } = typography;
+		const faces = await loadTypeface(typeface).catch(() => []);
+		await untilReady;
+		if (faces.length > 0 && !sentTypefaces.has(typeface)) {
+			sentTypefaces.add(typeface);
+			post({ type: 'typeface', faces });
 		}
 	}
 
@@ -415,6 +461,7 @@ ${layout}
 			}
 			case 'ready':
 				ready = true;
+				markReady();
 				queued?.();
 				queued = undefined;
 				break;
@@ -683,14 +730,16 @@ ${layout}
 	// changes re-lay it out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const text = book.fixed ? hasNotes : [columns, fontSize, lineHeight];
+		const text = book.fixed ? [hasNotes, colors] : [columns, typography];
 		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
 			applied = chosen;
 			if (ready) {
-				post({ type: 'settings', settings: settings() });
+				(book.fixed ? Promise.resolve() : sendTypeface()).then(() =>
+					post({ type: 'settings', settings: settings() })
+				);
 			}
 		}
 	});
@@ -707,13 +756,15 @@ ${layout}
 		class="relative mx-auto h-full w-full"
 		bind:clientWidth={bookWidth}
 		style:translate="{-bookShift}px"
-		style:max-width={book.fixed ? 'none' : `calc(${columns} * (${lineLength} + ${columnGap}))`}
+		style:max-width={book.fixed
+			? 'none'
+			: `calc(${columns} * (${longestLineOf(typography)} + ${columnGapOf(typography)}))`}
 		style:font-family={fontFamily}
 		style:font-size={textSize}
 	>
 		<div
 			class="invisible absolute h-0"
-			style:width={narrowestColumn}
+			style:width={narrowestColumnOf(typography)}
 			bind:clientWidth={narrowest}
 		></div>
 		<iframe
@@ -722,7 +773,7 @@ ${layout}
 			sandbox="allow-scripts"
 			srcdoc={document}
 			class="block h-full w-full border-0"
-			style:background
+			style:background={colors.background}
 		></iframe>
 	</div>
 	{#each notesByColumn as { side, notes }, column (column)}
