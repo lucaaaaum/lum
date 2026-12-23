@@ -167,6 +167,11 @@ func AnnouncePages(v bool) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldAnnouncePages, v))
 }
 
+// HideInterface applies equality check predicate on the "hide_interface" field. It's identical to HideInterfaceEQ.
+func HideInterface(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldHideInterface, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldCreatedAt, v))
@@ -1330,6 +1335,26 @@ func AnnouncePagesIsNil() predicate.ReaderProfile {
 // AnnouncePagesNotNil applies the NotNil predicate on the "announce_pages" field.
 func AnnouncePagesNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldAnnouncePages))
+}
+
+// HideInterfaceEQ applies the EQ predicate on the "hide_interface" field.
+func HideInterfaceEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldHideInterface, v))
+}
+
+// HideInterfaceNEQ applies the NEQ predicate on the "hide_interface" field.
+func HideInterfaceNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldHideInterface, v))
+}
+
+// HideInterfaceIsNil applies the IsNil predicate on the "hide_interface" field.
+func HideInterfaceIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldHideInterface))
+}
+
+// HideInterfaceNotNil applies the NotNil predicate on the "hide_interface" field.
+func HideInterfaceNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldHideInterface))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

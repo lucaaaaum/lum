@@ -1,5 +1,5 @@
 import { request, type Page } from '@playwright/test';
-import { created, en, expect, settled, test } from './library.js';
+import { axeViolations, created, en, expect, settled, test } from './library.js';
 
 // The reader as a screen reader user meets it, as an account of its own,
 // Clarice Lispector, so the highlights, profiles and shortcuts others change
@@ -193,4 +193,59 @@ test('names margin notes by their passage, in its order', async ({ page }) => {
 			name: en.annotation_edit_note_on.replace('{passage}', 'fechei os olhos três ou quatro…')
 		})
 	).toBeVisible();
+});
+
+test('hides the interface and brings it back every way, never trapping focus', async ({ page }) => {
+	await page.setViewportSize({ width: 1400, height: 800 });
+	const book = await openBook(page);
+	const banner = page.getByRole('banner');
+	const hide = page.getByRole('button', { name: en.reader_hide_interface });
+	const note = page.locator('[data-note]');
+	await expect(note.first()).toBeVisible();
+
+	await hide.click();
+	await expect(banner).toBeHidden();
+	await expect(page.getByRole('contentinfo')).toBeHidden();
+	await expect(note).toHaveCount(0);
+	await expect(page.locator('#book')).toBeFocused();
+	await expect(polite(page)).toHaveText(/^Interface hidden\. To bring it back, press I or Escape/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Dom Casmurro/);
+	expect(await axeViolations(page)).toEqual([]);
+
+	await page.keyboard.press('Shift+Tab');
+	const show = page.getByRole('button', { name: en.reader_show_interface });
+	await expect(show).toBeFocused();
+	await expect(show).toBeInViewport();
+	await page.keyboard.press('Enter');
+	await expect(banner).toBeVisible();
+	await expect(hide).toBeFocused();
+
+	await page.locator('#book').focus();
+	await page.keyboard.press('i');
+	await expect(banner).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(banner).toBeVisible();
+
+	await page.keyboard.press('i');
+	await expect(banner).toBeHidden();
+	const box = (await page.locator('#book').boundingBox())!;
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	await expect(banner).toBeVisible();
+	await expect(book.locator('h1')).toBeVisible();
+});
+
+test('opens with the interface hidden when the profile says so', async ({ page }) => {
+	const context = await api();
+	await context.patch(`users/me/reader-profiles/${profileId}`, { data: { hide_interface: true } });
+	await openBook(page);
+	await expect(page.getByRole('banner')).toBeHidden();
+	await expect(page.locator('main').getByText(/^Interface hidden/)).toBeVisible();
+	await page.keyboard.press('a');
+	await expect(page.getByRole('dialog', { name: en.annotations })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('banner')).toBeVisible();
+	await context.patch(`users/me/reader-profiles/${profileId}`, {
+		data: { restore: ['hide_interface'] }
+	});
+	await context.dispose();
 });

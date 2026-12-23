@@ -586,6 +586,26 @@ func (_u *ReaderProfileUpdate) ClearAnnouncePages() *ReaderProfileUpdate {
 	return _u
 }
 
+// SetHideInterface sets the "hide_interface" field.
+func (_u *ReaderProfileUpdate) SetHideInterface(v bool) *ReaderProfileUpdate {
+	_u.mutation.SetHideInterface(v)
+	return _u
+}
+
+// SetNillableHideInterface sets the "hide_interface" field if the given value is not nil.
+func (_u *ReaderProfileUpdate) SetNillableHideInterface(v *bool) *ReaderProfileUpdate {
+	if v != nil {
+		_u.SetHideInterface(*v)
+	}
+	return _u
+}
+
+// ClearHideInterface clears the value of the "hide_interface" field.
+func (_u *ReaderProfileUpdate) ClearHideInterface() *ReaderProfileUpdate {
+	_u.mutation.ClearHideInterface()
+	return _u
+}
+
 // Mutation returns the ReaderProfileMutation object of the builder.
 func (_u *ReaderProfileUpdate) Mutation() *ReaderProfileMutation {
 	return _u.mutation
@@ -918,6 +938,12 @@ func (_u *ReaderProfileUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.AnnouncePagesCleared() {
 		_spec.ClearField(readerprofile.FieldAnnouncePages, field.TypeBool)
+	}
+	if value, ok := _u.mutation.HideInterface(); ok {
+		_spec.SetField(readerprofile.FieldHideInterface, field.TypeBool, value)
+	}
+	if _u.mutation.HideInterfaceCleared() {
+		_spec.ClearField(readerprofile.FieldHideInterface, field.TypeBool)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -1496,6 +1522,26 @@ func (_u *ReaderProfileUpdateOne) ClearAnnouncePages() *ReaderProfileUpdateOne {
 	return _u
 }
 
+// SetHideInterface sets the "hide_interface" field.
+func (_u *ReaderProfileUpdateOne) SetHideInterface(v bool) *ReaderProfileUpdateOne {
+	_u.mutation.SetHideInterface(v)
+	return _u
+}
+
+// SetNillableHideInterface sets the "hide_interface" field if the given value is not nil.
+func (_u *ReaderProfileUpdateOne) SetNillableHideInterface(v *bool) *ReaderProfileUpdateOne {
+	if v != nil {
+		_u.SetHideInterface(*v)
+	}
+	return _u
+}
+
+// ClearHideInterface clears the value of the "hide_interface" field.
+func (_u *ReaderProfileUpdateOne) ClearHideInterface() *ReaderProfileUpdateOne {
+	_u.mutation.ClearHideInterface()
+	return _u
+}
+
 // Mutation returns the ReaderProfileMutation object of the builder.
 func (_u *ReaderProfileUpdateOne) Mutation() *ReaderProfileMutation {
 	return _u.mutation
@@ -1858,6 +1904,12 @@ func (_u *ReaderProfileUpdateOne) sqlSave(ctx context.Context) (_node *ReaderPro
 	}
 	if _u.mutation.AnnouncePagesCleared() {
 		_spec.ClearField(readerprofile.FieldAnnouncePages, field.TypeBool)
+	}
+	if value, ok := _u.mutation.HideInterface(); ok {
+		_spec.SetField(readerprofile.FieldHideInterface, field.TypeBool, value)
+	}
+	if _u.mutation.HideInterfaceCleared() {
+		_spec.ClearField(readerprofile.FieldHideInterface, field.TypeBool)
 	}
 	_node = &ReaderProfile{config: _u.config}
 	_spec.Assign = _node.assignValues

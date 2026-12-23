@@ -46,6 +46,7 @@ type readerProfileBody struct {
 	LinkPopups         switchSetting `json:"link_popups"`
 	ExternalLinkPopups switchSetting `json:"external_link_popups"`
 	AnnouncePages      switchSetting `json:"announce_pages"`
+	HideInterface      switchSetting `json:"hide_interface"`
 }
 
 type switchSetting struct {
@@ -88,6 +89,28 @@ func TestPagesAreAnnouncedUntilAProfileTurnsThemOff(t *testing.T) {
 	restored := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"restore": []string{"announce_pages"}}))
 	if !restored.AnnouncePages.Value || restored.AnnouncePages.Customized {
 		t.Errorf("announce_pages after restoring it = %+v, want the default again", restored.AnnouncePages)
+	}
+}
+
+func TestTheReaderOpensWithItsInterfaceUntilAProfileHidesIt(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Bed"}))
+	if created.HideInterface.Value || created.HideInterface.Customized {
+		t.Errorf("hide_interface = %+v, want off by default", created.HideInterface)
+	}
+	bare := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"hide_interface": true}))
+	if !bare.HideInterface.Value || !bare.HideInterface.Customized {
+		t.Errorf("hide_interface after turning it on = %+v, want on and customized", bare.HideInterface)
+	}
+	restored := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"restore": []string{"hide_interface"}}))
+	if restored.HideInterface.Value || restored.HideInterface.Customized {
+		t.Errorf("hide_interface after restoring it = %+v, want the default again", restored.HideInterface)
+	}
+	fresh := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Train", "hide_interface": true}))
+	if !fresh.HideInterface.Value || !fresh.HideInterface.Customized {
+		t.Errorf("hide_interface of a profile created with it = %+v, want on", fresh.HideInterface)
 	}
 }
 
