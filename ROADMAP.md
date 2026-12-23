@@ -162,6 +162,25 @@
 - [ ] Decide: how a drawing follows reflowable text whose pages break differently on each screen (anchored to a paragraph and scaled with it, or tied to the profile and page size it was drawn on).
 - [ ] Decide: how drawings are stored (strokes after W3C InkML, or SVG paths) inside a W3C Web Annotation.
 
+### Mentions in the text
+
+- [ ] Mentions of agents in a book's text (Augustine, Gregory, "the Philosopher"…) found once per File, in the background after it is cataloged, never while the reader waits.
+- [ ] Mentions kept as W3C Web Annotations with the `identifying` motivation, the Agent as body, anchored like highlights (unit, EPUB CFI and text quote).
+- [ ] Pointing at or focusing a mention in the reader previews the agent's card, as an author link does elsewhere.
+- [ ] Mentions found by matching the names and aliases of the catalog's agents, in every language their profiles hold, over the whole text in one pass (Aho-Corasick).
+- [ ] Lists of names lum brings for agents a library may not hold (Church Fathers, classical, medieval and modern authors), from Wikidata, with the epithets a tradition uses ("the Philosopher" for Aristotle, "the Apostle" for Paul, "the Master" for Peter Lombard).
+- [ ] Conventional abbreviations of authors and works ("Aug.", "Greg.", "De Civ. Dei", "Ethic."), so a cited work names its author.
+- [ ] Agents a mention names that the library does not hold created with only their profile, kept while a mention points at them.
+- [ ] Ambiguous names (Gregory the Great or Gregory of Nyssa) settled by the work cited beside the name, the dates of the book's own author (whom they cite lived before) and the reading the same book already took, and left unlinked when still unsure.
+- [ ] What the book itself marks (`doc-biblioref` and `doc-noteref` links, notes and bibliography entries) used before any guess.
+- [ ] Biblical references (book, chapter and verse, in Portuguese, Latin, English…) found as OSIS references, previewed with the passage and opened in a Bible the user sees in lum.
+- [ ] Mentions corrected from the reader: confirm one, reject it, link it to another agent, or mark a name the search missed.
+- [ ] Optional pass by the instance's AI provider for names no list knows, sending the book's text only when the administrator turns it on.
+- [ ] Instance setting to turn mention finding off, and a profile setting to hide mentions in the reader.
+- [ ] Decide: mentions kept per File or per Manifestation, since positions differ between files of one edition.
+- [ ] Decide: readers' corrections shared with every reader of the Document or kept by each user.
+- [ ] Decide: lists of names bundled with lum or downloaded from Wikidata when the administrator asks.
+
 ### Fixes
 
 - [x] Size limit on multipart uploads.
