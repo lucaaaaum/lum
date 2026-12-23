@@ -1143,6 +1143,18 @@ func init() {
 	manifestationDescFormat := manifestationFields[7].Descriptor()
 	// manifestation.FormatValidator is a validator for the "format" field. It is called by the builders before save.
 	manifestation.FormatValidator = manifestationDescFormat.Validators[0].(func(string) error)
+	// manifestationDescReadableWithoutSight is the schema descriptor for readable_without_sight field.
+	manifestationDescReadableWithoutSight := manifestationFields[9].Descriptor()
+	// manifestation.DefaultReadableWithoutSight holds the default value on creation for the readable_without_sight field.
+	manifestation.DefaultReadableWithoutSight = manifestationDescReadableWithoutSight.Default.(bool)
+	// manifestationDescPrerecordedAudio is the schema descriptor for prerecorded_audio field.
+	manifestationDescPrerecordedAudio := manifestationFields[10].Descriptor()
+	// manifestation.DefaultPrerecordedAudio holds the default value on creation for the prerecorded_audio field.
+	manifestation.DefaultPrerecordedAudio = manifestationDescPrerecordedAudio.Default.(bool)
+	// manifestationDescHazardFree is the schema descriptor for hazard_free field.
+	manifestationDescHazardFree := manifestationFields[11].Descriptor()
+	// manifestation.DefaultHazardFree holds the default value on creation for the hazard_free field.
+	manifestation.DefaultHazardFree = manifestationDescHazardFree.Default.(bool)
 	// manifestationDescID is the schema descriptor for id field.
 	manifestationDescID := manifestationMixinFields0[0].Descriptor()
 	// manifestation.DefaultID holds the default value on creation for the id field.

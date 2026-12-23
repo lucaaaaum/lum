@@ -8,6 +8,7 @@ import (
 
 	"lum/ent"
 	"lum/internal/domain/catalog"
+	documentsdomain "lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
 )
 
@@ -121,6 +122,7 @@ type ManifestationSummaryDto struct {
 	Subtitle        string            `json:"subtitle,omitempty" doc:"Other title information (MARC 245 $b)"`
 	PublicationDate string            `json:"publication_date,omitempty" doc:"Date of publication (EDTF, ISO 8601-2)"`
 	Authors         []AgentSummaryDto `json:"authors" doc:"Authors of the works the edition embodies, in credit order"`
+	Accessibility   *AccessibilityDto `json:"accessibility,omitempty" doc:"How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"`
 }
 
 // ManifestationSummaryFromEntity needs the manifestation's expressions loaded,
@@ -132,6 +134,7 @@ func ManifestationSummaryFromEntity(m *ent.Manifestation) *ManifestationSummaryD
 		Subtitle:        m.Subtitle,
 		PublicationDate: m.PublicationDate,
 		Authors:         []AgentSummaryDto{},
+		Accessibility:   accessibilityDto(m.Accessibility),
 	}
 	for _, e := range m.Edges.Expressions {
 		for _, author := range authors(e.Edges.Work) {
@@ -158,6 +161,7 @@ type ManifestationDto struct {
 	EditionStatement string                         `json:"edition_statement,omitempty" doc:"Edition statement as printed (RDA; MARC 250)"`
 	Description      string                         `json:"description,omitempty" doc:"Description of the edition"`
 	Format           string                         `json:"format,omitempty" doc:"Physical or digital format"`
+	Accessibility    *AccessibilityDto              `json:"accessibility,omitempty" doc:"How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"`
 	PublicationDate  string                         `json:"publication_date,omitempty" doc:"Date of publication (EDTF, ISO 8601-2)"`
 	Identifiers      []IdentifierDto                `json:"identifiers" doc:"Standard and provider identifiers of the edition"`
 	Contributions    []ManifestationContributionDto `json:"contributions" doc:"Who produced the edition (publisher, preface writer…), in credit order"`
@@ -185,6 +189,7 @@ func ManifestationFromEntity(m *ent.Manifestation) *ManifestationDto {
 		EditionStatement: m.EditionStatement,
 		Description:      m.Description,
 		Format:           m.Format,
+		Accessibility:    accessibilityDto(m.Accessibility),
 		PublicationDate:  m.PublicationDate,
 		Identifiers:      ids,
 		Contributions:    manifestationContributions(m.Edges.Contributions),
@@ -348,5 +353,37 @@ func AgentRelationFromEntity(r *ent.AgentRelation) *AgentRelationDto {
 		Description: r.Description,
 		BeginDate:   r.BeginDate,
 		EndDate:     r.EndDate,
+	}
+}
+
+// AccessibilityDto keeps the schema.org vocabularies' own terms, which an
+// interface shows in the reader's language, as the W3C's Accessibility
+// Metadata Display Guide does.
+type AccessibilityDto struct {
+	AccessModes           []string   `json:"access_modes,omitempty" doc:"Senses the content needs (schema:accessMode): auditory, chartOnVisual, chemOnVisual, colorDependent, diagramOnVisual, mathOnVisual, musicOnVisual, tactile, textOnVisual, textual or visual"`
+	AccessModesSufficient [][]string `json:"access_modes_sufficient,omitempty" doc:"Sets of senses each enough to take in the whole content (schema:accessModeSufficient), each of auditory, tactile, textual or visual"`
+	Features              []string   `json:"features,omitempty" doc:"What helps reading (schema:accessibilityFeature), such as alternativeText, MathML, structuralNavigation or tableOfContents"`
+	Hazards               []string   `json:"hazards,omitempty" doc:"What may harm some readers, or that nothing does (schema:accessibilityHazard): flashing, motionSimulation, sound, their no…Hazard and unknown…Hazard forms, none or unknown"`
+	Summary               string     `json:"summary,omitempty" doc:"The publisher's own account of the edition's accessibility (schema:accessibilitySummary), in the edition's language"`
+	ConformsTo            []string   `json:"conforms_to,omitempty" doc:"Standards the edition claims to meet (dcterms:conformsTo), such as EPUB Accessibility 1.1 - WCAG 2.2 Level AA"`
+	CertifiedBy           string     `json:"certified_by,omitempty" doc:"Who checked the claim (a11y:certifiedBy)"`
+	CertifierCredential   string     `json:"certifier_credential,omitempty" doc:"The certifier's credential (a11y:certifierCredential)"`
+	CertifierReport       string     `json:"certifier_report,omitempty" format:"uri" doc:"Address of the certifier's report (a11y:certifierReport)"`
+}
+
+func accessibilityDto(a documentsdomain.Accessibility) *AccessibilityDto {
+	if a.Empty() {
+		return nil
+	}
+	return &AccessibilityDto{
+		AccessModes:           a.AccessModes,
+		AccessModesSufficient: a.AccessModesSufficient,
+		Features:              a.Features,
+		Hazards:               a.Hazards,
+		Summary:               a.Summary,
+		ConformsTo:            a.ConformsTo,
+		CertifiedBy:           a.CertifiedBy,
+		CertifierCredential:   a.CertifierCredential,
+		CertifierReport:       a.CertifierReport,
 	}
 }

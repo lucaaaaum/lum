@@ -483,11 +483,12 @@ Items marked *with the theme* wait for lum's own theme and its design guide.
 
 ### 5. The books' own accessibility
 
-- [ ] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
-- [ ] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
-- [ ] Filters on the documents screen by ways of reading and by hazards.
+- [x] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
+- [x] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
+- [x] Filters on the documents screen by ways of reading and by hazards.
 - [ ] Accessibility metadata in the OPDS feed.
-- [ ] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
+- [ ] Accessibility metadata read from the files uploaded before lum read it.
+- [x] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
 
 ## Performance
 

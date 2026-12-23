@@ -46,6 +46,11 @@ type DocumentFilter struct {
 	// Ids keeps only these Documents, so a screen can ask which of those it
 	// shows pass the other filters.
 	Ids []uuid.UUID
+	// Reading keeps the Documents whose edition can be read in one of these
+	// ways: without_sight, by text alone, or audio, as a recording.
+	Reading []string
+	// HazardFree keeps the Documents whose edition declares no hazard.
+	HazardFree bool
 }
 
 // ListDocuments lists the Documents viewer sees that pass filter, newest
@@ -110,6 +115,21 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 		} else {
 			predicates = append(predicates, document.OwnerIDNEQ(viewerId))
 		}
+	}
+	if len(filter.Reading) > 0 {
+		var ways []predicate.Manifestation
+		for _, way := range filter.Reading {
+			switch way {
+			case "without_sight":
+				ways = append(ways, manifestation.ReadableWithoutSight(true))
+			case "audio":
+				ways = append(ways, manifestation.PrerecordedAudio(true))
+			}
+		}
+		predicates = append(predicates, document.HasManifestationWith(manifestation.Or(ways...)))
+	}
+	if filter.HazardFree {
+		predicates = append(predicates, document.HasManifestationWith(manifestation.HazardFree(true)))
 	}
 	if filter.Cataloged != nil {
 		if *filter.Cataloged {

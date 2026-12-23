@@ -17,6 +17,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
+	import DocumentAccessibility from '#lib/components/document-accessibility.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import DocumentRemoval from '#lib/components/document-removal.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
@@ -187,6 +188,9 @@
 					{describe(fetchFile.error, instance, { 403: m.download_refused() })}
 				</Alert.Description>
 			</Alert.Root>
+		{/if}
+		{#if shown.manifestation}
+			<DocumentAccessibility accessibility={shown.manifestation.accessibility} />
 		{/if}
 		{#if reading.data}
 			<section class="grid gap-4 border-t pt-6" aria-labelledby="your-reading">

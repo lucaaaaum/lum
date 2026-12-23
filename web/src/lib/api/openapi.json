@@ -1,6 +1,85 @@
 {
   "components": {
     "schemas": {
+      "AccessibilityDto": {
+        "additionalProperties": false,
+        "properties": {
+          "access_modes": {
+            "description": "Senses the content needs (schema:accessMode): auditory, chartOnVisual, chemOnVisual, colorDependent, diagramOnVisual, mathOnVisual, musicOnVisual, tactile, textOnVisual, textual or visual",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "access_modes_sufficient": {
+            "description": "Sets of senses each enough to take in the whole content (schema:accessModeSufficient), each of auditory, tactile, textual or visual",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "certified_by": {
+            "description": "Who checked the claim (a11y:certifiedBy)",
+            "type": "string"
+          },
+          "certifier_credential": {
+            "description": "The certifier's credential (a11y:certifierCredential)",
+            "type": "string"
+          },
+          "certifier_report": {
+            "description": "Address of the certifier's report (a11y:certifierReport)",
+            "format": "uri",
+            "type": "string"
+          },
+          "conforms_to": {
+            "description": "Standards the edition claims to meet (dcterms:conformsTo), such as EPUB Accessibility 1.1 - WCAG 2.2 Level AA",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "features": {
+            "description": "What helps reading (schema:accessibilityFeature), such as alternativeText, MathML, structuralNavigation or tableOfContents",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hazards": {
+            "description": "What may harm some readers, or that nothing does (schema:accessibilityHazard): flashing, motionSimulation, sound, their no…Hazard and unknown…Hazard forms, none or unknown",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "summary": {
+            "description": "The publisher's own account of the edition's accessibility (schema:accessibilitySummary), in the edition's language",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AccountBody": {
         "additionalProperties": false,
         "properties": {
@@ -1783,6 +1862,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "accessibility": {
+            "$ref": "#/components/schemas/AccessibilityDto",
+            "description": "How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"
+          },
           "contributions": {
             "description": "Who produced the edition (publisher, preface writer…), in credit order",
             "items": {
@@ -1878,6 +1961,10 @@
       "ManifestationSummaryDto": {
         "additionalProperties": false,
         "properties": {
+          "accessibility": {
+            "$ref": "#/components/schemas/AccessibilityDto",
+            "description": "How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"
+          },
           "authors": {
             "description": "Authors of the works the edition embodies, in credit order",
             "items": {
@@ -5894,6 +5981,39 @@
               "enum": [
                 "true",
                 "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide",
+            "explode": true,
+            "in": "query",
+            "name": "reading",
+            "schema": {
+              "description": "Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide",
+              "items": {
+                "enum": [
+                  "without_sight",
+                  "audio"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader",
+            "explode": false,
+            "in": "query",
+            "name": "hazards",
+            "schema": {
+              "description": "Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader",
+              "enum": [
+                "none"
               ],
               "type": "string"
             }

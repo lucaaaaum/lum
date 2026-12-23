@@ -5,6 +5,8 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+
+	"lum/internal/domain/documents"
 )
 
 // Manifestation holds the schema definition for the Manifestation entity.
@@ -45,6 +47,15 @@ func (Manifestation) Fields() []ent.Field {
 		field.String("edition_statement").MaxLen(500).Optional(),
 		field.String("description").MaxLen(4000).Optional(),
 		field.String("format").MaxLen(100).Optional(),
+		// How the edition can be read, as its file says (EPUB Accessibility
+		// 1.1), in the schema.org vocabularies' own terms.
+		field.JSON("accessibility", documents.Accessibility{}).Optional(),
+		// What documents are filtered by, read from accessibility when it is
+		// set: whether text alone carries the whole edition, whether it can be
+		// listened to as a recording, and whether it declares no hazard.
+		field.Bool("readable_without_sight").Default(false),
+		field.Bool("prerecorded_audio").Default(false),
+		field.Bool("hazard_free").Default(false),
 	}
 }
 
