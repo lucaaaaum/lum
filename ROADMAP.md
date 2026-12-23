@@ -332,7 +332,8 @@
 - [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
-- [ ] Settings in two levels: theme, typeface and size up front with ready-made suggestions, everything else in an advanced mode (DESIGN.md R12).
+- [x] Reader profile settings in two levels: colors, typeface and size up front, every setting in an advanced mode (DESIGN.md R12).
+- [ ] Ready-made suggestions beside the simple level's settings (DESIGN.md R12).
 - [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
 - [ ] Reader profiles and themes exported, imported and shared (DESIGN.md R14).
 - [ ] Any user option turned off by the administrator, and hidden from the interface once off (DESIGN.md R11).
