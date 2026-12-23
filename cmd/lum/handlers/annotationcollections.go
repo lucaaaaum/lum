@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -30,10 +31,11 @@ type AnnotationCollectionPath struct {
 
 type ListAnnotationCollectionsRequest struct {
 	PageRequest
-	Query      string                        `query:"q" maxLength:"200" doc:"Only the collections whose name holds this text, ignoring case, accents and punctuation"`
-	DocumentId string                        `query:"document_id" format:"uuid" doc:"Only the collections with a passage of this document"`
-	UsableIn   string                        `query:"usable_in" format:"uuid" doc:"Only the collections a highlight of this document may go in: those that span every document, and those that belong to this one alone"`
-	Sort       appannotations.CollectionSort `query:"sort" enum:"name,recent" default:"name" doc:"By name, or starting with the one that holds the last highlight made (recent), a new one counting from its creation"`
+	Query      string                         `query:"q" maxLength:"200" doc:"Only the collections whose name holds this text, ignoring case, accents and punctuation"`
+	DocumentId string                         `query:"document_id" format:"uuid" doc:"Only the collections with a passage of this document"`
+	UsableIn   string                         `query:"usable_in" format:"uuid" doc:"Only the collections a highlight of this document may go in: those that span every document, and those that belong to this one alone"`
+	Scope      appannotations.CollectionScope `query:"scope" enum:"every_document,one_document" doc:"Only the collections that span every document (every_document), or only those of one document alone, removed from the library or not (one_document); without it, both"`
+	Sort       appannotations.CollectionSort  `query:"sort" enum:"name,recent" default:"name" doc:"By name, or starting with the one that holds the last highlight made (recent), a new one counting from its creation"`
 }
 
 type CreateAnnotationCollectionRequest struct {
@@ -47,8 +49,10 @@ type CreateAnnotationCollectionRequest struct {
 type UpdateAnnotationCollectionRequest struct {
 	AnnotationCollectionPath
 	Body struct {
-		Name  *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to"`
-		Color *string `json:"color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+		Name       *string                        `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to"`
+		Color      *string                        `json:"color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+		Scope      appannotations.CollectionScope `json:"scope,omitempty" enum:"every_document,one_document" doc:"every_document widens a collection of one document to every document; one_document narrows a collection that spans every document to the one document all its passages are in (its narrowable_to). Without it, the scope stays."`
+		DocumentId *uuid.UUID                     `json:"document_id,omitempty" doc:"With scope one_document, the document to narrow to: needed for a collection with no passage, a document the user sees, and otherwise the one its passages are in"`
 	}
 }
 
@@ -71,8 +75,8 @@ func (h *AnnotationCollectionsHandler) MapEndpoints(api huma.API) {
 	})
 	get(read, "/{collection_id}", h.GetCollection)
 	patch(write, "/{collection_id}", h.UpdateCollection, func(o *huma.Operation) {
-		o.Description = "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one in the same place answers 409."
-		o.Errors = append(o.Errors, http.StatusConflict)
+		o.Description = "Changes the name or the color of an annotation collection, and so the color of every highlight in it, or widens it to every document or narrows it to the one its passages are in. A name the user already gave another one in the same place answers 409; narrowing one whose passages are in several documents, or to a document the user does not see, 422."
+		o.Errors = append(o.Errors, http.StatusConflict, http.StatusUnprocessableEntity)
 	})
 	del(write, "/{collection_id}", h.DeleteCollection, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusNoContent
@@ -90,6 +94,7 @@ func (h *AnnotationCollectionsHandler) ListCollections(ctx context.Context, requ
 		Query:      request.Query,
 		DocumentId: optionalId(request.DocumentId),
 		UsableIn:   optionalId(request.UsableIn),
+		Scope:      request.Scope,
 		Sort:       request.Sort,
 	}, request.page())
 	if err != nil {
@@ -109,7 +114,17 @@ func collectionDto(ctx context.Context, client *ent.Client, viewer *ent.User, co
 	if err != nil {
 		return nil, err
 	}
-	return appannotations.CollectionFromEntity(collection, count), nil
+	var narrowableTo *uuid.UUID
+	if collection.DocumentID == nil && collection.RemovedDocumentID == nil {
+		narrowableTo, err = appannotations.PassagesDocument(ctx, client, viewer, collection)
+		if errors.Is(err, appannotations.ErrPassagesInSeveralDocuments) {
+			narrowableTo, err = nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return appannotations.CollectionFromEntity(collection, count, narrowableTo), nil
 }
 
 func (h *AnnotationCollectionsHandler) CreateCollection(ctx context.Context, request *CreateAnnotationCollectionRequest) (*AnnotationCollectionResponse, error) {
@@ -170,12 +185,35 @@ func (h *AnnotationCollectionsHandler) UpdateCollection(ctx context.Context, req
 	if err != nil {
 		return nil, err
 	}
+	if id := request.Body.DocumentId; id != nil {
+		if request.Body.Scope != appannotations.ScopeOneDocument {
+			return nil, huma.Error422UnprocessableEntity("document_id goes only with the scope one_document")
+		}
+		visible, err := seesDocument(ctx, client, viewer, *id)
+		if err != nil {
+			return nil, err
+		}
+		if !visible {
+			return nil, huma.Error422UnprocessableEntity("The collection's document does not exist")
+		}
+	}
 	updated, err := appannotations.UpdateCollection(ctx, client, viewer, collection, appannotations.CollectionChanges{
 		Name:  request.Body.Name,
 		Color: request.Body.Color,
 	})
 	if err != nil {
 		return nil, err
+	}
+	if request.Body.Scope != "" {
+		updated, err = appannotations.ChangeScope(ctx, client, viewer, updated, request.Body.Scope, request.Body.DocumentId)
+		if errors.Is(err, appannotations.ErrPassagesInSeveralDocuments) ||
+			errors.Is(err, appannotations.ErrNarrowedToAnotherDocument) ||
+			errors.Is(err, appannotations.ErrNarrowedWithoutDocument) {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	return collectionResponse(ctx, client, viewer, updated)
 }

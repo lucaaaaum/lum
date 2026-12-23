@@ -51,6 +51,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
 	import { Book, type Heading } from '#lib/reader/book.js';
 	import {
@@ -213,6 +214,7 @@
 	let focus = $state.raw<Focus | undefined>();
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
+	let annotationsTab = $state('highlights');
 	let bookmarksShown = $state.raw<Annotation[]>([]);
 	const formOpen = $derived(
 		focus?.kind === 'passage'
@@ -599,12 +601,15 @@
 						instance,
 						onopen: openAnnotation
 					}}
-					<Tabs.Root value="highlights" class="px-4 pb-4 text-sm">
+					<Tabs.Root bind:value={annotationsTab} class="px-4 pb-4 text-sm">
 						<Tabs.List class="w-full">
-							<Tabs.Trigger value="highlights">{m.annotations_highlights()}</Tabs.Trigger>
-							<Tabs.Trigger value="bookmarks">{m.bookmarks()}</Tabs.Trigger>
+							<Tabs.Trigger value="highlights" class="px-1">
+								{m.annotations_highlights()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="bookmarks" class="px-1">{m.bookmarks()}</Tabs.Trigger>
+							<Tabs.Trigger value="collections" class="px-1">{m.collections_short()}</Tabs.Trigger>
 							{#if annotationsShareable}
-								<Tabs.Trigger value="others">{m.annotations_others()}</Tabs.Trigger>
+								<Tabs.Trigger value="others" class="px-1">{m.annotations_others()}</Tabs.Trigger>
 							{/if}
 						</Tabs.List>
 						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
@@ -628,6 +633,16 @@
 								{...list}
 								filters={{ owner: 'me', motivation: 'bookmarking' }}
 								empty={m.bookmarks_empty()}
+							/>
+						</Tabs.Content>
+						<Tabs.Content value="collections" class="grid gap-6 pt-3">
+							<BookCollections
+								{documentId}
+								{instance}
+								onshow={({ id }) => {
+									collectionIds = [id];
+									annotationsTab = 'highlights';
+								}}
 							/>
 						</Tabs.Content>
 						{#if annotationsShareable}

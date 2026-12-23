@@ -242,12 +242,15 @@ func TestACollectionGathersPassagesOfEveryDocument(t *testing.T) {
 
 func TestAnnotationCollectionEnumTagsMatchTheirValues(t *testing.T) {
 	update, _ := reflect.TypeOf(UpdateAnnotationRequest{}).FieldByName("Body")
+	collectionUpdate, _ := reflect.TypeOf(UpdateAnnotationCollectionRequest{}).FieldByName("Body")
 	for _, tt := range []struct {
 		of     reflect.Type
 		field  string
 		values []string
 	}{
 		{reflect.TypeOf(ListAnnotationCollectionsRequest{}), "Sort", appannotations.CollectionSort("").Values()},
+		{reflect.TypeOf(ListAnnotationCollectionsRequest{}), "Scope", appannotations.CollectionScope("").Values()},
+		{collectionUpdate.Type, "Scope", appannotations.CollectionScope("").Values()},
 		{update.Type, "Clear", appannotations.Field("").Values()},
 	} {
 		field, _ := tt.of.FieldByName(tt.field)
@@ -372,5 +375,127 @@ func TestAnEmptyCollectionOfARemovedDocumentStays(t *testing.T) {
 	expectStatus(t, api.Delete("/documents/"+casmurro, machado), http.StatusNoContent)
 	if kept := decode[scopedCollectionBody](t, api.Get(collectionsPath+"/"+characters.Id, machado)); kept.RemovedDocument == nil || kept.RemovedDocument.Title != "Dom Casmurro" {
 		t.Errorf("collection = %+v, want it kept on the removed Dom Casmurro", kept)
+	}
+}
+
+type narrowableBody struct {
+	scopedCollectionBody
+	NarrowableTo string `json:"narrowable_to"`
+}
+
+func TestACollectionIsWidenedAndNarrowed(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	casmurro := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt")).Id
+	bras := uploadEPUB(t, api, machado, bookEPUB(t, "Memórias Póstumas de Brás Cubas", "Machado de Assis", "pt")).Id
+	iliad := uploadEPUB(t, api, capitu, bookEPUB(t, "Ilíada", "Homero", "pt")).Id
+	phrases := createCollection(t, api, machado, "Frases", "#4a90c2")
+	path := collectionsPath + "/" + phrases.Id
+
+	if got := decode[narrowableBody](t, api.Get(path, machado)); got.NarrowableTo != "" {
+		t.Errorf("narrowable_to = %q, want none without a passage", got.NarrowableTo)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document"}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": iliad}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(path, machado, map[string]any{"document_id": casmurro}), http.StatusUnprocessableEntity)
+	empty := decode[narrowableBody](t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": bras}))
+	if empty.Document == nil || empty.Document.Id != bras {
+		t.Errorf("document = %+v, want an empty collection narrowed to the document named", empty.Document)
+	}
+	widened := decode[narrowableBody](t, api.Patch(path, machado, map[string]any{"scope": "every_document"}))
+	if widened.Document != nil {
+		t.Errorf("document = %+v, want the collection widened to every document", widened.Document)
+	}
+
+	annotate(t, api, casmurro, machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{phrases.Id}}))
+	if got := decode[narrowableBody](t, api.Get(path, machado)); got.NarrowableTo != casmurro {
+		t.Errorf("narrowable_to = %q, want Dom Casmurro, where its passage is", got.NarrowableTo)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": bras}), http.StatusUnprocessableEntity)
+	narrowed := decode[narrowableBody](t, api.Patch(path, machado, map[string]any{"scope": "one_document", "name": "Frases de Capitu"}))
+	if narrowed.Document == nil || narrowed.Document.Id != casmurro || narrowed.Name != "Frases de Capitu" || narrowed.NarrowableTo != "" {
+		t.Errorf("collection = %+v, want it renamed and narrowed to Dom Casmurro", narrowed)
+	}
+	if again := decode[narrowableBody](t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": casmurro})); again.Document == nil || again.Document.Id != casmurro {
+		t.Errorf("collection = %+v, want it left on Dom Casmurro", again)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": bras}), http.StatusUnprocessableEntity)
+	if got := collectionNames(t, api, machado, "?scope=one_document"); got != "Frases de Capitu" {
+		t.Errorf("collections of one document = %q, want Frases de Capitu", got)
+	}
+
+	createCollection(t, api, machado, "Frases de Capitu", "#000000")
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "every_document"}), http.StatusConflict)
+	if got := collectionNames(t, api, machado, "?scope=every_document"); got != "Frases de Capitu" {
+		t.Errorf("collections of every document = %q, want only the new one, the other left on its book", got)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "every_document", "name": "Frases"}), http.StatusOK)
+
+	annotate(t, api, bras, machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{phrases.Id}}))
+	if got := decode[narrowableBody](t, api.Get(path, machado)); got.NarrowableTo != "" {
+		t.Errorf("narrowable_to = %q, want none with passages in two documents", got.NarrowableTo)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document"}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "sideways"}), http.StatusUnprocessableEntity)
+	if got := collectionNames(t, api, machado, "?scope=every_document"); got != "Frases,Frases de Capitu" {
+		t.Errorf("collections of every document = %q, want both", got)
+	}
+}
+
+func TestACollectionWithAPassageOutOfReachStaysWide(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	casmurro := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt")).Id
+	iliad := uploadEPUB(t, api, capitu, bookEPUB(t, "Ilíada", "Homero", "pt")).Id
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
+	heroes := createCollection(t, api, machado, "Heróis", "#4a90c2")
+	path := collectionsPath + "/" + heroes.Id
+	annotate(t, api, iliad, machado, highlight("chapter-1", 0.1, map[string]any{"collection_ids": []string{heroes.Id}}))
+
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "private"}), http.StatusOK)
+	if got := decode[narrowableBody](t, api.Get(path, machado)); got.NarrowableTo != "" {
+		t.Errorf("narrowable_to = %q, want none for a document machado no longer sees", got.NarrowableTo)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document", "document_id": casmurro}), http.StatusUnprocessableEntity)
+
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
+	expectStatus(t, api.Delete("/documents/"+iliad, capitu), http.StatusNoContent)
+	if got := decode[narrowableBody](t, api.Get(path, machado)); got.NarrowableTo != "" {
+		t.Errorf("narrowable_to = %q, want none for a removed document", got.NarrowableTo)
+	}
+	expectStatus(t, api.Patch(path, machado, map[string]any{"scope": "one_document"}), http.StatusUnprocessableEntity)
+}
+
+func TestACollectionOfARemovedDocumentIsWidened(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	casmurro := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt")).Id
+	created := api.Post(collectionsPath, machado, map[string]any{"name": "Personagens", "color": "#d0021b", "document_id": casmurro})
+	expectStatus(t, created, http.StatusCreated)
+	characters := decode[collectionBody](t, created)
+	expectStatus(t, api.Delete("/documents/"+casmurro, machado), http.StatusNoContent)
+
+	if got := collectionNames(t, api, machado, "?scope=one_document"); got != "Personagens" {
+		t.Errorf("collections of one document = %q, want the one of the removed document", got)
+	}
+	widened := decode[scopedCollectionBody](t, api.Patch(collectionsPath+"/"+characters.Id, machado, map[string]any{"scope": "every_document"}))
+	if widened.Document != nil || widened.RemovedDocument != nil {
+		t.Errorf("collection = %+v, want it to span every document", widened)
+	}
+}
+
+func TestNewCollectionsOfBookIsAUserSetting(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["new_collections_of_book"] != false {
+		t.Errorf("new_collections_of_book = %v, want false by default", settings["new_collections_of_book"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"new_collections_of_book": true})); settings["new_collections_of_book"] != true {
+		t.Errorf("new_collections_of_book = %v, want true once set", settings["new_collections_of_book"])
+	}
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["new_collections_of_book"] != true {
+		t.Errorf("new_collections_of_book = %v, want it saved", settings["new_collections_of_book"])
 	}
 }

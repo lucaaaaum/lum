@@ -1692,16 +1692,20 @@ func init() {
 	usersettingsDescResumeAbandonedReadings := usersettingsFields[7].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
+	// usersettingsDescNewCollectionsOfBook is the schema descriptor for new_collections_of_book field.
+	usersettingsDescNewCollectionsOfBook := usersettingsFields[8].Descriptor()
+	// usersettings.DefaultNewCollectionsOfBook holds the default value on creation for the new_collections_of_book field.
+	usersettings.DefaultNewCollectionsOfBook = usersettingsDescNewCollectionsOfBook.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[8].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[9].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[9].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[10].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
-	usersettingsDescInterfaceLanguage := usersettingsFields[10].Descriptor()
+	usersettingsDescInterfaceLanguage := usersettingsFields[11].Descriptor()
 	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	usersettings.InterfaceLanguageValidator = func() func(string) error {
 		validators := usersettingsDescInterfaceLanguage.Validators

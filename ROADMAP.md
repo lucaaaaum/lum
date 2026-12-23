@@ -146,10 +146,10 @@
 - [x] Highlights of the very same passage made before a highlight could be in several groups merged into one, keeping the one with a note.
 - [ ] User setting: which group gives a highlight in several its fill color (the first it was put in).
 - [x] Highlight groups of one book alone ("Characters" in a novel), created while highlighting in it, offered beside those of every book and kept when the book is removed.
-- [ ] A book's group widened to every book, and a group of every book narrowed to the one book its passages are in.
-- [ ] The groups of a book listed in the reader, renamed, recolored and deleted there.
-- [ ] Groups screen filtered by those of every book and those of one book.
-- [ ] User setting: whether a group created while reading is the book's own by default (off).
+- [x] A book's group widened to every book, and a group of every book narrowed to the one book its passages are in.
+- [x] The groups of a book listed in the reader, renamed, recolored and deleted there.
+- [x] Groups screen filtered by those of every book and those of one book.
+- [x] User setting: whether a group created while reading is the book's own by default (off).
 - [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
 - [ ] Highlights that run across the pages of a PDF.
 - [ ] Screen with every annotation the user sees, on every book: their own, those of removed Documents included, and the public ones of others, searched by passage and note.

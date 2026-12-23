@@ -45,6 +45,7 @@
 		default_annotation_visibility,
 		default_shelf_visibility,
 		resume_abandoned_readings,
+		new_collections_of_book,
 		reader_fetch_ahead,
 		reader_fetch_behind,
 		interface_language
@@ -57,6 +58,7 @@
 			default_annotation_visibility,
 			default_shelf_visibility,
 			resume_abandoned_readings,
+			new_collections_of_book,
 			reader_fetch_ahead,
 			reader_fetch_behind,
 			interface_language: interface_language ?? ''
@@ -248,6 +250,12 @@
 					id="resume-abandoned-readings"
 					label={m.resume_abandoned()}
 					hint={m.resume_abandoned_hint()}
+				/>
+				<SwitchField
+					bind:checked={draft.new_collections_of_book}
+					id="new-collections-of-book"
+					label={m.new_collections_of_book()}
+					hint={m.new_collections_of_book_hint()}
 				/>
 			{/if}
 

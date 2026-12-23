@@ -2,13 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
-	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { BookOpen, ChevronLeft, Pencil, Trash2 } from '@lucide/svelte';
 	import {
 		type CollectedAnnotation,
 		annotationCountOf,
-		bookOf,
-		deleteCollection
+		bookOf
 	} from '#lib/annotation-collections.js';
 	import { placeInBook } from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
@@ -19,11 +18,11 @@
 	} from '#lib/api/queries.js';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import CollectionForm from '#lib/components/collection-form.svelte';
+	import CollectionRemoval from '#lib/components/collection-removal.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { authorsOf, formatDate, namesOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatProgress } from '#lib/readings.js';
@@ -44,14 +43,6 @@
 
 	let editing = $state(false);
 	let deleting = $state(false);
-
-	const remove = createMutation(() => ({
-		mutationFn: () => deleteCollection(collectionId),
-		onSuccess: () => {
-			deleting = false;
-			goto(resolve('/(app)/annotation-collections'));
-		}
-	}));
 </script>
 
 <svelte:head>
@@ -168,24 +159,11 @@
 
 		<CollectionForm bind:open={editing} collection={shown} {instance} />
 
-		<Dialog.Root bind:open={deleting}>
-			<Dialog.Content class="sm:max-w-md">
-				<Dialog.Header>
-					<Dialog.Title>{m.collection_delete_title({ name: shown.name })}</Dialog.Title>
-					<Dialog.Description>{m.collection_delete_hint()}</Dialog.Description>
-				</Dialog.Header>
-				{#if remove.error}
-					<Alert.Root variant="destructive">
-						<Alert.Description>{describe(remove.error, instance)}</Alert.Description>
-					</Alert.Root>
-				{/if}
-				<Dialog.Footer>
-					<Button variant="ghost" onclick={() => (deleting = false)}>{m.cancel()}</Button>
-					<Button variant="destructive" onclick={() => remove.mutate()} disabled={remove.isPending}>
-						{m.delete()}
-					</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
+		<CollectionRemoval
+			bind:open={deleting}
+			collection={shown}
+			{instance}
+			ondeleted={() => goto(resolve('/(app)/annotation-collections'))}
+		/>
 	{/if}
 </div>

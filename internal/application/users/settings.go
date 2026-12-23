@@ -44,6 +44,7 @@ type SettingsChanges struct {
 	DefaultAnnotationVisibility *sharing.Visibility
 	DefaultShelfVisibility      *sharing.Visibility
 	ResumeAbandonedReadings     *bool
+	NewCollectionsOfBook        *bool
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
 	// InterfaceLanguage is a canonical BCP 47 tag, or empty to leave the
@@ -69,6 +70,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableDefaultAnnotationVisibility(changes.DefaultAnnotationVisibility).
 			SetNillableDefaultShelfVisibility(changes.DefaultShelfVisibility).
 			SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
+			SetNillableNewCollectionsOfBook(changes.NewCollectionsOfBook).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 			SetNillableInterfaceLanguage(chosenLanguage(changes.InterfaceLanguage)).
@@ -85,6 +87,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableDefaultAnnotationVisibility(changes.DefaultAnnotationVisibility).
 		SetNillableDefaultShelfVisibility(changes.DefaultShelfVisibility).
 		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
+		SetNillableNewCollectionsOfBook(changes.NewCollectionsOfBook).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 		SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
 	if changes.InterfaceLanguage != nil && *changes.InterfaceLanguage == "" {

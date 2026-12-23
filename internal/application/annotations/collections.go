@@ -2,6 +2,7 @@ package annotations
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"entgo.io/ent/dialect/sql"
@@ -31,6 +32,21 @@ func (CollectionSort) Values() []string {
 	return []string{string(CollectionSortName), string(CollectionSortRecent)}
 }
 
+// CollectionScope is where a collection takes highlights from.
+type CollectionScope string
+
+const (
+	// ScopeEveryDocument is a collection that spans every Document.
+	ScopeEveryDocument CollectionScope = "every_document"
+	// ScopeOneDocument is a collection of one Document alone, removed from
+	// the library or not.
+	ScopeOneDocument CollectionScope = "one_document"
+)
+
+func (CollectionScope) Values() []string {
+	return []string{string(ScopeEveryDocument), string(ScopeOneDocument)}
+}
+
 // CollectionFilter narrows a listing of collections; zero fields leave it
 // alone.
 type CollectionFilter struct {
@@ -41,7 +57,9 @@ type CollectionFilter struct {
 	// UsableIn keeps only the collections a highlight of this Document may go
 	// in: those that span every Document and the Document's own.
 	UsableIn *uuid.UUID
-	Sort     CollectionSort
+	// Scope keeps only the collections of that scope; empty keeps them all.
+	Scope CollectionScope
+	Sort  CollectionSort
 }
 
 // Collections lists viewer's collections, with their Documents as
@@ -62,6 +80,12 @@ func Collections(ctx context.Context, client *ent.Client, viewer *ent.User, filt
 			spansEveryDocument(),
 			annotationcollection.DocumentID(*filter.UsableIn),
 		))
+	}
+	switch filter.Scope {
+	case ScopeEveryDocument:
+		query.Where(spansEveryDocument())
+	case ScopeOneDocument:
+		query.Where(annotationcollection.Not(spansEveryDocument()))
 	}
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
@@ -210,6 +234,106 @@ func UpdateCollection(ctx context.Context, client *ent.Client, viewer *ent.User,
 		return nil, err
 	}
 	return Collection(ctx, client, viewer, c.ID)
+}
+
+var (
+	// ErrPassagesInSeveralDocuments is returned for narrowing a collection
+	// whose passages are not all in one Document the user sees.
+	ErrPassagesInSeveralDocuments = errors.New("the passages of the collection are not all in one document")
+	// ErrNarrowedToAnotherDocument is returned for narrowing a collection to
+	// a Document other than the one its passages are in.
+	ErrNarrowedToAnotherDocument = errors.New("the passages of the collection are in another document")
+	// ErrNarrowedWithoutDocument is returned for narrowing a collection with
+	// no passage without naming the Document.
+	ErrNarrowedWithoutDocument = errors.New("a collection with no passage is narrowed to a document named")
+)
+
+// ChangeScope widens a collection of viewer's to every Document, or narrows
+// it to the one Document its passages are in. documentId names that Document,
+// which only a collection with no passage needs, and which the caller has
+// checked viewer sees. A name already taken where the collection goes answers
+// a constraint error.
+func ChangeScope(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection, scope CollectionScope, documentId *uuid.UUID) (*ent.AnnotationCollection, error) {
+	switch {
+	case scope == ScopeEveryDocument && !spansEvery(c):
+		if err := c.Update().ClearDocumentID().ClearRemovedDocumentID().Exec(ctx); err != nil {
+			return nil, err
+		}
+	case scope == ScopeOneDocument && spansEvery(c):
+		target, err := narrowedTo(ctx, client, viewer, c, documentId)
+		if err != nil {
+			return nil, err
+		}
+		if err := c.Update().SetDocumentID(target).Exec(ctx); err != nil {
+			return nil, err
+		}
+	case scope == ScopeOneDocument && documentId != nil && (c.DocumentID == nil || *c.DocumentID != *documentId):
+		return nil, ErrNarrowedToAnotherDocument
+	}
+	return Collection(ctx, client, viewer, c.ID)
+}
+
+func spansEvery(c *ent.AnnotationCollection) bool {
+	return c.DocumentID == nil && c.RemovedDocumentID == nil
+}
+
+func narrowedTo(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection, documentId *uuid.UUID) (uuid.UUID, error) {
+	sole, err := PassagesDocument(ctx, client, viewer, c)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	switch {
+	case sole == nil && documentId == nil:
+		return uuid.Nil, ErrNarrowedWithoutDocument
+	case sole == nil:
+		return *documentId, nil
+	case documentId != nil && *documentId != *sole:
+		return uuid.Nil, ErrNarrowedToAnotherDocument
+	}
+	return *sole, nil
+}
+
+// PassagesDocument gives the one Document every passage of a collection is
+// in, when it spans every Document and viewer sees that Document: the one it
+// can be narrowed to. It gives nil for a collection with no passage, and
+// ErrPassagesInSeveralDocuments for one whose passages are in several, in a
+// removed one or in one viewer no longer sees.
+func PassagesDocument(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection) (*uuid.UUID, error) {
+	passages := client.Annotation.Query().
+		Where(annotation.HasCollectionEntriesWith(collectionentry.CollectionID(c.ID)))
+	removed, err := passages.Clone().Where(annotation.RemovedDocumentIDNotNil()).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if removed {
+		return nil, ErrPassagesInSeveralDocuments
+	}
+	var documentIds []struct {
+		DocumentId uuid.UUID `json:"document_id"`
+	}
+	err = passages.Clone().Where(annotation.DocumentIDNotNil()).
+		Unique(true).
+		Limit(2).
+		Select(annotation.FieldDocumentID).
+		Scan(ctx, &documentIds)
+	if err != nil {
+		return nil, err
+	}
+	switch len(documentIds) {
+	case 0:
+		return nil, nil
+	case 1:
+	default:
+		return nil, ErrPassagesInSeveralDocuments
+	}
+	visible, err := passages.Clone().Where(onVisibleDocument(viewer)).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !visible {
+		return nil, ErrPassagesInSeveralDocuments
+	}
+	return &documentIds[0].DocumentId, nil
 }
 
 // DeleteCollection deletes a collection; its highlights stay, in the other

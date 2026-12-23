@@ -155,6 +155,20 @@ func (_c *UserSettingsCreate) SetNillableResumeAbandonedReadings(v *bool) *UserS
 	return _c
 }
 
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_c *UserSettingsCreate) SetNewCollectionsOfBook(v bool) *UserSettingsCreate {
+	_c.mutation.SetNewCollectionsOfBook(v)
+	return _c
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetNewCollectionsOfBook(*v)
+	}
+	return _c
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_c *UserSettingsCreate) SetReaderFetchAhead(v int) *UserSettingsCreate {
 	_c.mutation.SetReaderFetchAhead(v)
@@ -287,6 +301,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultResumeAbandonedReadings
 		_c.mutation.SetResumeAbandonedReadings(v)
 	}
+	if _, ok := _c.mutation.NewCollectionsOfBook(); !ok {
+		v := usersettings.DefaultNewCollectionsOfBook
+		_c.mutation.SetNewCollectionsOfBook(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -349,6 +367,9 @@ func (_c *UserSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
 		return &ValidationError{Name: "resume_abandoned_readings", err: errors.New(`ent: missing required field "UserSettings.resume_abandoned_readings"`)}
+	}
+	if _, ok := _c.mutation.NewCollectionsOfBook(); !ok {
+		return &ValidationError{Name: "new_collections_of_book", err: errors.New(`ent: missing required field "UserSettings.new_collections_of_book"`)}
 	}
 	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
@@ -438,6 +459,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
 		_node.ResumeAbandonedReadings = value
+	}
+	if value, ok := _c.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
+		_node.NewCollectionsOfBook = value
 	}
 	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)

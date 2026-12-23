@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { BookOpen, Highlighter, Plus, Search } from '@lucide/svelte';
-	import { annotationCountOf, bookOf } from '#lib/annotation-collections.js';
+	import { type CollectionScope, annotationCountOf, bookOf } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
 	import { annotationCollectionsQuery, serverQuery } from '#lib/api/queries.js';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
@@ -20,17 +20,25 @@
 	const perPage = 24;
 	const search = new Debounced();
 	let page = $state(0);
+	let scope = $state<CollectionScope | undefined>();
 	$effect(() => {
 		void search.settled;
+		void scope;
 		page = 0;
 	});
 	const collections = createQuery(() => ({
-		...annotationCollectionsQuery({ q: search.settled || undefined }, page, perPage),
+		...annotationCollectionsQuery({ q: search.settled || undefined, scope }, page, perPage),
 		placeholderData: keepPreviousData
 	}));
 	const total = $derived(collections.data?.total_count ?? 0);
 
 	let creating = $state(false);
+
+	const scopes: { value: CollectionScope | undefined; label: () => string }[] = [
+		{ value: undefined, label: m.collections_scope_all },
+		{ value: 'every_document', label: m.collections_scope_every_book },
+		{ value: 'one_document', label: m.collections_scope_one_book }
+	];
 </script>
 
 <svelte:head>
@@ -41,6 +49,19 @@
 	<div class="flex items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold">{m.collections()}</h1>
 		<Button onclick={() => (creating = true)}><Plus />{m.collection_new()}</Button>
+	</div>
+
+	<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.collections_scope()}>
+		{#each scopes as choice (choice.value ?? 'all')}
+			<button
+				type="button"
+				class="rounded-full border px-3 py-1 text-sm hover:bg-accent aria-pressed:border-foreground aria-pressed:bg-accent aria-pressed:font-medium"
+				aria-pressed={scope === choice.value}
+				onclick={() => (scope = choice.value)}
+			>
+				{choice.label()}
+			</button>
+		{/each}
 	</div>
 
 	{#if total > perPage || search.typed !== ''}
@@ -72,6 +93,10 @@
 			<Highlighter class="size-8" aria-hidden="true" />
 			{#if search.settled}
 				<p class="font-medium text-foreground">{m.collections_none_found()}</p>
+			{:else if scope === 'every_document'}
+				<p class="font-medium text-foreground">{m.collections_none_every_book()}</p>
+			{:else if scope === 'one_document'}
+				<p class="font-medium text-foreground">{m.collections_none_one_book()}</p>
 			{:else}
 				<p class="font-medium text-foreground">{m.collections_empty()}</p>
 				<p>{m.collections_empty_hint()}</p>
