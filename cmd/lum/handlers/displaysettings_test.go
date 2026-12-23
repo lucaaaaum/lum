@@ -93,3 +93,20 @@ func TestThemeIsAUserSetting(t *testing.T) {
 		t.Errorf("status = %d, want 422 for an unknown theme", response.Code)
 	}
 }
+
+func TestColorSchemeIsAUserSetting(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["color_scheme"] != "system" {
+		t.Errorf("color_scheme = %v, want system by default", settings["color_scheme"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"color_scheme": "light"})); settings["color_scheme"] != "light" {
+		t.Errorf("color_scheme = %v, want light once set", settings["color_scheme"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"theme": "desk"})); settings["color_scheme"] != "light" {
+		t.Errorf("color_scheme = %v, want it kept by a change that leaves it out", settings["color_scheme"])
+	}
+	if response := api.Patch("/users/me/settings", machado, map[string]any{"color_scheme": "sepia"}); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("status = %d, want 422 for an unknown color scheme", response.Code)
+	}
+}

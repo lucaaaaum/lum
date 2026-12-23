@@ -36,6 +36,7 @@ func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 		SingleKeyShortcuts:          true,
 		Motion:                      display.MotionSystem,
 		Theme:                       display.ThemePaper,
+		ColorScheme:                 display.ColorSchemeSystem,
 	}
 }
 
@@ -55,6 +56,7 @@ type SettingsChanges struct {
 	SingleKeyShortcuts          *bool
 	Motion                      *display.Motion
 	Theme                       *display.Theme
+	ColorScheme                 *display.ColorScheme
 	// ShortcutKeys replaces every key the user chose; an empty map brings
 	// every action back to its default.
 	ShortcutKeys *keyboard.Keys
@@ -93,6 +95,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
 			SetNillableMotion(changes.Motion).
 			SetNillableTheme(changes.Theme).
+			SetNillableColorScheme(changes.ColorScheme).
 			SetShortcutKeys(chosenKeys(changes.ShortcutKeys)).
 			SetNillableInterfaceLanguage(chosenLanguage(changes.InterfaceLanguage)).
 			Save(ctx)
@@ -113,7 +116,8 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 		SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
 		SetNillableMotion(changes.Motion).
-		SetNillableTheme(changes.Theme)
+		SetNillableTheme(changes.Theme).
+		SetNillableColorScheme(changes.ColorScheme)
 	if changes.ShortcutKeys != nil {
 		update.SetShortcutKeys(*changes.ShortcutKeys)
 	}

@@ -57,6 +57,8 @@ type UserSettings struct {
 	Motion display.Motion `json:"motion,omitempty"`
 	// Theme holds the value of the "theme" field.
 	Theme display.Theme `json:"theme,omitempty"`
+	// ColorScheme holds the value of the "color_scheme" field.
+	ColorScheme display.ColorScheme `json:"color_scheme,omitempty"`
 	// InterfaceLanguage holds the value of the "interface_language" field.
 	InterfaceLanguage *string `json:"interface_language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -96,7 +98,7 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldMotion, usersettings.FieldTheme, usersettings.FieldInterfaceLanguage:
+		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldMotion, usersettings.FieldTheme, usersettings.FieldColorScheme, usersettings.FieldInterfaceLanguage:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -229,6 +231,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Theme = display.Theme(value.String)
 			}
+		case usersettings.FieldColorScheme:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field color_scheme", values[i])
+			} else if value.Valid {
+				_m.ColorScheme = display.ColorScheme(value.String)
+			}
 		case usersettings.FieldInterfaceLanguage:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field interface_language", values[i])
@@ -331,6 +339,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("theme=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Theme))
+	builder.WriteString(", ")
+	builder.WriteString("color_scheme=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ColorScheme))
 	builder.WriteString(", ")
 	if v := _m.InterfaceLanguage; v != nil {
 		builder.WriteString("interface_language=")

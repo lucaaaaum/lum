@@ -83,6 +83,10 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("theme").
 			GoType(display.Theme("")).
 			Default(string(display.ThemePaper)),
+		// Whether the interface is light or dark, following the device by default.
+		field.Enum("color_scheme").
+			GoType(display.ColorScheme("")).
+			Default(string(display.ColorSchemeSystem)),
 		// The language the interface speaks to the user, as a BCP 47 tag;
 		// NULL leaves it to each device.
 		field.String("interface_language").

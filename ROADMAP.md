@@ -527,7 +527,8 @@ Items marked *with the theme* wait for lum's own theme and its design guide.
 - [ ] Contrast test over the festive themes' color pairs, with the theme.
 - [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth, with the theme.
 - [x] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
-- [x] `prefers-color-scheme` choosing light or dark until the user picks a theme.
+- [x] `prefers-color-scheme` choosing light or dark until the user picks one.
+- [x] Light, dark or the device's scheme as a user setting, in Settings and in the top bar (DESIGN.md R20).
 - [ ] High-contrast theme, chosen by `prefers-contrast: more`, with the theme.
 - [x] Opaque panels under `prefers-reduced-transparency`.
 - [ ] Book's own animations and transitions stopped in the frame under reduced motion.
