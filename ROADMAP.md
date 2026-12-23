@@ -133,7 +133,12 @@
 - [x] Notes shown beside the passage they are on.
 - [ ] Notes shown only when pointing at their passage, as a profile setting.
 - [x] Markdown in notes, drawn without trusting HTML.
-- [ ] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [x] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [ ] Export as EPUB Annotations 1.0 (a zipped annotation set per book), once it is a W3C Recommendation.
+- [ ] Import of W3C Web Annotations (JSON-LD), found again in the book by their EPUB CFI or text quote.
+- [ ] PDF annotations exported as XFDF (ISO 19444-1) and written into a copy of the PDF (ISO 32000-2), for PDF readers.
+- [ ] Export of a group's highlights alone, from the group's screen.
+- [ ] Decide: whether the Markdown export names its parts (notes, groups, dates) in the user's language, instead of using no word of its own.
 - [ ] Highlight colors, including new ones the user creates.
 - [x] Highlight groups the user creates, theirs across every book, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
 - [x] Highlights filtered by group in the annotations panel.

@@ -10,6 +10,7 @@
 		Check,
 		ChevronLeft,
 		ChevronRight,
+		Download,
 		Highlighter,
 		List,
 		LoaderCircle,
@@ -51,6 +52,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
 	import { Book, type Heading } from '#lib/reader/book.js';
@@ -215,6 +217,7 @@
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
 	let annotationsTab = $state('highlights');
+	let exporting = $state(false);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
 	const formOpen = $derived(
 		focus?.kind === 'passage'
@@ -663,9 +666,16 @@
 							</Tabs.Content>
 						{/if}
 					</Tabs.Root>
+					<div class="border-t px-4 py-3">
+						<Button variant="ghost" size="sm" onclick={() => (exporting = true)}>
+							<Download />{m.annotations_export_book()}
+						</Button>
+					</div>
 				{/if}
 			</Sheet.Content>
 		</Sheet.Root>
+
+		<AnnotationExport bind:open={exporting} {documentId} {instance} />
 
 		<Popover.Root bind:open={readingOpen}>
 			<Popover.Trigger disabled={!reading.data}>

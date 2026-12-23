@@ -113,6 +113,7 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 	NewReadingsHandler(manager, configured).MapEndpoints(api)
 	NewAnnotationsHandler(manager, configured).MapEndpoints(api)
 	NewAnnotationCollectionsHandler(manager).MapEndpoints(api)
+	NewAnnotationExportHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, "test", func() time.Time { return exportedAt }).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
 	NewServerHandler(manager, "test", configured).MapEndpoints(api)
 	return humatest.Wrap(t, api)
