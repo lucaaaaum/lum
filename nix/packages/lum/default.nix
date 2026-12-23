@@ -6,7 +6,7 @@
 }:
 buildGoModule rec {
   pname = "lum";
-  version = "dev";
+  version = "0.3.0";
   inherit src;
   vendorHash = null;
   subPackages = [ "cmd/lum" ];
