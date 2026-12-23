@@ -1,0 +1,188 @@
+import { created, en, expect, library, open, screens, test, tokenIn } from './library.js';
+import { contrastOf } from './contrast.js';
+
+/** The pairs of the interface's colors that WCAG holds to a contrast: text 4.5:1, boundaries and focus 3:1. */
+const pairs: [string, string, number][] = [
+	['--foreground', '--background', 4.5],
+	['--card-foreground', '--card', 4.5],
+	['--popover-foreground', '--popover', 4.5],
+	['--primary-foreground', '--primary', 4.5],
+	['--secondary-foreground', '--secondary', 4.5],
+	['--accent-foreground', '--accent', 4.5],
+	['--muted-foreground', '--background', 4.5],
+	['--muted-foreground', '--card', 4.5],
+	['--destructive', '--background', 4.5],
+	['--input', '--background', 3],
+	['--primary', '--background', 3],
+	['--focus-ring', '--background', 3],
+	['--focus-ring', '--card', 3],
+	['--focus-ring', '--popover', 3],
+	['--action-foreground', '--action', 4.5],
+	['--action', '--background', 3]
+];
+
+/** What a theme draws beyond the shared colors: the desk's tabs and felt. */
+const ownPairs: Record<string, [string, string, number][]> = {
+	paper: [],
+	desk: [
+		['--foreground', '--desk', 4.5],
+		['--muted-foreground', '--desk', 4.5],
+		['--muted-foreground', '--tab', 4.5],
+		['--focus-ring', '--desk', 3],
+		['--focus-ring', '--tab', 3]
+	],
+	plain: []
+};
+
+for (const theme of ['paper', 'desk', 'plain']) {
+	for (const scheme of ['light', 'dark'] as const) {
+		test(`the ${theme} theme's ${scheme} colors contrast as WCAG asks`, async ({ page }) => {
+			await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto('/login');
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^(?!.*dark)/);
+			const found = await contrastOf(page, [...pairs, ...ownPairs[theme]]);
+			expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
+		});
+	}
+}
+
+test.describe('theme', () => {
+	test.use({ storageState: library.readerState });
+
+	test('is paper until the user chooses, and is kept for the next load', async ({
+		page,
+		request
+	}) => {
+		const token = tokenIn(library.readerState);
+		await request.patch('/api/v1/users/me/settings', {
+			headers: { Authorization: `Bearer ${token}` },
+			data: { theme: 'paper' }
+		});
+		await page.goto('/settings');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+
+		await page.getByRole('radio', { name: en.theme_desk }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
+		expect(await page.evaluate(() => localStorage.getItem('lum.theme'))).toBe('desk');
+
+		await page.reload();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
+		await page.getByRole('radio', { name: en.theme_paper }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+	});
+});
+
+test.describe('motion', () => {
+	test.use({ storageState: library.readerState });
+
+	test('follows the device until the user chooses, then the user', async ({ page, request }) => {
+		const token = tokenIn(library.readerState);
+		const settings = (motion: string) =>
+			request.patch('/api/v1/users/me/settings', {
+				headers: { Authorization: `Bearer ${token}` },
+				data: { motion }
+			});
+
+		await settings('system');
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto('/settings');
+		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+
+		await page.getByRole('radio', { name: en.motion_reduce }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+		const transition = await page.evaluate(() => {
+			const probe = document.createElement('div');
+			probe.className = 'transition-all duration-500';
+			document.body.append(probe);
+			return getComputedStyle(probe).transitionDuration;
+		});
+		expect(transition).toBe('0.001s');
+
+		await settings('full');
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.reload();
+		await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+	});
+});
+
+test.describe('forced colors', () => {
+	test.use({ storageState: library.storageState });
+
+	test('keep the boundaries and states of switches and radios, and focus', async ({ page }) => {
+		await page.emulateMedia({ forcedColors: 'active' });
+		await open(
+			page,
+			screens.signedIn.find((screen) => screen.name === 'settings')!
+		);
+		const marks = await page
+			.locator('[data-slot="switch"], [data-slot="radio-group-item"]')
+			.evaluateAll((elements) =>
+				elements.map((element) => {
+					const style = getComputedStyle(element);
+					return {
+						border: style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) >= 1,
+						checked: element.getAttribute('data-state') === 'checked',
+						fill: style.backgroundColor
+					};
+				})
+			);
+		expect(marks.length).toBeGreaterThan(0);
+		expect(marks.filter(({ border }) => !border)).toEqual([]);
+		const checked = marks.filter(({ checked }) => checked);
+		const unchecked = marks.filter(({ checked }) => !checked);
+		expect(checked.length).toBeGreaterThan(0);
+		for (const mark of checked) {
+			expect(unchecked.map(({ fill }) => fill)).not.toContain(mark.fill);
+		}
+		await page.locator('body').focus();
+		await page.keyboard.press('Tab');
+		const outline = await page.evaluate(
+			() => getComputedStyle(document.activeElement!).outlineStyle
+		);
+		expect(outline).toBe('solid');
+	});
+});
+
+test('panels turn opaque for less transparency', async ({ page }) => {
+	const session = await page.context().newCDPSession(page);
+	await session.send('Emulation.setEmulatedMedia', {
+		features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }]
+	});
+	await page.goto('/login');
+	const filter = await page.evaluate(() => {
+		const probe = document.createElement('div');
+		probe.className = 'backdrop-blur-sm';
+		document.body.append(probe);
+		return getComputedStyle(probe).backdropFilter;
+	});
+	expect(filter).toBe('none');
+});
+
+test.describe('reader palettes', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const palette of ['paper', 'white', 'sepia', 'night']) {
+		test(`${palette} contrasts as WCAG asks, focus included`, async ({ page }) => {
+			await page.addInitScript((profile) => {
+				localStorage.setItem('lum.reader.profile', profile);
+			}, created().palettes[palette]);
+			await open(page, screens.reader);
+			const found = await contrastOf(
+				page,
+				[
+					['--reader-text', '--reader-background', 4.5],
+					['--focus-ring', '--reader-background', 3]
+				],
+				'#content'
+			);
+			expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
+		});
+	}
+});

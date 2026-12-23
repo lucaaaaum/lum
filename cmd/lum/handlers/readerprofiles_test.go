@@ -45,6 +45,7 @@ type readerProfileBody struct {
 	NotePopups         switchSetting `json:"note_popups"`
 	LinkPopups         switchSetting `json:"link_popups"`
 	ExternalLinkPopups switchSetting `json:"external_link_popups"`
+	AnnouncePages      switchSetting `json:"announce_pages"`
 }
 
 type switchSetting struct {
@@ -70,6 +71,24 @@ func TestPopupsAreOnUntilAProfileTurnsThemOff(t *testing.T) {
 		t.Errorf("profile after the change = %+v, want notes and external links off, links restored", changed)
 	}
 	expectStatus(t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"note_popups": true, "restore": []string{"note_popups"}}), http.StatusUnprocessableEntity)
+}
+
+func TestPagesAreAnnouncedUntilAProfileTurnsThemOff(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	created := decode[readerProfileBody](t, api.Post(profiles, machado, map[string]any{"name": "Phone"}))
+	if !created.AnnouncePages.Value || created.AnnouncePages.Customized {
+		t.Errorf("announce_pages = %+v, want on by default", created.AnnouncePages)
+	}
+	silent := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"announce_pages": false}))
+	if silent.AnnouncePages.Value || !silent.AnnouncePages.Customized {
+		t.Errorf("announce_pages after turning it off = %+v, want off and customized", silent.AnnouncePages)
+	}
+	restored := decode[readerProfileBody](t, api.Patch(profiles+"/"+created.Id, machado, map[string]any{"restore": []string{"announce_pages"}}))
+	if !restored.AnnouncePages.Value || restored.AnnouncePages.Customized {
+		t.Errorf("announce_pages after restoring it = %+v, want the default again", restored.AnnouncePages)
+	}
 }
 
 func TestAProfileKeepsOnlyWhatItSetsAndTakesTheRestFromItsDefaults(t *testing.T) {

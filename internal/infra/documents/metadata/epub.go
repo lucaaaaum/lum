@@ -87,6 +87,7 @@ type opfMetadata struct {
 	Identifiers  []dcElement `xml:"http://purl.org/dc/elements/1.1/ identifier"`
 	Descriptions []dcElement `xml:"http://purl.org/dc/elements/1.1/ description"`
 	Metas        []opfMeta   `xml:"meta"`
+	Links        []opfLink   `xml:"link"`
 }
 
 // EPUB 2 qualifies Dublin Core elements with opf: attributes, EPUB 3 with
@@ -100,11 +101,19 @@ type dcElement struct {
 	Value  string `xml:",chardata"`
 }
 
+// EPUB 2 writes a meta as name and content, EPUB 3 as property and text.
 type opfMeta struct {
 	Refines  string `xml:"refines,attr"`
 	Property string `xml:"property,attr"`
 	Scheme   string `xml:"scheme,attr"`
 	Value    string `xml:",chardata"`
+	Name     string `xml:"name,attr"`
+	Content  string `xml:"content,attr"`
+}
+
+type opfLink struct {
+	Rel  string `xml:"rel,attr"`
+	Href string `xml:"href,attr"`
 }
 
 func toMetadata(m opfMetadata) *documents.Metadata {
@@ -147,7 +156,55 @@ func toMetadata(m opfMetadata) *documents.Metadata {
 			md.Identifiers = append(md.Identifiers, id)
 		}
 	}
+	md.Accessibility = toAccessibility(m.Metas, m.Links)
 	return md
+}
+
+// toAccessibility reads the metadata EPUB Accessibility 1.1 asks for, in
+// EPUB 3's form and in the name and content EPUB 2 files carry it in. A
+// property that refines another element describes a part, never the whole
+// publication, except what describes the certifier.
+func toAccessibility(metas []opfMeta, links []opfLink) documents.Accessibility {
+	var a documents.Accessibility
+	for _, meta := range metas {
+		property, value := meta.Property, meta.Value
+		if property == "" {
+			property, value = meta.Name, meta.Content
+		}
+		value = collapseSpaces(value)
+		if value == "" || (meta.Refines != "" && !strings.HasPrefix(property, "a11y:certifier")) {
+			continue
+		}
+		switch property {
+		case "schema:accessMode":
+			a.AccessModes = append(a.AccessModes, value)
+		case "schema:accessModeSufficient":
+			a.AccessModesSufficient = append(a.AccessModesSufficient, strings.Split(value, ","))
+		case "schema:accessibilityFeature":
+			a.Features = append(a.Features, value)
+		case "schema:accessibilityHazard":
+			a.Hazards = append(a.Hazards, value)
+		case "schema:accessibilitySummary":
+			a.Summary = value
+		case "dcterms:conformsTo":
+			a.ConformsTo = append(a.ConformsTo, value)
+		case "a11y:certifiedBy":
+			a.CertifiedBy = value
+		case "a11y:certifierCredential":
+			a.CertifierCredential = value
+		}
+	}
+	for _, link := range links {
+		switch href := strings.TrimSpace(link.Href); link.Rel {
+		case "dcterms:conformsTo":
+			a.ConformsTo = append(a.ConformsTo, href)
+		case "a11y:certifierReport":
+			if strings.HasPrefix(href, "https://") || strings.HasPrefix(href, "http://") {
+				a.CertifierReport = href
+			}
+		}
+	}
+	return a
 }
 
 type refinements map[string]map[string][]opfMeta

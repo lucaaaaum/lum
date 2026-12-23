@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ariaKeys } from '#lib/shortcuts.svelte.js';
 	import { createQueries, createQuery } from '@tanstack/svelte-query';
 	import { ListFilter, Search, X } from '@lucide/svelte';
 	import {
@@ -17,9 +18,11 @@
 	import {
 		type DocumentFilters,
 		type FormatFilter,
+		type ReadingFilter,
 		type StatusFilter,
 		chipsOf,
 		languageName,
+		readingLabel,
 		toggled
 	} from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -77,6 +80,7 @@
 
 	const statuses: StatusFilter[] = ['want_to_read', 'reading', 'read', 'abandoned', 'none'];
 	const formats: FormatFilter[] = ['epub', 'pdf'];
+	const ways: ReadingFilter[] = ['without_sight', 'audio'];
 </script>
 
 <div class="grid gap-3">
@@ -87,7 +91,9 @@
 				aria-hidden="true"
 			/>
 			<Input
+				id="document-search"
 				type="search"
+				aria-keyshortcuts={ariaKeys('search')}
 				class="pl-8"
 				placeholder={m.filter_search()}
 				aria-label={m.filter_search()}
@@ -216,6 +222,21 @@
 							set({ format: toggled(filters.format, format) })
 						)}
 					{/each}
+				</div>
+			</fieldset>
+
+			<fieldset class="grid gap-2">
+				<legend class="mb-2 text-sm font-medium">{m.filter_accessibility()}</legend>
+				<p class="-mt-1 text-xs text-muted-foreground">{m.filter_accessibility_hint()}</p>
+				<div class="flex flex-wrap gap-1.5">
+					{#each ways as way (way)}
+						{@render toggle(filters.reading?.includes(way) ?? false, readingLabel(way), () =>
+							set({ reading: toggled(filters.reading, way) })
+						)}
+					{/each}
+					{@render toggle(filters.hazards === 'none', m.filter_no_hazards(), () =>
+						set({ hazards: filters.hazards ? undefined : 'none' })
+					)}
 				</div>
 			</fieldset>
 

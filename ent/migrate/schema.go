@@ -675,6 +675,10 @@ var (
 		{Name: "edition_statement", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "format", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "accessibility", Type: field.TypeJSON, Nullable: true},
+		{Name: "readable_without_sight", Type: field.TypeBool, Default: false},
+		{Name: "prerecorded_audio", Type: field.TypeBool, Default: false},
+		{Name: "hazard_free", Type: field.TypeBool, Default: false},
 	}
 	// ManifestationsTable holds the schema information for the "manifestations" table.
 	ManifestationsTable = &schema.Table{
@@ -797,6 +801,7 @@ var (
 		{Name: "note_popups", Type: field.TypeBool, Nullable: true},
 		{Name: "link_popups", Type: field.TypeBool, Nullable: true},
 		{Name: "external_link_popups", Type: field.TypeBool, Nullable: true},
+		{Name: "announce_pages", Type: field.TypeBool, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// ReaderProfilesTable holds the schema information for the "reader_profiles" table.
@@ -807,7 +812,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_profiles_users_reader_profiles",
-				Columns:    []*schema.Column{ReaderProfilesColumns[26]},
+				Columns:    []*schema.Column{ReaderProfilesColumns[27]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -816,7 +821,7 @@ var (
 			{
 				Name:    "readerprofile_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderProfilesColumns[26], ReaderProfilesColumns[3]},
+				Columns: []*schema.Column{ReaderProfilesColumns[27], ReaderProfilesColumns[3]},
 			},
 		},
 	}
@@ -1054,6 +1059,10 @@ var (
 		{Name: "new_collections_of_book", Type: field.TypeBool, Default: false},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
+		{Name: "single_key_shortcuts", Type: field.TypeBool, Default: true},
+		{Name: "shortcut_keys", Type: field.TypeJSON, Nullable: true},
+		{Name: "motion", Type: field.TypeEnum, Enums: []string{"system", "reduce", "full"}, Default: "system"},
+		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "plain"}, Default: "paper"},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -1065,7 +1074,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[14]},
+				Columns:    []*schema.Column{UserSettingsColumns[18]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

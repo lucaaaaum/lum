@@ -43,7 +43,7 @@
 
 <Card.Root>
 	<Card.Header>
-		<Card.Title class="text-xl">{m.create_account()}</Card.Title>
+		<h1 class="text-xl leading-normal font-medium">{m.create_account()}</h1>
 		<Card.Description>
 			{invitation && check.data
 				? m.invitation_welcome({ instance })

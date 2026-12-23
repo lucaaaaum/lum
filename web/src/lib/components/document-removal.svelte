@@ -1,5 +1,6 @@
 <!-- @component Removes a document of the user's, telling them first whose annotations are on it. -->
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -50,7 +51,9 @@
 			<Dialog.Description>{m.document_remove_hint()}</Dialog.Description>
 		</Dialog.Header>
 		{#if summary.isFetching}
-			<p class="text-sm text-muted-foreground" role="status">{m.document_remove_counting()}</p>
+			<p class="text-sm text-muted-foreground" {@attach announced()}>
+				{m.document_remove_counting()}
+			</p>
 		{:else if summary.data}
 			{@const { own_count: own, others_count: others, other_users_count: users } = summary.data}
 			<div class="grid gap-2 text-sm">

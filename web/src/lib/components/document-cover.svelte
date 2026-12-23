@@ -54,6 +54,7 @@
 
 <div
 	bind:this={element}
+	data-slot="cover"
 	class={cn('relative aspect-[2/3] overflow-hidden rounded-md bg-muted shadow-sm', className)}
 >
 	{#if url && !broken}

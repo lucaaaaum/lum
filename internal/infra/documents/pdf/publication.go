@@ -38,13 +38,14 @@ func (Format) Publication(ctx context.Context, r io.ReaderAt, size int64) (*docu
 	if err != nil {
 		return nil, err
 	}
-	pages, err := pagesOf(ctx, pdf)
+	pages, textless, err := pagesOf(ctx, pdf)
 	if err != nil {
 		return nil, unreadable(err)
 	}
 	return &documents.Publication{
 		Layout:          documents.LayoutFixed,
 		Direction:       directionOf(pdf),
+		Textless:        textless,
 		ReadingOrder:    pages,
 		TableOfContents: tableOfContents(ctx, pdf),
 	}, nil
@@ -71,21 +72,26 @@ func unreadable(err error) error {
 }
 
 // pagesOf measures each page by its crop box, the region viewers show, turned
-// as the page asks to be. Each page is read on its own, since pdfcpu's
-// PageBoundaries lets a page's crop box leak into the pages after it.
-func pagesOf(ctx context.Context, pdf *model.Context) ([]documents.Unit, error) {
+// as the page asks to be, and tells whether none of them holds text. Each page
+// is read on its own, since pdfcpu's PageBoundaries lets a page's crop box leak
+// into the pages after it.
+func pagesOf(ctx context.Context, pdf *model.Context) ([]documents.Unit, bool, error) {
 	pages := make([]documents.Unit, pdf.PageCount)
+	textless := true
 	for i := range pages {
 		_, _, attributes, err := pdf.PageDict(ctx, i+1, false)
 		if err != nil {
-			return nil, err
+			return nil, false, err
+		}
+		if textless && hasFonts(pdf, attributes.Resources, formDepth) {
+			textless = false
 		}
 		box := attributes.CropBox
 		if box == nil {
 			box = attributes.MediaBox
 		}
 		if box == nil {
-			return nil, fmt.Errorf("page %d has no size", i+1)
+			return nil, false, fmt.Errorf("page %d has no size", i+1)
 		}
 		width, height := box.Width(), box.Height()
 		if attributes.Rotate%180 != 0 {
@@ -99,7 +105,40 @@ func pagesOf(ctx context.Context, pdf *model.Context) ([]documents.Unit, error) 
 			Height:    height * pixelsPerPoint,
 		}
 	}
-	return pages, nil
+	return pages, textless, nil
+}
+
+// How deep into forms drawn on a page hasFonts looks: a scanner's page is an
+// image, a page of text names its fonts itself or in the form that draws it.
+const formDepth = 2
+
+// hasFonts tells whether resources name a font, which any text needs, on the
+// page or in a form it draws.
+func hasFonts(pdf *model.Context, resources types.Dict, depth int) bool {
+	if resources == nil {
+		return false
+	}
+	if fonts, err := pdf.DereferenceDict(resources["Font"]); err == nil && len(fonts) > 0 {
+		return true
+	}
+	if depth == 0 {
+		return false
+	}
+	objects, err := pdf.DereferenceDict(resources["XObject"])
+	if err != nil {
+		return false
+	}
+	for _, object := range objects {
+		form, _, err := pdf.DereferenceStreamDict(object)
+		if err != nil || form == nil || form.Subtype() == nil || *form.Subtype() != "Form" {
+			continue
+		}
+		inner, err := pdf.DereferenceDict(form.Dict["Resources"])
+		if err == nil && hasFonts(pdf, inner, depth-1) {
+			return true
+		}
+	}
+	return false
 }
 
 // directionOf reads the viewer preference a right-to-left book sets, the

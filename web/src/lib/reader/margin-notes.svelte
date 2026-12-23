@@ -85,6 +85,13 @@
 		return tops;
 	});
 
+	// A note is named by the start of its passage, so a screen reader moving
+	// through the notes, in the order of their passages, can tell them apart.
+	function startOf({ target }: Annotation): string {
+		const words = (target.exact ?? '').replace(/\s+/g, ' ').trim().split(' ');
+		return words.length > 6 ? `${words.slice(0, 6).join(' ')}…` : words.join(' ');
+	}
+
 	function open(annotation: Annotation, event: MouseEvent) {
 		const element = event.currentTarget as HTMLElement;
 		const { left, top, right, bottom } = (
@@ -96,6 +103,8 @@
 
 {#each ordered as { annotation }, i (annotation.id)}
 	{@const own = annotation.user.id === userId}
+	{@const passage = startOf(annotation)}
+	{@const who = annotation.user.name || annotation.user.username}
 	{#if roomy}
 		<aside
 			data-note
@@ -109,7 +118,7 @@
 			style:top="{tops[i]}px"
 			style:width="{noteWidth}px"
 			style:max-height="{tallest}px"
-			aria-label={m.annotation_note()}
+			aria-label={m.annotation_note_on({ passage })}
 			onpointerenter={() => onemphasize(annotation.id)}
 			onpointerleave={() => onemphasize(null)}
 			bind:offsetHeight={heights[annotation.id]}
@@ -117,15 +126,23 @@
 			{#if own}
 				<button
 					class="float-right ms-2 rounded p-1 text-current/70 hover:bg-current/10 hover:text-current"
-					aria-label={m.annotation_edit()}
+					aria-label={m.annotation_edit_note_on({ passage })}
 					onclick={(event) => open(annotation, event)}
+					onfocus={() => onemphasize(annotation.id)}
+					onblur={() => onemphasize(null)}
 				>
 					<Pencil class="size-3.5" aria-hidden="true" />
 				</button>
 			{:else}
-				<p class="mb-0.5 text-xs text-current/70">
-					{annotation.user.name || annotation.user.username}
-				</p>
+				<button
+					class="mb-0.5 block rounded text-xs text-current/70 hover:text-current"
+					aria-label={m.annotation_open_note_by({ who, passage })}
+					onclick={(event) => open(annotation, event)}
+					onfocus={() => onemphasize(annotation.id)}
+					onblur={() => onemphasize(null)}
+				>
+					{who}
+				</button>
 			{/if}
 			<Markdown source={annotation.body ?? ''} />
 		</aside>
@@ -140,8 +157,12 @@
 			style:top="{tops[i]}px"
 			style:width="{iconSize}px"
 			style:height="{iconSize}px"
-			aria-label={m.annotation_open_note()}
+			aria-label={own
+				? m.annotation_open_note_on({ passage })
+				: m.annotation_open_note_by({ who, passage })}
 			onclick={(event) => open(annotation, event)}
+			onfocus={() => onemphasize(annotation.id)}
+			onblur={() => onemphasize(null)}
 		>
 			<StickyNote class="size-3.5" aria-hidden="true" />
 		</button>

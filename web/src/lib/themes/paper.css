@@ -1,0 +1,111 @@
+/*
+ * Paper and light, the default theme: sheets of paper on one scale of
+ * elevation, lit from straight above, with frosted glass only on the bar that
+ * floats over the page (DESIGN.md R24, R32–R38). The values are this theme's
+ * own; the design rules hold none.
+ */
+:root[data-theme='paper'] {
+	--background: #ebe9e4;
+	--foreground: #24221f;
+	--card: #fbfaf7;
+	--card-foreground: #24221f;
+	--popover: #fbfaf7;
+	--popover-foreground: #24221f;
+	--primary: #36332e;
+	--primary-foreground: #fbfaf7;
+	--secondary: #e1ded7;
+	--secondary-foreground: #24221f;
+	--muted: #e1ded7;
+	--muted-foreground: #5f5b54;
+	--accent: #e1ded7;
+	--accent-foreground: #24221f;
+	--destructive: #a3352a;
+	--border: #d6d2ca;
+	--input: #7a756c;
+	--ring: #7a756c;
+	--focus-ring: #24221f;
+	--radius: 0.75rem;
+	--action: #2b5482;
+	--action-foreground: #ffffff;
+	--font-interface: 'Atkinson Hyperlegible', system-ui, sans-serif;
+	--font-title: 'Source Serif 4 Variable', Georgia, serif;
+	/* Shadows take the warm gray of the page, never black (R35). */
+	--elevation-1: 0 1px 1px rgb(80 74 64 / 0.12), 0 2px 5px rgb(80 74 64 / 0.1);
+	--elevation-2:
+		0 1px 2px rgb(80 74 64 / 0.18), 0 6px 12px rgb(80 74 64 / 0.14), 0 14px 28px rgb(80 74 64 / 0.1);
+	--elevation-3:
+		0 2px 4px rgb(80 74 64 / 0.16), 0 12px 24px rgb(80 74 64 / 0.16),
+		0 28px 56px rgb(80 74 64 / 0.12);
+	--inset: inset 0 1px 2px rgb(80 74 64 / 0.22);
+	--raised:
+		inset 0 1px 0 rgb(255 255 255 / 0.8), 0 1px 1px rgb(80 74 64 / 0.16),
+		0 2px 4px rgb(80 74 64 / 0.1);
+	--raised-fill: linear-gradient(180deg, #ffffff, #f2f0eb);
+	--glass: rgb(255 255 255 / 0.58);
+	--glass-edge: rgb(255 255 255 / 0.85);
+	--spine: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.14) 70%, rgb(0 0 0 / 0.1));
+}
+
+:root[data-theme='paper'].dark {
+	--background: #1b1c1e;
+	--foreground: #e6e4df;
+	--card: #26272a;
+	--card-foreground: #e6e4df;
+	--popover: #26272a;
+	--popover-foreground: #e6e4df;
+	--primary: #d6d3cc;
+	--primary-foreground: #1b1c1e;
+	--secondary: #303135;
+	--secondary-foreground: #e6e4df;
+	--muted: #303135;
+	--muted-foreground: #aaa7a0;
+	--accent: #303135;
+	--accent-foreground: #e6e4df;
+	--destructive: #f59a85;
+	--border: #36373b;
+	--input: #88857e;
+	--ring: #88857e;
+	--focus-ring: #e6e4df;
+	--action: #3f6ea6;
+	--action-foreground: #ffffff;
+	--elevation-1: 0 1px 1px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.3);
+	--elevation-2:
+		0 1px 2px rgb(0 0 0 / 0.5), 0 6px 12px rgb(0 0 0 / 0.4), 0 14px 28px rgb(0 0 0 / 0.3);
+	--elevation-3:
+		0 2px 4px rgb(0 0 0 / 0.5), 0 12px 24px rgb(0 0 0 / 0.4), 0 28px 56px rgb(0 0 0 / 0.3);
+	--inset: inset 0 1px 2px rgb(0 0 0 / 0.6);
+	--raised:
+		inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 1px rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.3);
+	--raised-fill: linear-gradient(180deg, #3a3b3f, #303135);
+	--glass: rgb(48 50 54 / 0.62);
+	--glass-edge: rgb(255 255 255 / 0.08);
+}
+
+/* The bar floats over the page as frosted glass, the one material of the navigation layer (R37). */
+[data-theme='paper'] [data-slot='app-bar'] {
+	margin: 0.75rem 0.75rem 0;
+	border: 1px solid var(--glass-edge);
+	border-radius: calc(var(--radius) + 0.25rem);
+	background: var(--glass);
+	backdrop-filter: blur(18px) saturate(1.2);
+	box-shadow: var(--elevation-2);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	[data-theme='paper'] [data-slot='app-bar'] {
+		background: var(--card);
+	}
+}
+
+[data-theme='paper'] [data-slot='app-bar'] nav a[aria-current='page'] {
+	background: var(--raised-fill);
+	box-shadow: var(--raised);
+}
+
+[data-theme='paper'] :is([data-slot='card'], [data-slot='alert']) {
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='paper'] :is([data-slot='input'], [data-slot='textarea']) {
+	box-shadow: var(--inset);
+}

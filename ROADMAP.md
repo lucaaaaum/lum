@@ -101,6 +101,7 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
 - [ ] Average rating of a book, from the readings other users of the instance made visible.
 - [ ] Ratings from other platforms beside the instance's average.
 - [ ] Decide: average rating per Document, Manifestation or Work.
@@ -121,6 +122,9 @@
 - [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator (the administrator alone by default).
 - [x] Decide: whether a shelf holds Documents or catalog records (Documents).
 - [ ] Order of a shelf chosen by its owner, instead of the newest first.
+- [ ] "Want to read" shelf that receives the books just added (DESIGN.md R93).
+- [ ] Automatic "Finished" shelf, with a timeline of the books finished (DESIGN.md R94).
+- [ ] Dynamic shelves defined by rules, which can be pinned to the home screen (DESIGN.md R96).
 
 ### Annotations
 
@@ -135,6 +139,7 @@
 - [x] Markdown in notes, drawn without trusting HTML.
 - [x] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
 - [ ] Export as EPUB Annotations 1.0 (a zipped annotation set per book), once it is a W3C Recommendation.
+- [ ] Export of highlights and notes into an Obsidian vault (DESIGN.md R100).
 - [ ] Import of W3C Web Annotations (JSON-LD), found again in the book by their EPUB CFI or text quote.
 - [ ] PDF annotations exported as XFDF (ISO 19444-1) and written into a copy of the PDF (ISO 32000-2), for PDF readers.
 - [ ] Export of a group's highlights alone, from the group's screen.
@@ -223,6 +228,7 @@
 - [ ] Show the administrator which accounts each invitation link created.
 - [ ] Admin endpoints to change roles and delete accounts.
 - [ ] Revoke tokens on logout and password change.
+- [ ] Sign-in through OpenID Connect (DESIGN.md R99).
 
 ## Catalog
 
@@ -234,12 +240,14 @@
 - [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [x] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
+- [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
 - [ ] Decide: review queue item kinds, ownership, accept and reject, API.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [x] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
 - [x] Metadata source contract in the domain, and the Open Library adapter.
+- [ ] Google Books and Amazon as metadata sources (DESIGN.md R98).
 - [x] Setting that lists the active metadata sources.
 - [ ] User-configurable precedence between file and source data.
 - [ ] Per-user choice of metadata sources, within those the instance enables.
@@ -281,6 +289,20 @@
 - [ ] Biographies and quotes in languages beyond the interface's.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
+## Physical books
+
+- [ ] Physical copies of a book in the library, read outside lum, with no file.
+- [ ] Decide: a physical copy as a Document without a File, or an entity of its own (both FRBR's Item).
+- [ ] Decide: copies, locations and loans following a library standard (MARC 21 Holdings, BIBFRAME Item, NCIP).
+- [ ] Instance's physical copies, added and managed by the administrator.
+- [ ] Users' own physical copies.
+- [ ] Location of a physical copy (building, room and bookcase), with no control of who has it.
+- [ ] Loans: a user borrows a physical copy from its owner, the instance or another user.
+- [ ] Decide: whether a copy is either lent through lum or only located, or both at once.
+- [ ] Decide: how a loan starts and ends (request, the owner's approval, due date, return).
+- [ ] Decide: who sees a user's physical copies, and the instance's.
+- [ ] Decide: how physical copies appear on the documents screen, the document screen, the filters and the shelves.
+
 ## Clients
 
 ### Server
@@ -296,10 +318,25 @@
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
-- [ ] Skeuomorphic theme, as the interface's default look.
-- [ ] Theme choice, as a user setting.
+- [x] "Paper and light" theme for the library, menus and bars, the default look: light skeuomorphism with paper sheets on one scale of elevation, a single light from above, frosted glass only on the top bar, covers with a spine, and the accent only on the main action (DESIGN.md R21, R24, R32–R38, R42).
+- [ ] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
+- [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
+- [ ] "Card-catalog desk" in the reader and the documents grid: a card bookmark on a string, sticky notes, colored-pencil underlines, and typed catalog cards beside the covers (DESIGN.md R22, R29).
+- [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
+- [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
+- [x] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
+- [ ] Seasonal festive themes (Christmas, Halloween…) turned on by themselves in their season, and turned off as a user setting (DESIGN.md R23).
+- [ ] E-ink theme: black and white, hard shadows, reduced motion and paged menus (DESIGN.md R26).
+- [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
+- [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
+- [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [ ] Settings in two levels: theme, typeface and size up front with ready-made suggestions, everything else in an advanced mode (DESIGN.md R12).
+- [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
+- [ ] Reader profiles and themes exported, imported and shared (DESIGN.md R14).
+- [ ] Any user option turned off by the administrator, and hidden from the interface once off (DESIGN.md R11).
+- [ ] Undo or a trash for everything that deletes (DESIGN.md R80).
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
@@ -309,11 +346,17 @@
 - [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
+- [ ] "Reading now" as the home screen, with the books in progress always in view (DESIGN.md R93).
+- [ ] A moment of its own when a book is finished (DESIGN.md R94).
 - [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
 - [ ] Instance setting to turn the quotes off, and quotes of the administrator's own choosing.
 - [ ] Decide: where the quotes come from (a collection bundled with lum, from public-domain works and translations, or the instance's own catalog).
 - [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
 - [ ] Grid or list, as a user setting.
+- [ ] Other books by the same author or in the same series shown without leaving the list (DESIGN.md R102).
+- [ ] Search results as a comparison page, with synopsis, rating and series (DESIGN.md R104).
+- [ ] Tags on documents, and a tag browser where each click switches a tag between including and excluding and dropping a book on a tag applies it (DESIGN.md R103).
+- [ ] Books dragged and flung onto a shelf, the gesture's momentum choosing where they land (DESIGN.md R48).
 - [x] Filters on the documents screen, any number of them combined.
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
@@ -337,9 +380,16 @@
 - [ ] Instance setting to turn the MCP server off (on by default).
 - [ ] Decide: MCP transport (streamable HTTP in the lum binary, stdio) and authentication (OAuth 2.1 as the MCP specification asks, or personal tokens).
 
+### Integrations
+
+- [ ] OPDS catalog of the documents a user sees (DESIGN.md R99).
+- [ ] Reading progress synced with KOReader (DESIGN.md R99).
+- [ ] Send to Kindle (DESIGN.md R99).
+
 ### Reader
 
 - [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
+- [ ] Decide: foliate-js as the base of the renderer (DESIGN.md R75).
 - [x] Book loaded in parts through paginated API requests.
 - [x] Images fetched as they come close to the screen, with their size known beforehand.
 - [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
@@ -355,6 +405,7 @@
 - [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
+- [ ] Page turned by a click anywhere on either half of the screen, instead of only its outer thirds (DESIGN.md R83).
 - [x] Scrolling mode.
 - [ ] Skeuomorphic 3D scroll (parchment) mode.
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
@@ -386,6 +437,18 @@
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [x] Warm night theme, as a palette of the reader.
+- [ ] Pure black palette for OLED screens (DESIGN.md R68).
+- [ ] Images dimmed or inverted in night palettes, as a setting of each book (DESIGN.md R68).
+- [ ] Drop caps at the opening of chapters (DESIGN.md R69).
+- [ ] Footer chosen by the reader: time left, chapter, position and the print edition's page (DESIGN.md R70).
+- [ ] Go to a percentage of the book (DESIGN.md R70).
+- [ ] Search inside the book, ignoring accents (DESIGN.md R101).
+- [ ] Dictionary, Wikipedia and a translator offered on a selected word, beside the AI (DESIGN.md R73).
+- [ ] Non-fiction reading mode (DESIGN.md R72).
+- [ ] Reader profile suggested when a new book is opened, accepted or changed by the reader, as a user setting on by default (DESIGN.md R18).
+- [ ] lum reopened on the last book, at its last page (DESIGN.md R19).
+- [ ] Size and position of the reader's panels remembered (DESIGN.md R19).
+- [ ] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.
@@ -393,8 +456,11 @@
 - [ ] Optional recall prompt at the end of a chapter.
 - [ ] Spaced review of the reader's highlights.
 - [ ] "Previously" summary when a book is reopened after a pause.
+- [ ] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
+- [ ] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
+- [ ] Line ruler shown only while its key is held (DESIGN.md R78).
 - [ ] Read-aloud with the text highlighted as it is read, following EPUB Media Overlays.
 
 ### Desktop and mobile apps
@@ -414,72 +480,89 @@
 ### 1. Foundations and checks in CI
 
 - [ ] WCAG 2.2 level AA across the whole interface, the reader included, with 2.1.3, 2.3.3, 2.4.13 and 1.4.8 of level AAA.
-- [ ] Playwright end-to-end tests in CI.
-- [ ] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
-- [ ] Svelte's accessibility warnings failing `npm run check`.
-- [ ] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
-- [ ] "Skip to content" link on every screen, and "Skip to the book" in the reader.
-- [ ] Focus moved to the new screen's heading after every navigation.
-- [ ] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
-- [ ] One polite and one assertive live region in the root layout, for every status and error message.
-- [ ] Form errors tied to their fields, with focus on the first.
-- [ ] Every accessible name a translated message, and the locale in the root's `lang`.
-- [ ] Decorative icons hidden from screen readers, and every icon-only button named.
-- [ ] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
-- [ ] Every action done by dragging also possible without dragging.
-- [ ] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
-- [ ] Sign-in that accepts pasting and password managers.
-- [ ] Accessibility statement in the repository: target, known gaps and how to report.
-- [ ] Issue template for accessibility reports.
+- [x] Playwright end-to-end tests in CI.
+- [x] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
+- [x] Svelte's accessibility warnings failing `npm run check`.
+- [x] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
+- [x] "Skip to content" link on every screen, and "Skip to the book" in the reader.
+- [x] Focus moved to the new screen's heading after every navigation.
+- [x] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
+- [x] One polite and one assertive live region in the root layout, for every status and error message.
+- [x] Form errors tied to their fields, with focus on the first.
+- [x] Every accessible name a translated message, and the locale in the root's `lang`.
+- [x] Decorative icons hidden from screen readers, and every icon-only button named.
+- [x] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
+- [x] Every action done by dragging also possible without dragging.
+- [x] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
+- [x] Sign-in that accepts pasting and password managers.
+- [x] Accessibility statement in the repository: target, known gaps and how to report.
+- [x] Issue template for accessibility reports.
 
 ### 2. Keyboard
 
 - [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
-- [ ] Keyboard shortcuts across the interface, the reader included.
-- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
-- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
-- [ ] Single-character shortcuts turned off as a user setting (on by default).
-- [ ] Every shortcut remappable, as a user setting.
-- [ ] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
-- [ ] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
-- [ ] Roving focus with the arrow keys in the documents grid and the shelves.
-- [ ] Rating stars as an APG radio group.
-- [ ] Focus returned to the control that opened a dialog, popup or panel when it closes.
-- [ ] Keyboard flows (sign in, upload, find, read, highlight, note) tested in Playwright.
+- [x] Keyboard shortcuts across the interface, the reader included.
+- [x] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [x] Decide: the default shortcut map (lum's own, in ARCHITECTURE.md, with calibre's viewer keys as an alternative the user can choose).
+- [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
+- [x] Single-character shortcuts turned off as a user setting (on by default).
+- [x] Every shortcut remappable, as a user setting.
+- [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
+- [x] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
+- [x] Roving focus with the arrow keys in the documents grid and the shelves.
+- [x] Rating stars as an APG radio group.
+- [x] Focus returned to the control that opened a dialog, popup or panel when it closes.
+- [x] Keyboard flows (sign in, upload, find, read) tested in Playwright.
 
 ### 3. Themes and motion
 
-- [ ] Motion as a user setting: follow the system (default), reduce, or full.
-- [ ] Reduced motion: instant or faded page turns, a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
-- [ ] Festive themes with no flashing above three times a second, and any animation longer than five seconds pausable.
-- [ ] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), festive themes included.
-- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth.
-- [ ] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
-- [ ] `prefers-color-scheme` choosing light or dark until the user picks a theme.
-- [ ] High-contrast theme, chosen by `prefers-contrast: more`.
-- [ ] Opaque panels under `prefers-reduced-transparency`.
+Items marked *with the theme* wait for lum's own theme and its design guide.
+
+- [x] Motion as a user setting: follow the system (default), reduce, or full.
+- [x] Reduced motion: instant page turns, and no transition or animation anywhere in the interface.
+- [ ] Reduced motion, with the theme: a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
+- [ ] Festive themes, with the theme: no flashing above three times a second, and any animation longer than five seconds pausable.
+- [x] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), light, dark and the reader's palettes.
+- [ ] Contrast test over the festive themes' color pairs, with the theme.
+- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth, with the theme.
+- [x] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
+- [x] `prefers-color-scheme` choosing light or dark until the user picks a theme.
+- [ ] High-contrast theme, chosen by `prefers-contrast: more`, with the theme.
+- [x] Opaque panels under `prefers-reduced-transparency`.
+- [ ] Book's own animations and transitions stopped in the frame under reduced motion.
 
 ### 4. Screen readers in the reader
 
-- [ ] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
-- [ ] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
-- [ ] `lang` and `dir` set on a unit from the publication when the unit has none.
-- [ ] Page shown and position saved following focus and the selection inside the book.
-- [ ] Page turns announced in the live region, as a profile setting (on by default).
-- [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
-- [ ] Margin notes reachable by keyboard in the order of their passages.
-- [ ] Highlighting and notes from a keyboard selection.
-- [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
-- [ ] Notice on the document screen when a PDF has no text to read.
+- [x] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
+- [x] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
+- [x] `lang` and `dir` set on a unit from the publication when the unit has none.
+- [x] Page shown and position saved following focus and the selection inside the book.
+- [x] Page turns announced in the live region, as a profile setting (on by default).
+- [x] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
+- [x] Margin notes reachable by keyboard in the order of their passages.
+- [x] Highlighting and notes from a keyboard selection.
+- [x] Keyboard flows of highlighting and writing a note tested in Playwright.
+- [x] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
+- [x] Notice on the document screen when a PDF has no text to read.
+- [ ] `j` and `k` reaching the annotations of the chapters before and after the one shown.
 - [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.
 
 ### 5. The books' own accessibility
 
-- [ ] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
-- [ ] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
-- [ ] Filters on the documents screen by ways of reading and by hazards.
+- [x] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
+- [x] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
+- [x] Filters on the documents screen by ways of reading and by hazards.
 - [ ] Accessibility metadata in the OPDS feed.
-- [ ] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
+- [ ] Accessibility metadata read from the files uploaded before lum read it.
+- [x] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
+
+## Performance
+
+- [ ] Benchmark in CI: the main screens (sign in, documents, a document, the reader turning pages) loaded and used in Chromium with the CPU throttled and a slow network, measuring load (LCP), responsiveness (INP and long tasks), layout shifts (CLS), the JavaScript and CSS shipped and memory, failing a pull request that passes a limit or worsens beyond a margin.
+- [ ] Profiles of the slowest devices in the benchmark: an old low-end Android phone, the browser of an E Ink reader and a low-end laptop, each with its CPU slowdown, screen and network.
+- [ ] Decide: the benchmark's limits and margins, per profile.
+- [ ] Budget for the size of the interface's JavaScript, CSS and fonts, checked in CI.
+- [ ] Rich textures and shadows costing about the same as the plain version, measured by the benchmark against the plain theme.
 
 ## AI
 

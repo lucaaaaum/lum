@@ -21,7 +21,8 @@ import (
 )
 
 // Catalog returns the Manifestation the metadata describes. One that already
-// carries any of its identifiers is reused as it is; otherwise the
+// carries any of its identifiers is reused as it is, only learning the
+// file's accessibility when it knew none; otherwise the
 // Manifestation is created, under the Work and Expression it matches or new
 // ones, with its contributors as Agents. It returns nil when the metadata has
 // no title, since a Manifestation cannot exist without one.
@@ -30,8 +31,11 @@ import (
 // which would spread to everything linked to it.
 func Catalog(ctx context.Context, client *ent.Client, meta documentsdomain.Metadata) (*ent.Manifestation, error) {
 	existing, err := findManifestation(ctx, client, meta.Identifiers)
-	if err != nil || existing != nil {
-		return existing, err
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		return existing, describeAccessibility(ctx, existing, meta.Accessibility)
 	}
 	title := meta.GetTitle()
 	if title == "" {
@@ -306,13 +310,16 @@ func sameCredits(contributions []*ent.ExpressionContribution, credits []credit) 
 }
 
 func createManifestation(ctx context.Context, client *ent.Client, meta documentsdomain.Metadata, title string, e *ent.Expression, credits []credit) (*ent.Manifestation, error) {
-	created, err := client.Manifestation.Create().
+	create := client.Manifestation.Create().
 		SetTitle(title).
 		SetNillableSubtitle(nonEmpty(meta.Subtitle)).
 		SetNillableDescription(nonEmpty(truncate(meta.Description, maxDescriptionLength))).
 		SetNillablePublicationDate(nonEmpty(meta.Date)).
-		AddExpressions(e).
-		Save(ctx)
+		AddExpressions(e)
+	if !meta.Accessibility.Empty() {
+		create = withAccessibility(create, meta.Accessibility)
+	}
+	created, err := create.Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create manifestation %q: %w", title, err)
 	}
@@ -366,4 +373,31 @@ func nonEmpty(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+type accessibilitySetter[T any] interface {
+	SetAccessibility(documentsdomain.Accessibility) T
+	SetReadableWithoutSight(bool) T
+	SetPrerecordedAudio(bool) T
+	SetHazardFree(bool) T
+}
+
+// withAccessibility stores what the file says of its accessibility, with
+// what documents are filtered by.
+func withAccessibility[T accessibilitySetter[T]](builder T, a documentsdomain.Accessibility) T {
+	return builder.
+		SetAccessibility(a).
+		SetReadableWithoutSight(a.ReadableWithoutSight()).
+		SetPrerecordedAudio(a.PrerecordedAudio()).
+		SetHazardFree(a.HazardFree())
+}
+
+func describeAccessibility(ctx context.Context, m *ent.Manifestation, a documentsdomain.Accessibility) error {
+	if a.Empty() || !m.Accessibility.Empty() {
+		return nil
+	}
+	if err := withAccessibility(m.Update(), a).Exec(ctx); err != nil {
+		return fmt.Errorf("failed to describe the accessibility of manifestation %q: %w", m.Title, err)
+	}
+	return nil
 }

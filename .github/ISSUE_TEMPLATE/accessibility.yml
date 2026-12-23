@@ -1,0 +1,59 @@
+name: Accessibility problem
+description: Something in lum is hard or impossible to use with the way you read.
+title: '[Accessibility] '
+labels: ['accessibility']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. No technical knowledge is needed, and you may write in Portuguese or English. lum's accessibility target and its known gaps are in [ACCESSIBILITY.md](https://github.com/lucaaaaum/lum/blob/main/ACCESSIBILITY.md).
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+      description: For example, sign in, find a book, turn a page or write a note.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What stopped you, or what made it harder than it should be.
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Where in lum?
+      description: The screen or the address, if you know it.
+  - type: dropdown
+    id: technology
+    attributes:
+      label: Assistive technology
+      description: What you use to read or to control the computer, if anything. Choose every one that applies.
+      multiple: true
+      options:
+        - None
+        - NVDA
+        - JAWS
+        - Narrator
+        - VoiceOver on macOS
+        - VoiceOver on iPhone or iPad
+        - TalkBack
+        - Orca
+        - Screen magnifier or browser zoom
+        - Keyboard only
+        - Voice control
+        - Switch access
+        - High contrast or forced colors
+        - Other
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: For example, Firefox on Windows 11, or Safari on an iPhone.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, what you expected instead, or how you work around it now.

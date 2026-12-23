@@ -7,7 +7,9 @@ import (
 
 	"lum/ent"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
 	"lum/internal/domain/documents"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 )
 
@@ -31,6 +33,9 @@ func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 		DefaultAnnotationVisibility: sharing.Private,
 		DefaultShelfVisibility:      sharing.Private,
 		ResumeAbandonedReadings:     true,
+		SingleKeyShortcuts:          true,
+		Motion:                      display.MotionSystem,
+		Theme:                       display.ThemePaper,
 	}
 }
 
@@ -47,6 +52,12 @@ type SettingsChanges struct {
 	NewCollectionsOfBook        *bool
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
+	SingleKeyShortcuts          *bool
+	Motion                      *display.Motion
+	Theme                       *display.Theme
+	// ShortcutKeys replaces every key the user chose; an empty map brings
+	// every action back to its default.
+	ShortcutKeys *keyboard.Keys
 	// InterfaceLanguage is a canonical BCP 47 tag, or empty to leave the
 	// language to each device.
 	InterfaceLanguage *string
@@ -54,10 +65,16 @@ type SettingsChanges struct {
 
 // UpdateSettings applies changes to a user's settings, saving them for the
 // first time when none were. It refuses, as a whole, a reader fetch above the
-// instance's limit, which the reader would never get.
+// instance's limit, which the reader would never get, and shortcuts that are
+// not valid.
 func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, changes SettingsChanges, limit documents.ReaderFetch) (*ent.UserSettings, error) {
 	if !limit.Allows(changes.ReaderFetchAhead, changes.ReaderFetchBehind) {
 		return nil, documents.ErrAboveReaderFetchLimit
+	}
+	if changes.ShortcutKeys != nil {
+		if err := changes.ShortcutKeys.Validate(); err != nil {
+			return nil, err
+		}
 	}
 	settings, err := client.UserSettings.Query().Where(usersettings.UserID(userId)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -73,6 +90,10 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableNewCollectionsOfBook(changes.NewCollectionsOfBook).
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
+			SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
+			SetNillableMotion(changes.Motion).
+			SetNillableTheme(changes.Theme).
+			SetShortcutKeys(chosenKeys(changes.ShortcutKeys)).
 			SetNillableInterfaceLanguage(chosenLanguage(changes.InterfaceLanguage)).
 			Save(ctx)
 	}
@@ -89,13 +110,26 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableResumeAbandonedReadings(changes.ResumeAbandonedReadings).
 		SetNillableNewCollectionsOfBook(changes.NewCollectionsOfBook).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
-		SetNillableReaderFetchBehind(changes.ReaderFetchBehind)
+		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
+		SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
+		SetNillableMotion(changes.Motion).
+		SetNillableTheme(changes.Theme)
+	if changes.ShortcutKeys != nil {
+		update.SetShortcutKeys(*changes.ShortcutKeys)
+	}
 	if changes.InterfaceLanguage != nil && *changes.InterfaceLanguage == "" {
 		update.ClearInterfaceLanguage()
 	} else {
 		update.SetNillableInterfaceLanguage(changes.InterfaceLanguage)
 	}
 	return update.Save(ctx)
+}
+
+func chosenKeys(keys *keyboard.Keys) keyboard.Keys {
+	if keys == nil {
+		return keyboard.Keys{}
+	}
+	return *keys
 }
 
 func chosenLanguage(language *string) *string {

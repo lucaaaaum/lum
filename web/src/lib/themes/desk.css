@@ -1,0 +1,140 @@
+/*
+ * The card-catalog desk, after a public library of the 1950s: the page is a
+ * manila folder on a felt desk, the navigation its cardboard tabs, and cards
+ * are catalog cards (DESIGN.md R24, R28, R29). The values are this theme's
+ * own; the design rules hold none.
+ */
+:root[data-theme='desk'] {
+	/* The folder, where every screen's content lies. */
+	--background: #ebe0bf;
+	--foreground: #2f2b22;
+	--card: #fbf9f2;
+	--card-foreground: #2b2a26;
+	--popover: #fbf9f2;
+	--popover-foreground: #2b2a26;
+	--primary: #3a3f36;
+	--primary-foreground: #fbf9f2;
+	--secondary: #e4dfd0;
+	--secondary-foreground: #2f2b22;
+	--muted: #e4dfd0;
+	--muted-foreground: #4f4836;
+	--accent: #e4dfd0;
+	--accent-foreground: #2f2b22;
+	--destructive: #9b3326;
+	--border: #d3c7a4;
+	--input: #7d735a;
+	--ring: #7d735a;
+	--focus-ring: #2f2b22;
+	--radius: 0.25rem;
+	--action: #b0462a;
+	--action-foreground: #ffffff;
+	--desk: #c6c9bb;
+	--desk-weave: rgb(0 0 0 / 0.03);
+	--tab: #d6c9a1;
+	--card-edge: #c0504a;
+	--font-interface: 'IBM Plex Sans', system-ui, sans-serif;
+	--font-title: 'Literata Variable', Georgia, serif;
+	--font-catalog: 'IBM Plex Mono', ui-monospace, monospace;
+	--elevation-1: 0 1px 1px rgb(60 62 50 / 0.25), 0 3px 6px rgb(60 62 50 / 0.16);
+	--elevation-2: 0 1px 2px rgb(60 62 50 / 0.3), 0 6px 12px rgb(60 62 50 / 0.22);
+	--elevation-3: 0 2px 4px rgb(60 62 50 / 0.2), 0 10px 24px rgb(60 62 50 / 0.18);
+	--inset: inset 0 2px 3px rgb(40 40 30 / 0.25);
+	--spine: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.14) 70%, rgb(0 0 0 / 0.1));
+}
+
+:root[data-theme='desk'].dark {
+	--background: #3a372f;
+	--foreground: #ece6d6;
+	--card: #2a2925;
+	--card-foreground: #e8e4d8;
+	--popover: #2a2925;
+	--popover-foreground: #e8e4d8;
+	--primary: #c9c4b4;
+	--primary-foreground: #262825;
+	--secondary: #45433c;
+	--secondary-foreground: #ece6d6;
+	--muted: #45433c;
+	--muted-foreground: #b8b09c;
+	--accent: #45433c;
+	--accent-foreground: #ece6d6;
+	--destructive: #f8b9a3;
+	--border: #4b483f;
+	--input: #8f8978;
+	--ring: #8f8978;
+	--focus-ring: #ece6d6;
+	--action: #d9785a;
+	--action-foreground: #22201b;
+	--desk: #262825;
+	--desk-weave: rgb(255 255 255 / 0.02);
+	--tab: #35332c;
+	--card-edge: #b65a4f;
+	--elevation-1: 0 1px 1px rgb(0 0 0 / 0.45), 0 3px 6px rgb(0 0 0 / 0.35);
+	--elevation-2: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 12px rgb(0 0 0 / 0.4);
+	--elevation-3: 0 2px 4px rgb(0 0 0 / 0.4), 0 10px 24px rgb(0 0 0 / 0.35);
+	--inset: inset 0 2px 3px rgb(0 0 0 / 0.45);
+}
+
+/* Felt, woven by two fine gradients rather than an image, so it costs what a flat color does (R43). */
+[data-theme='desk'] body {
+	background-color: var(--desk);
+	background-image:
+		repeating-linear-gradient(0deg, var(--desk-weave) 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(90deg, var(--desk-weave) 0 1px, transparent 1px 3px);
+}
+
+[data-theme='desk'] [data-slot='app-bar'] {
+	border-bottom: 0;
+}
+
+[data-theme='desk'] [data-slot='app-bar'] nav a {
+	border-radius: 0.5rem 0.5rem 0 0;
+	background: var(--tab);
+	color: var(--muted-foreground);
+	box-shadow: inset 0 -6px 6px -4px rgb(40 40 30 / 0.22);
+}
+
+[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page'] {
+	background: var(--background);
+	color: var(--foreground);
+	box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
+}
+
+/* On wider screens the tabs stand on the folder's edge. */
+@media (width >= 40rem) {
+	[data-theme='desk'] [data-slot='app-bar'] nav {
+		align-self: flex-end;
+	}
+	[data-theme='desk'] [data-slot='app-bar'] nav a {
+		padding-block: 0.5rem 0.375rem;
+	}
+}
+
+[data-theme='desk'] [data-slot='app-main'] {
+	margin-bottom: 1rem;
+	border-radius: 0.625rem;
+	background: var(--background);
+	box-shadow: var(--elevation-3);
+}
+
+/* A catalog card: white stock with the red rule across its head. */
+[data-theme='desk'] [data-slot='card'] {
+	border-top: 3px solid var(--card-edge);
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='desk'] [data-slot='alert'] {
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='desk'] :is([data-slot='input'], [data-slot='textarea']) {
+	background: var(--card);
+	box-shadow: var(--inset);
+}
+
+[data-theme='desk'] main h1 {
+	font-family: var(--font-title);
+}
+
+[data-theme='desk'] [data-slot='card-description'] {
+	font-family: var(--font-catalog);
+}

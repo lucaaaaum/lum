@@ -51,6 +51,17 @@
           web = pkgs.mkShell {
             buildInputs = [ pkgs.nodejs ];
           };
+          # The interface's end-to-end tests: lum itself, and the browsers
+          # Playwright drives, from nixpkgs, since those it downloads do not
+          # run on NixOS. @playwright/test is pinned to the same version.
+          e2e = pkgs.mkShell {
+            buildInputs = [
+              pkgs.go
+              pkgs.nodejs
+            ];
+            PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers-chromium;
+            PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          };
         };
       }
     )

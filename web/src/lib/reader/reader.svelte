@@ -21,6 +21,9 @@
 		/** How far into the first unit the screen starts, and into the last it ends, from 0 to 1. */
 		at: number;
 		end: number;
+		/** The page shown and how many there are, in the unit or, for a fixed layout, in the book; absent while scrolling. */
+		page?: number;
+		pages?: number;
 	} & TextAnchor;
 </script>
 
@@ -64,6 +67,7 @@
 		title,
 		onselect,
 		onannotations,
+		onreach,
 		onbookmarks,
 		onadjust,
 		onadjusting,
@@ -99,6 +103,8 @@
 		 * click on the text falls on, the one on top first.
 		 */
 		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
+		/** Called once the reader went to an annotation it was asked to reach, with where its passage is on screen. */
+		onreach: (annotation: Annotation, anchor?: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
 		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
@@ -278,7 +284,15 @@ ${layout}
 			await sendTypeface();
 			current = index;
 			whenReady(() =>
-				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
+				post({
+					type: 'unit',
+					id: unit.id,
+					...prepared,
+					settings: settings(),
+					target,
+					language: book.publication.language,
+					direction: book.publication.direction
+				})
 			);
 		} catch (error) {
 			onerror(error);
@@ -353,6 +367,55 @@ ${layout}
 	export function step(edge: 'start' | 'end', direction: 'back' | 'forward') {
 		post({ type: 'adjust-step', edge, direction });
 	}
+
+	/** Goes to an annotation's passage and makes it stand out; onreach tells when it is there. */
+	export function reach({ id, target }: Annotation) {
+		const unit = book.indexOf(target.unit_id);
+		if (unit < 0) {
+			return;
+		}
+		const place = {
+			unit: target.unit_id,
+			at: target.progression,
+			cfi: target.cfi,
+			text: target.exact
+		};
+		if (book.fixed || unit === current) {
+			whenReady(() => post({ type: 'reveal', id, target: place }));
+		} else {
+			revealing = { id, target: place };
+			open(target.unit_id, place);
+		}
+	}
+
+	let revealing: { id: string; target: Record<string, unknown> } | undefined;
+
+	/** Closes the previews of links, as Escape does. */
+	export function closePreviews() {
+		previews.close();
+	}
+
+	/**
+	 * Keeps the preview of the link that has focus open and moves focus into
+	 * it, so its own links can be followed from the keyboard.
+	 */
+	export function enterPreview(): boolean {
+		const level = previews.entries.length - 1;
+		const popup = previewElements[level];
+		if (level < 0 || !popup) {
+			return false;
+		}
+		previews.lockAll();
+		previews.point({ on: 'popup', level });
+		const target =
+			popup.querySelector<HTMLElement>('[role="link"]') ??
+			popup.querySelector<HTMLElement>('[role="tooltip"]');
+		target?.setAttribute('tabindex', target.getAttribute('tabindex') ?? '-1');
+		target?.focus();
+		return true;
+	}
+
+	const previewElements = $state<HTMLElement[]>([]);
 
 	/** Makes an annotation's passage stand out, or none with null. */
 	export function emphasize(annotationId: string | null) {
@@ -492,8 +555,18 @@ ${layout}
 				break;
 			}
 			case 'unpoint':
-				previews.point({ on: 'nothing' });
+				// Leaving the link for its preview, from the keyboard, keeps it open.
+				if (!globalThis.document.activeElement?.closest('[data-preview]')) {
+					previews.point({ on: 'nothing' });
+				}
 				break;
+			case 'revealed': {
+				const annotation = annotations.find(({ id }) => id === message.id);
+				if (annotation) {
+					onreach(annotation, anchorOf(message.rect));
+				}
+				break;
+			}
 			case 'summary':
 				summarized(message);
 				break;
@@ -554,9 +627,15 @@ ${layout}
 					lastIndex: book.fixed ? book.indexOf(message.last) : current,
 					at: message.at,
 					end: message.end,
+					page: typeof message.page === 'number' ? message.page : undefined,
+					pages: typeof message.pages === 'number' ? message.pages : undefined,
 					cfi: message.cfi,
 					text: message.text
 				});
+				if (revealing) {
+					post({ type: 'reveal', ...revealing });
+					revealing = undefined;
+				}
 				if (book.fixed) {
 					break;
 				}
@@ -605,6 +684,17 @@ ${layout}
 				previews.close();
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
+				break;
+			case 'key':
+				window.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: String(message.key),
+						ctrlKey: Boolean(message.ctrlKey),
+						altKey: Boolean(message.altKey),
+						metaKey: Boolean(message.metaKey),
+						shiftKey: Boolean(message.shiftKey)
+					})
+				);
 				break;
 			case 'open':
 				previews.close();
@@ -844,6 +934,7 @@ ${layout}
 		></div>
 		<iframe
 			bind:this={frame}
+			id="book"
 			{title}
 			sandbox="allow-scripts"
 			srcdoc={document}
@@ -865,15 +956,26 @@ ${layout}
 </div>
 
 {#each previews.entries as entry, level (entry.key)}
-	<LinkPreview
-		preview={entry.content}
-		anchor={entry.anchor}
-		locked={entry.locked}
-		{lockDelay}
-		onpointerenter={() => previews.point({ on: 'popup', level })}
-		onpointerleave={() => previews.point({ on: 'nothing' })}
-		onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
-		onlinkleave={() => leftLink(level)}
-		onlinkclick={(node) => followed(node, unitOf(entry.content))}
-	/>
+	<div
+		data-preview
+		bind:this={previewElements[level]}
+		onfocusin={() => previews.point({ on: 'popup', level })}
+		onfocusout={(event) => {
+			if (!(event.relatedTarget as Element | null)?.closest('[data-preview]')) {
+				previews.point({ on: 'nothing' });
+			}
+		}}
+	>
+		<LinkPreview
+			preview={entry.content}
+			anchor={entry.anchor}
+			locked={entry.locked}
+			{lockDelay}
+			onpointerenter={() => previews.point({ on: 'popup', level })}
+			onpointerleave={() => previews.point({ on: 'nothing' })}
+			onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
+			onlinkleave={() => leftLink(level)}
+			onlinkclick={(node) => followed(node, unitOf(entry.content))}
+		/>
+	</div>
 {/each}

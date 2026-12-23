@@ -1,0 +1,68 @@
+/*
+ * What every theme with depth draws alike. The plain theme keeps the flat
+ * look lum had before its themes (R31).
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'] {
+	border-radius: 2px 5px 5px 2px;
+	box-shadow: var(--elevation-2);
+}
+
+/* The spine on a cover's left edge (R42). */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	left: 0;
+	width: 6%;
+	background: var(--spine);
+	pointer-events: none;
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	:is(
+		[data-slot='popover-content'],
+		[data-slot='dialog-content'],
+		[data-slot='sheet-content'],
+		[data-slot='popup']
+	) {
+	box-shadow: var(--elevation-3);
+}
+
+/*
+ * The main action alone takes the theme's accent; every other control stays
+ * neutral (R38). The button component names its variant only by its classes.
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary {
+	background: var(--action);
+	color: var(--action-foreground);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.2),
+		var(--elevation-1);
+}
+
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary:hover {
+	background: color-mix(in oklch, var(--action), black 12%);
+}
+
+/* A pressed button sinks into the page instead of only moving (R40). */
+:is([data-theme='paper'], [data-theme='desk'])
+	[data-slot='button']:active:not([aria-haspopup], :disabled) {
+	box-shadow: var(--inset);
+}
+
+/* Forced colors drop shadows, so what depth drew keeps a border. */
+@media (forced-colors: active) {
+	:is([data-theme='paper'], [data-theme='desk'])
+		:is([data-slot='card'], [data-slot='app-bar'], [data-slot='app-main'], [data-slot='cover']) {
+		border: 1px solid CanvasText;
+	}
+	:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+		display: none;
+	}
+}
+
+/* An unselected tab reads in the muted color, which holds its contrast on the themes' darker tracks. */
+:is([data-theme='paper'], [data-theme='desk'])
+	[data-slot='tabs-trigger']:not([data-state='active']) {
+	color: var(--muted-foreground);
+}

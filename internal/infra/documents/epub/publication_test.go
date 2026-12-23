@@ -62,6 +62,8 @@ const domOPF = `<?xml version="1.0" encoding="UTF-8"?>
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="uid">urn:uuid:12345678-9abc-def0-1234-56789abcdef0</dc:identifier>
     <dc:title>Dom Casmurro</dc:title>
+    <dc:language> pt-BR </dc:language>
+    <dc:language>en</dc:language>
     <meta property="dcterms:modified">2026-12-20T00:00:00Z</meta>
   </metadata>
   <manifest>
@@ -127,6 +129,7 @@ func TestPublication(t *testing.T) {
 	want := &documents.Publication{
 		Layout:    documents.LayoutReflowable,
 		Direction: documents.DirectionLeftToRight,
+		Language:  "pt-BR",
 		ReadingOrder: []documents.Unit{
 			{Id: "c1", MediaType: "application/xhtml+xml", Linear: true, Characters: 45, Resources: []string{"style", "font", "portrait"}},
 			{Id: "c2", MediaType: "application/xhtml+xml", Linear: true, Characters: 29},

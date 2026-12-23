@@ -1,5 +1,6 @@
 <!-- @component How many columns a page shows, each choice drawn as the page it gives. -->
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { RadioGroup } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
@@ -79,7 +80,7 @@
 			bind:clientWidth={narrowest}
 		></div>
 	</div>
-	<p class="text-sm" role="status">
+	<p class="text-sm" {@attach announced()}>
 		{#if narrowest > 0 && shown < value}{m.reader_columns_fewer({ chosen: value, shown })}{/if}
 	</p>
 </fieldset>

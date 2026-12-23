@@ -12,6 +12,7 @@ import (
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
 	"lum/ent/predicate"
+	"lum/internal/domain/documents"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -277,6 +278,68 @@ func (_u *ManifestationUpdate) SetNillableFormat(v *string) *ManifestationUpdate
 // ClearFormat clears the value of the "format" field.
 func (_u *ManifestationUpdate) ClearFormat() *ManifestationUpdate {
 	_u.mutation.ClearFormat()
+	return _u
+}
+
+// SetAccessibility sets the "accessibility" field.
+func (_u *ManifestationUpdate) SetAccessibility(v documents.Accessibility) *ManifestationUpdate {
+	_u.mutation.SetAccessibility(v)
+	return _u
+}
+
+// SetNillableAccessibility sets the "accessibility" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableAccessibility(v *documents.Accessibility) *ManifestationUpdate {
+	if v != nil {
+		_u.SetAccessibility(*v)
+	}
+	return _u
+}
+
+// ClearAccessibility clears the value of the "accessibility" field.
+func (_u *ManifestationUpdate) ClearAccessibility() *ManifestationUpdate {
+	_u.mutation.ClearAccessibility()
+	return _u
+}
+
+// SetReadableWithoutSight sets the "readable_without_sight" field.
+func (_u *ManifestationUpdate) SetReadableWithoutSight(v bool) *ManifestationUpdate {
+	_u.mutation.SetReadableWithoutSight(v)
+	return _u
+}
+
+// SetNillableReadableWithoutSight sets the "readable_without_sight" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableReadableWithoutSight(v *bool) *ManifestationUpdate {
+	if v != nil {
+		_u.SetReadableWithoutSight(*v)
+	}
+	return _u
+}
+
+// SetPrerecordedAudio sets the "prerecorded_audio" field.
+func (_u *ManifestationUpdate) SetPrerecordedAudio(v bool) *ManifestationUpdate {
+	_u.mutation.SetPrerecordedAudio(v)
+	return _u
+}
+
+// SetNillablePrerecordedAudio sets the "prerecorded_audio" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillablePrerecordedAudio(v *bool) *ManifestationUpdate {
+	if v != nil {
+		_u.SetPrerecordedAudio(*v)
+	}
+	return _u
+}
+
+// SetHazardFree sets the "hazard_free" field.
+func (_u *ManifestationUpdate) SetHazardFree(v bool) *ManifestationUpdate {
+	_u.mutation.SetHazardFree(v)
+	return _u
+}
+
+// SetNillableHazardFree sets the "hazard_free" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableHazardFree(v *bool) *ManifestationUpdate {
+	if v != nil {
+		_u.SetHazardFree(*v)
+	}
 	return _u
 }
 
@@ -617,6 +680,21 @@ func (_u *ManifestationUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.FormatCleared() {
 		_spec.ClearField(manifestation.FieldFormat, field.TypeString)
+	}
+	if value, ok := _u.mutation.Accessibility(); ok {
+		_spec.SetField(manifestation.FieldAccessibility, field.TypeJSON, value)
+	}
+	if _u.mutation.AccessibilityCleared() {
+		_spec.ClearField(manifestation.FieldAccessibility, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReadableWithoutSight(); ok {
+		_spec.SetField(manifestation.FieldReadableWithoutSight, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PrerecordedAudio(); ok {
+		_spec.SetField(manifestation.FieldPrerecordedAudio, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HazardFree(); ok {
+		_spec.SetField(manifestation.FieldHazardFree, field.TypeBool, value)
 	}
 	if _u.mutation.ExpressionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1065,6 +1143,68 @@ func (_u *ManifestationUpdateOne) ClearFormat() *ManifestationUpdateOne {
 	return _u
 }
 
+// SetAccessibility sets the "accessibility" field.
+func (_u *ManifestationUpdateOne) SetAccessibility(v documents.Accessibility) *ManifestationUpdateOne {
+	_u.mutation.SetAccessibility(v)
+	return _u
+}
+
+// SetNillableAccessibility sets the "accessibility" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableAccessibility(v *documents.Accessibility) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetAccessibility(*v)
+	}
+	return _u
+}
+
+// ClearAccessibility clears the value of the "accessibility" field.
+func (_u *ManifestationUpdateOne) ClearAccessibility() *ManifestationUpdateOne {
+	_u.mutation.ClearAccessibility()
+	return _u
+}
+
+// SetReadableWithoutSight sets the "readable_without_sight" field.
+func (_u *ManifestationUpdateOne) SetReadableWithoutSight(v bool) *ManifestationUpdateOne {
+	_u.mutation.SetReadableWithoutSight(v)
+	return _u
+}
+
+// SetNillableReadableWithoutSight sets the "readable_without_sight" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableReadableWithoutSight(v *bool) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetReadableWithoutSight(*v)
+	}
+	return _u
+}
+
+// SetPrerecordedAudio sets the "prerecorded_audio" field.
+func (_u *ManifestationUpdateOne) SetPrerecordedAudio(v bool) *ManifestationUpdateOne {
+	_u.mutation.SetPrerecordedAudio(v)
+	return _u
+}
+
+// SetNillablePrerecordedAudio sets the "prerecorded_audio" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillablePrerecordedAudio(v *bool) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetPrerecordedAudio(*v)
+	}
+	return _u
+}
+
+// SetHazardFree sets the "hazard_free" field.
+func (_u *ManifestationUpdateOne) SetHazardFree(v bool) *ManifestationUpdateOne {
+	_u.mutation.SetHazardFree(v)
+	return _u
+}
+
+// SetNillableHazardFree sets the "hazard_free" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableHazardFree(v *bool) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetHazardFree(*v)
+	}
+	return _u
+}
+
 // AddExpressionIDs adds the "expressions" edge to the Expression entity by IDs.
 func (_u *ManifestationUpdateOne) AddExpressionIDs(ids ...uuid.UUID) *ManifestationUpdateOne {
 	_u.mutation.AddExpressionIDs(ids...)
@@ -1432,6 +1572,21 @@ func (_u *ManifestationUpdateOne) sqlSave(ctx context.Context) (_node *Manifesta
 	}
 	if _u.mutation.FormatCleared() {
 		_spec.ClearField(manifestation.FieldFormat, field.TypeString)
+	}
+	if value, ok := _u.mutation.Accessibility(); ok {
+		_spec.SetField(manifestation.FieldAccessibility, field.TypeJSON, value)
+	}
+	if _u.mutation.AccessibilityCleared() {
+		_spec.ClearField(manifestation.FieldAccessibility, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ReadableWithoutSight(); ok {
+		_spec.SetField(manifestation.FieldReadableWithoutSight, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PrerecordedAudio(); ok {
+		_spec.SetField(manifestation.FieldPrerecordedAudio, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HazardFree(); ok {
+		_spec.SetField(manifestation.FieldHazardFree, field.TypeBool, value)
 	}
 	if _u.mutation.ExpressionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
