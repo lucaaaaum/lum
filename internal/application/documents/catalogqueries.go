@@ -315,7 +315,7 @@ func ListAgents(ctx context.Context, client *ent.Client, viewerId uuid.UUID, fil
 
 // withAgentDetails loads what AgentFromEntity reads.
 func withAgentDetails(query *ent.AgentQuery) *ent.AgentQuery {
-	return query.WithNationalities().WithResidenceCountries()
+	return query.WithNationalities().WithResidenceCountries().WithIdentifiers()
 }
 
 func GetAgent(ctx context.Context, client *ent.Client, viewerId uuid.UUID, id uuid.UUID) (*ent.Agent, error) {

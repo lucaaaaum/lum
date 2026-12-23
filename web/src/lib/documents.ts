@@ -28,6 +28,11 @@ export function authorsOf(document: Named): string {
 	return namesOf(document.manifestation?.authors?.map((author) => author.name) ?? []);
 }
 
+/** The authors of a document, each with the id that links to their screen. */
+export function authorListOf(document: Named): { id: string; name: string }[] {
+	return document.manifestation?.authors ?? [];
+}
+
 export function namesOf(names: string[]): string {
 	return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
 }
@@ -78,6 +83,28 @@ export async function download(document: Document) {
 	const link = window.document.createElement('a');
 	link.href = URL.createObjectURL(data);
 	link.download = fileNameOf(response) ?? titleOf(document);
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
+/** The formats an export of annotations is written in. */
+export type ExportFormat = 'markdown' | 'json-ld';
+
+/**
+ * Saves the user's own highlights, notes and bookmarks, of one book or of
+ * all, fetched with the token as a download is.
+ */
+export async function exportAnnotations(format: ExportFormat, documentId?: string) {
+	const { data, response } = await api.GET('/users/me/annotations/export', {
+		params: { query: { format, document_id: documentId } },
+		parseAs: 'blob'
+	});
+	if (!response.ok || !data) {
+		throw new ApiError(response.status);
+	}
+	const link = window.document.createElement('a');
+	link.href = URL.createObjectURL(data);
+	link.download = fileNameOf(response) ?? `lum${format === 'json-ld' ? '.jsonld' : '.md'}`;
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(link.href));
 }

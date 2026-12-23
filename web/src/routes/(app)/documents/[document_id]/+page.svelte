@@ -14,6 +14,7 @@
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
+	import AuthorLinks from '#lib/components/author-links.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import DocumentRemoval from '#lib/components/document-removal.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
@@ -28,7 +29,6 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
 		type Document,
-		authorsOf,
 		download,
 		formatDate,
 		formatOf,
@@ -135,8 +135,8 @@
 				{#if shown.manifestation?.subtitle}
 					<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
 				{/if}
-				{#if authorsOf(shown)}
-					<p class="break-words">{authorsOf(shown)}</p>
+				{#if shown.manifestation?.authors?.length}
+					<p class="break-words"><AuthorLinks authors={shown.manifestation.authors} /></p>
 				{/if}
 			</div>
 		</header>

@@ -5,7 +5,6 @@ package ent
 import (
 	"fmt"
 	"lum/ent/annotation"
-	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/removeddocument"
 	"lum/ent/user"
@@ -34,8 +33,6 @@ type Annotation struct {
 	DocumentID *uuid.UUID `json:"document_id,omitempty"`
 	// RemovedDocumentID holds the value of the "removed_document_id" field.
 	RemovedDocumentID *uuid.UUID `json:"removed_document_id,omitempty"`
-	// CollectionID holds the value of the "collection_id" field.
-	CollectionID *uuid.UUID `json:"collection_id,omitempty"`
 	// Motivation holds the value of the "motivation" field.
 	Motivation annotations.Motivation `json:"motivation,omitempty"`
 	// Visibility holds the value of the "visibility" field.
@@ -70,8 +67,8 @@ type AnnotationEdges struct {
 	Document *Document `json:"document,omitempty"`
 	// RemovedDocument holds the value of the removed_document edge.
 	RemovedDocument *RemovedDocument `json:"removed_document,omitempty"`
-	// Collection holds the value of the collection edge.
-	Collection *AnnotationCollection `json:"collection,omitempty"`
+	// CollectionEntries holds the value of the collection_entries edge.
+	CollectionEntries []*CollectionEntry `json:"collection_entries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [4]bool
@@ -110,15 +107,13 @@ func (e AnnotationEdges) RemovedDocumentOrErr() (*RemovedDocument, error) {
 	return nil, &NotLoadedError{edge: "removed_document"}
 }
 
-// CollectionOrErr returns the Collection value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e AnnotationEdges) CollectionOrErr() (*AnnotationCollection, error) {
-	if e.Collection != nil {
-		return e.Collection, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: annotationcollection.Label}
+// CollectionEntriesOrErr returns the CollectionEntries value or an error if the edge
+// was not loaded in eager-loading.
+func (e AnnotationEdges) CollectionEntriesOrErr() ([]*CollectionEntry, error) {
+	if e.loadedTypes[3] {
+		return e.CollectionEntries, nil
 	}
-	return nil, &NotLoadedError{edge: "collection"}
+	return nil, &NotLoadedError{edge: "collection_entries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -126,7 +121,7 @@ func (*Annotation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case annotation.FieldDocumentID, annotation.FieldRemovedDocumentID, annotation.FieldCollectionID:
+		case annotation.FieldDocumentID, annotation.FieldRemovedDocumentID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case annotation.FieldProgression, annotation.FieldTotalProgression:
 			values[i] = new(sql.NullFloat64)
@@ -188,13 +183,6 @@ func (_m *Annotation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.RemovedDocumentID = new(uuid.UUID)
 				*_m.RemovedDocumentID = *value.S.(*uuid.UUID)
-			}
-		case annotation.FieldCollectionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field collection_id", values[i])
-			} else if value.Valid {
-				_m.CollectionID = new(uuid.UUID)
-				*_m.CollectionID = *value.S.(*uuid.UUID)
 			}
 		case annotation.FieldMotivation:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -284,9 +272,9 @@ func (_m *Annotation) QueryRemovedDocument() *RemovedDocumentQuery {
 	return NewAnnotationClient(_m.config).QueryRemovedDocument(_m)
 }
 
-// QueryCollection queries the "collection" edge of the Annotation entity.
-func (_m *Annotation) QueryCollection() *AnnotationCollectionQuery {
-	return NewAnnotationClient(_m.config).QueryCollection(_m)
+// QueryCollectionEntries queries the "collection_entries" edge of the Annotation entity.
+func (_m *Annotation) QueryCollectionEntries() *CollectionEntryQuery {
+	return NewAnnotationClient(_m.config).QueryCollectionEntries(_m)
 }
 
 // Update returns a builder for updating this Annotation.
@@ -328,11 +316,6 @@ func (_m *Annotation) String() string {
 	builder.WriteString(", ")
 	if v := _m.RemovedDocumentID; v != nil {
 		builder.WriteString("removed_document_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.CollectionID; v != nil {
-		builder.WriteString("collection_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

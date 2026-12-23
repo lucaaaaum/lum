@@ -5,14 +5,16 @@ import (
 
 	"lum/ent"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/internal/application/uow"
 	documentsdomain "lum/internal/domain/documents"
 )
 
 // Remove takes a Document out of the library, with its Readings and its places
-// on shelves, and deletes its File when no other Document has it. Annotations
-// stay with the users who made them, whoever owned the Document. It needs the
+// on shelves, and deletes its File when no other Document has it. Annotations,
+// and the collections that belong to the Document alone, stay with the users
+// who made them, whoever owned the Document. It needs the
 // Document's File loaded, and its Manifestation as WithManifestationSummary
 // loads it.
 func Remove(ctx context.Context, client *ent.Client, storage documentsdomain.StorageService, d *ent.Document) error {
@@ -26,8 +28,8 @@ func Remove(ctx context.Context, client *ent.Client, storage documentsdomain.Sto
 }
 
 func keepAnnotations(ctx context.Context, client *ent.Client, d *ent.Document) error {
-	annotated, err := client.Annotation.Query().Where(annotation.DocumentID(d.ID)).Exist(ctx)
-	if err != nil || !annotated {
+	kept, err := hasAnnotationsOrCollections(ctx, client, d)
+	if err != nil || !kept {
 		return err
 	}
 	title, authors := namesOf(d)
@@ -39,11 +41,27 @@ func keepAnnotations(ctx context.Context, client *ent.Client, d *ent.Document) e
 	if err != nil {
 		return err
 	}
-	return client.Annotation.Update().
+	err = client.Annotation.Update().
 		Where(annotation.DocumentID(d.ID)).
 		ClearDocumentID().
 		SetRemovedDocumentID(removed.ID).
 		Exec(ctx)
+	if err != nil {
+		return err
+	}
+	return client.AnnotationCollection.Update().
+		Where(annotationcollection.DocumentID(d.ID)).
+		ClearDocumentID().
+		SetRemovedDocumentID(removed.ID).
+		Exec(ctx)
+}
+
+func hasAnnotationsOrCollections(ctx context.Context, client *ent.Client, d *ent.Document) (bool, error) {
+	annotated, err := client.Annotation.Query().Where(annotation.DocumentID(d.ID)).Exist(ctx)
+	if err != nil || annotated {
+		return annotated, err
+	}
+	return client.AnnotationCollection.Query().Where(annotationcollection.DocumentID(d.ID)).Exist(ctx)
 }
 
 func namesOf(d *ent.Document) (title string, authors []string) {

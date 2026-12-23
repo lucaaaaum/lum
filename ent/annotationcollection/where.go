@@ -76,6 +76,16 @@ func UserID(v uuid.UUID) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(sql.FieldEQ(FieldUserID, v))
 }
 
+// DocumentID applies equality check predicate on the "document_id" field. It's identical to DocumentIDEQ.
+func DocumentID(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldEQ(FieldDocumentID, v))
+}
+
+// RemovedDocumentID applies equality check predicate on the "removed_document_id" field. It's identical to RemovedDocumentIDEQ.
+func RemovedDocumentID(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldEQ(FieldRemovedDocumentID, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(sql.FieldEQ(FieldName, v))
@@ -261,6 +271,66 @@ func UserIDNotIn(vs ...uuid.UUID) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(sql.FieldNotIn(FieldUserID, vs...))
 }
 
+// DocumentIDEQ applies the EQ predicate on the "document_id" field.
+func DocumentIDEQ(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldEQ(FieldDocumentID, v))
+}
+
+// DocumentIDNEQ applies the NEQ predicate on the "document_id" field.
+func DocumentIDNEQ(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNEQ(FieldDocumentID, v))
+}
+
+// DocumentIDIn applies the In predicate on the "document_id" field.
+func DocumentIDIn(vs ...uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldIn(FieldDocumentID, vs...))
+}
+
+// DocumentIDNotIn applies the NotIn predicate on the "document_id" field.
+func DocumentIDNotIn(vs ...uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNotIn(FieldDocumentID, vs...))
+}
+
+// DocumentIDIsNil applies the IsNil predicate on the "document_id" field.
+func DocumentIDIsNil() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldIsNull(FieldDocumentID))
+}
+
+// DocumentIDNotNil applies the NotNil predicate on the "document_id" field.
+func DocumentIDNotNil() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNotNull(FieldDocumentID))
+}
+
+// RemovedDocumentIDEQ applies the EQ predicate on the "removed_document_id" field.
+func RemovedDocumentIDEQ(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldEQ(FieldRemovedDocumentID, v))
+}
+
+// RemovedDocumentIDNEQ applies the NEQ predicate on the "removed_document_id" field.
+func RemovedDocumentIDNEQ(v uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNEQ(FieldRemovedDocumentID, v))
+}
+
+// RemovedDocumentIDIn applies the In predicate on the "removed_document_id" field.
+func RemovedDocumentIDIn(vs ...uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldIn(FieldRemovedDocumentID, vs...))
+}
+
+// RemovedDocumentIDNotIn applies the NotIn predicate on the "removed_document_id" field.
+func RemovedDocumentIDNotIn(vs ...uuid.UUID) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNotIn(FieldRemovedDocumentID, vs...))
+}
+
+// RemovedDocumentIDIsNil applies the IsNil predicate on the "removed_document_id" field.
+func RemovedDocumentIDIsNil() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldIsNull(FieldRemovedDocumentID))
+}
+
+// RemovedDocumentIDNotNil applies the NotNil predicate on the "removed_document_id" field.
+func RemovedDocumentIDNotNil() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(sql.FieldNotNull(FieldRemovedDocumentID))
+}
+
 // NameEQ applies the EQ predicate on the "name" field.
 func NameEQ(v string) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(sql.FieldEQ(FieldName, v))
@@ -414,21 +484,67 @@ func HasUserWith(preds ...predicate.User) predicate.AnnotationCollection {
 	})
 }
 
-// HasAnnotations applies the HasEdge predicate on the "annotations" edge.
-func HasAnnotations() predicate.AnnotationCollection {
+// HasDocument applies the HasEdge predicate on the "document" edge.
+func HasDocument() predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AnnotationsTable, AnnotationsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, DocumentTable, DocumentColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAnnotationsWith applies the HasEdge predicate on the "annotations" edge with a given conditions (other predicates).
-func HasAnnotationsWith(preds ...predicate.Annotation) predicate.AnnotationCollection {
+// HasDocumentWith applies the HasEdge predicate on the "document" edge with a given conditions (other predicates).
+func HasDocumentWith(preds ...predicate.Document) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(func(s *sql.Selector) {
-		step := newAnnotationsStep()
+		step := newDocumentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRemovedDocument applies the HasEdge predicate on the "removed_document" edge.
+func HasRemovedDocument() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, RemovedDocumentTable, RemovedDocumentColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRemovedDocumentWith applies the HasEdge predicate on the "removed_document" edge with a given conditions (other predicates).
+func HasRemovedDocumentWith(preds ...predicate.RemovedDocument) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(func(s *sql.Selector) {
+		step := newRemovedDocumentStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEntries applies the HasEdge predicate on the "entries" edge.
+func HasEntries() predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, EntriesTable, EntriesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEntriesWith applies the HasEdge predicate on the "entries" edge with a given conditions (other predicates).
+func HasEntriesWith(preds ...predicate.CollectionEntry) predicate.AnnotationCollection {
+	return predicate.AnnotationCollection(func(s *sql.Selector) {
+		step := newEntriesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -4,6 +4,7 @@ package ent
 
 import (
 	"fmt"
+	"lum/ent/invitation"
 	"lum/ent/user"
 	"lum/ent/userpassword"
 	"lum/ent/usersettings"
@@ -33,6 +34,8 @@ type User struct {
 	Bio string `json:"bio,omitempty"`
 	// Role holds the value of the "role" field.
 	Role auth.Role `json:"role,omitempty"`
+	// InvitationID holds the value of the "invitation_id" field.
+	InvitationID *uuid.UUID `json:"invitation_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -57,9 +60,13 @@ type UserEdges struct {
 	AnnotationCollections []*AnnotationCollection `json:"annotation_collections,omitempty"`
 	// Shelves holds the value of the shelves edge.
 	Shelves []*Shelf `json:"shelves,omitempty"`
+	// Invitations holds the value of the invitations edge.
+	Invitations []*Invitation `json:"invitations,omitempty"`
+	// Invitation holds the value of the invitation edge.
+	Invitation *Invitation `json:"invitation,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [10]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -138,11 +145,33 @@ func (e UserEdges) ShelvesOrErr() ([]*Shelf, error) {
 	return nil, &NotLoadedError{edge: "shelves"}
 }
 
+// InvitationsOrErr returns the Invitations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) InvitationsOrErr() ([]*Invitation, error) {
+	if e.loadedTypes[8] {
+		return e.Invitations, nil
+	}
+	return nil, &NotLoadedError{edge: "invitations"}
+}
+
+// InvitationOrErr returns the Invitation value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e UserEdges) InvitationOrErr() (*Invitation, error) {
+	if e.Invitation != nil {
+		return e.Invitation, nil
+	} else if e.loadedTypes[9] {
+		return nil, &NotFoundError{label: invitation.Label}
+	}
+	return nil, &NotLoadedError{edge: "invitation"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case user.FieldInvitationID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case user.FieldUsername, user.FieldName, user.FieldBio, user.FieldRole:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt:
@@ -206,6 +235,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Role = auth.Role(value.String)
 			}
+		case user.FieldInvitationID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field invitation_id", values[i])
+			} else if value.Valid {
+				_m.InvitationID = new(uuid.UUID)
+				*_m.InvitationID = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -259,6 +295,16 @@ func (_m *User) QueryShelves() *ShelfQuery {
 	return NewUserClient(_m.config).QueryShelves(_m)
 }
 
+// QueryInvitations queries the "invitations" edge of the User entity.
+func (_m *User) QueryInvitations() *InvitationQuery {
+	return NewUserClient(_m.config).QueryInvitations(_m)
+}
+
+// QueryInvitation queries the "invitation" edge of the User entity.
+func (_m *User) QueryInvitation() *InvitationQuery {
+	return NewUserClient(_m.config).QueryInvitation(_m)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -299,6 +345,11 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("role=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Role))
+	builder.WriteString(", ")
+	if v := _m.InvitationID; v != nil {
+		builder.WriteString("invitation_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

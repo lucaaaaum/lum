@@ -9,12 +9,20 @@ import (
 )
 
 func TestEnumTagsMatchTheDomain(t *testing.T) {
-	value, _ := reflect.TypeOf(ProfileFlowDto{}).FieldByName("Value")
-	if got, want := value.Tag.Get("enum"), strings.Join(reader.Flow("").Values(), ","); got != want {
-		t.Errorf("flow enum = %q, want %q", got, want)
-	}
-	wheel, _ := reflect.TypeOf(ProfileWheelPagingDto{}).FieldByName("Value")
-	if got, want := wheel.Tag.Get("enum"), strings.Join(reader.WheelPaging("").Values(), ","); got != want {
-		t.Errorf("wheel paging enum = %q, want %q", got, want)
+	for _, tagged := range []struct {
+		dto    any
+		values []string
+	}{
+		{ProfileFlowDto{}, reader.Flow("").Values()},
+		{ProfileWheelPagingDto{}, reader.WheelPaging("").Values()},
+		{ProfileTypefaceDto{}, reader.Typeface("").Values()},
+		{ProfileTextAlignDto{}, reader.TextAlign("").Values()},
+		{ProfilePaletteDto{}, reader.Palette("").Values()},
+	} {
+		dto := reflect.TypeOf(tagged.dto)
+		value, _ := dto.FieldByName("Value")
+		if got, want := value.Tag.Get("enum"), strings.Join(tagged.values, ","); got != want {
+			t.Errorf("%s enum = %q, want %q", dto.Name(), got, want)
+		}
 	}
 }

@@ -160,6 +160,7 @@ func settingsChanges(body system.SystemSettingsChangesDto) (system.Changes, erro
 	}
 	if body.Metadata != nil {
 		changes.MetadataSources = body.Metadata.Sources
+		changes.AgentSources = body.Metadata.AgentSources
 	}
 	if body.Reader != nil {
 		changes.ReaderFetchAhead = body.Reader.FetchAhead

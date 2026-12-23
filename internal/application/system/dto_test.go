@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 )
@@ -38,6 +39,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"annotation visibility", valueOf(AnnotationVisibilitySettingDto{}), sharing.AnnotationVisibility("").Values()},
 		{"library layout", valueOf(LibraryLayoutSettingDto{}), documents.LibraryLayout("").Values()},
 		{"metadata sources", valueOf(MetadataSourcesSettingDto{}), documents.MetadataSourceName("").Values()},
+		{"agent sources", valueOf(AgentSourcesSettingDto{}), catalog.AgentSourceName("").Values()},
 		{"registration change", nested("Auth", "Registration"), auth.Registration("").Values()},
 		{"user visibility change", nested("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"document download change", nested("Documents", "Download"), sharing.DownloadPolicy("").Values()},
@@ -45,6 +47,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"annotation visibility change", nested("Annotations", "Visibility"), sharing.AnnotationVisibility("").Values()},
 		{"library layout change", nested("Library", "Layout"), documents.LibraryLayout("").Values()},
 		{"metadata sources change", nested("Metadata", "Sources"), documents.MetadataSourceName("").Values()},
+		{"agent sources change", nested("Metadata", "AgentSources"), catalog.AgentSourceName("").Values()},
 		{"public user visibility", public("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"public document download", public("Documents", "Download"), sharing.DownloadPolicy("").Values()},
 		{"public reading visibility", public("Reading", "Visibility"), sharing.ReadingVisibility("").Values()},
@@ -60,9 +63,13 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 func TestNoMetadataSourceIsAnEmptyList(t *testing.T) {
 	settings := configured(KeyLibraryTemplate).Settings
 	settings.MetadataSources = nil
+	settings.AgentSources = nil
 	dto := FromSettings(settings, configured(KeyLibraryTemplate))
 	if dto.Metadata.Sources.Value == nil || len(dto.Metadata.Sources.Value) != 0 {
 		t.Errorf("sources = %#v, want an empty list, never null", dto.Metadata.Sources.Value)
+	}
+	if dto.Metadata.AgentSources.Value == nil || len(dto.Metadata.AgentSources.Value) != 0 {
+		t.Errorf("agent sources = %#v, want an empty list, never null", dto.Metadata.AgentSources.Value)
 	}
 	if !dto.Library.Template.Locked || dto.Library.Layout.Locked {
 		t.Errorf("template locked = %v, layout locked = %v; want only the template locked", dto.Library.Template.Locked, dto.Library.Layout.Locked)

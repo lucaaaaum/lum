@@ -21,8 +21,11 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import ColumnsField from './columns-field.svelte';
 	import FlowField from './flow-field.svelte';
-	import { fontFamily, textSizeOf } from './typography.js';
+	import PaletteField from './palette-field.svelte';
+	import { loadTypeface } from './typefaces.js';
+	import { colorsOf, fontFamilyOf, textSizeOf } from './typography.js';
 
 	type Profile = components['schemas']['ProfileDto'];
 	type Changes = components['schemas']['UpdateReaderProfileRequestBody'];
@@ -68,18 +71,46 @@
 		}
 	]);
 
+	// What a new profile starts from, as SystemDefault in internal/domain/reader.
+	const systemDefault = {
+		flow: 'paged',
+		wheel_paging: 'forward',
+		column_count: 2,
+		font_size: 100,
+		line_height: 1.5,
+		typeface: 'serif',
+		line_length: 60,
+		letter_spacing: 0,
+		word_spacing: 0,
+		paragraph_spacing: 0,
+		margin_inline: 24,
+		margin_block: 32,
+		text_align: 'start',
+		hyphenation: false,
+		palette: 'paper',
+		text_color: '#221e19',
+		background_color: '#f8f2e6',
+		note_popups: true,
+		link_popups: true,
+		external_link_popups: true
+	} as const;
+	type Name = keyof typeof systemDefault;
+	type Values = { [Each in Name]: Profile[Each]['value'] };
+	const names = Object.keys(systemDefault) as Name[];
+	const whole: Name[] = ['font_size', 'line_length', 'margin_inline', 'margin_block'];
+
+	function valuesOf(profile: Profile | undefined): Values {
+		return Object.fromEntries(
+			names.map((name) => [name, profile?.[name].value ?? systemDefault[name]])
+		) as Values;
+	}
+
 	function draftOf(profile: Profile | undefined) {
 		return {
+			...valuesOf(profile),
 			name: profile?.name ?? m.reader_profile_default_name(),
-			flow: profile?.flow.value ?? ('paged' as const),
-			wheel_paging: profile?.wheel_paging.value ?? ('forward' as const),
-			font_size: profile?.font_size.value ?? 100,
-			line_height: profile?.line_height.value ?? 1.5,
 			fetch_ahead: profile?.fetch_ahead.value,
-			fetch_behind: profile?.fetch_behind.value,
-			note_popups: profile?.note_popups.value ?? true,
-			link_popups: profile?.link_popups.value ?? true,
-			external_link_popups: profile?.external_link_popups.value ?? true
+			fetch_behind: profile?.fetch_behind.value
 		};
 	}
 
@@ -96,38 +127,34 @@
 		draft.fetch_behind ??= inherited.fetch_behind;
 	});
 
-	const popups = ['note_popups', 'link_popups', 'external_link_popups'] as const;
+	$effect(() => {
+		loadTypeface(draft.typeface).catch(() => {});
+	});
 
 	// Only what the user changed is sent, so a profile keeps following the
 	// defaults for everything else. A new profile always takes the flow chosen
 	// for it, since choosing one is what creating a profile asks.
 	function changesOf(): Changes {
-		const changes: Changes = {};
+		const saved = valuesOf(profile);
+		const changes: Changes = Object.fromEntries(
+			names
+				.map((name) => {
+					const value = draft[name];
+					return [name, whole.includes(name) ? Math.round(value as number) : value] as const;
+				})
+				.filter(([name, value]) => value !== saved[name])
+		);
 		if (!profile || draft.name.trim() !== profile.name) {
 			changes.name = draft.name.trim();
 		}
-		if (!profile || draft.flow !== profile.flow.value) {
+		if (!profile) {
 			changes.flow = draft.flow;
-		}
-		if (draft.wheel_paging !== (profile?.wheel_paging.value ?? 'forward')) {
-			changes.wheel_paging = draft.wheel_paging;
-		}
-		if (draft.font_size !== (profile?.font_size.value ?? 100)) {
-			changes.font_size = Math.round(draft.font_size);
-		}
-		if (draft.line_height !== (profile?.line_height.value ?? 1.5)) {
-			changes.line_height = draft.line_height;
 		}
 		if (draft.fetch_ahead !== undefined && draft.fetch_ahead !== inherited.fetch_ahead) {
 			changes.fetch_ahead = draft.fetch_ahead;
 		}
 		if (draft.fetch_behind !== undefined && draft.fetch_behind !== inherited.fetch_behind) {
 			changes.fetch_behind = draft.fetch_behind;
-		}
-		for (const popup of popups) {
-			if (draft[popup] !== (profile?.[popup].value ?? true)) {
-				changes[popup] = draft[popup];
-			}
 		}
 		return changes;
 	}
@@ -164,19 +191,73 @@
 
 	const customized = $derived(
 		profile
-			? (
-					[
-						'flow',
-						'wheel_paging',
-						'font_size',
-						'line_height',
-						'fetch_ahead',
-						'fetch_behind',
-						...popups
-					] as const
-				).filter((setting) => profile[setting].customized)
+			? [...names, 'fetch_ahead' as const, 'fetch_behind' as const].filter(
+					(setting) => profile[setting].customized
+				)
 			: []
 	);
+
+	const typefaceOptions = $derived([
+		{ value: 'serif' as const, label: m.reader_typeface_serif() },
+		{ value: 'sans_serif' as const, label: m.reader_typeface_sans_serif() },
+		{ value: 'literata' as const, label: 'Literata', hint: m.reader_typeface_literata_hint() },
+		{
+			value: 'atkinson_hyperlegible' as const,
+			label: 'Atkinson Hyperlegible',
+			hint: m.reader_typeface_atkinson_hint()
+		},
+		{
+			value: 'open_dyslexic' as const,
+			label: 'OpenDyslexic',
+			hint: m.reader_typeface_open_dyslexic_hint()
+		},
+		{
+			value: 'publisher' as const,
+			label: m.reader_typeface_publisher(),
+			hint: m.reader_typeface_publisher_hint()
+		}
+	]);
+
+	const alignOptions = $derived([
+		{ value: 'start' as const, label: m.reader_text_align_start() },
+		{
+			value: 'justify' as const,
+			label: m.reader_text_align_justify(),
+			hint: m.reader_text_align_justify_hint()
+		}
+	]);
+
+	const spacingFields = $derived([
+		{ setting: 'letter_spacing' as const, label: m.reader_letter_spacing(), step: 0.02 },
+		{ setting: 'word_spacing' as const, label: m.reader_word_spacing(), step: 0.04 },
+		{ setting: 'paragraph_spacing' as const, label: m.reader_paragraph_spacing(), step: 0.25 }
+	]);
+
+	const pageFields = $derived([
+		{
+			setting: 'line_length' as const,
+			label: m.reader_line_length(),
+			unit: m.reader_line_length_unit(),
+			min: 1,
+			step: 5
+		},
+		{
+			setting: 'margin_inline' as const,
+			label: m.reader_margin_inline(),
+			unit: 'px',
+			min: 0,
+			step: 4
+		},
+		{
+			setting: 'margin_block' as const,
+			label: m.reader_margin_block(),
+			unit: 'px',
+			min: 0,
+			step: 4
+		}
+	]);
+
+	const sample = $derived(colorsOf(draft));
 </script>
 
 {#snippet restoreButton(setting: Setting)}
@@ -194,6 +275,24 @@
 			<p class="text-sm text-muted-foreground">{m.reader_setting_not_customized()}</p>
 		{/if}
 	{/if}
+{/snippet}
+
+{#snippet sampleText()}
+	<p
+		class="max-h-48 overflow-hidden rounded-lg border break-words"
+		style:color={sample.text}
+		style:background-color={sample.background}
+		style:font-family={fontFamilyOf(draft.typeface)}
+		style:font-size="{textSizeOf(draft.font_size)}rem"
+		style:line-height={draft.line_height}
+		style:letter-spacing="{draft.letter_spacing}em"
+		style:word-spacing="{draft.word_spacing}em"
+		style:text-align={draft.text_align}
+		style:hyphens={draft.hyphenation || draft.text_align === 'justify' ? 'auto' : 'manual'}
+		style:padding="1rem"
+	>
+		{m.reader_text_sample()}
+	</p>
 {/snippet}
 
 {#snippet essentials()}
@@ -214,6 +313,12 @@
 		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
+	{#if draft.flow === 'paged'}
+		<div class="grid gap-2">
+			<ColumnsField bind:value={draft.column_count} name="profile-columns" typography={draft} />
+			{#if profile?.column_count.customized}{@render restoreButton('column_count')}{/if}
+		</div>
+	{/if}
 	<fieldset class="grid gap-4">
 		<legend class="mb-1 text-sm font-medium">{m.reader_text()}</legend>
 		<p class="text-sm text-muted-foreground">{m.reader_text_hint()}</p>
@@ -240,14 +345,25 @@
 				{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
 			</div>
 		</div>
-		<p
-			class="max-h-48 overflow-hidden rounded-lg border bg-[#f8f2e6] p-4 break-words text-[#221e19]"
-			style:font-family={fontFamily}
-			style:font-size="{textSizeOf(draft.font_size)}rem"
-			style:line-height={draft.line_height}
-		>
-			{m.reader_text_sample()}
-		</p>
+		<div class="grid gap-2">
+			<ChoiceField
+				bind:value={draft.typeface}
+				name="profile-typeface"
+				legend={m.reader_typeface()}
+				options={typefaceOptions}
+			/>
+			{#if profile?.typeface.customized}{@render restoreButton('typeface')}{/if}
+		</div>
+		<div class="grid gap-2">
+			<PaletteField
+				bind:value={draft.palette}
+				bind:text={draft.text_color}
+				bind:background={draft.background_color}
+				name="profile-palette"
+			/>
+			{#if profile?.palette.customized}{@render restoreButton('palette')}{/if}
+		</div>
+		{@render sampleText()}
 	</fieldset>
 {/snippet}
 
@@ -268,6 +384,63 @@
 		</Tabs.Content>
 		<Tabs.Content value="advanced" class="grid gap-6 pt-4">
 			{@render essentials()}
+			<fieldset class="grid gap-4">
+				<legend class="mb-1 text-sm font-medium">{m.reader_spacing()}</legend>
+				<p class="text-sm text-muted-foreground">{m.reader_spacing_hint()}</p>
+				<div class="flex flex-wrap gap-x-8 gap-y-4">
+					{#each spacingFields as field (field.setting)}
+						<div class="grid content-start gap-2">
+							<StepperField
+								bind:value={draft[field.setting]}
+								id="profile-{field.setting}"
+								label={field.label}
+								min={0}
+								step={field.step}
+							/>
+							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
+						</div>
+					{/each}
+				</div>
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="mb-3 text-sm font-medium">{m.reader_page()}</legend>
+				<div class="flex flex-wrap gap-x-8 gap-y-4">
+					{#each pageFields as field (field.setting)}
+						<div class="grid content-start gap-2">
+							<StepperField
+								bind:value={draft[field.setting]}
+								id="profile-{field.setting}"
+								label={field.label}
+								unit={field.unit}
+								min={field.min}
+								step={field.step}
+							/>
+							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
+						</div>
+					{/each}
+				</div>
+			</fieldset>
+			<div class="grid gap-2">
+				<ChoiceField
+					bind:value={draft.text_align}
+					name="profile-text-align"
+					legend={m.reader_text_align()}
+					options={alignOptions}
+				/>
+				{#if profile?.text_align.customized}{@render restoreButton('text_align')}{/if}
+			</div>
+			{#if draft.text_align === 'start'}
+				<div class="grid gap-2">
+					<SwitchField
+						bind:checked={draft.hyphenation}
+						id="profile-hyphenation"
+						label={m.reader_hyphenation()}
+						hint={m.reader_hyphenation_hint()}
+					/>
+					{#if profile?.hyphenation.customized}{@render restoreButton('hyphenation')}{/if}
+				</div>
+			{/if}
+			{@render sampleText()}
 			{#if draft.flow === 'paged'}
 				<div class="grid gap-2">
 					<ChoiceField

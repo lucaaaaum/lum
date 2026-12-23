@@ -58,11 +58,13 @@ type DocumentEdges struct {
 	Readings []*Reading `json:"readings,omitempty"`
 	// Annotations holds the value of the annotations edge.
 	Annotations []*Annotation `json:"annotations,omitempty"`
+	// AnnotationCollections holds the value of the annotation_collections edge.
+	AnnotationCollections []*AnnotationCollection `json:"annotation_collections,omitempty"`
 	// ShelfEntries holds the value of the shelf_entries edge.
 	ShelfEntries []*ShelfEntry `json:"shelf_entries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // FileOrErr returns the File value or an error if the edge
@@ -116,10 +118,19 @@ func (e DocumentEdges) AnnotationsOrErr() ([]*Annotation, error) {
 	return nil, &NotLoadedError{edge: "annotations"}
 }
 
+// AnnotationCollectionsOrErr returns the AnnotationCollections value or an error if the edge
+// was not loaded in eager-loading.
+func (e DocumentEdges) AnnotationCollectionsOrErr() ([]*AnnotationCollection, error) {
+	if e.loadedTypes[5] {
+		return e.AnnotationCollections, nil
+	}
+	return nil, &NotLoadedError{edge: "annotation_collections"}
+}
+
 // ShelfEntriesOrErr returns the ShelfEntries value or an error if the edge
 // was not loaded in eager-loading.
 func (e DocumentEdges) ShelfEntriesOrErr() ([]*ShelfEntry, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[6] {
 		return e.ShelfEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "shelf_entries"}
@@ -253,6 +264,11 @@ func (_m *Document) QueryReadings() *ReadingQuery {
 // QueryAnnotations queries the "annotations" edge of the Document entity.
 func (_m *Document) QueryAnnotations() *AnnotationQuery {
 	return NewDocumentClient(_m.config).QueryAnnotations(_m)
+}
+
+// QueryAnnotationCollections queries the "annotation_collections" edge of the Document entity.
+func (_m *Document) QueryAnnotationCollections() *AnnotationCollectionQuery {
+	return NewDocumentClient(_m.config).QueryAnnotationCollections(_m)
 }
 
 // QueryShelfEntries queries the "shelf_entries" edge of the Document entity.

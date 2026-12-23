@@ -133,6 +133,20 @@ func (_u *UserSettingsUpdate) SetNillableResumeAbandonedReadings(v *bool) *UserS
 	return _u
 }
 
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_u *UserSettingsUpdate) SetNewCollectionsOfBook(v bool) *UserSettingsUpdate {
+	_u.mutation.SetNewCollectionsOfBook(v)
+	return _u
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetNewCollectionsOfBook(*v)
+	}
+	return _u
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_u *UserSettingsUpdate) SetReaderFetchAhead(v int) *UserSettingsUpdate {
 	_u.mutation.ResetReaderFetchAhead()
@@ -184,6 +198,26 @@ func (_u *UserSettingsUpdate) AddReaderFetchBehind(v int) *UserSettingsUpdate {
 // ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
 func (_u *UserSettingsUpdate) ClearReaderFetchBehind() *UserSettingsUpdate {
 	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
+	_u.mutation.SetInterfaceLanguage(v)
+	return _u
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableInterfaceLanguage(v *string) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetInterfaceLanguage(*v)
+	}
+	return _u
+}
+
+// ClearInterfaceLanguage clears the value of the "interface_language" field.
+func (_u *UserSettingsUpdate) ClearInterfaceLanguage() *UserSettingsUpdate {
+	_u.mutation.ClearInterfaceLanguage()
 	return _u
 }
 
@@ -265,6 +299,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -307,6 +346,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
 	}
@@ -324,6 +366,12 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+	}
+	if _u.mutation.InterfaceLanguageCleared() {
+		_spec.ClearField(usersettings.FieldInterfaceLanguage, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -449,6 +497,20 @@ func (_u *UserSettingsUpdateOne) SetNillableResumeAbandonedReadings(v *bool) *Us
 	return _u
 }
 
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_u *UserSettingsUpdateOne) SetNewCollectionsOfBook(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetNewCollectionsOfBook(v)
+	return _u
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetNewCollectionsOfBook(*v)
+	}
+	return _u
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_u *UserSettingsUpdateOne) SetReaderFetchAhead(v int) *UserSettingsUpdateOne {
 	_u.mutation.ResetReaderFetchAhead()
@@ -500,6 +562,26 @@ func (_u *UserSettingsUpdateOne) AddReaderFetchBehind(v int) *UserSettingsUpdate
 // ClearReaderFetchBehind clears the value of the "reader_fetch_behind" field.
 func (_u *UserSettingsUpdateOne) ClearReaderFetchBehind() *UserSettingsUpdateOne {
 	_u.mutation.ClearReaderFetchBehind()
+	return _u
+}
+
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
+	_u.mutation.SetInterfaceLanguage(v)
+	return _u
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableInterfaceLanguage(v *string) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetInterfaceLanguage(*v)
+	}
+	return _u
+}
+
+// ClearInterfaceLanguage clears the value of the "interface_language" field.
+func (_u *UserSettingsUpdateOne) ClearInterfaceLanguage() *UserSettingsUpdateOne {
+	_u.mutation.ClearInterfaceLanguage()
 	return _u
 }
 
@@ -594,6 +676,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UserSettings.user"`)
 	}
@@ -653,6 +740,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
 	}
@@ -670,6 +760,12 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+	}
+	if _u.mutation.InterfaceLanguageCleared() {
+		_spec.ClearField(usersettings.FieldInterfaceLanguage, field.TypeString)
 	}
 	_node = &UserSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

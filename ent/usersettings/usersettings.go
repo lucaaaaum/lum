@@ -37,10 +37,14 @@ const (
 	FieldDefaultShelfVisibility = "default_shelf_visibility"
 	// FieldResumeAbandonedReadings holds the string denoting the resume_abandoned_readings field in the database.
 	FieldResumeAbandonedReadings = "resume_abandoned_readings"
+	// FieldNewCollectionsOfBook holds the string denoting the new_collections_of_book field in the database.
+	FieldNewCollectionsOfBook = "new_collections_of_book"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
 	FieldReaderFetchBehind = "reader_fetch_behind"
+	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
+	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// Table holds the table name of the usersettings in the database.
@@ -67,8 +71,10 @@ var Columns = []string{
 	FieldDefaultAnnotationVisibility,
 	FieldDefaultShelfVisibility,
 	FieldResumeAbandonedReadings,
+	FieldNewCollectionsOfBook,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
+	FieldInterfaceLanguage,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -92,10 +98,14 @@ var (
 	DefaultDefaultDocumentDownloadable bool
 	// DefaultResumeAbandonedReadings holds the default value on creation for the "resume_abandoned_readings" field.
 	DefaultResumeAbandonedReadings bool
+	// DefaultNewCollectionsOfBook holds the default value on creation for the "new_collections_of_book" field.
+	DefaultNewCollectionsOfBook bool
 	// ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	ReaderFetchAheadValidator func(int) error
 	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	ReaderFetchBehindValidator func(int) error
+	// InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
+	InterfaceLanguageValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -218,6 +228,11 @@ func ByResumeAbandonedReadings(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldResumeAbandonedReadings, opts...).ToFunc()
 }
 
+// ByNewCollectionsOfBook orders the results by the new_collections_of_book field.
+func ByNewCollectionsOfBook(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNewCollectionsOfBook, opts...).ToFunc()
+}
+
 // ByReaderFetchAhead orders the results by the reader_fetch_ahead field.
 func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReaderFetchAhead, opts...).ToFunc()
@@ -226,6 +241,11 @@ func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
 // ByReaderFetchBehind orders the results by the reader_fetch_behind field.
 func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReaderFetchBehind, opts...).ToFunc()
+}
+
+// ByInterfaceLanguage orders the results by the interface_language field.
+func ByInterfaceLanguage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInterfaceLanguage, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

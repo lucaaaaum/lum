@@ -94,9 +94,7 @@ func (h *ReadingsHandler) GetReading(ctx context.Context, request *GetDocumentRe
 
 // A Document the user may not see answers 404, as if it did not exist.
 func requireVisibleDocument(ctx context.Context, client *ent.Client, viewer *ent.User, documentId uuid.UUID) error {
-	visible, err := client.Document.Query().
-		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
-		Exist(ctx)
+	visible, err := seesDocument(ctx, client, viewer, documentId)
 	if err != nil {
 		return err
 	}
@@ -104,6 +102,12 @@ func requireVisibleDocument(ctx context.Context, client *ent.Client, viewer *ent
 		return huma.Error404NotFound("Document not found")
 	}
 	return nil
+}
+
+func seesDocument(ctx context.Context, client *ent.Client, viewer *ent.User, documentId uuid.UUID) (bool, error) {
+	return client.Document.Query().
+		Where(document.IDEQ(documentId), appdocuments.VisibleTo(viewer.ID)).
+		Exist(ctx)
 }
 
 func (h *ReadingsHandler) SavePosition(ctx context.Context, request *SavePositionRequest) (*ReadingResponse, error) {

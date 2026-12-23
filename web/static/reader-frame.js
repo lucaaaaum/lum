@@ -22,6 +22,7 @@
 	let observer = null;
 	let flow = 'paged';
 	let wheelPaging = 'forward';
+	let columns = 1;
 	let ahead = 10;
 	let behind = 5;
 	let page = 0;
@@ -53,6 +54,9 @@
 			case 'data':
 				dataArrived(message.request, message.bytes);
 				break;
+			case 'typeface':
+				addTypeface(message.faces);
+				break;
 			case 'settings':
 				relayout();
 				applySettings(message.settings);
@@ -64,8 +68,13 @@
 				goToTarget(message.target);
 				break;
 			case 'annotations':
-				annotations = message.annotations;
-				paint();
+				updateAnnotations(message.annotations);
+				break;
+			case 'adjust':
+				adjust(message.id);
+				break;
+			case 'adjust-step':
+				stepEdge(message.edge, message.direction);
 				break;
 			case 'emphasize':
 				emphasized = message.id;
@@ -88,6 +97,22 @@
 		}
 	});
 
+	/** @type {Promise<unknown>} */
+	let typefacesLoaded = Promise.resolve();
+
+	// The frame can fetch nothing, so a typeface lum brings arrives as its
+	// files; the text is laid out again once they load, since it changes size.
+	/** @param {{family: string, bytes: ArrayBuffer, descriptors: FontFaceDescriptors}[]} faces */
+	function addTypeface(faces) {
+		const loads = faces.map(async ({ family, bytes, descriptors }) =>
+			document.fonts.add(await new FontFace(family, bytes, descriptors).load())
+		);
+		typefacesLoaded = Promise.allSettled([typefacesLoaded, ...loads]).then(() => {
+			countedPages = 0;
+			relayout();
+		});
+	}
+
 	/**
 	 * @param {{id: string, markup: string, mediaType: string, styles: Record<string, string>,
 	 *   files: Record<string, Blob>, settings: Settings, target: Target}} message
@@ -105,6 +130,7 @@
 		shownText = null;
 		resting = null;
 		ranges.clear();
+		stopAdjusting();
 		for (const [id, blob] of Object.entries(message.files)) {
 			urls.set(id, URL.createObjectURL(blob));
 		}
@@ -151,10 +177,11 @@
 		for (const style of body.querySelectorAll('style')) {
 			style.textContent = withUrls(style.textContent ?? '');
 		}
-		freeFontSizes();
+		freeStyles();
 		observe();
 
-		await document.fonts.ready;
+		await Promise.all([document.fonts.ready, typefacesLoaded]);
+		countedPages = 0;
 		shown = true;
 		goToTarget(message.target);
 		paint();
@@ -207,10 +234,9 @@
 		'xxx-large': 3
 	};
 
-	// Many books give their text a size in pixels or points, which would never
-	// follow the size the reader chose. Each becomes the same share of that
-	// size as it was of the browser's usual 16 pixels.
-	function freeFontSizes() {
+	// Many books give their text a size in pixels or points, or justify it, and
+	// it would never follow what the reader chose.
+	function freeStyles() {
 		for (const style of document.querySelectorAll('style[data-lum-book], body style')) {
 			const { sheet } = /** @type {HTMLStyleElement} */ (style);
 			if (sheet) {
@@ -219,17 +245,17 @@
 		}
 		for (const element of document.body.querySelectorAll('[style]')) {
 			if (element instanceof HTMLElement) {
-				freeFontSize(element.style);
+				freeStyle(element.style);
 			}
 		}
-		freeFontSize(document.body.style);
+		freeStyle(document.body.style);
 	}
 
 	/** @param {CSSRuleList} rules */
 	function freeRules(rules) {
 		for (const rule of rules) {
 			if (rule instanceof CSSStyleRule) {
-				freeFontSize(rule.style);
+				freeStyle(rule.style);
 			}
 			if ('cssRules' in rule) {
 				freeRules(/** @type {CSSGroupingRule} */ (rule).cssRules);
@@ -237,6 +263,14 @@
 		}
 	}
 
+	/** @param {CSSStyleDeclaration} style */
+	function freeStyle(style) {
+		freeFontSize(style);
+		freeAlignment(style);
+	}
+
+	// Each absolute size becomes the same share of the reader's as it was of the
+	// browser's usual 16 pixels.
 	/** @param {CSSStyleDeclaration} style */
 	function freeFontSize(style) {
 		const size = style.fontSize.toLowerCase();
@@ -249,17 +283,32 @@
 		}
 	}
 
+	// Text the book centers or aligns at the end, such as a title or a
+	// signature, stays there; the rest follows the reader's alignment.
+	/** @param {CSSStyleDeclaration} style */
+	function freeAlignment(style) {
+		if (['justify', 'left', 'start'].includes(style.textAlign)) {
+			style.setProperty(
+				'text-align',
+				'var(--lum-text-align)',
+				style.getPropertyPriority('text-align')
+			);
+		}
+	}
+
 	/**
-	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', ahead: number, behind: number, css: string}} Settings
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string}} Settings
 	 * @param {Settings} settings
 	 */
 	function applySettings(settings) {
 		flow = settings.flow;
 		wheelPaging = settings.wheelPaging;
+		columns = settings.columns;
 		ahead = settings.ahead;
 		behind = settings.behind;
 		const style = /** @type {HTMLStyleElement} */ (document.getElementById('lum-reader'));
 		style.textContent = settings.css;
+		countedPages = 0;
 		observe();
 	}
 
@@ -384,11 +433,37 @@
 
 	const scroller = () => document.scrollingElement ?? document.documentElement;
 
-	// In pages, the root is laid out in columns one screen wide, so page n
-	// starts n screens to the right.
+	// In pages, the root is laid out in columns that together fill one screen,
+	// so page n starts n screens to the right.
+	/** How many pages the unit has, or 0 when its layout may have changed since they were counted. */
+	let countedPages = 0;
+
 	function pageCount() {
-		return Math.max(1, Math.round(scroller().scrollWidth / window.innerWidth));
+		countedPages ||= countPages();
+		return countedPages;
 	}
+
+	// A unit's text ends before its last page does, by the page's margin and any
+	// column to spare, and a browser scrolls no further than the content: an empty element, out
+	// of the body so no CFI counts it, takes the content to the page's end.
+	// Hiding it to measure may move the scroll, which is put back.
+	const pageEnd = document.createElement('div');
+	pageEnd.setAttribute('aria-hidden', 'true');
+	pageEnd.style.cssText = 'position: absolute; top: 0; width: 1px; height: 1px; pointer-events: none';
+
+	function countPages() {
+		const s = scroller();
+		const left = s.scrollLeft;
+		pageEnd.remove();
+		const filled = Math.round(s.scrollWidth / (window.innerWidth / columns));
+		const count = Math.max(1, Math.ceil(filled / columns));
+		pageEnd.style.left = `${count * window.innerWidth - 1}px`;
+		document.documentElement.append(pageEnd);
+		s.scrollLeft = left;
+		return count;
+	}
+
+	document.addEventListener('load', () => (countedPages = 0), true);
 
 	function position() {
 		if (fixed) {
@@ -424,6 +499,7 @@
 		}
 		post({ type: 'position', ...position(), ...anchor() });
 		reportMarks();
+		placeHandles();
 		if (selected) {
 			selectionSettles();
 		}
@@ -742,7 +818,8 @@
 	function go(direction) {
 		const s = scroller();
 		if (flow === 'paged') {
-			const target = (fixed ? current : page) + (direction === 'next' ? 1 : -1);
+			const step = (fixed ? columns : 1) * (direction === 'next' ? 1 : -1);
+			const target = (fixed ? current : page) + step;
 			if (target < 0 || target >= (fixed ? pages.length : pageCount())) {
 				post({ type: 'edge', direction });
 			} else if (fixed) {
@@ -806,6 +883,7 @@
 	});
 
 	window.addEventListener('resize', () => {
+		countedPages = 0;
 		relayout();
 	});
 
@@ -928,6 +1006,9 @@
 
 	document.addEventListener('click', (event) => {
 		const target = /** @type {Element | null} */ (event.target);
+		if (target === handleHost) {
+			return;
+		}
 		const link = target?.closest?.('a');
 		if (link) {
 			event.preventDefault();
@@ -982,7 +1063,7 @@
 		{ passive: true }
 	);
 	document.addEventListener('touchend', (event) => {
-		if (flow !== 'paged' || selecting()) {
+		if (flow !== 'paged' || selecting() || event.target === handleHost) {
 			return;
 		}
 		const dx = event.changedTouches[0].clientX - touch.x;
@@ -1309,7 +1390,7 @@
 	// of it, since a drawn page holds far more memory than its file.
 	const PDF = 'application/pdf';
 	const PAGE_STYLE = `
-.lum-page { position: relative; overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
+.lum-page { overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
 .lum-page > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none; z-index: 0; mix-blend-mode: multiply;
 	--min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
@@ -1328,6 +1409,7 @@
 	let fixed = false;
 	/** @type {FixedPage[]} */
 	let pages = [];
+	/** When turning pages, the first of the pages on screen, which come `columns` at a time. */
 	let current = 0;
 	/** @type {Promise<any> | null} */
 	let pdfjs = null;
@@ -1402,10 +1484,18 @@
 
 	/** @param {number} index */
 	function turnToPage(index) {
-		current = Math.min(Math.max(index, 0), pages.length - 1);
-		pages.forEach((page, i) => page.element.classList.toggle('lum-current', i === current));
+		const shownIndex = Math.min(Math.max(index, 0), pages.length - 1);
+		current = shownIndex - (shownIndex % columns);
+		pages.forEach((page, i) =>
+			page.element.classList.toggle('lum-current', i >= current && i <= lastTurned())
+		);
 		refreshPages();
 		report();
+	}
+
+	/** The last of the pages on screen when turning pages. */
+	function lastTurned() {
+		return Math.min(current + columns, pages.length) - 1;
 	}
 
 	/** Where a page lies in the document, measured from its top. */
@@ -1416,8 +1506,8 @@
 	}
 
 	// Asks for the pages near the screen, draws those closest to it, and lets
-	// the others go. Pages are asked for and drawn from the one on screen
-	// outwards, forward first, so the page the reader waits for never queues
+	// the others go. Pages are asked for and drawn from those on screen
+	// outwards, forward first, so a page the reader waits for never queues
 	// behind the ones fetched ahead.
 	function refreshPages() {
 		const near = nearbyPages();
@@ -1432,7 +1522,7 @@
 				release(page);
 			}
 		});
-		for (const i of outwards(near.focus, near.fetch)) {
+		for (const i of outwards(near.shown, near.fetch)) {
 			const page = pages[i];
 			if (!page.blob && !page.requested) {
 				page.requested = true;
@@ -1447,13 +1537,13 @@
 		}
 	}
 
-	/** The ranges of pages to fetch and to draw, as first and last indexes, and the page on screen. */
+	/** The ranges of pages on screen, to fetch and to draw, as first and last indexes. */
 	function nearbyPages() {
 		if (flow === 'paged') {
 			return {
-				focus: current,
-				fetch: [current - behind, current + ahead],
-				draw: [current - 1, current + 1]
+				shown: [current, lastTurned()],
+				fetch: [current - behind, lastTurned() + ahead],
+				draw: [current - columns, lastTurned() + columns]
 			};
 		}
 		const s = scroller();
@@ -1461,28 +1551,31 @@
 		/** @param {number} top @param {number} bottom */
 		const within = (top, bottom) => [pageAt(top), pageAt(bottom)];
 		return {
-			focus: pageAt(s.scrollTop),
+			shown: within(s.scrollTop, s.scrollTop),
 			fetch: within(s.scrollTop - behind * screen, s.scrollTop + (ahead + 1) * screen),
 			draw: within(s.scrollTop - screen, s.scrollTop + 2 * screen)
 		};
 	}
 
 	/**
-	 * The indexes of a range, from focus outwards: focus, the next, the one
-	 * before, and so on.
-	 * @param {number} focus
+	 * The indexes of a range, from the pages on screen outwards: those, the
+	 * next, the one before, and so on.
+	 * @param {number[]} shown
 	 * @param {number[]} range
 	 */
-	function outwards(focus, [first, last]) {
+	function outwards([firstShown, lastShown], [first, last]) {
 		const from = Math.max(first, 0);
 		const to = Math.min(last, pages.length - 1);
 		const indexes = [];
-		for (let distance = 0; focus + distance <= to || focus - distance >= from; distance++) {
-			if (focus + distance >= from && focus + distance <= to) {
-				indexes.push(focus + distance);
+		for (let i = firstShown; i <= lastShown; i++) {
+			indexes.push(i);
+		}
+		for (let distance = 1; lastShown + distance <= to || firstShown - distance >= from; distance++) {
+			if (lastShown + distance <= to) {
+				indexes.push(lastShown + distance);
 			}
-			if (distance > 0 && focus - distance >= from && focus - distance <= to) {
-				indexes.push(focus - distance);
+			if (firstShown - distance >= from) {
+				indexes.push(firstShown - distance);
 			}
 		}
 		return indexes;
@@ -1606,11 +1699,13 @@
 		}
 	}
 
-	// The place is the page at the top of the screen, and how far into it the
-	// screen starts and ends; at the bottom of the book, the last page.
+	// When turning pages, the place goes from the first page on screen to the end
+	// of the last. When scrolling, it is the page at the top of the screen, and
+	// how far into it the screen starts and ends; at the bottom of the book, the
+	// last page.
 	function pagePosition() {
 		if (flow === 'paged') {
-			return { unit: pages[current]?.id, at: 0, end: 1, left: pages.length - current - 1, passed: current };
+			return { unit: pages[current]?.id, last: pages[lastTurned()]?.id, at: 0, end: 1 };
 		}
 		const s = scroller();
 		const bottom = s.scrollTop + window.innerHeight;
@@ -1618,7 +1713,8 @@
 		const box = boundsOf(index);
 		/** @param {number} y */
 		const share = (y) => Math.min(1, Math.max(0, (y - box.top) / box.height));
-		return { unit: pages[index]?.id, at: share(s.scrollTop), end: share(bottom), left: 0, passed: 0 };
+		const unit = pages[index]?.id;
+		return { unit, last: unit, at: share(s.scrollTop), end: share(bottom) };
 	}
 
 	// Highlights are painted with the CSS Custom Highlight API, which colors
@@ -1629,10 +1725,10 @@
 
 	/**
 	 * What the interface tells the frame of an annotation: marked ones have
-	 * their place on the screen reported, and color is their collection's, in
-	 * hexadecimal, or empty.
+	 * their place on the screen reported, and colors are their collections', in
+	 * hexadecimal and in the order the highlight was put in them.
 	 * @typedef {{id: string, unit: string, bookmark: boolean, own: boolean, marked: boolean,
-	 *   color: string, cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
+	 *   colors: string[], cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
 	 */
 
 	/** @type {Annotation[]} */
@@ -1730,6 +1826,31 @@
 		return range;
 	}
 
+	/**
+	 * Takes the annotations the interface sends, and finds again those whose
+	 * passage changed, as when their user stretched or narrowed it elsewhere.
+	 * @param {Annotation[]} next
+	 */
+	function updateAnnotations(next) {
+		const before = new Map(annotations.map((annotation) => [annotation.id, annotation]));
+		const moved = next.filter(({ id, cfi, exact }) => {
+			const was = before.get(id);
+			return was && (was.cfi !== cfi || was.exact !== exact);
+		});
+		for (const { id } of moved) {
+			ranges.delete(id);
+		}
+		annotations = next;
+		const adjusted = adjusting;
+		if (adjusted && !next.some(({ id }) => id === adjusted.id)) {
+			stopAdjusting();
+		} else if (adjusted?.found && moved.some(({ id }) => id === adjusted.id)) {
+			adjust(adjusted.id);
+			return;
+		}
+		paint();
+	}
+
 	function paint() {
 		for (const annotation of annotations) {
 			if (!ranges.has(annotation.id)) {
@@ -1738,6 +1859,10 @@
 					ranges.set(annotation.id, find(annotation, flat));
 				}
 			}
+		}
+		const flatAdjusted = adjusting && textOfUnit(adjusting.unit);
+		if (adjusting && flatAdjusted) {
+			ranges.set(adjusting.id, rangeOf(flatAdjusted, adjusting.start, adjusting.end));
 		}
 		/** @type {Map<string, Range[]>} */
 		const painted = new Map();
@@ -1754,6 +1879,7 @@
 		}
 		register(painted);
 		reportMarks();
+		placeHandles();
 	}
 
 	/**
@@ -1847,7 +1973,8 @@
 	}
 
 	/** @param {Annotation} annotation */
-	function fillOf({ own, color }) {
+	function fillOf({ own, colors }) {
+		const color = colors[0] ?? '';
 		if (!own) {
 			return 'lum-others';
 		}
@@ -1867,18 +1994,19 @@
 
 	/**
 	 * Underlines every highlight that overlaps another, from its start to its
-	 * end and each on a line of its own, so all of them can be told apart.
+	 * end and each on a line of its own, so all of them can be told apart. A
+	 * highlight in several collections overlaps itself, once in each color.
 	 * @param {Span[]} spans
 	 * @param {FlatText} flat
 	 * @param {Map<string, Range[]>} painted
 	 */
 	function underline(spans, flat, painted) {
-		/** @typedef {Span & {line: number, overlaps: boolean}} Placed */
+		/** @typedef {Span & {color: string, line: number, overlaps: boolean}} Placed */
 		/** @type {Placed[]} */
 		const placed = [];
 		/** @type {Placed[]} */
 		let here = [];
-		for (const span of spans) {
+		for (const span of spans.flatMap(inEachColor)) {
 			here = here.filter(({ end }) => end > span.start);
 			const taken = new Set(here.map(({ line }) => line));
 			let line = 0;
@@ -1890,18 +2018,25 @@
 			here.push(added);
 			placed.push(added);
 		}
-		for (const { annotation, start, end, line, overlaps } of placed) {
+		for (const { annotation, color, start, end, line, overlaps } of placed) {
 			if (overlaps && line < LINES) {
-				add(painted, lineOf(annotation, line), rangeOf(flat, start, end));
+				add(painted, lineOf(annotation.own, color, line), rangeOf(flat, start, end));
 			}
 		}
 	}
 
+	/** @param {Span} span */
+	function inEachColor(span) {
+		const { colors } = span.annotation;
+		return colors.length > 0 ? colors.map((color) => ({ ...span, color })) : [{ ...span, color: '' }];
+	}
+
 	/**
-	 * @param {Annotation} annotation
+	 * @param {boolean} own
+	 * @param {string} color
 	 * @param {number} line
 	 */
-	function lineOf({ own, color }, line) {
+	function lineOf(own, color, line) {
 		const shown = own ? (COLOR.test(color) ? color : UNGROUPED) : OTHERS;
 		const name = `lum-line-${line}-${shown.slice(1)}`;
 		style(
@@ -2038,7 +2173,7 @@
 		return best < 0 ? null : rangeOf(flat, best, best + exact.length);
 	}
 
-	/** Tells the interface where the marked annotations on screen are, and the edge of the page beside each. */
+	/** Tells the interface where the marked annotations on screen are: the column each is in, and that column's edges. */
 	function reportMarks() {
 		if (!shown) {
 			return;
@@ -2051,17 +2186,25 @@
 			const range = ranges.get(annotation.id);
 			const rect = range && hasPageOnScreen(annotation.unit) ? firstOnScreen(range) : null;
 			if (rect || (annotation.bookmark && !range && placeOnScreen(annotation))) {
-				marks.push({ id: annotation.id, top: rect?.top ?? 0, edge: edgeOf(annotation.unit) });
+				marks.push({
+					id: annotation.id,
+					top: rect?.top ?? 0,
+					...(fixed ? pageColumn(annotation.unit) : textColumn(rect))
+				});
 			}
 		}
 		post({ type: 'marks', marks });
 	}
 
-	// When turning pages, the pages of a fixed layout lie over one another and
-	// only one shows.
+	// When turning pages, the pages of a fixed layout lie over one another, and
+	// only those turned to show.
 	/** @param {string} unit */
 	function hasPageOnScreen(unit) {
-		return !fixed || flow === 'scrolled' || pages[current]?.id === unit;
+		return (
+			!fixed ||
+			flow === 'scrolled' ||
+			pages.slice(current, current + columns).some((page) => page.id === unit)
+		);
 	}
 
 	/** @param {Range} range */
@@ -2102,15 +2245,28 @@
 	/** Whether a place without text, such as a page of images, is on screen. */
 	/** @param {Annotation} annotation */
 	function placeOnScreen({ unit, at }) {
+		if (fixed && flow === 'paged') {
+			return hasPageOnScreen(unit);
+		}
 		const place = position();
 		const here = 'unit' in place ? place.unit : shownUnit;
 		return unit === here && at >= place.at - 1e-4 && (at < place.end - 1e-4 || place.end >= 1);
 	}
 
+	/** Each page of a fixed layout is a column of the screen. */
 	/** @param {string} unit */
-	function edgeOf(unit) {
-		const page = fixed ? pages.find((page) => page.id === unit) : null;
-		return page ? page.element.getBoundingClientRect().right : window.innerWidth;
+	function pageColumn(unit) {
+		const index = pages.findIndex((page) => page.id === unit);
+		const { left, right } = pages[index].element.getBoundingClientRect();
+		return { column: flow === 'paged' ? index - current : 0, left, right };
+	}
+
+	/** @param {DOMRect | null} rect */
+	function textColumn(rect) {
+		const width = window.innerWidth / columns;
+		const middle = rect ? (rect.left + rect.right) / 2 : 0;
+		const column = Math.min(Math.max(Math.floor(middle / width), 0), columns - 1);
+		return { column, left: column * width, right: (column + 1) * width };
 	}
 
 	/**
@@ -2193,14 +2349,23 @@
 		if (start >= end) {
 			return null;
 		}
+		const passage = passageOf(unit, flat, start, end);
+		return passage.rect ? passage : null;
+	}
+
+	/**
+	 * What the interface keeps of a passage of a unit, and where it is on
+	 * screen, with no rect when none of it is.
+	 * @param {string} unit
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function passageOf(unit, flat, start, end) {
 		const passage = rangeOf(flat, start, end);
-		const rect = linesOnScreen(passage);
-		if (!rect) {
-			return null;
-		}
 		return {
 			unit,
-			rect,
+			rect: linesOnScreen(passage),
 			at: fixed ? shareOfPage(unit, passage) : start / flat.text.length,
 			cfi: fixed
 				? ''
@@ -2210,8 +2375,37 @@
 					),
 			exact: flat.text.slice(start, end),
 			prefix: flat.text.slice(Math.max(0, start - CONTEXT_LENGTH), start),
-			suffix: flat.text.slice(end, end + CONTEXT_LENGTH)
+			suffix: flat.text.slice(end, end + CONTEXT_LENGTH),
+			...highlightsOver(unit, flat, start, end)
 		};
+	}
+
+	/**
+	 * The highlights that mark the very passage selected, and those that mark
+	 * a part of it, so the interface can offer them instead of a new one.
+	 * @param {string} unit
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function highlightsOver(unit, flat, start, end) {
+		/** @type {string[]} */
+		const same = [];
+		/** @type {string[]} */
+		const overlapping = [];
+		for (const annotation of annotations) {
+			const range = ranges.get(annotation.id);
+			if (annotation.bookmark || annotation.unit !== unit || !range) {
+				continue;
+			}
+			const marked = covered(flat, range);
+			if (marked.start === start && marked.end === end) {
+				same.push(annotation.id);
+			} else if (marked.start < end && marked.end > start) {
+				overlapping.push(annotation.id);
+			}
+		}
+		return { same, overlapping };
 	}
 
 	/**
@@ -2241,6 +2435,399 @@
 		const top = range.getBoundingClientRect().top;
 		return box ? Math.min(1, Math.max(0, (top - box.top) / Math.max(box.height, 1))) : 0;
 	}
+
+	// A highlight of the user's own, once they open it, can be stretched or
+	// narrowed by dragging its ends, as an e-reader's selection is. The
+	// handles stand outside the body, in a shadow tree, so no CFI counts them
+	// and no style of the book reaches them. They only serve a pointer: the
+	// interface offers the same moves as buttons, a word at a time, for the
+	// keyboard and screen readers.
+
+	/**
+	 * The highlight being adjusted, and the characters of its unit it covers
+	 * while its user moves its ends. Until they move one, it is where its
+	 * saved passage was found, and follows a change saved elsewhere.
+	 * @typedef {{id: string, unit: string, start: number, end: number, found: boolean}} Adjusting
+	 */
+
+	/** @type {Adjusting | null} */
+	let adjusting = null;
+	/** @type {{edge: 'start' | 'end', pointer: number, dx: number, dy: number, x: number, y: number} | null} */
+	let dragged = null;
+	/** Pixels from the screen's edge where dragging a handle turns the page or scrolls. */
+	const EDGE_ZONE = 32;
+	const TURN_DELAY = 600;
+	const SCROLL_STEP = 12;
+
+	const handleHost = document.createElement('div');
+	handleHost.setAttribute('aria-hidden', 'true');
+	handleHost.style.cssText =
+		'all: initial !important; position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 2147483647 !important';
+	const handleRoot = handleHost.attachShadow({ mode: 'closed' });
+	const handleStyles = new CSSStyleSheet();
+	handleStyles.replaceSync(`
+		.handle { position: fixed; width: 2px; margin-left: -1px; background: var(--color); display: none; }
+		.handle.shown { display: block; }
+		.knob { position: absolute; left: 50%; width: 14px; height: 14px; margin-left: -9px;
+			border: 2px solid var(--edge); border-radius: 50%; background: var(--color); }
+		.start .knob { top: -16px; }
+		.end .knob { bottom: -16px; }
+		.grip { position: absolute; left: 50%; width: 36px; height: 36px; margin-left: -18px;
+			pointer-events: auto; touch-action: none; cursor: grab; }
+		.start .grip { top: -36px; }
+		.end .grip { bottom: -36px; }
+		.dragging .grip { cursor: grabbing; }
+	`);
+	handleRoot.adoptedStyleSheets = [handleStyles];
+	const handles = {
+		start: handleOf('start'),
+		end: handleOf('end')
+	};
+
+	/** @param {'start' | 'end'} edge */
+	function handleOf(edge) {
+		const handle = document.createElement('div');
+		handle.className = `handle ${edge}`;
+		const knob = document.createElement('div');
+		knob.className = 'knob';
+		const grip = document.createElement('div');
+		grip.className = 'grip';
+		handle.append(knob, grip);
+		handleRoot.append(handle);
+		grip.addEventListener('pointerdown', (event) => grab(event, edge, grip));
+		grip.addEventListener('pointermove', drag);
+		grip.addEventListener('pointerup', drop);
+		grip.addEventListener('pointercancel', drop);
+		return handle;
+	}
+
+	/**
+	 * Starts adjusting a highlight of the user's own, or stops with null.
+	 * Asking again for the one being adjusted finds its passage again where
+	 * it is saved, as after a change the interface could not save.
+	 * @param {string | null} id
+	 */
+	function adjust(id) {
+		stopAdjusting();
+		const annotation = id === null ? null : annotations.find((each) => each.id === id);
+		if (!annotation || !annotation.own || annotation.bookmark) {
+			paint();
+			return;
+		}
+		ranges.delete(annotation.id);
+		paint();
+		const range = ranges.get(annotation.id);
+		const flat = textOfUnit(annotation.unit);
+		if (!range || !flat) {
+			return;
+		}
+		const { start, end } = covered(flat, range);
+		if (start < end) {
+			adjusting = { id: annotation.id, unit: annotation.unit, start, end, found: true };
+			const first = annotation.colors[0] ?? '';
+			const color = COLOR.test(first) ? first : UNGROUPED;
+			for (const handle of Object.values(handles)) {
+				handle.style.setProperty('--color', color);
+				handle.style.setProperty('--edge', getComputedStyle(document.body).color);
+			}
+			if (!handleHost.isConnected) {
+				document.documentElement.append(handleHost);
+			}
+			placeHandles();
+		}
+	}
+
+	function stopAdjusting() {
+		adjusting = null;
+		dragged = null;
+		clearTimeout(turnTimer);
+		turnTimer = undefined;
+		handleHost.remove();
+	}
+
+	/** Puts each handle at its end of the passage, when that end is on screen. */
+	function placeHandles() {
+		const flat = adjusting && textOfUnit(adjusting.unit);
+		if (!adjusting || !flat || !hasPageOnScreen(adjusting.unit)) {
+			handles.start.classList.remove('shown');
+			handles.end.classList.remove('shown');
+			return;
+		}
+		placeHandle(handles.start, flat, adjusting.start, 'start');
+		placeHandle(handles.end, flat, adjusting.end - 1, 'end');
+	}
+
+	/**
+	 * @param {HTMLElement} handle
+	 * @param {FlatText} flat
+	 * @param {number} index the passage's first character, or its last
+	 * @param {'start' | 'end'} edge
+	 */
+	function placeHandle(handle, flat, index, edge) {
+		const rect = rectsOnScreen(rangeOf(flat, index, index + 1))[0];
+		if (!rect) {
+			handle.classList.remove('shown');
+			return;
+		}
+		const rtl = getComputedStyle(flat.nodes[index].parentElement ?? document.body).direction === 'rtl';
+		const atLeft = (edge === 'start') !== rtl;
+		handle.style.left = `${atLeft ? rect.left : rect.right}px`;
+		handle.style.top = `${rect.top}px`;
+		handle.style.height = `${rect.height}px`;
+		handle.classList.add('shown');
+	}
+
+	/**
+	 * @param {PointerEvent} event
+	 * @param {'start' | 'end'} edge
+	 * @param {HTMLElement} grip
+	 */
+	function grab(event, edge, grip) {
+		if (!adjusting) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		grip.setPointerCapture(event.pointerId);
+		const bar = handles[edge].getBoundingClientRect();
+		// The pointer holds the knob, above the line or below it: what moves is
+		// the point of the line it stands for, so the finger never hides it.
+		dragged = {
+			edge,
+			pointer: event.pointerId,
+			dx: bar.left - event.clientX,
+			dy: bar.top + bar.height / 2 - event.clientY,
+			x: event.clientX,
+			y: event.clientY
+		};
+		handles[edge].classList.add('dragging');
+		post({ type: 'adjusting', active: true });
+	}
+
+	/** @param {PointerEvent} event */
+	function drag(event) {
+		if (!dragged || event.pointerId !== dragged.pointer) {
+			return;
+		}
+		dragged.x = event.clientX;
+		dragged.y = event.clientY;
+		moveDragged();
+		nearEdge();
+	}
+
+	function moveDragged() {
+		const flat = adjusting && textOfUnit(adjusting.unit);
+		if (!adjusting || !flat || !dragged) {
+			return;
+		}
+		const index = indexAt(flat, dragged.x + dragged.dx, dragged.y + dragged.dy);
+		if (index === null) {
+			return;
+		}
+		const { start, end } = adjusting;
+		const moved =
+			dragged.edge === 'start'
+				? { start: Math.min(wordStart(flat.text, Math.min(index, end - 1)), end - 1), end }
+				: { start, end: Math.max(wordEnd(flat.text, Math.max(index, start + 1)), start + 1) };
+		if (moved.start !== adjusting.start || moved.end !== adjusting.end) {
+			adjusting = { ...adjusting, ...moved, found: false };
+			paint();
+		}
+	}
+
+	/**
+	 * The character of a unit's text at a point of the screen: the one after
+	 * the caret there, so a point before the text is its first and a point
+	 * past it is its end.
+	 * @param {FlatText} flat
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	function indexAt(flat, x, y) {
+		// The handles follow the passage, and may stand where the pointer
+		// points; hidden for that moment, they are never found there.
+		handleHost.style.setProperty('visibility', 'hidden', 'important');
+		const caret = caretAt(x, y);
+		handleHost.style.setProperty('visibility', 'visible', 'important');
+		if (!caret || !document.body.contains(caret.node)) {
+			return null;
+		}
+		const point = document.createRange();
+		point.setStart(caret.node, caret.offset);
+		return firstIndex(flat.text.length, (i) => point.comparePoint(flat.nodes[i], flat.offsets[i]) >= 0);
+	}
+
+	/**
+	 * @param {number} x
+	 * @param {number} y
+	 * @returns {{node: Node, offset: number} | null}
+	 */
+	function caretAt(x, y) {
+		if ('caretPositionFromPoint' in document) {
+			const position = document.caretPositionFromPoint(x, y);
+			return position && { node: position.offsetNode, offset: position.offset };
+		}
+		const range = /** @type {Document & {caretRangeFromPoint?: (x: number, y: number) => Range | null}} */ (
+			document
+		).caretRangeFromPoint?.(x, y);
+		return range ? { node: range.startContainer, offset: range.startOffset } : null;
+	}
+
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let turnTimer;
+
+	// Dragging an end to the screen's edge, and holding it there, turns the
+	// page, or scrolls, so a passage can grow onto the next page, as on an
+	// e-reader. It never leaves the unit: a highlight belongs to one.
+	function nearEdge() {
+		if (!dragged || fixed) {
+			return;
+		}
+		if (flow === 'scrolled') {
+			const direction = dragged.y < EDGE_ZONE ? -1 : dragged.y > window.innerHeight - EDGE_ZONE ? 1 : 0;
+			if (direction !== 0 && turnTimer === undefined) {
+				turnTimer = setTimeout(() => {
+					turnTimer = undefined;
+					scroller().scrollBy({ top: direction * SCROLL_STEP });
+					moveDragged();
+					nearEdge();
+				}, 16);
+			}
+			return;
+		}
+		const direction = dragged.x > window.innerWidth - EDGE_ZONE ? 1 : dragged.x < EDGE_ZONE ? -1 : 0;
+		const target = page + direction;
+		if (direction === 0 || target < 0 || target >= pageCount()) {
+			clearTimeout(turnTimer);
+			turnTimer = undefined;
+			return;
+		}
+		turnTimer ??= setTimeout(() => {
+			turnTimer = undefined;
+			if (dragged) {
+				turnTo(target);
+				moveDragged();
+				nearEdge();
+			}
+		}, TURN_DELAY);
+	}
+
+	/** @param {PointerEvent} event */
+	function drop(event) {
+		if (!dragged || event.pointerId !== dragged.pointer) {
+			return;
+		}
+		if (event.type === 'pointerup') {
+			dragged.x = event.clientX;
+			dragged.y = event.clientY;
+			moveDragged();
+		}
+		handles[dragged.edge].classList.remove('dragging');
+		dragged = null;
+		clearTimeout(turnTimer);
+		turnTimer = undefined;
+		post({ type: 'adjusting', active: false });
+		reportAdjusted();
+	}
+
+	/**
+	 * Moves an end of the passage being adjusted by a word, earlier or later
+	 * in the text, never past its other end.
+	 * @param {'start' | 'end'} edge
+	 * @param {'back' | 'forward'} direction
+	 */
+	function stepEdge(edge, direction) {
+		const flat = adjusting && textOfUnit(adjusting.unit);
+		if (!adjusting || !flat) {
+			return;
+		}
+		const { start, end } = adjusting;
+		const words = wordsOf(flat.text, edge === 'start' ? start : end);
+		let moved = null;
+		if (edge === 'start') {
+			moved =
+				direction === 'back'
+					? words.findLast((word) => word.start < start)?.start
+					: words.find((word) => word.start > start && word.start < end)?.start;
+		} else {
+			moved =
+				direction === 'back'
+					? words.findLast((word) => word.end < end && word.end > start)?.end
+					: words.find((word) => word.end > end)?.end;
+		}
+		if (moved === undefined || moved === null) {
+			return;
+		}
+		adjusting = { ...adjusting, ...(edge === 'start' ? { start: moved } : { end: moved }), found: false };
+		paint();
+		reportAdjusted();
+	}
+
+	/** Tells the interface the passage the highlight marks now, to save. */
+	function reportAdjusted() {
+		const flat = adjusting && textOfUnit(adjusting.unit);
+		if (!adjusting || !flat) {
+			return;
+		}
+		post({
+			type: 'adjusted',
+			id: adjusting.id,
+			...passageOf(adjusting.unit, flat, adjusting.start, adjusting.end)
+		});
+	}
+
+	// Ends move by whole words, as an e-reader's selection does, after the
+	// rules of the book's language where the browser knows them.
+	const segmenter =
+		'Segmenter' in Intl ? new Intl.Segmenter(document.documentElement.lang || undefined, { granularity: 'word' }) : null;
+	/** The words looked for around a place, on each side. */
+	const WORD_WINDOW = 200;
+
+	/**
+	 * The start of the word a character is in; a space gives the word after
+	 * it.
+	 * @param {string} text
+	 * @param {number} index
+	 */
+	function wordStart(text, index) {
+		const at = text[index] === ' ' ? index + 1 : index;
+		const word = wordsOf(text, at).find((word) => word.start <= at && at < word.end);
+		return word?.start ?? at;
+	}
+
+	/**
+	 * The end of the word the character before a place is in; a space gives
+	 * the word before it.
+	 * @param {string} text
+	 * @param {number} index past the last character
+	 */
+	function wordEnd(text, index) {
+		const at = text[index - 1] === ' ' ? index - 2 : index - 1;
+		const word = wordsOf(text, at).find((word) => word.start <= at && at < word.end);
+		return word?.end ?? at + 1;
+	}
+
+	/**
+	 * The words of a text, as first and past-the-last indexes; around a place
+	 * when one is given, since a unit may be long.
+	 * @param {string} text
+	 * @param {number} [around]
+	 */
+	function wordsOf(text, around) {
+		const from = around === undefined ? 0 : Math.max(0, around - WORD_WINDOW);
+		const to = around === undefined ? text.length : Math.min(text.length, around + WORD_WINDOW);
+		const part = text.slice(from, to);
+		if (!segmenter) {
+			return [...part.matchAll(/\S+/g)].map((match) => ({
+				start: from + (match.index ?? 0),
+				end: from + (match.index ?? 0) + match[0].length
+			}));
+		}
+		return [...segmenter.segment(part)]
+			.filter((segment) => segment.isWordLike)
+			.map((segment) => ({ start: from + segment.index, end: from + segment.index + segment.segment.length }));
+	}
+
 
 	post({ type: 'ready' });
 })();

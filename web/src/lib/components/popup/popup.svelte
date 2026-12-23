@@ -48,6 +48,12 @@
 		)
 	);
 	const left = $derived(Math.max(margin, Math.min(anchor.left, viewport.width - width - margin)));
+	// Where neither side has room for all of it, it takes the larger one and
+	// scrolls, rather than cover what it describes.
+	const minHeight = 160;
+	const room = $derived(
+		Math.max(minHeight, viewport.height - anchor.bottom - 2 * margin, anchor.top - 2 * margin)
+	);
 </script>
 
 <svelte:window
@@ -58,7 +64,7 @@
 	{role}
 	aria-label={label}
 	class={[
-		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors',
+		'fixed z-50 w-max max-w-[min(26rem,calc(100vw-1rem))] overflow-hidden rounded-md border bg-popover text-sm text-popover-foreground shadow-md transition-colors motion-reduce:transition-none',
 		locked && 'border-primary/50'
 	]}
 	style:top="{top}px"
@@ -69,7 +75,7 @@
 	{onpointerenter}
 	{onpointerleave}
 >
-	<div class="max-h-[min(24rem,60vh)] overflow-y-auto p-3">
+	<div class="overflow-y-auto p-3" style:max-height="min(24rem, 60vh, {room}px)">
 		{@render children()}
 	</div>
 	{#if !locked}
@@ -83,6 +89,12 @@
 <style>
 	.lock {
 		animation: fill linear forwards;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lock {
+			display: none;
+		}
 	}
 
 	@keyframes fill {

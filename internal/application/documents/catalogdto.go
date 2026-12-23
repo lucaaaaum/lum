@@ -256,23 +256,26 @@ func ExpressionFromEntity(e *ent.Expression) *ExpressionDto {
 }
 
 type AgentDto struct {
-	Id                 uuid.UUID `json:"id" doc:"Unique identifier of the agent (UUIDv7)"`
-	Kind               string    `json:"kind" enum:"person,family,organization,meeting,jurisdiction" doc:"Agent class (BIBFRAME)"`
-	Name               string    `json:"name" doc:"Preferred name, in natural order (RDA)"`
-	SortName           string    `json:"sort_name,omitempty" doc:"Name in sorting order, inverted for persons (MARC 100 $a)"`
-	FullerName         string    `json:"fuller_name,omitempty" doc:"Fuller form of a person's name (RDA; MARC 100 $q)"`
-	Gender             string    `json:"gender,omitempty" enum:"male,female" doc:"Gender of a person (ISO/IEC 5218); absent when not known or not applicable"`
-	Description        string    `json:"description,omitempty" doc:"Biography of a person, history of a collective agent"`
-	BeginDate          string    `json:"begin_date,omitempty" doc:"Birth, founding or start (EDTF, ISO 8601-2)"`
-	EndDate            string    `json:"end_date,omitempty" doc:"Death, dissolution or end (EDTF, ISO 8601-2)"`
-	BeginCountry       string    `json:"begin_country,omitempty" doc:"Country of birth or founding (ISO 3166-1 alpha-2)"`
-	EndCountry         string    `json:"end_country,omitempty" doc:"Country of death or dissolution (ISO 3166-1 alpha-2)"`
-	Nationalities      []string  `json:"nationalities" doc:"Citizenships, or the countries a collective agent is associated with (ISO 3166-1 alpha-2)"`
-	ResidenceCountries []string  `json:"residence_countries" doc:"Places of residence, or headquarters (ISO 3166-1 alpha-2)"`
-	CreatedAt          time.Time `json:"created_at" doc:"When the record was created (RFC 3339, UTC)"`
-	UpdatedAt          time.Time `json:"updated_at" doc:"When the record was last changed (RFC 3339, UTC)"`
+	Id                 uuid.UUID            `json:"id" doc:"Unique identifier of the agent (UUIDv7)"`
+	Kind               string               `json:"kind" enum:"person,family,organization,meeting,jurisdiction" doc:"Agent class (BIBFRAME)"`
+	Name               string               `json:"name" doc:"Preferred name, in natural order (RDA)"`
+	SortName           string               `json:"sort_name,omitempty" doc:"Name in sorting order, inverted for persons (MARC 100 $a)"`
+	FullerName         string               `json:"fuller_name,omitempty" doc:"Fuller form of a person's name (RDA; MARC 100 $q)"`
+	Gender             string               `json:"gender,omitempty" enum:"male,female" doc:"Gender of a person (ISO/IEC 5218); absent when not known or not applicable"`
+	Description        string               `json:"description,omitempty" doc:"Biography of a person, history of a collective agent"`
+	BeginDate          string               `json:"begin_date,omitempty" doc:"Birth, founding or start (EDTF, ISO 8601-2)"`
+	EndDate            string               `json:"end_date,omitempty" doc:"Death, dissolution or end (EDTF, ISO 8601-2)"`
+	BeginCountry       string               `json:"begin_country,omitempty" doc:"Country of birth or founding (ISO 3166-1 alpha-2)"`
+	EndCountry         string               `json:"end_country,omitempty" doc:"Country of death or dissolution (ISO 3166-1 alpha-2)"`
+	Nationalities      []string             `json:"nationalities" doc:"Citizenships, or the countries a collective agent is associated with (ISO 3166-1 alpha-2)"`
+	ResidenceCountries []string             `json:"residence_countries" doc:"Places of residence, or headquarters (ISO 3166-1 alpha-2)"`
+	Identifiers        []AgentIdentifierDto `json:"identifiers" doc:"The agent's identifiers in authorities such as Wikidata, Open Library, VIAF and ISNI"`
+	CreatedAt          time.Time            `json:"created_at" doc:"When the record was created (RFC 3339, UTC)"`
+	UpdatedAt          time.Time            `json:"updated_at" doc:"When the record was last changed (RFC 3339, UTC)"`
 }
 
+// AgentFromEntity reads the agent's nationalities, residence countries and
+// identifiers (withAgentDetails).
 func AgentFromEntity(a *ent.Agent) *AgentDto {
 	return &AgentDto{
 		Id:                 a.ID,
@@ -288,9 +291,23 @@ func AgentFromEntity(a *ent.Agent) *AgentDto {
 		EndCountry:         deref(a.EndCountryID),
 		Nationalities:      countryCodes(a.Edges.Nationalities),
 		ResidenceCountries: countryCodes(a.Edges.ResidenceCountries),
+		Identifiers:        agentIdentifiers(a.Edges.Identifiers),
 		CreatedAt:          a.CreatedAt,
 		UpdatedAt:          a.UpdatedAt,
 	}
+}
+
+type AgentIdentifierDto struct {
+	Scheme catalog.AgentIdentifierScheme `json:"scheme" enum:"wikidata,open_library,viaf,isni" doc:"The authority"`
+	Value  string                        `json:"value" doc:"The identifier, as the authority writes it"`
+}
+
+func agentIdentifiers(identifiers []*ent.AgentIdentifier) []AgentIdentifierDto {
+	dtos := make([]AgentIdentifierDto, len(identifiers))
+	for i, identifier := range identifiers {
+		dtos[i] = AgentIdentifierDto{Scheme: identifier.Scheme, Value: identifier.Value}
+	}
+	return dtos
 }
 
 func countryCodes(countries []*ent.Country) []string {

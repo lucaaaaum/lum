@@ -40,10 +40,14 @@ type UserSettings struct {
 	DefaultShelfVisibility sharing.Visibility `json:"default_shelf_visibility,omitempty"`
 	// ResumeAbandonedReadings holds the value of the "resume_abandoned_readings" field.
 	ResumeAbandonedReadings bool `json:"resume_abandoned_readings,omitempty"`
+	// NewCollectionsOfBook holds the value of the "new_collections_of_book" field.
+	NewCollectionsOfBook bool `json:"new_collections_of_book,omitempty"`
 	// ReaderFetchAhead holds the value of the "reader_fetch_ahead" field.
 	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
 	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
 	ReaderFetchBehind *int `json:"reader_fetch_behind,omitempty"`
+	// InterfaceLanguage holds the value of the "interface_language" field.
+	InterfaceLanguage *string `json:"interface_language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserSettingsQuery when eager-loading is set.
 	Edges        UserSettingsEdges `json:"edges"`
@@ -75,11 +79,11 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings:
+		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings, usersettings.FieldNewCollectionsOfBook:
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility:
+		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldInterfaceLanguage:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -166,6 +170,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ResumeAbandonedReadings = value.Bool
 			}
+		case usersettings.FieldNewCollectionsOfBook:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field new_collections_of_book", values[i])
+			} else if value.Valid {
+				_m.NewCollectionsOfBook = value.Bool
+			}
 		case usersettings.FieldReaderFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field reader_fetch_ahead", values[i])
@@ -179,6 +189,13 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ReaderFetchBehind = new(int)
 				*_m.ReaderFetchBehind = int(value.Int64)
+			}
+		case usersettings.FieldInterfaceLanguage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field interface_language", values[i])
+			} else if value.Valid {
+				_m.InterfaceLanguage = new(string)
+				*_m.InterfaceLanguage = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -251,6 +268,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString("resume_abandoned_readings=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ResumeAbandonedReadings))
 	builder.WriteString(", ")
+	builder.WriteString("new_collections_of_book=")
+	builder.WriteString(fmt.Sprintf("%v", _m.NewCollectionsOfBook))
+	builder.WriteString(", ")
 	if v := _m.ReaderFetchAhead; v != nil {
 		builder.WriteString("reader_fetch_ahead=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
@@ -259,6 +279,11 @@ func (_m *UserSettings) String() string {
 	if v := _m.ReaderFetchBehind; v != nil {
 		builder.WriteString("reader_fetch_behind=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.InterfaceLanguage; v != nil {
+		builder.WriteString("interface_language=")
+		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')
 	return builder.String()

@@ -13,15 +13,15 @@ import (
 )
 
 type AnnotationDto struct {
-	Id         uuid.UUID              `json:"id" doc:"Unique identifier of the annotation (UUIDv7)"`
-	Motivation annotations.Motivation `json:"motivation" enum:"highlighting,bookmarking" doc:"Why it was made, after the W3C Web Annotation Vocabulary: highlighting (a passage, with or without a note) or bookmarking (a place to come back to)"`
-	Visibility sharing.Visibility     `json:"visibility" enum:"private,public" doc:"Who besides its user sees it: private (no one) or public (every user who sees the document and the account), which applies only when the instance lets users choose (the annotations.visibility setting is user_choice)"`
-	Body       string                 `json:"body,omitempty" doc:"The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text"`
-	Target     TargetDto              `json:"target" doc:"The passage or the place it is about"`
-	Collection *CollectionSummaryDto  `json:"collection,omitempty" doc:"The collection its user put the highlight in; absent when there is none, and on another user's annotation, since collections are always private"`
-	User       *users.UserSummaryDto  `json:"user" doc:"Who made it"`
-	CreatedAt  time.Time              `json:"created_at" doc:"When it was made (RFC 3339, UTC)"`
-	UpdatedAt  time.Time              `json:"updated_at" doc:"When it last changed (RFC 3339, UTC)"`
+	Id          uuid.UUID              `json:"id" doc:"Unique identifier of the annotation (UUIDv7)"`
+	Motivation  annotations.Motivation `json:"motivation" enum:"highlighting,bookmarking" doc:"Why it was made, after the W3C Web Annotation Vocabulary: highlighting (a passage, with or without a note) or bookmarking (a place to come back to)"`
+	Visibility  sharing.Visibility     `json:"visibility" enum:"private,public" doc:"Who besides its user sees it: private (no one) or public (every user who sees the document and the account), which applies only when the instance lets users choose (the annotations.visibility setting is user_choice)"`
+	Body        string                 `json:"body,omitempty" doc:"The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text"`
+	Target      TargetDto              `json:"target" doc:"The passage or the place it is about"`
+	Collections []CollectionSummaryDto `json:"collections,omitempty" doc:"The collections its user put the highlight in, in the order it was put in them; absent when there is none, and on another user's annotation, since collections are always private"`
+	User        *users.UserSummaryDto  `json:"user" doc:"Who made it"`
+	CreatedAt   time.Time              `json:"created_at" doc:"When it was made (RFC 3339, UTC)"`
+	UpdatedAt   time.Time              `json:"updated_at" doc:"When it last changed (RFC 3339, UTC)"`
 }
 
 // TargetDto joins an EPUB CFI and a W3C TextQuoteSelector.
@@ -40,11 +40,14 @@ func (t TargetDto) Target() Target {
 	return Target(t)
 }
 
-// FromEntity needs the annotation's User and collection loaded.
+// FromEntity needs the annotation's User and collections loaded, as List and
+// Find load them.
 func FromEntity(a *ent.Annotation, viewer *ent.User) *AnnotationDto {
-	var collection *CollectionSummaryDto
-	if a.UserID == viewer.ID && a.Edges.Collection != nil {
-		collection = collectionSummaryFromEntity(a.Edges.Collection)
+	var collections []CollectionSummaryDto
+	if a.UserID == viewer.ID {
+		for _, c := range collectionsIn(a) {
+			collections = append(collections, *collectionSummaryFromEntity(c))
+		}
 	}
 	return &AnnotationDto{
 		Id:         a.ID,
@@ -60,10 +63,10 @@ func FromEntity(a *ent.Annotation, viewer *ent.User) *AnnotationDto {
 			Progression:      a.Progression,
 			TotalProgression: a.TotalProgression,
 		},
-		Collection: collection,
-		User:       users.SummaryFromEntity(a.Edges.User),
-		CreatedAt:  a.CreatedAt,
-		UpdatedAt:  a.UpdatedAt,
+		Collections: collections,
+		User:        users.SummaryFromEntity(a.Edges.User),
+		CreatedAt:   a.CreatedAt,
+		UpdatedAt:   a.UpdatedAt,
 	}
 }
 
@@ -79,35 +82,54 @@ func SummaryFrom(s Summary) *SummaryDto {
 }
 
 type CollectionSummaryDto struct {
-	Id    uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
-	Name  string    `json:"name" doc:"Name of the collection"`
-	Color string    `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	Id         uuid.UUID  `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
+	Name       string     `json:"name" doc:"Name of the collection"`
+	Color      string     `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	DocumentId *uuid.UUID `json:"document_id,omitempty" doc:"The document the collection belongs to alone; absent for one that spans every document"`
 }
 
 func collectionSummaryFromEntity(c *ent.AnnotationCollection) *CollectionSummaryDto {
-	return &CollectionSummaryDto{Id: c.ID, Name: c.Name, Color: c.Color}
+	return &CollectionSummaryDto{Id: c.ID, Name: c.Name, Color: c.Color, DocumentId: c.DocumentID}
 }
 
 type CollectionDto struct {
-	Id              uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
-	Name            string    `json:"name" doc:"Name of the collection, unique among the user's"`
-	Color           string    `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
-	AnnotationCount int       `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
-	CreatedAt       time.Time `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
-	UpdatedAt       time.Time `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
+	Id              uuid.UUID                        `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
+	Name            string                           `json:"name" doc:"Name of the collection, unique among the user's collections that span every document, or among those of its document"`
+	Color           string                           `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	Document        *appdocuments.DocumentSummaryDto `json:"document,omitempty" doc:"The document the collection belongs to alone, whose highlights are the only ones it takes; absent for one that spans every document"`
+	RemovedDocument *RemovedDocumentDto              `json:"removed_document,omitempty" doc:"The document the collection belonged to alone, when it was removed from the library; such a collection takes no new highlight"`
+	AnnotationCount int                              `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
+	NarrowableTo    *uuid.UUID                       `json:"narrowable_to,omitempty" doc:"For a collection that spans every document, the one document all its passages are in, to which it can be narrowed; absent when it has no passage, or they are in several documents, in a removed one or in one the user no longer sees"`
+	CreatedAt       time.Time                        `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
+	UpdatedAt       time.Time                        `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
 }
 
-// CollectionFromEntity needs no edge loaded. annotationCount is how many of
-// its highlights the user sees, which the collection alone cannot tell.
-func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int) *CollectionDto {
-	return &CollectionDto{
+// CollectionFromEntity needs the collection's Document, with its Manifestation
+// as WithManifestationSummary loads it, and its RemovedDocument, as Collection
+// and Collections load them. annotationCount is how many of its highlights the
+// user sees and narrowableTo the Document PassagesDocument gives, which the
+// collection alone cannot tell.
+func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int, narrowableTo *uuid.UUID) *CollectionDto {
+	dto := &CollectionDto{
 		Id:              c.ID,
 		Name:            c.Name,
 		Color:           c.Color,
 		AnnotationCount: annotationCount,
+		NarrowableTo:    narrowableTo,
 		CreatedAt:       c.CreatedAt,
 		UpdatedAt:       c.UpdatedAt,
 	}
+	if d := c.Edges.Document; d != nil {
+		dto.Document = appdocuments.DocumentSummaryFromEntity(d)
+	}
+	if removed := c.Edges.RemovedDocument; removed != nil {
+		dto.RemovedDocument = removedDocumentFromEntity(removed)
+	}
+	return dto
+}
+
+func removedDocumentFromEntity(removed *ent.RemovedDocument) *RemovedDocumentDto {
+	return &RemovedDocumentDto{Id: removed.ID, Title: removed.Title, Authors: removed.Authors}
 }
 
 // CollectedAnnotationDto is an annotation seen from its collection, which
@@ -131,7 +153,7 @@ type RemovedDocumentDto struct {
 func CollectedFromEntity(a *ent.Annotation, viewer *ent.User) *CollectedAnnotationDto {
 	collected := &CollectedAnnotationDto{AnnotationDto: *FromEntity(a, viewer)}
 	if removed := a.Edges.RemovedDocument; removed != nil {
-		collected.RemovedDocument = &RemovedDocumentDto{Id: removed.ID, Title: removed.Title, Authors: removed.Authors}
+		collected.RemovedDocument = removedDocumentFromEntity(removed)
 	} else {
 		collected.Document = appdocuments.DocumentSummaryFromEntity(a.Edges.Document)
 	}

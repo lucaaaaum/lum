@@ -4,15 +4,21 @@ package runtime
 
 import (
 	"lum/ent/agent"
+	"lum/ent/agentidentifier"
 	"lum/ent/agentname"
+	"lum/ent/agentportrait"
+	"lum/ent/agentprofile"
+	"lum/ent/agentprofiletext"
 	"lum/ent/agentrelation"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/collectionentry"
 	"lum/ent/country"
 	"lum/ent/document"
 	"lum/ent/expression"
 	"lum/ent/expressioncontribution"
 	"lum/ent/file"
+	"lum/ent/invitation"
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
@@ -162,6 +168,43 @@ func init() {
 	agentDescID := agentMixinFields0[0].Descriptor()
 	// agent.DefaultID holds the default value on creation for the id field.
 	agent.DefaultID = agentDescID.Default.(func() uuid.UUID)
+	agentidentifierMixin := schema.AgentIdentifier{}.Mixin()
+	agentidentifierMixinFields0 := agentidentifierMixin[0].Fields()
+	_ = agentidentifierMixinFields0
+	agentidentifierFields := schema.AgentIdentifier{}.Fields()
+	_ = agentidentifierFields
+	// agentidentifierDescCreatedAt is the schema descriptor for created_at field.
+	agentidentifierDescCreatedAt := agentidentifierMixinFields0[1].Descriptor()
+	// agentidentifier.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentidentifier.DefaultCreatedAt = agentidentifierDescCreatedAt.Default.(func() time.Time)
+	// agentidentifierDescUpdatedAt is the schema descriptor for updated_at field.
+	agentidentifierDescUpdatedAt := agentidentifierMixinFields0[2].Descriptor()
+	// agentidentifier.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentidentifier.DefaultUpdatedAt = agentidentifierDescUpdatedAt.Default.(func() time.Time)
+	// agentidentifier.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentidentifier.UpdateDefaultUpdatedAt = agentidentifierDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentidentifierDescValue is the schema descriptor for value field.
+	agentidentifierDescValue := agentidentifierFields[2].Descriptor()
+	// agentidentifier.ValueValidator is a validator for the "value" field. It is called by the builders before save.
+	agentidentifier.ValueValidator = func() func(string) error {
+		validators := agentidentifierDescValue.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(value string) error {
+			for _, fn := range fns {
+				if err := fn(value); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentidentifierDescID is the schema descriptor for id field.
+	agentidentifierDescID := agentidentifierMixinFields0[0].Descriptor()
+	// agentidentifier.DefaultID holds the default value on creation for the id field.
+	agentidentifier.DefaultID = agentidentifierDescID.Default.(func() uuid.UUID)
 	agentnameMixin := schema.AgentName{}.Mixin()
 	agentnameMixinHooks1 := agentnameMixin[1].Hooks()
 	agentname.Hooks[0] = agentnameMixinHooks1[0]
@@ -229,6 +272,199 @@ func init() {
 	agentnameDescID := agentnameMixinFields0[0].Descriptor()
 	// agentname.DefaultID holds the default value on creation for the id field.
 	agentname.DefaultID = agentnameDescID.Default.(func() uuid.UUID)
+	agentportraitMixin := schema.AgentPortrait{}.Mixin()
+	agentportraitMixinFields0 := agentportraitMixin[0].Fields()
+	_ = agentportraitMixinFields0
+	agentportraitMixinFields1 := agentportraitMixin[1].Fields()
+	_ = agentportraitMixinFields1
+	agentportraitFields := schema.AgentPortrait{}.Fields()
+	_ = agentportraitFields
+	// agentportraitDescCreatedAt is the schema descriptor for created_at field.
+	agentportraitDescCreatedAt := agentportraitMixinFields0[1].Descriptor()
+	// agentportrait.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentportrait.DefaultCreatedAt = agentportraitDescCreatedAt.Default.(func() time.Time)
+	// agentportraitDescUpdatedAt is the schema descriptor for updated_at field.
+	agentportraitDescUpdatedAt := agentportraitMixinFields0[2].Descriptor()
+	// agentportrait.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentportrait.DefaultUpdatedAt = agentportraitDescUpdatedAt.Default.(func() time.Time)
+	// agentportrait.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentportrait.UpdateDefaultUpdatedAt = agentportraitDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentportraitDescCreator is the schema descriptor for creator field.
+	agentportraitDescCreator := agentportraitMixinFields1[0].Descriptor()
+	// agentportrait.CreatorValidator is a validator for the "creator" field. It is called by the builders before save.
+	agentportrait.CreatorValidator = agentportraitDescCreator.Validators[0].(func(string) error)
+	// agentportraitDescLicense is the schema descriptor for license field.
+	agentportraitDescLicense := agentportraitMixinFields1[1].Descriptor()
+	// agentportrait.LicenseValidator is a validator for the "license" field. It is called by the builders before save.
+	agentportrait.LicenseValidator = agentportraitDescLicense.Validators[0].(func(string) error)
+	// agentportraitDescLicenseURL is the schema descriptor for license_url field.
+	agentportraitDescLicenseURL := agentportraitMixinFields1[2].Descriptor()
+	// agentportrait.LicenseURLValidator is a validator for the "license_url" field. It is called by the builders before save.
+	agentportrait.LicenseURLValidator = agentportraitDescLicenseURL.Validators[0].(func(string) error)
+	// agentportraitDescSourceURL is the schema descriptor for source_url field.
+	agentportraitDescSourceURL := agentportraitMixinFields1[3].Descriptor()
+	// agentportrait.SourceURLValidator is a validator for the "source_url" field. It is called by the builders before save.
+	agentportrait.SourceURLValidator = agentportraitDescSourceURL.Validators[0].(func(string) error)
+	// agentportraitDescSourceName is the schema descriptor for source_name field.
+	agentportraitDescSourceName := agentportraitMixinFields1[4].Descriptor()
+	// agentportrait.SourceNameValidator is a validator for the "source_name" field. It is called by the builders before save.
+	agentportrait.SourceNameValidator = agentportraitDescSourceName.Validators[0].(func(string) error)
+	// agentportraitDescMediaType is the schema descriptor for media_type field.
+	agentportraitDescMediaType := agentportraitFields[1].Descriptor()
+	// agentportrait.MediaTypeValidator is a validator for the "media_type" field. It is called by the builders before save.
+	agentportrait.MediaTypeValidator = func() func(string) error {
+		validators := agentportraitDescMediaType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(media_type string) error {
+			for _, fn := range fns {
+				if err := fn(media_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentportraitDescContent is the schema descriptor for content field.
+	agentportraitDescContent := agentportraitFields[2].Descriptor()
+	// agentportrait.ContentValidator is a validator for the "content" field. It is called by the builders before save.
+	agentportrait.ContentValidator = func() func([]byte) error {
+		validators := agentportraitDescContent.Validators
+		fns := [...]func([]byte) error{
+			validators[0].(func([]byte) error),
+			validators[1].(func([]byte) error),
+		}
+		return func(content []byte) error {
+			for _, fn := range fns {
+				if err := fn(content); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentportraitDescSha256 is the schema descriptor for sha256 field.
+	agentportraitDescSha256 := agentportraitFields[3].Descriptor()
+	// agentportrait.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	agentportrait.Sha256Validator = agentportraitDescSha256.Validators[0].(func(string) error)
+	// agentportraitDescWidth is the schema descriptor for width field.
+	agentportraitDescWidth := agentportraitFields[4].Descriptor()
+	// agentportrait.WidthValidator is a validator for the "width" field. It is called by the builders before save.
+	agentportrait.WidthValidator = agentportraitDescWidth.Validators[0].(func(int) error)
+	// agentportraitDescHeight is the schema descriptor for height field.
+	agentportraitDescHeight := agentportraitFields[5].Descriptor()
+	// agentportrait.HeightValidator is a validator for the "height" field. It is called by the builders before save.
+	agentportrait.HeightValidator = agentportraitDescHeight.Validators[0].(func(int) error)
+	// agentportraitDescID is the schema descriptor for id field.
+	agentportraitDescID := agentportraitMixinFields0[0].Descriptor()
+	// agentportrait.DefaultID holds the default value on creation for the id field.
+	agentportrait.DefaultID = agentportraitDescID.Default.(func() uuid.UUID)
+	agentprofileMixin := schema.AgentProfile{}.Mixin()
+	agentprofileMixinFields0 := agentprofileMixin[0].Fields()
+	_ = agentprofileMixinFields0
+	agentprofileFields := schema.AgentProfile{}.Fields()
+	_ = agentprofileFields
+	// agentprofileDescCreatedAt is the schema descriptor for created_at field.
+	agentprofileDescCreatedAt := agentprofileMixinFields0[1].Descriptor()
+	// agentprofile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentprofile.DefaultCreatedAt = agentprofileDescCreatedAt.Default.(func() time.Time)
+	// agentprofileDescUpdatedAt is the schema descriptor for updated_at field.
+	agentprofileDescUpdatedAt := agentprofileMixinFields0[2].Descriptor()
+	// agentprofile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentprofile.DefaultUpdatedAt = agentprofileDescUpdatedAt.Default.(func() time.Time)
+	// agentprofile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentprofile.UpdateDefaultUpdatedAt = agentprofileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentprofileDescFound is the schema descriptor for found field.
+	agentprofileDescFound := agentprofileFields[1].Descriptor()
+	// agentprofile.DefaultFound holds the default value on creation for the found field.
+	agentprofile.DefaultFound = agentprofileDescFound.Default.(bool)
+	// agentprofileDescLookedUpAt is the schema descriptor for looked_up_at field.
+	agentprofileDescLookedUpAt := agentprofileFields[2].Descriptor()
+	// agentprofile.DefaultLookedUpAt holds the default value on creation for the looked_up_at field.
+	agentprofile.DefaultLookedUpAt = agentprofileDescLookedUpAt.Default.(func() time.Time)
+	// agentprofileDescID is the schema descriptor for id field.
+	agentprofileDescID := agentprofileMixinFields0[0].Descriptor()
+	// agentprofile.DefaultID holds the default value on creation for the id field.
+	agentprofile.DefaultID = agentprofileDescID.Default.(func() uuid.UUID)
+	agentprofiletextMixin := schema.AgentProfileText{}.Mixin()
+	agentprofiletextMixinFields0 := agentprofiletextMixin[0].Fields()
+	_ = agentprofiletextMixinFields0
+	agentprofiletextMixinFields1 := agentprofiletextMixin[1].Fields()
+	_ = agentprofiletextMixinFields1
+	agentprofiletextFields := schema.AgentProfileText{}.Fields()
+	_ = agentprofiletextFields
+	// agentprofiletextDescCreatedAt is the schema descriptor for created_at field.
+	agentprofiletextDescCreatedAt := agentprofiletextMixinFields0[1].Descriptor()
+	// agentprofiletext.DefaultCreatedAt holds the default value on creation for the created_at field.
+	agentprofiletext.DefaultCreatedAt = agentprofiletextDescCreatedAt.Default.(func() time.Time)
+	// agentprofiletextDescUpdatedAt is the schema descriptor for updated_at field.
+	agentprofiletextDescUpdatedAt := agentprofiletextMixinFields0[2].Descriptor()
+	// agentprofiletext.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	agentprofiletext.DefaultUpdatedAt = agentprofiletextDescUpdatedAt.Default.(func() time.Time)
+	// agentprofiletext.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	agentprofiletext.UpdateDefaultUpdatedAt = agentprofiletextDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// agentprofiletextDescCreator is the schema descriptor for creator field.
+	agentprofiletextDescCreator := agentprofiletextMixinFields1[0].Descriptor()
+	// agentprofiletext.CreatorValidator is a validator for the "creator" field. It is called by the builders before save.
+	agentprofiletext.CreatorValidator = agentprofiletextDescCreator.Validators[0].(func(string) error)
+	// agentprofiletextDescLicense is the schema descriptor for license field.
+	agentprofiletextDescLicense := agentprofiletextMixinFields1[1].Descriptor()
+	// agentprofiletext.LicenseValidator is a validator for the "license" field. It is called by the builders before save.
+	agentprofiletext.LicenseValidator = agentprofiletextDescLicense.Validators[0].(func(string) error)
+	// agentprofiletextDescLicenseURL is the schema descriptor for license_url field.
+	agentprofiletextDescLicenseURL := agentprofiletextMixinFields1[2].Descriptor()
+	// agentprofiletext.LicenseURLValidator is a validator for the "license_url" field. It is called by the builders before save.
+	agentprofiletext.LicenseURLValidator = agentprofiletextDescLicenseURL.Validators[0].(func(string) error)
+	// agentprofiletextDescSourceURL is the schema descriptor for source_url field.
+	agentprofiletextDescSourceURL := agentprofiletextMixinFields1[3].Descriptor()
+	// agentprofiletext.SourceURLValidator is a validator for the "source_url" field. It is called by the builders before save.
+	agentprofiletext.SourceURLValidator = agentprofiletextDescSourceURL.Validators[0].(func(string) error)
+	// agentprofiletextDescSourceName is the schema descriptor for source_name field.
+	agentprofiletextDescSourceName := agentprofiletextMixinFields1[4].Descriptor()
+	// agentprofiletext.SourceNameValidator is a validator for the "source_name" field. It is called by the builders before save.
+	agentprofiletext.SourceNameValidator = agentprofiletextDescSourceName.Validators[0].(func(string) error)
+	// agentprofiletextDescLanguage is the schema descriptor for language field.
+	agentprofiletextDescLanguage := agentprofiletextFields[2].Descriptor()
+	// agentprofiletext.LanguageValidator is a validator for the "language" field. It is called by the builders before save.
+	agentprofiletext.LanguageValidator = func() func(string) error {
+		validators := agentprofiletextDescLanguage.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(language string) error {
+			for _, fn := range fns {
+				if err := fn(language); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentprofiletextDescText is the schema descriptor for text field.
+	agentprofiletextDescText := agentprofiletextFields[3].Descriptor()
+	// agentprofiletext.TextValidator is a validator for the "text" field. It is called by the builders before save.
+	agentprofiletext.TextValidator = func() func(string) error {
+		validators := agentprofiletextDescText.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(text string) error {
+			for _, fn := range fns {
+				if err := fn(text); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// agentprofiletextDescID is the schema descriptor for id field.
+	agentprofiletextDescID := agentprofiletextMixinFields0[0].Descriptor()
+	// agentprofiletext.DefaultID holds the default value on creation for the id field.
+	agentprofiletext.DefaultID = agentprofiletextDescID.Default.(func() uuid.UUID)
 	agentrelationMixin := schema.AgentRelation{}.Mixin()
 	agentrelationMixinHooks1 := agentrelationMixin[1].Hooks()
 	agentrelationMixinHooks2 := agentrelationMixin[2].Hooks()
@@ -316,11 +552,11 @@ func init() {
 	// annotation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	annotation.UpdateDefaultUpdatedAt = annotationDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// annotationDescBody is the schema descriptor for body field.
-	annotationDescBody := annotationFields[6].Descriptor()
+	annotationDescBody := annotationFields[5].Descriptor()
 	// annotation.BodyValidator is a validator for the "body" field. It is called by the builders before save.
 	annotation.BodyValidator = annotationDescBody.Validators[0].(func(string) error)
 	// annotationDescUnitID is the schema descriptor for unit_id field.
-	annotationDescUnitID := annotationFields[7].Descriptor()
+	annotationDescUnitID := annotationFields[6].Descriptor()
 	// annotation.UnitIDValidator is a validator for the "unit_id" field. It is called by the builders before save.
 	annotation.UnitIDValidator = func() func(string) error {
 		validators := annotationDescUnitID.Validators
@@ -338,27 +574,27 @@ func init() {
 		}
 	}()
 	// annotationDescCfi is the schema descriptor for cfi field.
-	annotationDescCfi := annotationFields[8].Descriptor()
+	annotationDescCfi := annotationFields[7].Descriptor()
 	// annotation.CfiValidator is a validator for the "cfi" field. It is called by the builders before save.
 	annotation.CfiValidator = annotationDescCfi.Validators[0].(func(string) error)
 	// annotationDescExact is the schema descriptor for exact field.
-	annotationDescExact := annotationFields[9].Descriptor()
+	annotationDescExact := annotationFields[8].Descriptor()
 	// annotation.ExactValidator is a validator for the "exact" field. It is called by the builders before save.
 	annotation.ExactValidator = annotationDescExact.Validators[0].(func(string) error)
 	// annotationDescPrefix is the schema descriptor for prefix field.
-	annotationDescPrefix := annotationFields[10].Descriptor()
+	annotationDescPrefix := annotationFields[9].Descriptor()
 	// annotation.PrefixValidator is a validator for the "prefix" field. It is called by the builders before save.
 	annotation.PrefixValidator = annotationDescPrefix.Validators[0].(func(string) error)
 	// annotationDescSuffix is the schema descriptor for suffix field.
-	annotationDescSuffix := annotationFields[11].Descriptor()
+	annotationDescSuffix := annotationFields[10].Descriptor()
 	// annotation.SuffixValidator is a validator for the "suffix" field. It is called by the builders before save.
 	annotation.SuffixValidator = annotationDescSuffix.Validators[0].(func(string) error)
 	// annotationDescProgression is the schema descriptor for progression field.
-	annotationDescProgression := annotationFields[12].Descriptor()
+	annotationDescProgression := annotationFields[11].Descriptor()
 	// annotation.ProgressionValidator is a validator for the "progression" field. It is called by the builders before save.
 	annotation.ProgressionValidator = annotationDescProgression.Validators[0].(func(float64) error)
 	// annotationDescTotalProgression is the schema descriptor for total_progression field.
-	annotationDescTotalProgression := annotationFields[13].Descriptor()
+	annotationDescTotalProgression := annotationFields[12].Descriptor()
 	// annotation.TotalProgressionValidator is a validator for the "total_progression" field. It is called by the builders before save.
 	annotation.TotalProgressionValidator = annotationDescTotalProgression.Validators[0].(func(float64) error)
 	// annotationDescID is the schema descriptor for id field.
@@ -389,7 +625,7 @@ func init() {
 	// annotationcollection.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
 	annotationcollection.NameKeyValidator = annotationcollectionDescNameKey.Validators[0].(func(string) error)
 	// annotationcollectionDescName is the schema descriptor for name field.
-	annotationcollectionDescName := annotationcollectionFields[1].Descriptor()
+	annotationcollectionDescName := annotationcollectionFields[3].Descriptor()
 	// annotationcollection.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	annotationcollection.NameValidator = func() func(string) error {
 		validators := annotationcollectionDescName.Validators
@@ -407,7 +643,7 @@ func init() {
 		}
 	}()
 	// annotationcollectionDescColor is the schema descriptor for color field.
-	annotationcollectionDescColor := annotationcollectionFields[2].Descriptor()
+	annotationcollectionDescColor := annotationcollectionFields[4].Descriptor()
 	// annotationcollection.ColorValidator is a validator for the "color" field. It is called by the builders before save.
 	annotationcollection.ColorValidator = func() func(string) error {
 		validators := annotationcollectionDescColor.Validators
@@ -428,6 +664,27 @@ func init() {
 	annotationcollectionDescID := annotationcollectionMixinFields0[0].Descriptor()
 	// annotationcollection.DefaultID holds the default value on creation for the id field.
 	annotationcollection.DefaultID = annotationcollectionDescID.Default.(func() uuid.UUID)
+	collectionentryMixin := schema.CollectionEntry{}.Mixin()
+	collectionentryHooks := schema.CollectionEntry{}.Hooks()
+	collectionentry.Hooks[0] = collectionentryHooks[0]
+	collectionentryMixinFields0 := collectionentryMixin[0].Fields()
+	_ = collectionentryMixinFields0
+	collectionentryFields := schema.CollectionEntry{}.Fields()
+	_ = collectionentryFields
+	// collectionentryDescCreatedAt is the schema descriptor for created_at field.
+	collectionentryDescCreatedAt := collectionentryMixinFields0[1].Descriptor()
+	// collectionentry.DefaultCreatedAt holds the default value on creation for the created_at field.
+	collectionentry.DefaultCreatedAt = collectionentryDescCreatedAt.Default.(func() time.Time)
+	// collectionentryDescUpdatedAt is the schema descriptor for updated_at field.
+	collectionentryDescUpdatedAt := collectionentryMixinFields0[2].Descriptor()
+	// collectionentry.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	collectionentry.DefaultUpdatedAt = collectionentryDescUpdatedAt.Default.(func() time.Time)
+	// collectionentry.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	collectionentry.UpdateDefaultUpdatedAt = collectionentryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// collectionentryDescID is the schema descriptor for id field.
+	collectionentryDescID := collectionentryMixinFields0[0].Descriptor()
+	// collectionentry.DefaultID holds the default value on creation for the id field.
+	collectionentry.DefaultID = collectionentryDescID.Default.(func() uuid.UUID)
 	countryFields := schema.Country{}.Fields()
 	_ = countryFields
 	// countryDescAlpha3 is the schema descriptor for alpha3 field.
@@ -722,6 +979,71 @@ func init() {
 	fileDescID := fileMixinFields0[0].Descriptor()
 	// file.DefaultID holds the default value on creation for the id field.
 	file.DefaultID = fileDescID.Default.(func() uuid.UUID)
+	invitationMixin := schema.Invitation{}.Mixin()
+	invitationMixinFields0 := invitationMixin[0].Fields()
+	_ = invitationMixinFields0
+	invitationFields := schema.Invitation{}.Fields()
+	_ = invitationFields
+	// invitationDescCreatedAt is the schema descriptor for created_at field.
+	invitationDescCreatedAt := invitationMixinFields0[1].Descriptor()
+	// invitation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	invitation.DefaultCreatedAt = invitationDescCreatedAt.Default.(func() time.Time)
+	// invitationDescUpdatedAt is the schema descriptor for updated_at field.
+	invitationDescUpdatedAt := invitationMixinFields0[2].Descriptor()
+	// invitation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	invitation.DefaultUpdatedAt = invitationDescUpdatedAt.Default.(func() time.Time)
+	// invitation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	invitation.UpdateDefaultUpdatedAt = invitationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// invitationDescTokenHash is the schema descriptor for token_hash field.
+	invitationDescTokenHash := invitationFields[1].Descriptor()
+	// invitation.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	invitation.TokenHashValidator = func() func(string) error {
+		validators := invitationDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// invitationDescLabel is the schema descriptor for label field.
+	invitationDescLabel := invitationFields[2].Descriptor()
+	// invitation.LabelValidator is a validator for the "label" field. It is called by the builders before save.
+	invitation.LabelValidator = func() func(string) error {
+		validators := invitationDescLabel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(label string) error {
+			for _, fn := range fns {
+				if err := fn(label); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// invitationDescMaxUses is the schema descriptor for max_uses field.
+	invitationDescMaxUses := invitationFields[4].Descriptor()
+	// invitation.MaxUsesValidator is a validator for the "max_uses" field. It is called by the builders before save.
+	invitation.MaxUsesValidator = invitationDescMaxUses.Validators[0].(func(int) error)
+	// invitationDescUseCount is the schema descriptor for use_count field.
+	invitationDescUseCount := invitationFields[5].Descriptor()
+	// invitation.DefaultUseCount holds the default value on creation for the use_count field.
+	invitation.DefaultUseCount = invitationDescUseCount.Default.(int)
+	// invitation.UseCountValidator is a validator for the "use_count" field. It is called by the builders before save.
+	invitation.UseCountValidator = invitationDescUseCount.Validators[0].(func(int) error)
+	// invitationDescID is the schema descriptor for id field.
+	invitationDescID := invitationMixinFields0[0].Descriptor()
+	// invitation.DefaultID holds the default value on creation for the id field.
+	invitation.DefaultID = invitationDescID.Default.(func() uuid.UUID)
 	manifestationMixin := schema.Manifestation{}.Mixin()
 	manifestationMixinHooks1 := manifestationMixin[1].Hooks()
 	manifestationMixinHooks2 := manifestationMixin[2].Hooks()
@@ -950,20 +1272,84 @@ func init() {
 			return nil
 		}
 	}()
+	// readerprofileDescColumnCount is the schema descriptor for column_count field.
+	readerprofileDescColumnCount := readerprofileFields[4].Descriptor()
+	// readerprofile.ColumnCountValidator is a validator for the "column_count" field. It is called by the builders before save.
+	readerprofile.ColumnCountValidator = readerprofileDescColumnCount.Validators[0].(func(int) error)
 	// readerprofileDescFontSize is the schema descriptor for font_size field.
-	readerprofileDescFontSize := readerprofileFields[4].Descriptor()
+	readerprofileDescFontSize := readerprofileFields[5].Descriptor()
 	// readerprofile.FontSizeValidator is a validator for the "font_size" field. It is called by the builders before save.
 	readerprofile.FontSizeValidator = readerprofileDescFontSize.Validators[0].(func(int) error)
 	// readerprofileDescLineHeight is the schema descriptor for line_height field.
-	readerprofileDescLineHeight := readerprofileFields[5].Descriptor()
+	readerprofileDescLineHeight := readerprofileFields[6].Descriptor()
 	// readerprofile.LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
 	readerprofile.LineHeightValidator = readerprofileDescLineHeight.Validators[0].(func(float64) error)
+	// readerprofileDescLineLength is the schema descriptor for line_length field.
+	readerprofileDescLineLength := readerprofileFields[8].Descriptor()
+	// readerprofile.LineLengthValidator is a validator for the "line_length" field. It is called by the builders before save.
+	readerprofile.LineLengthValidator = readerprofileDescLineLength.Validators[0].(func(int) error)
+	// readerprofileDescLetterSpacing is the schema descriptor for letter_spacing field.
+	readerprofileDescLetterSpacing := readerprofileFields[9].Descriptor()
+	// readerprofile.LetterSpacingValidator is a validator for the "letter_spacing" field. It is called by the builders before save.
+	readerprofile.LetterSpacingValidator = readerprofileDescLetterSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescWordSpacing is the schema descriptor for word_spacing field.
+	readerprofileDescWordSpacing := readerprofileFields[10].Descriptor()
+	// readerprofile.WordSpacingValidator is a validator for the "word_spacing" field. It is called by the builders before save.
+	readerprofile.WordSpacingValidator = readerprofileDescWordSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescParagraphSpacing is the schema descriptor for paragraph_spacing field.
+	readerprofileDescParagraphSpacing := readerprofileFields[11].Descriptor()
+	// readerprofile.ParagraphSpacingValidator is a validator for the "paragraph_spacing" field. It is called by the builders before save.
+	readerprofile.ParagraphSpacingValidator = readerprofileDescParagraphSpacing.Validators[0].(func(float64) error)
+	// readerprofileDescMarginInline is the schema descriptor for margin_inline field.
+	readerprofileDescMarginInline := readerprofileFields[12].Descriptor()
+	// readerprofile.MarginInlineValidator is a validator for the "margin_inline" field. It is called by the builders before save.
+	readerprofile.MarginInlineValidator = readerprofileDescMarginInline.Validators[0].(func(int) error)
+	// readerprofileDescMarginBlock is the schema descriptor for margin_block field.
+	readerprofileDescMarginBlock := readerprofileFields[13].Descriptor()
+	// readerprofile.MarginBlockValidator is a validator for the "margin_block" field. It is called by the builders before save.
+	readerprofile.MarginBlockValidator = readerprofileDescMarginBlock.Validators[0].(func(int) error)
+	// readerprofileDescTextColor is the schema descriptor for text_color field.
+	readerprofileDescTextColor := readerprofileFields[17].Descriptor()
+	// readerprofile.TextColorValidator is a validator for the "text_color" field. It is called by the builders before save.
+	readerprofile.TextColorValidator = func() func(string) error {
+		validators := readerprofileDescTextColor.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(text_color string) error {
+			for _, fn := range fns {
+				if err := fn(text_color); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// readerprofileDescBackgroundColor is the schema descriptor for background_color field.
+	readerprofileDescBackgroundColor := readerprofileFields[18].Descriptor()
+	// readerprofile.BackgroundColorValidator is a validator for the "background_color" field. It is called by the builders before save.
+	readerprofile.BackgroundColorValidator = func() func(string) error {
+		validators := readerprofileDescBackgroundColor.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(background_color string) error {
+			for _, fn := range fns {
+				if err := fn(background_color); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// readerprofileDescFetchAhead is the schema descriptor for fetch_ahead field.
-	readerprofileDescFetchAhead := readerprofileFields[6].Descriptor()
+	readerprofileDescFetchAhead := readerprofileFields[19].Descriptor()
 	// readerprofile.FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	readerprofile.FetchAheadValidator = readerprofileDescFetchAhead.Validators[0].(func(int) error)
 	// readerprofileDescFetchBehind is the schema descriptor for fetch_behind field.
-	readerprofileDescFetchBehind := readerprofileFields[7].Descriptor()
+	readerprofileDescFetchBehind := readerprofileFields[20].Descriptor()
 	// readerprofile.FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
 	readerprofile.FetchBehindValidator = readerprofileDescFetchBehind.Validators[0].(func(int) error)
 	// readerprofileDescID is the schema descriptor for id field.
@@ -1160,11 +1546,11 @@ func init() {
 		}
 	}()
 	// systemsettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	systemsettingsDescReaderFetchAhead := systemsettingsFields[9].Descriptor()
+	systemsettingsDescReaderFetchAhead := systemsettingsFields[10].Descriptor()
 	// systemsettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	systemsettings.ReaderFetchAheadValidator = systemsettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// systemsettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	systemsettingsDescReaderFetchBehind := systemsettingsFields[10].Descriptor()
+	systemsettingsDescReaderFetchBehind := systemsettingsFields[11].Descriptor()
 	// systemsettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	systemsettings.ReaderFetchBehindValidator = systemsettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
@@ -1306,14 +1692,36 @@ func init() {
 	usersettingsDescResumeAbandonedReadings := usersettingsFields[7].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
+	// usersettingsDescNewCollectionsOfBook is the schema descriptor for new_collections_of_book field.
+	usersettingsDescNewCollectionsOfBook := usersettingsFields[8].Descriptor()
+	// usersettings.DefaultNewCollectionsOfBook holds the default value on creation for the new_collections_of_book field.
+	usersettings.DefaultNewCollectionsOfBook = usersettingsDescNewCollectionsOfBook.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[8].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[9].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[9].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[10].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
+	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
+	usersettingsDescInterfaceLanguage := usersettingsFields[11].Descriptor()
+	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
+	usersettings.InterfaceLanguageValidator = func() func(string) error {
+		validators := usersettingsDescInterfaceLanguage.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(interface_language string) error {
+			for _, fn := range fns {
+				if err := fn(interface_language); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// usersettingsDescID is the schema descriptor for id field.
 	usersettingsDescID := usersettingsMixinFields0[0].Descriptor()
 	// usersettings.DefaultID holds the default value on creation for the id field.

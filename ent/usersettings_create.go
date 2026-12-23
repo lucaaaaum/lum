@@ -155,6 +155,20 @@ func (_c *UserSettingsCreate) SetNillableResumeAbandonedReadings(v *bool) *UserS
 	return _c
 }
 
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_c *UserSettingsCreate) SetNewCollectionsOfBook(v bool) *UserSettingsCreate {
+	_c.mutation.SetNewCollectionsOfBook(v)
+	return _c
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetNewCollectionsOfBook(*v)
+	}
+	return _c
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_c *UserSettingsCreate) SetReaderFetchAhead(v int) *UserSettingsCreate {
 	_c.mutation.SetReaderFetchAhead(v)
@@ -179,6 +193,20 @@ func (_c *UserSettingsCreate) SetReaderFetchBehind(v int) *UserSettingsCreate {
 func (_c *UserSettingsCreate) SetNillableReaderFetchBehind(v *int) *UserSettingsCreate {
 	if v != nil {
 		_c.SetReaderFetchBehind(*v)
+	}
+	return _c
+}
+
+// SetInterfaceLanguage sets the "interface_language" field.
+func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
+	_c.mutation.SetInterfaceLanguage(v)
+	return _c
+}
+
+// SetNillableInterfaceLanguage sets the "interface_language" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableInterfaceLanguage(v *string) *UserSettingsCreate {
+	if v != nil {
+		_c.SetInterfaceLanguage(*v)
 	}
 	return _c
 }
@@ -273,6 +301,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultResumeAbandonedReadings
 		_c.mutation.SetResumeAbandonedReadings(v)
 	}
+	if _, ok := _c.mutation.NewCollectionsOfBook(); !ok {
+		v := usersettings.DefaultNewCollectionsOfBook
+		_c.mutation.SetNewCollectionsOfBook(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -336,6 +368,9 @@ func (_c *UserSettingsCreate) check() error {
 	if _, ok := _c.mutation.ResumeAbandonedReadings(); !ok {
 		return &ValidationError{Name: "resume_abandoned_readings", err: errors.New(`ent: missing required field "UserSettings.resume_abandoned_readings"`)}
 	}
+	if _, ok := _c.mutation.NewCollectionsOfBook(); !ok {
+		return &ValidationError{Name: "new_collections_of_book", err: errors.New(`ent: missing required field "UserSettings.new_collections_of_book"`)}
+	}
 	if v, ok := _c.mutation.ReaderFetchAhead(); ok {
 		if err := usersettings.ReaderFetchAheadValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_ahead", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_ahead": %w`, err)}
@@ -344,6 +379,11 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.ReaderFetchBehind(); ok {
 		if err := usersettings.ReaderFetchBehindValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.InterfaceLanguage(); ok {
+		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
+			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
 		}
 	}
 	if len(_c.mutation.UserIDs()) == 0 {
@@ -420,6 +460,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
 		_node.ResumeAbandonedReadings = value
 	}
+	if value, ok := _c.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
+		_node.NewCollectionsOfBook = value
+	}
 	if value, ok := _c.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
 		_node.ReaderFetchAhead = &value
@@ -427,6 +471,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ReaderFetchBehind(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
 		_node.ReaderFetchBehind = &value
+	}
+	if value, ok := _c.mutation.InterfaceLanguage(); ok {
+		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
+		_node.InterfaceLanguage = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

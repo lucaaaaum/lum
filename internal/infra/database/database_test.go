@@ -136,6 +136,48 @@ func TestAccountsMigrationMakesTheOldestUserTheAdministrator(t *testing.T) {
 	}
 }
 
+func TestSeveralCollectionsMigrationKeepsEachHighlightInItsCollection(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "lum.db")
+	migrateTo(t, path, 20261223135528)
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, statement := range []string{
+		"INSERT INTO users (id, created_at, updated_at, username) VALUES ('0193a000-0000-7000-8000-000000000001', '2026-01-01', '2026-01-01', 'machado')",
+		"INSERT INTO removed_documents (id, created_at, updated_at, title, sha256) VALUES ('0193a000-0000-7000-8000-000000000002', '2026-01-01', '2026-01-01', 'Dom Casmurro', 'abc')",
+		"INSERT INTO annotation_collections (id, created_at, updated_at, name, color, user_id) VALUES ('0193a000-0000-7000-8000-000000000003', '2026-01-01', '2026-01-01', 'Frases', '#4a90c2', '0193a000-0000-7000-8000-000000000001')",
+		"INSERT INTO annotations (id, created_at, updated_at, motivation, unit_id, exact, progression, total_progression, removed_document_id, user_id, collection_id) VALUES ('0193a000-0000-7000-8000-000000000004', '2026-01-02', '2026-01-03', 'highlighting', 'chapter-1', 'olhos de ressaca', 0.1, 0.1, '0193a000-0000-7000-8000-000000000002', '0193a000-0000-7000-8000-000000000001', '0193a000-0000-7000-8000-000000000003')",
+		"INSERT INTO annotations (id, created_at, updated_at, motivation, unit_id, exact, progression, total_progression, removed_document_id, user_id) VALUES ('0193a000-0000-7000-8000-000000000005', '2026-01-02', '2026-01-02', 'highlighting', 'chapter-1', 'cigana oblíqua', 0.2, 0.2, '0193a000-0000-7000-8000-000000000002', '0193a000-0000-7000-8000-000000000001')",
+	} {
+		if _, err := db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := Migrate(path); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+
+	rows, err := db.Query("SELECT annotations.exact, collection_entries.created_at FROM collection_entries JOIN annotations ON annotations.id = collection_entries.annotation_id WHERE collection_entries.collection_id = '0193a000-0000-7000-8000-000000000003'")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var entries []string
+	for rows.Next() {
+		var exact, created string
+		if err := rows.Scan(&exact, &created); err != nil {
+			t.Fatal(err)
+		}
+		entries = append(entries, exact+" "+created[:10])
+	}
+	if got := strings.Join(entries, ","); got != "olhos de ressaca 2026-01-02" {
+		t.Errorf("entries = %s, want the highlight that was in Frases, put in when it was made", got)
+	}
+}
+
 func migrateTo(t *testing.T, path string, version uint) {
 	t.Helper()
 	source, err := iofs.New(migrations, "migrations")

@@ -14,6 +14,7 @@ import (
 	"lum/ent"
 	_ "lum/ent/runtime"
 	"lum/internal/domain/auth"
+	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/sharing"
 	"lum/internal/infra/database"
@@ -47,6 +48,7 @@ func configured(locked ...Key) Configured {
 			DocumentDownload: sharing.DownloadOwnerChoice,
 			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
 			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			AgentSources:     []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
 			ReaderFetch:      documents.DefaultReaderFetch(),
 		},
 		Locked: keys,
@@ -84,6 +86,7 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		LibraryLayout:     pointer(documents.LibraryFixed),
 		LibraryTemplate:   &template,
 		MetadataSources:   &[]documents.MetadataSourceName{},
+		AgentSources:      &[]catalog.AgentSourceName{},
 		ReaderFetchAhead:  pointer(20),
 		ReaderFetchBehind: pointer(0),
 	})
@@ -97,6 +100,7 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		DocumentDownload: sharing.DownloadForbidden,
 		Library:          documents.LibrarySettings{Layout: documents.LibraryFixed, Template: template},
 		MetadataSources:  []documents.MetadataSourceName{},
+		AgentSources:     []catalog.AgentSourceName{},
 		ReaderFetch:      documents.ReaderFetch{Ahead: 20, Behind: 0},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -112,12 +116,12 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 		t.Errorf("second Update = %+v, want only the registration changed: %+v", got, want)
 	}
 
-	locked := configured(KeyInstanceName, KeyRegistration, KeyLibraryTemplate, KeyMetadataSources, KeyReaderFetchAhead)
+	locked := configured(KeyInstanceName, KeyRegistration, KeyLibraryTemplate, KeyMetadataSources, KeyAgentSources, KeyReaderFetchAhead)
 	got, err = Current(ctx, client, locked)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.InstanceName != "lum" || got.Registration != auth.RegistrationClosed || got.Library.Template.String() != documents.DefaultPathTemplate().String() || !slices.Equal(got.MetadataSources, locked.Settings.MetadataSources) {
+	if got.InstanceName != "lum" || got.Registration != auth.RegistrationClosed || got.Library.Template.String() != documents.DefaultPathTemplate().String() || !slices.Equal(got.MetadataSources, locked.Settings.MetadataSources) || !slices.Equal(got.AgentSources, locked.Settings.AgentSources) {
 		t.Errorf("Current = %+v, want the configured values of the locked settings", got)
 	}
 	if got.ReaderFetch != (documents.ReaderFetch{Ahead: 10, Behind: 0}) {
@@ -157,5 +161,13 @@ func TestMetadataSourcesAreCheckedAndKeptOnce(t *testing.T) {
 	}
 	if _, err := Update(ctx, client, configured(), Changes{MetadataSources: &[]documents.MetadataSourceName{"goodreads"}}); !errors.Is(err, ErrUnknownMetadataSource) {
 		t.Errorf("Update with an unknown source = %v, want ErrUnknownMetadataSource", err)
+	}
+
+	agents, err := Update(ctx, client, configured(), Changes{AgentSources: &[]catalog.AgentSourceName{catalog.AgentSourceWikimedia, catalog.AgentSourceWikimedia}})
+	if err != nil || !slices.Equal(agents.AgentSources, []catalog.AgentSourceName{catalog.AgentSourceWikimedia}) {
+		t.Errorf("Update = %v, %v; want wikimedia once", agents.AgentSources, err)
+	}
+	if _, err := Update(ctx, client, configured(), Changes{AgentSources: &[]catalog.AgentSourceName{"goodreads"}}); !errors.Is(err, ErrUnknownMetadataSource) {
+		t.Errorf("Update with an unknown agent source = %v, want ErrUnknownMetadataSource", err)
 	}
 }

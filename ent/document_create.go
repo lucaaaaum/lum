@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
@@ -203,6 +204,21 @@ func (_c *DocumentCreate) AddAnnotations(v ...*Annotation) *DocumentCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddAnnotationIDs(ids...)
+}
+
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_c *DocumentCreate) AddAnnotationCollectionIDs(ids ...uuid.UUID) *DocumentCreate {
+	_c.mutation.AddAnnotationCollectionIDs(ids...)
+	return _c
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_c *DocumentCreate) AddAnnotationCollections(v ...*AnnotationCollection) *DocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAnnotationCollectionIDs(ids...)
 }
 
 // AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by IDs.
@@ -447,6 +463,22 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

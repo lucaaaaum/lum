@@ -32,10 +32,36 @@ type ReaderProfile struct {
 	Flow *reader.Flow `json:"flow,omitempty"`
 	// WheelPaging holds the value of the "wheel_paging" field.
 	WheelPaging *reader.WheelPaging `json:"wheel_paging,omitempty"`
+	// ColumnCount holds the value of the "column_count" field.
+	ColumnCount *int `json:"column_count,omitempty"`
 	// FontSize holds the value of the "font_size" field.
 	FontSize *int `json:"font_size,omitempty"`
 	// LineHeight holds the value of the "line_height" field.
 	LineHeight *float64 `json:"line_height,omitempty"`
+	// Typeface holds the value of the "typeface" field.
+	Typeface *reader.Typeface `json:"typeface,omitempty"`
+	// LineLength holds the value of the "line_length" field.
+	LineLength *int `json:"line_length,omitempty"`
+	// LetterSpacing holds the value of the "letter_spacing" field.
+	LetterSpacing *float64 `json:"letter_spacing,omitempty"`
+	// WordSpacing holds the value of the "word_spacing" field.
+	WordSpacing *float64 `json:"word_spacing,omitempty"`
+	// ParagraphSpacing holds the value of the "paragraph_spacing" field.
+	ParagraphSpacing *float64 `json:"paragraph_spacing,omitempty"`
+	// MarginInline holds the value of the "margin_inline" field.
+	MarginInline *int `json:"margin_inline,omitempty"`
+	// MarginBlock holds the value of the "margin_block" field.
+	MarginBlock *int `json:"margin_block,omitempty"`
+	// TextAlign holds the value of the "text_align" field.
+	TextAlign *reader.TextAlign `json:"text_align,omitempty"`
+	// Hyphenation holds the value of the "hyphenation" field.
+	Hyphenation *bool `json:"hyphenation,omitempty"`
+	// Palette holds the value of the "palette" field.
+	Palette *reader.Palette `json:"palette,omitempty"`
+	// TextColor holds the value of the "text_color" field.
+	TextColor *string `json:"text_color,omitempty"`
+	// BackgroundColor holds the value of the "background_color" field.
+	BackgroundColor *string `json:"background_color,omitempty"`
 	// FetchAhead holds the value of the "fetch_ahead" field.
 	FetchAhead *int `json:"fetch_ahead,omitempty"`
 	// FetchBehind holds the value of the "fetch_behind" field.
@@ -77,13 +103,13 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups:
+		case readerprofile.FieldHyphenation, readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups:
 			values[i] = new(sql.NullBool)
-		case readerprofile.FieldLineHeight:
+		case readerprofile.FieldLineHeight, readerprofile.FieldLetterSpacing, readerprofile.FieldWordSpacing, readerprofile.FieldParagraphSpacing:
 			values[i] = new(sql.NullFloat64)
-		case readerprofile.FieldFontSize, readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
+		case readerprofile.FieldColumnCount, readerprofile.FieldFontSize, readerprofile.FieldLineLength, readerprofile.FieldMarginInline, readerprofile.FieldMarginBlock, readerprofile.FieldFetchAhead, readerprofile.FieldFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case readerprofile.FieldName, readerprofile.FieldFlow, readerprofile.FieldWheelPaging:
+		case readerprofile.FieldName, readerprofile.FieldFlow, readerprofile.FieldWheelPaging, readerprofile.FieldTypeface, readerprofile.FieldTextAlign, readerprofile.FieldPalette, readerprofile.FieldTextColor, readerprofile.FieldBackgroundColor:
 			values[i] = new(sql.NullString)
 		case readerprofile.FieldCreatedAt, readerprofile.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -148,6 +174,13 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 				_m.WheelPaging = new(reader.WheelPaging)
 				*_m.WheelPaging = reader.WheelPaging(value.String)
 			}
+		case readerprofile.FieldColumnCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field column_count", values[i])
+			} else if value.Valid {
+				_m.ColumnCount = new(int)
+				*_m.ColumnCount = int(value.Int64)
+			}
 		case readerprofile.FieldFontSize:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field font_size", values[i])
@@ -161,6 +194,90 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LineHeight = new(float64)
 				*_m.LineHeight = value.Float64
+			}
+		case readerprofile.FieldTypeface:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field typeface", values[i])
+			} else if value.Valid {
+				_m.Typeface = new(reader.Typeface)
+				*_m.Typeface = reader.Typeface(value.String)
+			}
+		case readerprofile.FieldLineLength:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field line_length", values[i])
+			} else if value.Valid {
+				_m.LineLength = new(int)
+				*_m.LineLength = int(value.Int64)
+			}
+		case readerprofile.FieldLetterSpacing:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field letter_spacing", values[i])
+			} else if value.Valid {
+				_m.LetterSpacing = new(float64)
+				*_m.LetterSpacing = value.Float64
+			}
+		case readerprofile.FieldWordSpacing:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field word_spacing", values[i])
+			} else if value.Valid {
+				_m.WordSpacing = new(float64)
+				*_m.WordSpacing = value.Float64
+			}
+		case readerprofile.FieldParagraphSpacing:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field paragraph_spacing", values[i])
+			} else if value.Valid {
+				_m.ParagraphSpacing = new(float64)
+				*_m.ParagraphSpacing = value.Float64
+			}
+		case readerprofile.FieldMarginInline:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field margin_inline", values[i])
+			} else if value.Valid {
+				_m.MarginInline = new(int)
+				*_m.MarginInline = int(value.Int64)
+			}
+		case readerprofile.FieldMarginBlock:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field margin_block", values[i])
+			} else if value.Valid {
+				_m.MarginBlock = new(int)
+				*_m.MarginBlock = int(value.Int64)
+			}
+		case readerprofile.FieldTextAlign:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field text_align", values[i])
+			} else if value.Valid {
+				_m.TextAlign = new(reader.TextAlign)
+				*_m.TextAlign = reader.TextAlign(value.String)
+			}
+		case readerprofile.FieldHyphenation:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field hyphenation", values[i])
+			} else if value.Valid {
+				_m.Hyphenation = new(bool)
+				*_m.Hyphenation = value.Bool
+			}
+		case readerprofile.FieldPalette:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field palette", values[i])
+			} else if value.Valid {
+				_m.Palette = new(reader.Palette)
+				*_m.Palette = reader.Palette(value.String)
+			}
+		case readerprofile.FieldTextColor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field text_color", values[i])
+			} else if value.Valid {
+				_m.TextColor = new(string)
+				*_m.TextColor = value.String
+			}
+		case readerprofile.FieldBackgroundColor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field background_color", values[i])
+			} else if value.Valid {
+				_m.BackgroundColor = new(string)
+				*_m.BackgroundColor = value.String
 			}
 		case readerprofile.FieldFetchAhead:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -260,6 +377,11 @@ func (_m *ReaderProfile) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	if v := _m.ColumnCount; v != nil {
+		builder.WriteString("column_count=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.FontSize; v != nil {
 		builder.WriteString("font_size=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
@@ -268,6 +390,66 @@ func (_m *ReaderProfile) String() string {
 	if v := _m.LineHeight; v != nil {
 		builder.WriteString("line_height=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Typeface; v != nil {
+		builder.WriteString("typeface=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.LineLength; v != nil {
+		builder.WriteString("line_length=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.LetterSpacing; v != nil {
+		builder.WriteString("letter_spacing=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WordSpacing; v != nil {
+		builder.WriteString("word_spacing=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ParagraphSpacing; v != nil {
+		builder.WriteString("paragraph_spacing=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.MarginInline; v != nil {
+		builder.WriteString("margin_inline=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.MarginBlock; v != nil {
+		builder.WriteString("margin_block=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TextAlign; v != nil {
+		builder.WriteString("text_align=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Hyphenation; v != nil {
+		builder.WriteString("hyphenation=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Palette; v != nil {
+		builder.WriteString("palette=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TextColor; v != nil {
+		builder.WriteString("text_color=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.BackgroundColor; v != nil {
+		builder.WriteString("background_color=")
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	if v := _m.FetchAhead; v != nil {

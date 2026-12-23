@@ -39,9 +39,11 @@ type RemovedDocument struct {
 type RemovedDocumentEdges struct {
 	// Annotations holds the value of the annotations edge.
 	Annotations []*Annotation `json:"annotations,omitempty"`
+	// AnnotationCollections holds the value of the annotation_collections edge.
+	AnnotationCollections []*AnnotationCollection `json:"annotation_collections,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // AnnotationsOrErr returns the Annotations value or an error if the edge
@@ -51,6 +53,15 @@ func (e RemovedDocumentEdges) AnnotationsOrErr() ([]*Annotation, error) {
 		return e.Annotations, nil
 	}
 	return nil, &NotLoadedError{edge: "annotations"}
+}
+
+// AnnotationCollectionsOrErr returns the AnnotationCollections value or an error if the edge
+// was not loaded in eager-loading.
+func (e RemovedDocumentEdges) AnnotationCollectionsOrErr() ([]*AnnotationCollection, error) {
+	if e.loadedTypes[1] {
+		return e.AnnotationCollections, nil
+	}
+	return nil, &NotLoadedError{edge: "annotation_collections"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -135,6 +146,11 @@ func (_m *RemovedDocument) Value(name string) (ent.Value, error) {
 // QueryAnnotations queries the "annotations" edge of the RemovedDocument entity.
 func (_m *RemovedDocument) QueryAnnotations() *AnnotationQuery {
 	return NewRemovedDocumentClient(_m.config).QueryAnnotations(_m)
+}
+
+// QueryAnnotationCollections queries the "annotation_collections" edge of the RemovedDocument entity.
+func (_m *RemovedDocument) QueryAnnotationCollections() *AnnotationCollectionQuery {
+	return NewRemovedDocumentClient(_m.config).QueryAnnotationCollections(_m)
 }
 
 // Update returns a builder for updating this RemovedDocument.

@@ -133,12 +133,28 @@
 - [x] Notes shown beside the passage they are on.
 - [ ] Notes shown only when pointing at their passage, as a profile setting.
 - [x] Markdown in notes, drawn without trusting HTML.
-- [ ] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [x] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
+- [ ] Export as EPUB Annotations 1.0 (a zipped annotation set per book), once it is a W3C Recommendation.
+- [ ] Import of W3C Web Annotations (JSON-LD), found again in the book by their EPUB CFI or text quote.
+- [ ] PDF annotations exported as XFDF (ISO 19444-1) and written into a copy of the PDF (ISO 32000-2), for PDF readers.
+- [ ] Export of a group's highlights alone, from the group's screen.
+- [ ] Decide: whether the Markdown export names its parts (notes, groups, dates) in the user's language, instead of using no word of its own.
 - [ ] Highlight colors, including new ones the user creates.
-- [x] Highlight groups the user creates, theirs across every book rather than one book's, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
+- [x] Highlight groups the user creates, theirs across every book, each with a name and a color ("Spelling mistakes", "Well-turned phrases", "To review"…), chosen when highlighting.
 - [x] Highlights filtered by group in the annotations panel.
 - [x] Screen of a highlight group, with its passages from every book, each opening the book there.
 - [x] Highlights over one another, even on the very same passage, each with its own group and note.
+- [x] A highlight's ends dragged to stretch or narrow its passage, as an e-reader's selection is, with a mouse or a finger, a word at a time, and buttons that do the same from the keyboard.
+- [ ] Highlight ends dragged past the end of a unit, onto the next chapter.
+- [ ] Handles that move a highlight's ends by a character instead of a word, as a setting.
+- [x] A highlight in several groups at once, put in and taken out of them by selecting its passage again or from its form, each group underlining it in its color.
+- [x] Highlights of the very same passage made before a highlight could be in several groups merged into one, keeping the one with a note.
+- [ ] User setting: which group gives a highlight in several its fill color (the first it was put in).
+- [x] Highlight groups of one book alone ("Characters" in a novel), created while highlighting in it, offered beside those of every book and kept when the book is removed.
+- [x] A book's group widened to every book, and a group of every book narrowed to the one book its passages are in.
+- [x] The groups of a book listed in the reader, renamed, recolored and deleted there.
+- [x] Groups screen filtered by those of every book and those of one book.
+- [x] User setting: whether a group created while reading is the book's own by default (off).
 - [ ] Passages of a group moved to another or taken out from the group's screen, several at a time.
 - [ ] Highlights that run across the pages of a PDF.
 - [ ] Screen with every annotation the user sees, on every book: their own, those of removed Documents included, and the public ones of others, searched by passage and note.
@@ -162,6 +178,25 @@
 - [ ] Decide: how a drawing follows reflowable text whose pages break differently on each screen (anchored to a paragraph and scaled with it, or tied to the profile and page size it was drawn on).
 - [ ] Decide: how drawings are stored (strokes after W3C InkML, or SVG paths) inside a W3C Web Annotation.
 
+### Mentions in the text
+
+- [ ] Mentions of agents in a book's text (Augustine, Gregory, "the Philosopher"…) found once per File, in the background after it is cataloged, never while the reader waits.
+- [ ] Mentions kept as W3C Web Annotations with the `identifying` motivation, the Agent as body, anchored like highlights (unit, EPUB CFI and text quote).
+- [ ] Pointing at or focusing a mention in the reader previews the agent's card, as an author link does elsewhere.
+- [ ] Mentions found by matching the names and aliases of the catalog's agents, in every language their profiles hold, over the whole text in one pass (Aho-Corasick).
+- [ ] Lists of names lum brings for agents a library may not hold (Church Fathers, classical, medieval and modern authors), from Wikidata, with the epithets a tradition uses ("the Philosopher" for Aristotle, "the Apostle" for Paul, "the Master" for Peter Lombard).
+- [ ] Conventional abbreviations of authors and works ("Aug.", "Greg.", "De Civ. Dei", "Ethic."), so a cited work names its author.
+- [ ] Agents a mention names that the library does not hold created with only their profile, kept while a mention points at them.
+- [ ] Ambiguous names (Gregory the Great or Gregory of Nyssa) settled by the work cited beside the name, the dates of the book's own author (whom they cite lived before) and the reading the same book already took, and left unlinked when still unsure.
+- [ ] What the book itself marks (`doc-biblioref` and `doc-noteref` links, notes and bibliography entries) used before any guess.
+- [ ] Biblical references (book, chapter and verse, in Portuguese, Latin, English…) found as OSIS references, previewed with the passage and opened in a Bible the user sees in lum.
+- [ ] Mentions corrected from the reader: confirm one, reject it, link it to another agent, or mark a name the search missed.
+- [ ] Optional pass by the instance's AI provider for names no list knows, sending the book's text only when the administrator turns it on.
+- [ ] Instance setting to turn mention finding off, and a profile setting to hide mentions in the reader.
+- [ ] Decide: mentions kept per File or per Manifestation, since positions differ between files of one edition.
+- [ ] Decide: readers' corrections shared with every reader of the Document or kept by each user.
+- [ ] Decide: lists of names bundled with lum or downloaded from Wikidata when the administrator asks.
+
 ### Fixes
 
 - [x] Size limit on multipart uploads.
@@ -179,7 +214,13 @@
 - [x] User settings entity, with the default visibility of new Documents (`private`) and of the profile.
 - [x] `GET /users/me` and `GET` / `PATCH /users/me/settings`.
 - [x] Instance settings editable by the admin through the API (`/system/settings`), locked where the configuration file or the environment sets them.
-- [ ] Invitation links.
+- [x] Invitation links, with optional expiry and limit of uses, revocable by their creator and the administrator.
+- [x] `LUM_REGISTRATION` `admin_invitations` and `invitations`: registration through the administrator's links or any user's.
+- [x] Screens for the user's own links and for every valid link of the instance.
+- [x] Screen for the administrator to create accounts.
+- [ ] Setting for how many invalid invitation links a client may present, and in how long.
+- [ ] Trusted reverse proxies, so limits count each client by the address the proxy forwards.
+- [ ] Show the administrator which accounts each invitation link created.
 - [ ] Admin endpoints to change roles and delete accounts.
 - [ ] Revoke tokens on logout and password change.
 
@@ -227,9 +268,17 @@
 - [ ] Subjects (Thema).
 - [ ] Hook that allows `publication_countries` only on `publisher` contributions.
 - [ ] Seed the `Country` table from ISO 3166-1.
-- [ ] Agent biography, portrait, notable works and quotes filled from external sources (Wikidata, Wikipedia, Wikiquote), like the metadata of editions.
+- [x] Agent biography, portrait and quotes filled from external sources (Open Library, Wikidata, Wikipedia, Wikiquote, Wikimedia Commons), like the metadata of editions.
+- [x] Agent source contract in the domain, and the Open Library and Wikimedia adapters, asked in turn, each filling what the ones before left.
+- [x] Agent identifiers (Wikidata, Open Library, VIAF, ISNI).
+- [x] Setting that lists the active agent sources.
+- [x] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
 - [ ] Notable works an Agent is known for, kept even when the library holds none of their Documents.
-- [ ] Decide: portraits stored by lum or linked to their source, and how their licenses are shown.
+- [ ] Look agent profiles up again after a while, and on request.
+- [ ] Per-user choice of agent sources, within those the instance enables.
+- [ ] Edit an Agent's identifiers, and choose its profile's portrait and texts by hand.
+- [ ] Profiles of collective agents (publishers, organizations).
+- [ ] Biographies and quotes in languages beyond the interface's.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
 ## Clients
@@ -246,7 +295,7 @@
 - [x] SvelteKit (single-page application) and shadcn-svelte in `web/`.
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
-- [ ] Language choice, as a user setting.
+- [x] Language choice, as a user setting.
 - [ ] Skeuomorphic theme, as the interface's default look.
 - [ ] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
@@ -255,6 +304,9 @@
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
 - [x] Documents screen as a grid of covers.
+- [x] Author screen (portrait, biography, quote, identifiers, works) and a card that previews an author when their link is pointed at or focused.
+- [x] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
+- [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
 - [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
@@ -266,8 +318,6 @@
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
 - [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
-- [ ] Keyboard shortcuts across the interface, the reader included.
-- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
 - [ ] Other users' readings on a document's screen paged, instead of the first 100.
 - [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
@@ -298,7 +348,10 @@
 - [x] PDF pages drawn by PDF.js inside the sandboxed frame, with their text selectable.
 - [x] PDF pages fitting the screen when turning pages, and its width up to 125% of their size when scrolling.
 - [ ] PDF page zoom, as a profile setting.
-- [ ] Two pages side by side on wide screens, as a profile setting.
+- [x] Up to four pages of a PDF side by side, by the same profile setting as the columns of text.
+- [ ] First page of a PDF alone, so facing pages pair as in print, as a profile setting.
+- [ ] Decide: one setting for columns of text and pages of a PDF, or one for each.
+- [x] Two, three or four columns of text at once in the reader, instead of only one, as a profile setting.
 - [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
@@ -307,7 +360,7 @@
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
 - [x] Position and progress always visible.
 - [x] Text size and line height, as profile settings.
-- [ ] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
+- [x] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
 - [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
 - [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
@@ -332,7 +385,7 @@
 - [ ] How long the reader rests at a chapter's edge before rolling opens the next one (half a second by default), as a profile setting.
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
-- [ ] Warm night theme.
+- [x] Warm night theme, as a palette of the reader.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.
@@ -355,6 +408,78 @@
 - [ ] Choosing another server from the browser too.
 - [ ] Offline reading on mobile, once Readium LCP exists.
 - [ ] Builds and signing of the apps in CI.
+
+## Accessibility
+
+### 1. Foundations and checks in CI
+
+- [ ] WCAG 2.2 level AA across the whole interface, the reader included, with 2.1.3, 2.3.3, 2.4.13 and 1.4.8 of level AAA.
+- [ ] Playwright end-to-end tests in CI.
+- [ ] axe-core checks of every screen in CI, in each theme and with reduced motion, failing on any WCAG A or AA violation.
+- [ ] Svelte's accessibility warnings failing `npm run check`.
+- [ ] Landmarks (`header`, `nav`, `main`), one `h1` and a matching `<title>` on every screen.
+- [ ] "Skip to content" link on every screen, and "Skip to the book" in the reader.
+- [ ] Focus moved to the new screen's heading after every navigation.
+- [ ] Visible focus on every control: an outline of at least 2 CSS pixels contrasting 3:1, never hidden by a sticky header, a popup or the 3D book.
+- [ ] One polite and one assertive live region in the root layout, for every status and error message.
+- [ ] Form errors tied to their fields, with focus on the first.
+- [ ] Every accessible name a translated message, and the locale in the root's `lang`.
+- [ ] Decorative icons hidden from screen readers, and every icon-only button named.
+- [ ] Targets of at least 24 by 24 CSS pixels, 44 on touch screens.
+- [ ] Every action done by dragging also possible without dragging.
+- [ ] Interface usable at 400% zoom and 320 CSS pixels wide without scrolling sideways, outside the book.
+- [ ] Sign-in that accepts pasting and password managers.
+- [ ] Accessibility statement in the repository: target, known gaps and how to report.
+- [ ] Issue template for accessibility reports.
+
+### 2. Keyboard
+
+- [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
+- [ ] Keyboard shortcuts across the interface, the reader included.
+- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
+- [ ] Single-character shortcuts turned off as a user setting (on by default).
+- [ ] Every shortcut remappable, as a user setting.
+- [ ] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
+- [ ] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
+- [ ] Roving focus with the arrow keys in the documents grid and the shelves.
+- [ ] Rating stars as an APG radio group.
+- [ ] Focus returned to the control that opened a dialog, popup or panel when it closes.
+- [ ] Keyboard flows (sign in, upload, find, read, highlight, note) tested in Playwright.
+
+### 3. Themes and motion
+
+- [ ] Motion as a user setting: follow the system (default), reduce, or full.
+- [ ] Reduced motion: instant or faded page turns, a still 3D book, the 3D scroll as plain scrolling, and festive decorations still.
+- [ ] Festive themes with no flashing above three times a second, and any animation longer than five seconds pausable.
+- [ ] Contrast test over every theme's color pairs (4.5:1 for text, 3:1 for controls and focus), festive themes included.
+- [ ] Skeuomorphic states and boundaries shown by color, border or icon as well as by depth.
+- [ ] `forced-colors` support: system colors, no textures or shadows, borders and focus kept.
+- [ ] `prefers-color-scheme` choosing light or dark until the user picks a theme.
+- [ ] High-contrast theme, chosen by `prefers-contrast: more`.
+- [ ] Opaque panels under `prefers-reduced-transparency`.
+
+### 4. Screen readers in the reader
+
+- [ ] Book semantics kept through the API's cleaning (`lang`, `dir`, `alt`, headings, lists, tables, MathML, `role`, `aria-*`, `epub:type`), held by tests.
+- [ ] DPUB-ARIA roles added in the frame where a book has only `epub:type`.
+- [ ] `lang` and `dir` set on a unit from the publication when the unit has none.
+- [ ] Page shown and position saved following focus and the selection inside the book.
+- [ ] Page turns announced in the live region, as a profile setting (on by default).
+- [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
+- [ ] Margin notes reachable by keyboard in the order of their passages.
+- [ ] Highlighting and notes from a keyboard selection.
+- [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
+- [ ] Notice on the document screen when a PDF has no text to read.
+- [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.
+
+### 5. The books' own accessibility
+
+- [ ] EPUB accessibility metadata (`accessMode`, `accessModeSufficient`, `accessibilityFeature`, `accessibilityHazard`, `accessibilitySummary`, `dcterms:conformsTo` and its certifier) read on upload and stored on the `Manifestation`.
+- [ ] Accessibility section on the document screen, after the W3C Accessibility Metadata Display Guide 2.1.
+- [ ] Filters on the documents screen by ways of reading and by hazards.
+- [ ] Accessibility metadata in the OPDS feed.
+- [ ] Reader settings that may reveal a disability kept private to their user and never sent to external sources.
 
 ## AI
 

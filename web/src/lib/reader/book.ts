@@ -48,6 +48,14 @@ export class Book {
 		return this.publication.layout === 'fixed';
 	}
 
+	/** The size of a fixed layout's page of middling width, which a cover or a folded map does not change. */
+	get typicalPage(): { width: number; height: number } {
+		const sizes = this.readingOrder
+			.map(({ width, height }) => ({ width: width || 816, height: height || 1056 }))
+			.sort((a, b) => a.width - b.width);
+		return sizes[Math.floor(sizes.length / 2)] ?? { width: 816, height: 1056 };
+	}
+
 	indexOf(unitId: string): number {
 		return this.readingOrder.findIndex((unit) => unit.id === unitId);
 	}

@@ -77,6 +77,11 @@ func Name(v string) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldName, v))
 }
 
+// ColumnCount applies equality check predicate on the "column_count" field. It's identical to ColumnCountEQ.
+func ColumnCount(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldColumnCount, v))
+}
+
 // FontSize applies equality check predicate on the "font_size" field. It's identical to FontSizeEQ.
 func FontSize(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFontSize, v))
@@ -85,6 +90,51 @@ func FontSize(v int) predicate.ReaderProfile {
 // LineHeight applies equality check predicate on the "line_height" field. It's identical to LineHeightEQ.
 func LineHeight(v float64) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldLineHeight, v))
+}
+
+// LineLength applies equality check predicate on the "line_length" field. It's identical to LineLengthEQ.
+func LineLength(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLineLength, v))
+}
+
+// LetterSpacing applies equality check predicate on the "letter_spacing" field. It's identical to LetterSpacingEQ.
+func LetterSpacing(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLetterSpacing, v))
+}
+
+// WordSpacing applies equality check predicate on the "word_spacing" field. It's identical to WordSpacingEQ.
+func WordSpacing(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldWordSpacing, v))
+}
+
+// ParagraphSpacing applies equality check predicate on the "paragraph_spacing" field. It's identical to ParagraphSpacingEQ.
+func ParagraphSpacing(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldParagraphSpacing, v))
+}
+
+// MarginInline applies equality check predicate on the "margin_inline" field. It's identical to MarginInlineEQ.
+func MarginInline(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldMarginInline, v))
+}
+
+// MarginBlock applies equality check predicate on the "margin_block" field. It's identical to MarginBlockEQ.
+func MarginBlock(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldMarginBlock, v))
+}
+
+// Hyphenation applies equality check predicate on the "hyphenation" field. It's identical to HyphenationEQ.
+func Hyphenation(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldHyphenation, v))
+}
+
+// TextColor applies equality check predicate on the "text_color" field. It's identical to TextColorEQ.
+func TextColor(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldTextColor, v))
+}
+
+// BackgroundColor applies equality check predicate on the "background_color" field. It's identical to BackgroundColorEQ.
+func BackgroundColor(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldBackgroundColor, v))
 }
 
 // FetchAhead applies equality check predicate on the "fetch_ahead" field. It's identical to FetchAheadEQ.
@@ -357,6 +407,56 @@ func WheelPagingNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldWheelPaging))
 }
 
+// ColumnCountEQ applies the EQ predicate on the "column_count" field.
+func ColumnCountEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldColumnCount, v))
+}
+
+// ColumnCountNEQ applies the NEQ predicate on the "column_count" field.
+func ColumnCountNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldColumnCount, v))
+}
+
+// ColumnCountIn applies the In predicate on the "column_count" field.
+func ColumnCountIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldColumnCount, vs...))
+}
+
+// ColumnCountNotIn applies the NotIn predicate on the "column_count" field.
+func ColumnCountNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldColumnCount, vs...))
+}
+
+// ColumnCountGT applies the GT predicate on the "column_count" field.
+func ColumnCountGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldColumnCount, v))
+}
+
+// ColumnCountGTE applies the GTE predicate on the "column_count" field.
+func ColumnCountGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldColumnCount, v))
+}
+
+// ColumnCountLT applies the LT predicate on the "column_count" field.
+func ColumnCountLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldColumnCount, v))
+}
+
+// ColumnCountLTE applies the LTE predicate on the "column_count" field.
+func ColumnCountLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldColumnCount, v))
+}
+
+// ColumnCountIsNil applies the IsNil predicate on the "column_count" field.
+func ColumnCountIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldColumnCount))
+}
+
+// ColumnCountNotNil applies the NotNil predicate on the "column_count" field.
+func ColumnCountNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldColumnCount))
+}
+
 // FontSizeEQ applies the EQ predicate on the "font_size" field.
 func FontSizeEQ(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFontSize, v))
@@ -455,6 +555,596 @@ func LineHeightIsNil() predicate.ReaderProfile {
 // LineHeightNotNil applies the NotNil predicate on the "line_height" field.
 func LineHeightNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldLineHeight))
+}
+
+// TypefaceEQ applies the EQ predicate on the "typeface" field.
+func TypefaceEQ(v reader.Typeface) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldEQ(FieldTypeface, vc))
+}
+
+// TypefaceNEQ applies the NEQ predicate on the "typeface" field.
+func TypefaceNEQ(v reader.Typeface) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldTypeface, vc))
+}
+
+// TypefaceIn applies the In predicate on the "typeface" field.
+func TypefaceIn(vs ...reader.Typeface) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldIn(FieldTypeface, v...))
+}
+
+// TypefaceNotIn applies the NotIn predicate on the "typeface" field.
+func TypefaceNotIn(vs ...reader.Typeface) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldTypeface, v...))
+}
+
+// TypefaceIsNil applies the IsNil predicate on the "typeface" field.
+func TypefaceIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldTypeface))
+}
+
+// TypefaceNotNil applies the NotNil predicate on the "typeface" field.
+func TypefaceNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldTypeface))
+}
+
+// LineLengthEQ applies the EQ predicate on the "line_length" field.
+func LineLengthEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLineLength, v))
+}
+
+// LineLengthNEQ applies the NEQ predicate on the "line_length" field.
+func LineLengthNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldLineLength, v))
+}
+
+// LineLengthIn applies the In predicate on the "line_length" field.
+func LineLengthIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldLineLength, vs...))
+}
+
+// LineLengthNotIn applies the NotIn predicate on the "line_length" field.
+func LineLengthNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldLineLength, vs...))
+}
+
+// LineLengthGT applies the GT predicate on the "line_length" field.
+func LineLengthGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldLineLength, v))
+}
+
+// LineLengthGTE applies the GTE predicate on the "line_length" field.
+func LineLengthGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldLineLength, v))
+}
+
+// LineLengthLT applies the LT predicate on the "line_length" field.
+func LineLengthLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldLineLength, v))
+}
+
+// LineLengthLTE applies the LTE predicate on the "line_length" field.
+func LineLengthLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldLineLength, v))
+}
+
+// LineLengthIsNil applies the IsNil predicate on the "line_length" field.
+func LineLengthIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldLineLength))
+}
+
+// LineLengthNotNil applies the NotNil predicate on the "line_length" field.
+func LineLengthNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldLineLength))
+}
+
+// LetterSpacingEQ applies the EQ predicate on the "letter_spacing" field.
+func LetterSpacingEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldLetterSpacing, v))
+}
+
+// LetterSpacingNEQ applies the NEQ predicate on the "letter_spacing" field.
+func LetterSpacingNEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldLetterSpacing, v))
+}
+
+// LetterSpacingIn applies the In predicate on the "letter_spacing" field.
+func LetterSpacingIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldLetterSpacing, vs...))
+}
+
+// LetterSpacingNotIn applies the NotIn predicate on the "letter_spacing" field.
+func LetterSpacingNotIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldLetterSpacing, vs...))
+}
+
+// LetterSpacingGT applies the GT predicate on the "letter_spacing" field.
+func LetterSpacingGT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldLetterSpacing, v))
+}
+
+// LetterSpacingGTE applies the GTE predicate on the "letter_spacing" field.
+func LetterSpacingGTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldLetterSpacing, v))
+}
+
+// LetterSpacingLT applies the LT predicate on the "letter_spacing" field.
+func LetterSpacingLT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldLetterSpacing, v))
+}
+
+// LetterSpacingLTE applies the LTE predicate on the "letter_spacing" field.
+func LetterSpacingLTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldLetterSpacing, v))
+}
+
+// LetterSpacingIsNil applies the IsNil predicate on the "letter_spacing" field.
+func LetterSpacingIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldLetterSpacing))
+}
+
+// LetterSpacingNotNil applies the NotNil predicate on the "letter_spacing" field.
+func LetterSpacingNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldLetterSpacing))
+}
+
+// WordSpacingEQ applies the EQ predicate on the "word_spacing" field.
+func WordSpacingEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldWordSpacing, v))
+}
+
+// WordSpacingNEQ applies the NEQ predicate on the "word_spacing" field.
+func WordSpacingNEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldWordSpacing, v))
+}
+
+// WordSpacingIn applies the In predicate on the "word_spacing" field.
+func WordSpacingIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldWordSpacing, vs...))
+}
+
+// WordSpacingNotIn applies the NotIn predicate on the "word_spacing" field.
+func WordSpacingNotIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldWordSpacing, vs...))
+}
+
+// WordSpacingGT applies the GT predicate on the "word_spacing" field.
+func WordSpacingGT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldWordSpacing, v))
+}
+
+// WordSpacingGTE applies the GTE predicate on the "word_spacing" field.
+func WordSpacingGTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldWordSpacing, v))
+}
+
+// WordSpacingLT applies the LT predicate on the "word_spacing" field.
+func WordSpacingLT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldWordSpacing, v))
+}
+
+// WordSpacingLTE applies the LTE predicate on the "word_spacing" field.
+func WordSpacingLTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldWordSpacing, v))
+}
+
+// WordSpacingIsNil applies the IsNil predicate on the "word_spacing" field.
+func WordSpacingIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldWordSpacing))
+}
+
+// WordSpacingNotNil applies the NotNil predicate on the "word_spacing" field.
+func WordSpacingNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldWordSpacing))
+}
+
+// ParagraphSpacingEQ applies the EQ predicate on the "paragraph_spacing" field.
+func ParagraphSpacingEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingNEQ applies the NEQ predicate on the "paragraph_spacing" field.
+func ParagraphSpacingNEQ(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingIn applies the In predicate on the "paragraph_spacing" field.
+func ParagraphSpacingIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldParagraphSpacing, vs...))
+}
+
+// ParagraphSpacingNotIn applies the NotIn predicate on the "paragraph_spacing" field.
+func ParagraphSpacingNotIn(vs ...float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldParagraphSpacing, vs...))
+}
+
+// ParagraphSpacingGT applies the GT predicate on the "paragraph_spacing" field.
+func ParagraphSpacingGT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingGTE applies the GTE predicate on the "paragraph_spacing" field.
+func ParagraphSpacingGTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingLT applies the LT predicate on the "paragraph_spacing" field.
+func ParagraphSpacingLT(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingLTE applies the LTE predicate on the "paragraph_spacing" field.
+func ParagraphSpacingLTE(v float64) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldParagraphSpacing, v))
+}
+
+// ParagraphSpacingIsNil applies the IsNil predicate on the "paragraph_spacing" field.
+func ParagraphSpacingIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldParagraphSpacing))
+}
+
+// ParagraphSpacingNotNil applies the NotNil predicate on the "paragraph_spacing" field.
+func ParagraphSpacingNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldParagraphSpacing))
+}
+
+// MarginInlineEQ applies the EQ predicate on the "margin_inline" field.
+func MarginInlineEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldMarginInline, v))
+}
+
+// MarginInlineNEQ applies the NEQ predicate on the "margin_inline" field.
+func MarginInlineNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldMarginInline, v))
+}
+
+// MarginInlineIn applies the In predicate on the "margin_inline" field.
+func MarginInlineIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldMarginInline, vs...))
+}
+
+// MarginInlineNotIn applies the NotIn predicate on the "margin_inline" field.
+func MarginInlineNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldMarginInline, vs...))
+}
+
+// MarginInlineGT applies the GT predicate on the "margin_inline" field.
+func MarginInlineGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldMarginInline, v))
+}
+
+// MarginInlineGTE applies the GTE predicate on the "margin_inline" field.
+func MarginInlineGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldMarginInline, v))
+}
+
+// MarginInlineLT applies the LT predicate on the "margin_inline" field.
+func MarginInlineLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldMarginInline, v))
+}
+
+// MarginInlineLTE applies the LTE predicate on the "margin_inline" field.
+func MarginInlineLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldMarginInline, v))
+}
+
+// MarginInlineIsNil applies the IsNil predicate on the "margin_inline" field.
+func MarginInlineIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldMarginInline))
+}
+
+// MarginInlineNotNil applies the NotNil predicate on the "margin_inline" field.
+func MarginInlineNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldMarginInline))
+}
+
+// MarginBlockEQ applies the EQ predicate on the "margin_block" field.
+func MarginBlockEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldMarginBlock, v))
+}
+
+// MarginBlockNEQ applies the NEQ predicate on the "margin_block" field.
+func MarginBlockNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldMarginBlock, v))
+}
+
+// MarginBlockIn applies the In predicate on the "margin_block" field.
+func MarginBlockIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldMarginBlock, vs...))
+}
+
+// MarginBlockNotIn applies the NotIn predicate on the "margin_block" field.
+func MarginBlockNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldMarginBlock, vs...))
+}
+
+// MarginBlockGT applies the GT predicate on the "margin_block" field.
+func MarginBlockGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldMarginBlock, v))
+}
+
+// MarginBlockGTE applies the GTE predicate on the "margin_block" field.
+func MarginBlockGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldMarginBlock, v))
+}
+
+// MarginBlockLT applies the LT predicate on the "margin_block" field.
+func MarginBlockLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldMarginBlock, v))
+}
+
+// MarginBlockLTE applies the LTE predicate on the "margin_block" field.
+func MarginBlockLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldMarginBlock, v))
+}
+
+// MarginBlockIsNil applies the IsNil predicate on the "margin_block" field.
+func MarginBlockIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldMarginBlock))
+}
+
+// MarginBlockNotNil applies the NotNil predicate on the "margin_block" field.
+func MarginBlockNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldMarginBlock))
+}
+
+// TextAlignEQ applies the EQ predicate on the "text_align" field.
+func TextAlignEQ(v reader.TextAlign) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldEQ(FieldTextAlign, vc))
+}
+
+// TextAlignNEQ applies the NEQ predicate on the "text_align" field.
+func TextAlignNEQ(v reader.TextAlign) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldTextAlign, vc))
+}
+
+// TextAlignIn applies the In predicate on the "text_align" field.
+func TextAlignIn(vs ...reader.TextAlign) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldIn(FieldTextAlign, v...))
+}
+
+// TextAlignNotIn applies the NotIn predicate on the "text_align" field.
+func TextAlignNotIn(vs ...reader.TextAlign) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldTextAlign, v...))
+}
+
+// TextAlignIsNil applies the IsNil predicate on the "text_align" field.
+func TextAlignIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldTextAlign))
+}
+
+// TextAlignNotNil applies the NotNil predicate on the "text_align" field.
+func TextAlignNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldTextAlign))
+}
+
+// HyphenationEQ applies the EQ predicate on the "hyphenation" field.
+func HyphenationEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldHyphenation, v))
+}
+
+// HyphenationNEQ applies the NEQ predicate on the "hyphenation" field.
+func HyphenationNEQ(v bool) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldHyphenation, v))
+}
+
+// HyphenationIsNil applies the IsNil predicate on the "hyphenation" field.
+func HyphenationIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldHyphenation))
+}
+
+// HyphenationNotNil applies the NotNil predicate on the "hyphenation" field.
+func HyphenationNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldHyphenation))
+}
+
+// PaletteEQ applies the EQ predicate on the "palette" field.
+func PaletteEQ(v reader.Palette) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldEQ(FieldPalette, vc))
+}
+
+// PaletteNEQ applies the NEQ predicate on the "palette" field.
+func PaletteNEQ(v reader.Palette) predicate.ReaderProfile {
+	vc := v
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldPalette, vc))
+}
+
+// PaletteIn applies the In predicate on the "palette" field.
+func PaletteIn(vs ...reader.Palette) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldIn(FieldPalette, v...))
+}
+
+// PaletteNotIn applies the NotIn predicate on the "palette" field.
+func PaletteNotIn(vs ...reader.Palette) predicate.ReaderProfile {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldPalette, v...))
+}
+
+// PaletteIsNil applies the IsNil predicate on the "palette" field.
+func PaletteIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldPalette))
+}
+
+// PaletteNotNil applies the NotNil predicate on the "palette" field.
+func PaletteNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldPalette))
+}
+
+// TextColorEQ applies the EQ predicate on the "text_color" field.
+func TextColorEQ(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldTextColor, v))
+}
+
+// TextColorNEQ applies the NEQ predicate on the "text_color" field.
+func TextColorNEQ(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldTextColor, v))
+}
+
+// TextColorIn applies the In predicate on the "text_color" field.
+func TextColorIn(vs ...string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldTextColor, vs...))
+}
+
+// TextColorNotIn applies the NotIn predicate on the "text_color" field.
+func TextColorNotIn(vs ...string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldTextColor, vs...))
+}
+
+// TextColorGT applies the GT predicate on the "text_color" field.
+func TextColorGT(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldTextColor, v))
+}
+
+// TextColorGTE applies the GTE predicate on the "text_color" field.
+func TextColorGTE(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldTextColor, v))
+}
+
+// TextColorLT applies the LT predicate on the "text_color" field.
+func TextColorLT(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldTextColor, v))
+}
+
+// TextColorLTE applies the LTE predicate on the "text_color" field.
+func TextColorLTE(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldTextColor, v))
+}
+
+// TextColorContains applies the Contains predicate on the "text_color" field.
+func TextColorContains(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldContains(FieldTextColor, v))
+}
+
+// TextColorHasPrefix applies the HasPrefix predicate on the "text_color" field.
+func TextColorHasPrefix(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldHasPrefix(FieldTextColor, v))
+}
+
+// TextColorHasSuffix applies the HasSuffix predicate on the "text_color" field.
+func TextColorHasSuffix(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldHasSuffix(FieldTextColor, v))
+}
+
+// TextColorIsNil applies the IsNil predicate on the "text_color" field.
+func TextColorIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldTextColor))
+}
+
+// TextColorNotNil applies the NotNil predicate on the "text_color" field.
+func TextColorNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldTextColor))
+}
+
+// TextColorEqualFold applies the EqualFold predicate on the "text_color" field.
+func TextColorEqualFold(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEqualFold(FieldTextColor, v))
+}
+
+// TextColorContainsFold applies the ContainsFold predicate on the "text_color" field.
+func TextColorContainsFold(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldContainsFold(FieldTextColor, v))
+}
+
+// BackgroundColorEQ applies the EQ predicate on the "background_color" field.
+func BackgroundColorEQ(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldBackgroundColor, v))
+}
+
+// BackgroundColorNEQ applies the NEQ predicate on the "background_color" field.
+func BackgroundColorNEQ(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldBackgroundColor, v))
+}
+
+// BackgroundColorIn applies the In predicate on the "background_color" field.
+func BackgroundColorIn(vs ...string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldBackgroundColor, vs...))
+}
+
+// BackgroundColorNotIn applies the NotIn predicate on the "background_color" field.
+func BackgroundColorNotIn(vs ...string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldBackgroundColor, vs...))
+}
+
+// BackgroundColorGT applies the GT predicate on the "background_color" field.
+func BackgroundColorGT(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldBackgroundColor, v))
+}
+
+// BackgroundColorGTE applies the GTE predicate on the "background_color" field.
+func BackgroundColorGTE(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldBackgroundColor, v))
+}
+
+// BackgroundColorLT applies the LT predicate on the "background_color" field.
+func BackgroundColorLT(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldBackgroundColor, v))
+}
+
+// BackgroundColorLTE applies the LTE predicate on the "background_color" field.
+func BackgroundColorLTE(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldBackgroundColor, v))
+}
+
+// BackgroundColorContains applies the Contains predicate on the "background_color" field.
+func BackgroundColorContains(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldContains(FieldBackgroundColor, v))
+}
+
+// BackgroundColorHasPrefix applies the HasPrefix predicate on the "background_color" field.
+func BackgroundColorHasPrefix(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldHasPrefix(FieldBackgroundColor, v))
+}
+
+// BackgroundColorHasSuffix applies the HasSuffix predicate on the "background_color" field.
+func BackgroundColorHasSuffix(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldHasSuffix(FieldBackgroundColor, v))
+}
+
+// BackgroundColorIsNil applies the IsNil predicate on the "background_color" field.
+func BackgroundColorIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldBackgroundColor))
+}
+
+// BackgroundColorNotNil applies the NotNil predicate on the "background_color" field.
+func BackgroundColorNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldBackgroundColor))
+}
+
+// BackgroundColorEqualFold applies the EqualFold predicate on the "background_color" field.
+func BackgroundColorEqualFold(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEqualFold(FieldBackgroundColor, v))
+}
+
+// BackgroundColorContainsFold applies the ContainsFold predicate on the "background_color" field.
+func BackgroundColorContainsFold(v string) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldContainsFold(FieldBackgroundColor, v))
 }
 
 // FetchAheadEQ applies the EQ predicate on the "fetch_ahead" field.

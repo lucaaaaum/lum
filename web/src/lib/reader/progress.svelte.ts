@@ -95,9 +95,10 @@ export class ReadingProgress {
 	/**
 	 * Asks the server where the user stopped, and offers that place when
 	 * another device saved it since, or when the page opened elsewhere than
-	 * the server's place.
+	 * the server's place. A place on any of the pages shown together is no
+	 * other place.
 	 */
-	async compare(current: Position, sinceOpened: boolean) {
+	async compare(current: Position, pagesShown: string[], sinceOpened: boolean) {
 		const saved = await queryClient
 			.fetchQuery({ ...readingQuery(this.#documentId), staleTime: 0 })
 			.catch(() => undefined);
@@ -107,8 +108,9 @@ export class ReadingProgress {
 		}
 		this.#status = saved.status;
 		const same =
-			position.unit_id === current.unit_id &&
-			Math.abs(position.total_progression - current.total_progression) < SAME_PLACE;
+			pagesShown.includes(position.unit_id) ||
+			(position.unit_id === current.unit_id &&
+				Math.abs(position.total_progression - current.total_progression) < SAME_PLACE);
 		if (same) {
 			this.#lastKnown = saved.last_read_at;
 			return;

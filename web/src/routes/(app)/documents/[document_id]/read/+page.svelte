@@ -10,6 +10,7 @@
 		Check,
 		ChevronLeft,
 		ChevronRight,
+		Download,
 		Highlighter,
 		List,
 		LoaderCircle,
@@ -19,7 +20,9 @@
 		type Annotation,
 		type AnnotationTarget,
 		createAnnotation,
-		deleteAnnotation
+		deleteAnnotation,
+		maxPassageLength,
+		updateAnnotation
 	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
@@ -44,11 +47,14 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
-	import { authorsOf, titleOf } from '#lib/documents.js';
+	import AuthorLinks from '#lib/components/author-links.svelte';
+	import { authorListOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import AnnotationExport from '#lib/components/annotation-export.svelte';
+	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
 	import { Book, type Heading } from '#lib/reader/book.js';
 	import {
@@ -59,7 +65,8 @@
 	} from '#lib/reader/device.svelte.js';
 	import ProfileChooser from '#lib/reader/profile-chooser.svelte';
 	import ProfileForm from '#lib/reader/profile-form.svelte';
-	import Reader, { type Place } from '#lib/reader/reader.svelte';
+	import { colorsOf, isDark, palettes, typographyOf } from '#lib/reader/typography.js';
+	import Reader, { type HighlightsOver, type Place } from '#lib/reader/reader.svelte';
 	import { ReadingProgress } from '#lib/reader/progress.svelte.js';
 	import { type Position, formatProgress } from '#lib/readings.js';
 	import type { components } from '#lib/api/schema.js';
@@ -73,7 +80,7 @@
 	const profiles = createQuery(readerProfilesQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
-	const authors = $derived(document.data ? authorsOf(document.data) : '');
+	const authors = $derived(document.data ? authorListOf(document.data) : []);
 
 	const publicSettings = createQuery(publicSettingsQuery);
 	const reading = createQuery(() => readingQuery(documentId));
@@ -163,7 +170,7 @@
 		}
 	}
 
-	const progress = $derived(book && place ? book.progress(place.index, place.end) : 0);
+	const progress = $derived(book && place ? book.progress(place.lastIndex, place.end) : 0);
 	const heading = $derived(book && place ? book.headingAt(place.index) : undefined);
 	const percent = $derived(
 		new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(
@@ -210,6 +217,8 @@
 	let focus = $state.raw<Focus | undefined>();
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
+	let annotationsTab = $state('highlights');
+	let exporting = $state(false);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
 	const formOpen = $derived(
 		focus?.kind === 'passage'
@@ -221,12 +230,22 @@
 	// What the user changed and did not save yet stays open whatever they
 	// select. A form they only opened gives way to a new selection, so a part of
 	// a highlight can be selected right after clicking it.
-	function selected(target?: AnnotationTarget, anchor?: Anchor) {
+	function selected(target?: AnnotationTarget, anchor?: Anchor, over?: HighlightsOver) {
 		if (unsaved) {
 			return;
 		}
 		if (target && anchor) {
-			focus = { kind: 'passage', anchor, target, selected: true, writing: false };
+			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+			const overlapping = over?.overlapping ?? [];
+			focus = {
+				kind: 'passage',
+				anchor,
+				target,
+				selected: true,
+				writing: false,
+				same,
+				overlapping
+			};
 		} else if (focus?.kind === 'passage' && focus.selected && !focus.writing) {
 			focus = undefined;
 		}
@@ -238,7 +257,69 @@
 		}
 		focus = undefined;
 		unsaved = false;
+		adjustFailure = undefined;
+		adjustedTooLong = false;
 		reader?.emphasize(null);
+	}
+
+	// The user's own highlight, once opened, can be stretched or narrowed from
+	// its ends, which the reader shows while it is open.
+	const adjustable = $derived(
+		focus?.kind === 'annotation' &&
+			focus.annotation.motivation === 'highlighting' &&
+			focus.annotation.user.id === me.data?.id
+			? focus.annotation.id
+			: null
+	);
+	$effect(() => reader?.adjust(adjustable));
+	/** The passage the open highlight marks now, and where it is, once the user moved its ends. */
+	let adjusted = $state.raw<{ focus: Focus; target: AnnotationTarget; anchor?: Anchor }>();
+	const adjustedHere = $derived(adjusted?.focus === focus ? adjusted : undefined);
+	let draggingEnd = $state(false);
+	/** The room the handles take above and below the passage, which the popup leaves free. */
+	const handleRoom = 24;
+	const popupAnchor = $derived.by(() => {
+		const anchor = adjustedHere?.anchor ?? focus?.anchor;
+		return anchor && adjustable
+			? { ...anchor, top: anchor.top - handleRoom, bottom: anchor.bottom + handleRoom }
+			: anchor;
+	});
+	let adjustFailure = $state<unknown>();
+	let adjustedTooLong = $state(false);
+	let nextAdjustment: { id: string; target: AnnotationTarget } | undefined;
+	let savingAdjustment = false;
+
+	// Saves one change at a time, and of those that come meanwhile only the
+	// last, so the passage saved is always the one the user ended on.
+	async function saveAdjusted(annotationId: string, target: AnnotationTarget, anchor?: Anchor) {
+		adjustFailure = undefined;
+		adjustedTooLong = (target.exact?.length ?? 0) > maxPassageLength;
+		if (adjustedTooLong) {
+			reader?.adjust(annotationId);
+			return;
+		}
+		if (focus) {
+			adjusted = { focus, target, anchor: anchor ?? adjustedHere?.anchor };
+		}
+		nextAdjustment = { id: annotationId, target };
+		if (savingAdjustment) {
+			return;
+		}
+		savingAdjustment = true;
+		try {
+			while (nextAdjustment) {
+				const { id, target } = nextAdjustment;
+				nextAdjustment = undefined;
+				await updateAnnotation(documentId, id, { target });
+			}
+		} catch (error) {
+			nextAdjustment = undefined;
+			adjustFailure = error;
+			adjusted = undefined;
+			reader?.adjust(annotationId);
+		} finally {
+			savingAdjustment = false;
+		}
 	}
 
 	function openAnnotations(opened: Annotation[], anchor: Anchor) {
@@ -301,7 +382,7 @@
 		}
 		if (!comparedOnOpening) {
 			comparedOnOpening = true;
-			tracker?.compare(position, false);
+			tracker?.compare(position, pagesOf(reached), false);
 		}
 		tracker?.placed(position);
 	}
@@ -312,14 +393,21 @@
 		if (!book) {
 			return undefined;
 		}
-		const atEnd = book.neighbor(reached.index, 1) === undefined && reached.end >= 0.999;
+		const atEnd = book.neighbor(reached.lastIndex, 1) === undefined && reached.end >= 0.999;
 		return {
 			unit_id: reached.unitId,
 			cfi: reached.cfi || undefined,
 			text: reached.text || undefined,
 			progression: Math.min(1, Math.max(0, reached.at)),
-			total_progression: atEnd ? 1 : Math.min(book.progress(reached.index, reached.end), 0.999)
+			total_progression: atEnd ? 1 : Math.min(book.progress(reached.lastIndex, reached.end), 0.999)
 		};
+	}
+
+	/** The pages on screen when it shows several at once. */
+	function pagesOf({ index, lastIndex }: Place): string[] {
+		return index === lastIndex || !book
+			? []
+			: book.readingOrder.slice(index, lastIndex + 1).map(({ id }) => id);
 	}
 
 	// Another device may have read on while this page was hidden; saving
@@ -330,7 +418,7 @@
 		} else if (place) {
 			const position = positionOf(place);
 			if (position) {
-				tracker?.compare(position, true);
+				tracker?.compare(position, pagesOf(place), true);
 			}
 		}
 	}
@@ -383,6 +471,8 @@
 	// The profile this device reads with. A device without one, or whose
 	// profile was deleted elsewhere, asks for one before the book opens.
 	const profile = $derived((profiles.data?.items ?? []).find(({ id }) => id === deviceProfile.id));
+	const typography = $derived(profile && typographyOf(profile));
+	const colors = $derived(typography ? colorsOf(typography) : palettes.paper);
 	let choosing = $state(false);
 	let settingsOpen = $state(false);
 	const asking = $derived(profiles.data !== undefined && (!profile || choosing));
@@ -459,8 +549,17 @@
 	</ol>
 {/snippet}
 
-<div class="flex h-svh flex-col bg-[#f8f2e6] text-[#221e19]">
-	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-black/10 px-2 sm:px-4">
+<div
+	class={[
+		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
+		isDark(colors.background) && 'dark'
+	]}
+	style:--reader-background={colors.background}
+	style:--reader-text={colors.text}
+	style:--reader-panel="color-mix(in srgb, {colors.background}
+	{isDark(colors.background) ? 90 : 35}%, white)"
+>
+	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4">
 		<Button
 			variant="ghost"
 			size="icon"
@@ -472,7 +571,9 @@
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
 			<span class="font-medium">{title}</span>
-			{#if authors}<span class="text-black/60"> · {authors}</span>{/if}
+			{#if authors.length > 0}<span class="text-current/70">
+					· <AuthorLinks {authors} class="hover:text-current" />
+				</span>{/if}
 		</div>
 
 		<Button
@@ -506,12 +607,15 @@
 						instance,
 						onopen: openAnnotation
 					}}
-					<Tabs.Root value="highlights" class="px-4 pb-4 text-sm">
+					<Tabs.Root bind:value={annotationsTab} class="px-4 pb-4 text-sm">
 						<Tabs.List class="w-full">
-							<Tabs.Trigger value="highlights">{m.annotations_highlights()}</Tabs.Trigger>
-							<Tabs.Trigger value="bookmarks">{m.bookmarks()}</Tabs.Trigger>
+							<Tabs.Trigger value="highlights" class="px-1">
+								{m.annotations_highlights()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="bookmarks" class="px-1">{m.bookmarks()}</Tabs.Trigger>
+							<Tabs.Trigger value="collections" class="px-1">{m.collections_short()}</Tabs.Trigger>
 							{#if annotationsShareable}
-								<Tabs.Trigger value="others">{m.annotations_others()}</Tabs.Trigger>
+								<Tabs.Trigger value="others" class="px-1">{m.annotations_others()}</Tabs.Trigger>
 							{/if}
 						</Tabs.List>
 						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
@@ -537,6 +641,16 @@
 								empty={m.bookmarks_empty()}
 							/>
 						</Tabs.Content>
+						<Tabs.Content value="collections" class="grid gap-6 pt-3">
+							<BookCollections
+								{documentId}
+								{instance}
+								onshow={({ id }) => {
+									collectionIds = [id];
+									annotationsTab = 'highlights';
+								}}
+							/>
+						</Tabs.Content>
 						{#if annotationsShareable}
 							<Tabs.Content value="others" class="grid gap-5 pt-3">
 								<SwitchField
@@ -555,9 +669,16 @@
 							</Tabs.Content>
 						{/if}
 					</Tabs.Root>
+					<div class="border-t px-4 py-3">
+						<Button variant="ghost" size="sm" onclick={() => (exporting = true)}>
+							<Download />{m.annotations_export_book()}
+						</Button>
+					</div>
 				{/if}
 			</Sheet.Content>
 		</Sheet.Root>
+
+		<AnnotationExport bind:open={exporting} {documentId} {instance} />
 
 		<Popover.Root bind:open={readingOpen}>
 			<Popover.Trigger disabled={!reading.data}>
@@ -656,14 +777,14 @@
 					<Alert.Description>{describe(failure ?? profiles.error, instance)}</Alert.Description>
 				</Alert.Root>
 			</div>
-		{:else if book && profile && readingKnown}
+		{:else if book && profile && typography && readingKnown}
 			<Reader
 				bind:this={reader}
 				{book}
 				flow={profile.flow.value}
 				wheelPaging={profile.wheel_paging.value}
-				fontSize={profile.font_size.value}
-				lineHeight={profile.line_height.value}
+				columnCount={profile.column_count.value}
+				{typography}
 				ahead={profile.fetch_ahead.value}
 				behind={profile.fetch_behind.value}
 				popups={{
@@ -676,6 +797,8 @@
 				onselect={selected}
 				onannotations={openAnnotations}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
+				onadjust={saveAdjusted}
+				onadjusting={(dragging) => (draggingEnd = dragging)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
@@ -687,6 +810,10 @@
 					<AnnotationPopup
 						{documentId}
 						{focus}
+						anchor={popupAnchor}
+						passage={adjustedHere?.target.exact}
+						hidden={draggingEnd}
+						onstep={(edge, direction) => reader?.step(edge, direction)}
 						userId={me.data?.id}
 						shareable={annotationsShareable}
 						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
@@ -702,22 +829,22 @@
 								focus = { kind: 'annotation', anchor: focus.anchor, annotation };
 							}
 						}}
-						onagain={({ target }) => {
-							if (focus) {
-								focus = {
-									kind: 'passage',
-									anchor: focus.anchor,
-									target,
-									selected: false,
-									writing: false
-								};
-							}
-						}}
 						onemphasize={(id) => reader?.emphasize(id)}
 						onchange={(changed) => (unsaved = changed)}
 						onclose={unfocus}
 					/>
 				{/key}
+			{/if}
+			{#if adjustFailure || adjustedTooLong}
+				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">
+					<Alert.Root variant="destructive">
+						<Alert.Description>
+							{adjustedTooLong
+								? m.annotation_passage_too_long_to_save()
+								: m.annotation_passage_not_saved({ reason: describe(adjustFailure, instance) })}
+						</Alert.Description>
+					</Alert.Root>
+				</div>
 			{/if}
 			{#if bookmarkFailure}
 				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">
@@ -727,15 +854,18 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div class="absolute inset-0 grid place-items-center bg-[#f8f2e6]" role="status">
-					<span class="flex items-center gap-2 text-sm text-black/60">
+				<div
+					class="absolute inset-0 grid place-items-center bg-(--reader-background)"
+					role="status"
+				>
+					<span class="flex items-center gap-2 text-sm text-current/70">
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
 			{/if}
 			{#if elsewhere}
 				<div
-					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/10 bg-[#efe6d3] px-4 py-2 text-sm shadow-sm"
+					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-sm"
 					role="status"
 				>
 					<p class="min-w-0 flex-1">
@@ -753,7 +883,7 @@
 			{/if}
 			{#if tracker?.finished}
 				<div
-					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-black/10 bg-[#fffaf0] px-4 py-3 text-sm shadow-lg"
+					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-3 text-sm shadow-lg"
 					role="status"
 					onpointerenter={() => clearTimeout(finishedTimer)}
 					onpointerleave={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
@@ -778,7 +908,7 @@
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center" role="status">
-				<span class="flex items-center gap-2 text-sm text-black/60">
+				<span class="flex items-center gap-2 text-sm text-current/70">
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -792,7 +922,7 @@
 		/>
 	</main>
 
-	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-black/10 px-2 sm:px-4">
+	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4">
 		<Button
 			variant="ghost"
 			size="icon"
@@ -801,18 +931,18 @@
 		>
 			<ChevronLeft />
 		</Button>
-		<span class="min-w-0 flex-1 truncate text-sm text-black/70">{heading?.title ?? ''}</span>
+		<span class="min-w-0 flex-1 truncate text-sm text-current/70">{heading?.title ?? ''}</span>
 		<div
-			class="h-1.5 w-24 overflow-hidden rounded-full bg-black/10 sm:w-48"
+			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
 			role="progressbar"
 			aria-label={m.reader_progress()}
 			aria-valuemin={0}
 			aria-valuemax={100}
 			aria-valuenow={Math.round(progress * 100)}
 		>
-			<div class="h-full bg-black/60" style:width="{progress * 100}%"></div>
+			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-black/70 tabular-nums">{percent}</span>
+		<span class="w-10 text-right text-sm text-current/70 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
 			size="icon"

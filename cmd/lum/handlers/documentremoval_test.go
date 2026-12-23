@@ -76,9 +76,9 @@ func TestRemovingADocumentKeepsEveryonesAnnotations(t *testing.T) {
 	expectStatus(t, api.Put(readingOf(doc.Id)+"/position", capitu, position("1", 0.1, 0.1)), http.StatusOK)
 	mine := createCollection(t, api, machado, "Frases", "#4a90c2")
 	hers := createCollection(t, api, capitu, "Erros", "#d0021b")
-	annotate(t, api, doc.Id, machado, highlight("1", 0.1, map[string]any{"collection_id": mine.Id, "body": "his"}))
+	annotate(t, api, doc.Id, machado, highlight("1", 0.1, map[string]any{"collection_ids": []string{mine.Id}, "body": "his"}))
 	annotate(t, api, doc.Id, machado, bookmark("1", 0.1))
-	annotate(t, api, doc.Id, capitu, highlight("1", 0.1, map[string]any{"collection_id": hers.Id, "body": "hers"}))
+	annotate(t, api, doc.Id, capitu, highlight("1", 0.1, map[string]any{"collection_ids": []string{hers.Id}, "body": "hers"}))
 
 	expectStatus(t, api.Delete(path, capitu), http.StatusForbidden)
 	expectStatus(t, api.Delete(path, machado), http.StatusNoContent)

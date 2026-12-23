@@ -15,10 +15,14 @@
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { deviceLocale, nameOf } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { baseLocale, locales } from '#lib/paraglide/runtime.js';
 	import ProfileList from '#lib/reader/profile-list.svelte';
 
 	type Settings = Omit<components['schemas']['SettingsDto'], '$schema'>;
+	// An empty language leaves it to each device, as the API takes it.
+	type Draft = Required<Settings>;
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
@@ -26,7 +30,7 @@
 	const settings = createQuery(mySettingsQuery);
 	const publicSettings = createQuery(publicSettingsQuery);
 
-	let draft = $state<Settings | null>(null);
+	let draft = $state<Draft | null>(null);
 	$effect(() => {
 		if (settings.data && draft === null) {
 			draft = draftFrom(settings.data);
@@ -41,9 +45,11 @@
 		default_annotation_visibility,
 		default_shelf_visibility,
 		resume_abandoned_readings,
+		new_collections_of_book,
 		reader_fetch_ahead,
-		reader_fetch_behind
-	}: Settings): Settings {
+		reader_fetch_behind,
+		interface_language
+	}: Settings): Draft {
 		return {
 			default_document_visibility,
 			default_document_downloadable,
@@ -52,18 +58,20 @@
 			default_annotation_visibility,
 			default_shelf_visibility,
 			resume_abandoned_readings,
+			new_collections_of_book,
 			reader_fetch_ahead,
-			reader_fetch_behind
+			reader_fetch_behind,
+			interface_language: interface_language ?? ''
 		};
 	}
 
 	// Only what the user changed is sent: the reader fetches shown are bounded
 	// by the instance, and sending them back unchanged would replace a choice
 	// the server keeps for when the limit is raised again.
-	function changesFrom(draft: Settings, saved: Settings): Partial<Settings> {
+	function changesFrom(draft: Draft, saved: Settings): Partial<Draft> {
 		const current = draftFrom(saved);
 		return Object.fromEntries(
-			Object.entries(draft).filter(([key, value]) => current[key as keyof Settings] !== value)
+			Object.entries(draft).filter(([key, value]) => current[key as keyof Draft] !== value)
 		);
 	}
 
@@ -71,7 +79,7 @@
 	const changed = $derived(Object.keys(changes).length > 0);
 
 	const save = createMutation(() => ({
-		mutationFn: (changes: Partial<Settings>) =>
+		mutationFn: (changes: Partial<Draft>) =>
 			bodyOf(api.PATCH('/users/me/settings', { body: changes })),
 		onSuccess: (saved: Settings) => {
 			queryClient.setQueryData(mySettingsQuery().queryKey, saved);
@@ -115,7 +123,25 @@
 				save.mutate(changes);
 			}}
 		>
-			<h2 class="text-lg font-medium">{m.new_documents()}</h2>
+			<h2 class="text-lg font-medium">{m.interface_language()}</h2>
+			<ChoiceField
+				bind:value={draft.interface_language}
+				name="interface-language"
+				legend={m.interface_language_legend()}
+				description={m.interface_language_description()}
+				options={[
+					{
+						value: '',
+						label: m.interface_language_automatic(),
+						hint: m.interface_language_automatic_hint({
+							language: nameOf(deviceLocale() ?? baseLocale)
+						})
+					},
+					...locales.map((locale) => ({ value: locale, label: nameOf(locale), lang: locale }))
+				]}
+			/>
+
+			<h2 class="border-t pt-6 text-lg font-medium">{m.new_documents()}</h2>
 			<ChoiceField
 				bind:value={draft.default_document_visibility}
 				name="default-document-visibility"
@@ -224,6 +250,12 @@
 					id="resume-abandoned-readings"
 					label={m.resume_abandoned()}
 					hint={m.resume_abandoned_hint()}
+				/>
+				<SwitchField
+					bind:checked={draft.new_collections_of_book}
+					id="new-collections-of-book"
+					label={m.new_collections_of_book()}
+					hint={m.new_collections_of_book_hint()}
 				/>
 			{/if}
 

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import type { Annotation as Highlight } from '#lib/annotations.js';
 	export type Flow = 'paged' | 'scrolled';
 	export type WheelPaging = 'forward' | 'backward' | 'off';
 
@@ -8,11 +9,16 @@
 	/** The text at a place, as an EPUB CFI from its document's root and the passage that starts there. */
 	export type TextAnchor = { cfi?: string; text?: string };
 
+	/** The user's own highlights of a passage selected: of that very passage, the oldest first, and of a part of it. */
+	export type HighlightsOver = { same: Highlight[]; overlapping: Highlight[] };
+
 	/** Where the reader is, as the frame reports it. */
 	export type Place = {
 		unitId: string;
 		index: number;
-		/** How far into the unit the screen starts and ends, from 0 to 1. */
+		/** The unit the screen ends in, another one only when it shows several pages of a fixed layout. */
+		lastIndex: number;
+		/** How far into the first unit the screen starts, and into the last it ends, from 0 to 1. */
 		at: number;
 		end: number;
 	} & TextAnchor;
@@ -26,16 +32,29 @@
 	import { PopupStack } from '#lib/components/popup/popup-stack.svelte.js';
 	import { richParagraphs, type RichNode } from '#lib/rich-text.js';
 	import LinkPreview, { type Destination, type Preview } from './link-preview.svelte';
-	import { fontFamily, textSizeOf } from './typography.js';
-	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
+	import {
+		colorsOf,
+		columnGapOf,
+		columnsThatFit,
+		fontFamilyOf,
+		isDark,
+		longestLineOf,
+		narrowestColumnOf,
+		pageGap,
+		pagesThatFit,
+		textSizeOf,
+		type Typography
+	} from './typography.js';
+	import { loadTypeface } from './typefaces.js';
+	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 
 	let {
 		book,
 		flow,
 		wheelPaging,
-		fontSize,
-		lineHeight,
+		columnCount,
+		typography,
 		ahead,
 		behind,
 		popups,
@@ -46,6 +65,8 @@
 		onselect,
 		onannotations,
 		onbookmarks,
+		onadjust,
+		onadjusting,
 		onplace,
 		onjump,
 		onerror
@@ -54,10 +75,10 @@
 		flow: Flow;
 		/** Which page turning the wheel down shows while turning pages. */
 		wheelPaging: WheelPaging;
-		/** The size of a reflowable book's text, as a percentage of the default. */
-		fontSize: number;
-		/** The height of its lines, as a multiple of its size. */
-		lineHeight: number;
+		/** How many columns of text, or pages of a fixed layout, show at once, where they fit. */
+		columnCount: number;
+		/** How the text and the page look; a fixed layout takes only the page's color. */
+		typography: Typography;
 		/** How many pages the reader fetches beyond the one shown, forward and back. */
 		ahead: number;
 		behind: number;
@@ -68,8 +89,11 @@
 		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
-		/** Called with the passage the user selected and where it is, and without them once none is. */
-		onselect: (target?: AnnotationTarget, anchor?: Anchor) => void;
+		/**
+		 * Called with the passage the user selected, where it is and the user's
+		 * own highlights of it or of a part of it, and without them once none is.
+		 */
+		onselect: (target?: AnnotationTarget, anchor?: Anchor, over?: HighlightsOver) => void;
 		/**
 		 * Called when the user opens an annotation from its note, or those a
 		 * click on the text falls on, the one on top first.
@@ -77,18 +101,19 @@
 		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
+		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
+		onadjust: (annotationId: string, target: AnnotationTarget, anchor?: Anchor) => void;
+		/** Called when the user starts dragging an end of a highlight, and when they let it go. */
+		onadjusting: (dragging: boolean) => void;
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
-	// After the research in ARCHITECTURE.md: the system's serif typeface, lines
-	// of at most 60 characters, dark text on a slightly warm background.
-	const textSize = $derived(`${textSizeOf(fontSize)}rem`);
-	const gap = '3rem';
-	const background = '#f8f2e6';
-	const foreground = '#221e19';
+	const colors = $derived(colorsOf(typography));
+	const fontFamily = $derived(fontFamilyOf(typography.typeface));
+	const textSize = $derived(`${textSizeOf(typography.font_size)}rem`);
 
 	// Translucent, so a PDF's page shows through its text layer.
 	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
@@ -101,73 +126,123 @@
 	const hasNotes = $derived(
 		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
 	);
-	let columnWidth = $state(0);
+	let bookWidth = $state(0);
 	let areaWidth = $state(0);
 	let areaHeight = $state(0);
+	let narrowest = $state(0);
+	const typicalPage = $derived(book.typicalPage);
+	const columns = $derived.by(() => {
+		if (flow !== 'paged') {
+			return 1;
+		}
+		return book.fixed
+			? pagesThatFit(
+					Math.min(columnCount, Math.max(book.readingOrder.length, 1)),
+					{ width: areaWidth, height: areaHeight },
+					typicalPage
+				)
+			: columnsThatFit(columnCount, areaWidth, narrowest);
+	});
 	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
+	let markReady = () => {};
+	const untilReady = new Promise<void>((resolve) => (markReady = resolve));
 
 	const frameScript = new URL('/reader-frame.js', window.location.origin).href;
 	const document = $derived(`<!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${frameScript}${book.fixed ? " blob: 'wasm-unsafe-eval'" : ''}; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:">
-<style>@layer publisher, reader;</style>
+<style>@layer defaults, publisher, reader;</style>
 <style id="lum-reader"></style>
 <script src="${frameScript}"><\/script>
 </head><body></body></html>`);
 
-	// The book's text sets what a rem is inside the frame, and larger text must
-	// not widen the margins, which would leave it less room.
-	function unscaled(rem: number): string {
-		return `${((rem * 100) / fontSize).toFixed(4)}rem`;
-	}
+	const PROSE = ':where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *)';
 
 	function readerStyles(flow: Flow): string {
-		const gap = unscaled(3);
-		const edge = unscaled(2);
+		const { margin_inline, margin_block, text_align, hyphenation } = typography;
+		// However large the margins chosen, they leave the text most of the screen.
+		const side = `min(${margin_inline}px, ${30 / columns}vw)`;
+		const edge = `min(${margin_block}px, 35vh)`;
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} calc(${gap} / 2); column-count: 1; column-gap: ${gap}; column-fill: auto; overflow: hidden; }`
-				: `:root { padding: ${edge} calc(${gap} / 2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }`;
-		return `@layer reader {
-:root { font-size: ${textSize}; background: ${background}; color: ${foreground}; }
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; overflow: hidden; }`
+				: `:root { padding: ${edge} ${side}; overflow-y: auto; ${scrollbar()} }`;
+		// Headings are never justified, though the book may center them.
+		return `@layer defaults { h1, h2, h3, h4, h5, h6, pre { text-align: start; } }
+@layer reader {
+:root { --lum-text-align: ${text_align}; font-size: ${textSize}; font-family: ${fontFamily}; text-align: var(--lum-text-align); background: ${colors.background}; color: ${colors.text}; }
 body { margin: 0; }
-:where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *) { font-family: ${fontFamily} !important; line-height: ${lineHeight} !important; }
-body * { hyphens: auto; }
+h1, h2, h3, h4, h5, h6, pre { --lum-text-align: start; }
+${proseStyles()}
+body * { hyphens: ${hyphenation || text_align === 'justify' ? 'auto' : 'manual'}; }
 img, svg, video { max-width: 100%; max-height: calc(100vh - 2 * ${edge}); height: auto; object-fit: contain; break-inside: avoid; }
 a { color: inherit; }
+${colorStyles()}
 ${highlightColors}
 ${layout}
 }`;
 	}
 
-	// A fixed page fits the screen when turning pages, and the screen's width
-	// when scrolling, though never past 125% of its size, as PDF.js's automatic
+	// Settings at 0, and the publisher's typeface, leave what the book chose.
+	function proseStyles(): string {
+		const { typeface, line_height, letter_spacing, word_spacing, paragraph_spacing } = typography;
+		const rules = [
+			typeface !== 'publisher' && `${PROSE} { font-family: ${fontFamily} !important; }`,
+			`${PROSE} { line-height: ${line_height} !important; }`,
+			letter_spacing > 0 && `${PROSE} { letter-spacing: ${letter_spacing}em !important; }`,
+			word_spacing > 0 && `${PROSE} { word-spacing: ${word_spacing}em !important; }`,
+			paragraph_spacing > 0 && `p { margin-block-end: ${paragraph_spacing}em !important; }`
+		];
+		return rules.filter(Boolean).join('\n');
+	}
+
+	// A book's own colors were chosen for a light page, so they give way on any
+	// other; an image may be black on nothing, and keeps a white page of its own.
+	function colorStyles(): string {
+		if (typography.palette !== 'night' && typography.palette !== 'custom') {
+			return '';
+		}
+		const images = isDark(colors.background) ? 'img { background-color: white !important; }' : '';
+		return `:where(body, body *):not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; }
+${images}`;
+	}
+
+	function scrollbar(): string {
+		return `scrollbar-width: thin; scrollbar-color: color-mix(in srgb, ${colors.text} 30%, transparent) transparent;`;
+	}
+
+	// Fixed pages fit the screen when turning them, and the screen's width when
+	// scrolling, though never past 125% of its size, as PDF.js's automatic
 	// zoom does, so a wide screen does not blow a small page up.
 	//
-	// While there are notes to show, a page without room for them on its right
+	// Pages not turned to keep their size, out of the row, so those close to the
+	// screen can be drawn before they show.
+	//
+	// While there are notes to show, a page alone without room for them on its right
 	// moves left by what it lacks, when the space on both sides is enough.
 	function fixedStyles(flow: Flow, besideNotes: boolean): string {
-		const room = `calc((100vw - ${
+		const width =
 			flow === 'paged'
-				? 'min(100vw - 2rem, (100vh - 2rem) * var(--width) / var(--height))'
-				: 'min(100vw - 2rem, var(--width) * 1.25px)'
-		}) / 2)`;
-		const shift = besideNotes
-			? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
-			: '';
+				? `min((100vw - ${(columns + 1) * pageGap}px) / ${columns}, (100vh - ${2 * pageGap}px) * var(--width) / var(--height))`
+				: `min(100vw - ${2 * pageGap}px, var(--width) * 1.25px)`;
+		const room = `calc((100vw - ${width}) / 2)`;
+		const shift =
+			besideNotes && columns === 1
+				? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
+				: '';
 		const layout =
 			flow === 'paged'
 				? `:root { height: 100vh; overflow: hidden; }
-.lum-pages { display: grid; height: 100vh; place-items: center; }
-.lum-page { grid-area: 1 / 1; visibility: hidden; width: min(calc(100vw - 2rem), calc((100vh - 2rem) * var(--width) / var(--height))); }
-.lum-page.lum-current { visibility: visible; }`
-				: `:root { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.25) transparent; }
-.lum-pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem; }
-.lum-page { width: min(100%, calc(var(--width) * 1.25px)); }`;
+.lum-pages { display: flex; justify-content: center; align-items: center; gap: ${pageGap}px; height: 100vh; }
+.lum-page { position: absolute; visibility: hidden; flex: none; width: ${width}; }
+.lum-page.lum-current { position: relative; visibility: visible; }`
+				: `:root { overflow-y: auto; ${scrollbar()} }
+.lum-pages { display: flex; flex-direction: column; align-items: center; gap: ${pageGap}px; padding: ${pageGap}px; }
+.lum-page { position: relative; width: min(100%, calc(var(--width) * 1.25px)); }`;
 		return `@layer reader {
-:root { background: ${background}; color: ${foreground}; }
+:root { background: ${colors.background}; color: ${colors.text}; }
 body { margin: 0; }
 .lum-page { aspect-ratio: var(--width) / var(--height); background: white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
 ${shift}
@@ -178,7 +253,7 @@ ${layout}
 
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
-		return { flow, wheelPaging, ahead, behind, css };
+		return { flow, wheelPaging, columns, ahead, behind, css };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -200,12 +275,27 @@ ${layout}
 		}
 		try {
 			const prepared = await book.prepare(unit);
+			await sendTypeface();
 			current = index;
 			whenReady(() =>
 				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
 			);
 		} catch (error) {
 			onerror(error);
+		}
+	}
+
+	const sentTypefaces = new Set<Typography['typeface']>();
+
+	// Without its files, a typeface falls back on the system's, which is still
+	// a book to read.
+	async function sendTypeface() {
+		const { typeface } = typography;
+		const faces = await loadTypeface(typeface).catch(() => []);
+		await untilReady;
+		if (faces.length > 0 && !sentTypefaces.has(typeface)) {
+			sentTypefaces.add(typeface);
+			post({ type: 'typeface', faces });
 		}
 	}
 
@@ -248,6 +338,22 @@ ${layout}
 		post({ type: 'unselect' });
 	}
 
+	/**
+	 * Lets the user stretch or narrow a highlight of their own by dragging its
+	 * ends, or no highlight with null. Asking again for the same one puts it
+	 * back where it is saved.
+	 */
+	export function adjust(annotationId: string | null) {
+		if (ready) {
+			post({ type: 'adjust', id: annotationId });
+		}
+	}
+
+	/** Moves an end of the highlight being adjusted by a word, earlier (back) or later (forward). */
+	export function step(edge: 'start' | 'end', direction: 'back' | 'forward') {
+		post({ type: 'adjust-step', edge, direction });
+	}
+
 	/** Makes an annotation's passage stand out, or none with null. */
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
@@ -255,12 +361,12 @@ ${layout}
 
 	// Only what finds the passages goes to the frame, never what users wrote.
 	$effect(() => {
-		const sent = annotations.map(({ id, motivation, body, user, target, collection }) => ({
+		const sent = annotations.map(({ id, motivation, body, user, target, collections }) => ({
 			id,
 			unit: target.unit_id,
 			bookmark: motivation === 'bookmarking',
 			own: user.id === userId,
-			color: collection?.color ?? '',
+			colors: (collections ?? []).map(({ color }) => color),
 			marked: motivation === 'bookmarking' || !!body,
 			cfi: target.cfi ?? '',
 			exact: target.exact ?? '',
@@ -273,7 +379,7 @@ ${layout}
 		}
 	});
 
-	type Mark = { id: string; top: number; edge: number };
+	type Mark = { id: string; top: number; column: number; left: number; right: number };
 	let marks = $state.raw<Mark[]>([]);
 
 	const marked = $derived(
@@ -291,25 +397,49 @@ ${layout}
 
 	// The frame measures from its own edge, which moves as the area around it
 	// changes width.
-	const besideColumn = $derived((areaWidth - columnWidth) / 2);
-	const columnShift = $derived(
-		hasNotes && !book.fixed && 2 * besideColumn >= noteRoom
-			? Math.max(0, noteRoom - besideColumn)
+	const besideBook = $derived((areaWidth - bookWidth) / 2);
+	const bookShift = $derived(
+		hasNotes && !book.fixed && columns === 1 && 2 * besideBook >= noteRoom
+			? Math.max(0, noteRoom - besideBook)
 			: 0
 	);
-	const frameLeft = $derived(besideColumn - columnShift);
-	const notes = $derived<PlacedNote[]>(
-		marked
-			.filter(({ annotation }) => annotation.motivation !== 'bookmarking')
-			.map(({ annotation, top, edge }) => ({ annotation, top, edge: frameLeft + edge }))
+	const frameLeft = $derived(besideBook - bookShift);
+	const notesByColumn = $derived(
+		Array.from({ length: columns }, (_, column) => ({
+			side: sideOf(column),
+			notes: marked
+				.filter((mark) => mark.annotation.motivation !== 'bookmarking' && mark.column === column)
+				.map(({ annotation, top, left, right }): PlacedNote => ({
+					annotation,
+					top,
+					edge: frameLeft + edgeOf(sideOf(column), left, right)
+				}))
+		}))
 	);
+
+	// As in a printed book, each outer column has its notes in its own margin.
+	function sideOf(column: number): NoteSide {
+		if (column === columns - 1) {
+			return 'right';
+		}
+		return column === 0 ? 'left' : 'gutter';
+	}
+
+	function edgeOf(side: NoteSide, left: number, right: number): number {
+		if (side === 'left') {
+			return left;
+		}
+		return side === 'gutter' && book.fixed ? right + pageGap / 2 : right;
+	}
 
 	function marksOf(value: unknown): Mark[] {
 		return (Array.isArray(value) ? value : []).filter(
 			(mark) =>
 				typeof mark?.id === 'string' &&
 				typeof mark.top === 'number' &&
-				typeof mark.edge === 'number'
+				typeof mark.column === 'number' &&
+				typeof mark.left === 'number' &&
+				typeof mark.right === 'number'
 		);
 	}
 
@@ -332,6 +462,12 @@ ${layout}
 			progression: at,
 			total_progression: book.progress(index, at)
 		};
+	}
+
+	function ownAmong(ids: unknown): Annotation[] {
+		return (Array.isArray(ids) ? ids : []).flatMap(
+			(id) => annotations.find((each) => each.id === id && each.user.id === userId) ?? []
+		);
 	}
 
 	function prefetch(index: number | undefined) {
@@ -368,12 +504,25 @@ ${layout}
 				const target = targetOf(message);
 				const anchor = anchorOf(message.rect);
 				if (target && anchor) {
-					onselect(target, anchor);
+					onselect(target, anchor, {
+						same: ownAmong(message.same),
+						overlapping: ownAmong(message.overlapping)
+					});
 				}
 				break;
 			}
 			case 'unselected':
 				onselect();
+				break;
+			case 'adjusted': {
+				const target = targetOf(message);
+				if (typeof message.id === 'string' && target) {
+					onadjust(message.id, target, anchorOf(message.rect));
+				}
+				break;
+			}
+			case 'adjusting':
+				onadjusting(message.active === true);
 				break;
 			case 'annotation': {
 				const ids: unknown[] = Array.isArray(message.ids) ? message.ids : [];
@@ -386,6 +535,7 @@ ${layout}
 			}
 			case 'ready':
 				ready = true;
+				markReady();
 				queued?.();
 				queued = undefined;
 				break;
@@ -401,6 +551,7 @@ ${layout}
 				onplace({
 					unitId: unit.id,
 					index: current,
+					lastIndex: book.fixed ? book.indexOf(message.last) : current,
 					at: message.at,
 					end: message.end,
 					cfi: message.cfi,
@@ -650,17 +801,21 @@ ${layout}
 		);
 	});
 
-	// The first unit opens with the settings in force; later changes re-lay it
-	// out where the reader is.
+	// The first unit opens with the settings in force when it is sent; later
+	// changes re-lay it out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const text = book.fixed ? hasNotes : [fontSize, lineHeight];
-		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
+		const look = book.fixed ? [hasNotes, colors] : typography;
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
 			applied = chosen;
-			whenReady(() => post({ type: 'settings', settings: settings() }));
+			if (ready) {
+				(book.fixed ? Promise.resolve() : sendTypeface()).then(() =>
+					post({ type: 'settings', settings: settings() })
+				);
+			}
 		}
 	});
 </script>
@@ -673,30 +828,40 @@ ${layout}
 	bind:clientHeight={areaHeight}
 >
 	<div
-		class="mx-auto h-full w-full"
-		bind:clientWidth={columnWidth}
-		style:translate="{-columnShift}px"
-		style:max-width={book.fixed ? 'none' : `calc(60ch + ${gap})`}
+		class="relative mx-auto h-full w-full"
+		bind:clientWidth={bookWidth}
+		style:translate="{-bookShift}px"
+		style:max-width={book.fixed
+			? 'none'
+			: `calc(${columns} * (${longestLineOf(typography)} + ${columnGapOf(typography)}))`}
 		style:font-family={fontFamily}
 		style:font-size={textSize}
 	>
+		<div
+			class="invisible absolute h-0"
+			style:width={narrowestColumnOf(typography)}
+			bind:clientWidth={narrowest}
+		></div>
 		<iframe
 			bind:this={frame}
 			{title}
 			sandbox="allow-scripts"
 			srcdoc={document}
 			class="block h-full w-full border-0"
-			style:background
+			style:background={colors.background}
 		></iframe>
 	</div>
-	<MarginNotes
-		{notes}
-		width={areaWidth}
-		height={areaHeight}
-		{userId}
-		onopen={(annotation, anchor) => onannotations([annotation], anchor)}
-		onemphasize={emphasize}
-	/>
+	{#each notesByColumn as { side, notes }, column (column)}
+		<MarginNotes
+			{side}
+			{notes}
+			width={areaWidth}
+			height={areaHeight}
+			{userId}
+			onopen={(annotation, anchor) => onannotations([annotation], anchor)}
+			onemphasize={emphasize}
+		/>
+	{/each}
 </div>
 
 {#each previews.entries as entry, level (entry.key)}

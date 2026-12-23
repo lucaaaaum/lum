@@ -40,6 +40,8 @@ const (
 	FieldLibraryTemplate = "library_template"
 	// FieldMetadataSources holds the string denoting the metadata_sources field in the database.
 	FieldMetadataSources = "metadata_sources"
+	// FieldAgentSources holds the string denoting the agent_sources field in the database.
+	FieldAgentSources = "agent_sources"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
@@ -62,6 +64,7 @@ var Columns = []string{
 	FieldLibraryLayout,
 	FieldLibraryTemplate,
 	FieldMetadataSources,
+	FieldAgentSources,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
 }
@@ -98,7 +101,7 @@ var (
 // RegistrationValidator is a validator for the "registration" field enum values. It is called by the builders before save.
 func RegistrationValidator(r auth.Registration) error {
 	switch r {
-	case "closed", "open":
+	case "closed", "admin_invitations", "invitations", "open":
 		return nil
 	default:
 		return fmt.Errorf("systemsettings: invalid enum value for registration field: %q", r)

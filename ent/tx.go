@@ -14,14 +14,24 @@ type Tx struct {
 	config
 	// Agent is the client for interacting with the Agent builders.
 	Agent *AgentClient
+	// AgentIdentifier is the client for interacting with the AgentIdentifier builders.
+	AgentIdentifier *AgentIdentifierClient
 	// AgentName is the client for interacting with the AgentName builders.
 	AgentName *AgentNameClient
+	// AgentPortrait is the client for interacting with the AgentPortrait builders.
+	AgentPortrait *AgentPortraitClient
+	// AgentProfile is the client for interacting with the AgentProfile builders.
+	AgentProfile *AgentProfileClient
+	// AgentProfileText is the client for interacting with the AgentProfileText builders.
+	AgentProfileText *AgentProfileTextClient
 	// AgentRelation is the client for interacting with the AgentRelation builders.
 	AgentRelation *AgentRelationClient
 	// Annotation is the client for interacting with the Annotation builders.
 	Annotation *AnnotationClient
 	// AnnotationCollection is the client for interacting with the AnnotationCollection builders.
 	AnnotationCollection *AnnotationCollectionClient
+	// CollectionEntry is the client for interacting with the CollectionEntry builders.
+	CollectionEntry *CollectionEntryClient
 	// Country is the client for interacting with the Country builders.
 	Country *CountryClient
 	// Document is the client for interacting with the Document builders.
@@ -32,6 +42,8 @@ type Tx struct {
 	ExpressionContribution *ExpressionContributionClient
 	// File is the client for interacting with the File builders.
 	File *FileClient
+	// Invitation is the client for interacting with the Invitation builders.
+	Invitation *InvitationClient
 	// Manifestation is the client for interacting with the Manifestation builders.
 	Manifestation *ManifestationClient
 	// ManifestationContribution is the client for interacting with the ManifestationContribution builders.
@@ -192,15 +204,21 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.Agent = NewAgentClient(tx.config)
+	tx.AgentIdentifier = NewAgentIdentifierClient(tx.config)
 	tx.AgentName = NewAgentNameClient(tx.config)
+	tx.AgentPortrait = NewAgentPortraitClient(tx.config)
+	tx.AgentProfile = NewAgentProfileClient(tx.config)
+	tx.AgentProfileText = NewAgentProfileTextClient(tx.config)
 	tx.AgentRelation = NewAgentRelationClient(tx.config)
 	tx.Annotation = NewAnnotationClient(tx.config)
 	tx.AnnotationCollection = NewAnnotationCollectionClient(tx.config)
+	tx.CollectionEntry = NewCollectionEntryClient(tx.config)
 	tx.Country = NewCountryClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.Expression = NewExpressionClient(tx.config)
 	tx.ExpressionContribution = NewExpressionContributionClient(tx.config)
 	tx.File = NewFileClient(tx.config)
+	tx.Invitation = NewInvitationClient(tx.config)
 	tx.Manifestation = NewManifestationClient(tx.config)
 	tx.ManifestationContribution = NewManifestationContributionClient(tx.config)
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)

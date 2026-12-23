@@ -52,6 +52,9 @@ func (Document) Edges() []ent.Edge {
 		// RemovedDocument, and the database refuses to delete it otherwise.
 		edge.To("annotations", Annotation.Type).
 			Annotations(entsql.OnDelete(entsql.Restrict)),
+		// So do the collections that belong to it alone.
+		edge.To("annotation_collections", AnnotationCollection.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("shelf_entries", ShelfEntry.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}

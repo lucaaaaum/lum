@@ -9,8 +9,20 @@ import (
 // Agent is the predicate function for agent builders.
 type Agent func(*sql.Selector)
 
+// AgentIdentifier is the predicate function for agentidentifier builders.
+type AgentIdentifier func(*sql.Selector)
+
 // AgentName is the predicate function for agentname builders.
 type AgentName func(*sql.Selector)
+
+// AgentPortrait is the predicate function for agentportrait builders.
+type AgentPortrait func(*sql.Selector)
+
+// AgentProfile is the predicate function for agentprofile builders.
+type AgentProfile func(*sql.Selector)
+
+// AgentProfileText is the predicate function for agentprofiletext builders.
+type AgentProfileText func(*sql.Selector)
 
 // AgentRelation is the predicate function for agentrelation builders.
 type AgentRelation func(*sql.Selector)
@@ -20,6 +32,9 @@ type Annotation func(*sql.Selector)
 
 // AnnotationCollection is the predicate function for annotationcollection builders.
 type AnnotationCollection func(*sql.Selector)
+
+// CollectionEntry is the predicate function for collectionentry builders.
+type CollectionEntry func(*sql.Selector)
 
 // Country is the predicate function for country builders.
 type Country func(*sql.Selector)
@@ -35,6 +50,9 @@ type ExpressionContribution func(*sql.Selector)
 
 // File is the predicate function for file builders.
 type File func(*sql.Selector)
+
+// Invitation is the predicate function for invitation builders.
+type Invitation func(*sql.Selector)
 
 // Manifestation is the predicate function for manifestation builders.
 type Manifestation func(*sql.Selector)

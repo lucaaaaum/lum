@@ -1,10 +1,13 @@
 import { ApiError, api, bodyOf } from '#lib/api/client.js';
 import { annotationCollectionsKey, queryClient } from '#lib/api/queries.js';
 import type { components } from '#lib/api/schema.js';
+import { titleOf } from '#lib/documents.js';
 import { m } from '#lib/paraglide/messages.js';
 
 export type AnnotationCollection = components['schemas']['CollectionDto'];
 export type CollectionDraft = components['schemas']['CreateAnnotationCollectionRequestBody'];
+export type CollectionChanges = components['schemas']['UpdateAnnotationCollectionRequestBody'];
+export type CollectionScope = NonNullable<CollectionChanges['scope']>;
 
 /** The colors offered for a collection; the user may also pick any other. */
 export const collectionColors = [
@@ -32,7 +35,7 @@ export async function createCollection(body: CollectionDraft): Promise<Annotatio
 
 export async function updateCollection(
 	collectionId: string,
-	body: CollectionDraft
+	body: CollectionChanges
 ): Promise<AnnotationCollection> {
 	const saved = await bodyOf(
 		api.PATCH('/users/me/annotation-collections/{collection_id}', {
@@ -71,4 +74,34 @@ export type CollectedAnnotation = components['schemas']['CollectedAnnotationDto'
 /** How many highlights a collection holds, in words. */
 export function annotationCountOf({ annotation_count: count }: AnnotationCollection): string {
 	return count === 0 ? m.collection_no_annotations() : m.collection_annotation_count({ count });
+}
+
+/** Which book a collection belongs to alone, in words; nothing for one that spans every book. */
+export function bookOf({ document, removed_document }: AnnotationCollection): string | undefined {
+	if (document) {
+		return m.collection_of_book({ title: titleOf(document) });
+	}
+	if (removed_document) {
+		return m.collection_of_removed_book({ title: removed_document.title ?? m.untitled() });
+	}
+	return undefined;
+}
+
+/** Whether a collection belongs to one book alone, removed from the library or not. */
+export function ofOneBook({ document, removed_document }: AnnotationCollection): boolean {
+	return document !== undefined || removed_document !== undefined;
+}
+
+/**
+ * The book a collection that spans every book can be narrowed to: the one its
+ * passages are in, or, while it has none, the book being read.
+ */
+export function narrowTargetOf(
+	collection: AnnotationCollection,
+	reading?: string
+): string | undefined {
+	if (ofOneBook(collection)) {
+		return undefined;
+	}
+	return collection.narrowable_to ?? (collection.annotation_count === 0 ? reading : undefined);
 }

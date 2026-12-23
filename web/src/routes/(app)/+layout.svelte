@@ -4,8 +4,10 @@
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { LogOut } from '@lucide/svelte';
-	import { meQuery, queryClient, serverQuery } from '#lib/api/queries.js';
+	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { mayInvite } from '#lib/invitations.js';
+	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { session, signOut } from '#lib/session.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -14,13 +16,20 @@
 
 	const server = createQuery(serverQuery);
 	const me = createQuery(() => ({ ...meQuery(), enabled: session.token !== null }));
+	const settings = createQuery(() => ({ ...mySettingsQuery(), enabled: session.token !== null }));
 	const links = $derived([
 		{ href: resolve('/(app)/documents'), label: m.documents() },
 		{ href: resolve('/(app)/shelves'), label: m.shelves() },
 		{ href: resolve('/(app)/annotation-collections'), label: m.annotations_highlights() },
+		...(server.data && me.data && mayInvite(server.data.registration, me.data.role)
+			? [{ href: resolve('/(app)/invitations'), label: m.invitations() }]
+			: []),
 		{ href: resolve('/(app)/settings'), label: m.settings() },
 		...(me.data?.role === 'admin'
-			? [{ href: resolve('/(app)/settings/system'), label: m.system() }]
+			? [
+					{ href: resolve('/(app)/settings/accounts'), label: m.accounts() },
+					{ href: resolve('/(app)/settings/system'), label: m.system() }
+				]
 			: [])
 	]);
 	// The reader takes the whole screen, with bars of its own.
@@ -32,12 +41,19 @@
 			.sort((a, b) => b.length - a.length)[0]
 	);
 
+	$effect(() => {
+		if (settings.data) {
+			rememberAccountLanguage(settings.data.interface_language);
+		}
+	});
+
 	// Signing out, or a token lum refuses, ends the session: what the cache
-	// holds belongs to that user and must not reach the next one.
+	// holds belongs to that user and must not reach the next one, and the
+	// screens for signed-out users speak the device's language.
 	$effect(() => {
 		if (!session.token) {
 			queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'server' });
-			goto(resolve('/(auth)/login'), { replaceState: true });
+			goto(resolve('/(auth)/login'), { replaceState: true }).then(showChosenLanguage);
 		}
 	});
 </script>

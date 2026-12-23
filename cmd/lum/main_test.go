@@ -202,6 +202,7 @@ layout = "fixed"
 template = "{title}"
 [metadata]
 sources = []
+agent_sources = []
 [reader]
 fetch_ahead = 3
 fetch_behind = 1

@@ -12,7 +12,16 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { signIn } from '#lib/session.svelte.js';
 
-	let { instance, submitLabel }: { instance: string; submitLabel: string } = $props();
+	let {
+		instance,
+		submitLabel,
+		invitation
+	}: {
+		instance: string;
+		submitLabel: string;
+		/** The secret of the invitation link the account comes through. */
+		invitation?: string;
+	} = $props();
 
 	let username = $state('');
 	let password = $state('');
@@ -22,7 +31,7 @@
 		mutationFn: async () => {
 			await bodyOf(
 				api.POST('/auth/register', {
-					body: { username, password, name: name.trim() || undefined }
+					body: { username, password, name: name.trim() || undefined, invitation }
 				})
 			);
 			const { token } = await bodyOf(api.POST('/auth/login', { body: { username, password } }));
@@ -84,7 +93,8 @@
 		<Alert.Root variant="destructive">
 			<Alert.Description class="whitespace-pre-line">
 				{describe(register.error, instance, {
-					403: m.registration_closed({ instance }),
+					403: invitation ? m.invitation_invalid() : m.registration_closed({ instance }),
+					429: m.invitation_too_many(),
 					409: m.username_taken()
 				})}
 			</Alert.Description>
