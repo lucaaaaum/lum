@@ -45,6 +45,8 @@ const (
 	EdgeReadings = "readings"
 	// EdgeAnnotations holds the string denoting the annotations edge name in mutations.
 	EdgeAnnotations = "annotations"
+	// EdgeAnnotationCollections holds the string denoting the annotation_collections edge name in mutations.
+	EdgeAnnotationCollections = "annotation_collections"
 	// EdgeShelfEntries holds the string denoting the shelf_entries edge name in mutations.
 	EdgeShelfEntries = "shelf_entries"
 	// Table holds the table name of the document in the database.
@@ -84,6 +86,13 @@ const (
 	AnnotationsInverseTable = "annotations"
 	// AnnotationsColumn is the table column denoting the annotations relation/edge.
 	AnnotationsColumn = "document_id"
+	// AnnotationCollectionsTable is the table that holds the annotation_collections relation/edge.
+	AnnotationCollectionsTable = "annotation_collections"
+	// AnnotationCollectionsInverseTable is the table name for the AnnotationCollection entity.
+	// It exists in this package in order to avoid circular dependency with the "annotationcollection" package.
+	AnnotationCollectionsInverseTable = "annotation_collections"
+	// AnnotationCollectionsColumn is the table column denoting the annotation_collections relation/edge.
+	AnnotationCollectionsColumn = "document_id"
 	// ShelfEntriesTable is the table that holds the shelf_entries relation/edge.
 	ShelfEntriesTable = "shelf_entries"
 	// ShelfEntriesInverseTable is the table name for the ShelfEntry entity.
@@ -248,6 +257,20 @@ func ByAnnotations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByAnnotationCollectionsCount orders the results by annotation_collections count.
+func ByAnnotationCollectionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAnnotationCollectionsStep(), opts...)
+	}
+}
+
+// ByAnnotationCollections orders the results by annotation_collections terms.
+func ByAnnotationCollections(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAnnotationCollectionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByShelfEntriesCount orders the results by shelf_entries count.
 func ByShelfEntriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -294,6 +317,13 @@ func newAnnotationsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AnnotationsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, AnnotationsTable, AnnotationsColumn),
+	)
+}
+func newAnnotationCollectionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AnnotationCollectionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AnnotationCollectionsTable, AnnotationCollectionsColumn),
 	)
 }
 func newShelfEntriesStep() *sqlgraph.Step {

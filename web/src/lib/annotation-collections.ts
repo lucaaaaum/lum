@@ -1,6 +1,7 @@
 import { ApiError, api, bodyOf } from '#lib/api/client.js';
 import { annotationCollectionsKey, queryClient } from '#lib/api/queries.js';
 import type { components } from '#lib/api/schema.js';
+import { titleOf } from '#lib/documents.js';
 import { m } from '#lib/paraglide/messages.js';
 
 export type AnnotationCollection = components['schemas']['CollectionDto'];
@@ -71,4 +72,15 @@ export type CollectedAnnotation = components['schemas']['CollectedAnnotationDto'
 /** How many highlights a collection holds, in words. */
 export function annotationCountOf({ annotation_count: count }: AnnotationCollection): string {
 	return count === 0 ? m.collection_no_annotations() : m.collection_annotation_count({ count });
+}
+
+/** Which book a collection belongs to alone, in words; nothing for one that spans every book. */
+export function bookOf({ document, removed_document }: AnnotationCollection): string | undefined {
+	if (document) {
+		return m.collection_of_book({ title: titleOf(document) });
+	}
+	if (removed_document) {
+		return m.collection_of_removed_book({ title: removed_document.title ?? m.untitled() });
+	}
+	return undefined;
 }

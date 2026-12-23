@@ -3,10 +3,11 @@
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { ChevronLeft, Pencil, Trash2 } from '@lucide/svelte';
+	import { BookOpen, ChevronLeft, Pencil, Trash2 } from '@lucide/svelte';
 	import {
 		type CollectedAnnotation,
 		annotationCountOf,
+		bookOf,
 		deleteCollection
 	} from '#lib/annotation-collections.js';
 	import { placeInBook } from '#lib/annotations.js';
@@ -92,12 +93,30 @@
 		</Alert.Root>
 	{:else if collection.data}
 		{@const shown = collection.data}
+		{@const book = bookOf(shown)}
 		<header class="flex flex-wrap items-start justify-between gap-4">
 			<div class="grid min-w-0 gap-1">
 				<h1 class="flex min-w-0 items-center gap-2.5 text-2xl font-semibold">
 					<CollectionDot color={shown.color} />
 					<span class="min-w-0 break-words">{shown.name}</span>
 				</h1>
+				{#if book}
+					<p class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+						<BookOpen class="size-4 shrink-0" aria-hidden="true" />
+						{#if shown.document}
+							<a
+								href={resolve('/(app)/documents/[document_id]', {
+									document_id: shown.document.id
+								})}
+								class="min-w-0 break-words underline-offset-4 hover:text-foreground hover:underline"
+							>
+								{book}
+							</a>
+						{:else}
+							<span class="min-w-0 break-words">{book}</span>
+						{/if}
+					</p>
+				{/if}
 				<p class="text-sm text-muted-foreground">{annotationCountOf(shown)}</p>
 			</div>
 			<div class="flex items-center gap-2">

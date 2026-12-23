@@ -79,28 +79,33 @@ func SummaryFrom(s Summary) *SummaryDto {
 }
 
 type CollectionSummaryDto struct {
-	Id    uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
-	Name  string    `json:"name" doc:"Name of the collection"`
-	Color string    `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	Id         uuid.UUID  `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
+	Name       string     `json:"name" doc:"Name of the collection"`
+	Color      string     `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	DocumentId *uuid.UUID `json:"document_id,omitempty" doc:"The document the collection belongs to alone; absent for one that spans every document"`
 }
 
 func collectionSummaryFromEntity(c *ent.AnnotationCollection) *CollectionSummaryDto {
-	return &CollectionSummaryDto{Id: c.ID, Name: c.Name, Color: c.Color}
+	return &CollectionSummaryDto{Id: c.ID, Name: c.Name, Color: c.Color, DocumentId: c.DocumentID}
 }
 
 type CollectionDto struct {
-	Id              uuid.UUID `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
-	Name            string    `json:"name" doc:"Name of the collection, unique among the user's"`
-	Color           string    `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
-	AnnotationCount int       `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
-	CreatedAt       time.Time `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
-	UpdatedAt       time.Time `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
+	Id              uuid.UUID                        `json:"id" doc:"Unique identifier of the collection (UUIDv7)"`
+	Name            string                           `json:"name" doc:"Name of the collection, unique among the user's collections that span every document, or among those of its document"`
+	Color           string                           `json:"color" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+	Document        *appdocuments.DocumentSummaryDto `json:"document,omitempty" doc:"The document the collection belongs to alone, whose highlights are the only ones it takes; absent for one that spans every document"`
+	RemovedDocument *RemovedDocumentDto              `json:"removed_document,omitempty" doc:"The document the collection belonged to alone, when it was removed from the library; such a collection takes no new highlight"`
+	AnnotationCount int                              `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
+	CreatedAt       time.Time                        `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
+	UpdatedAt       time.Time                        `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
 }
 
-// CollectionFromEntity needs no edge loaded. annotationCount is how many of
-// its highlights the user sees, which the collection alone cannot tell.
+// CollectionFromEntity needs the collection's Document, with its Manifestation
+// as WithManifestationSummary loads it, and its RemovedDocument, as Collection
+// and Collections load them. annotationCount is how many of its highlights the
+// user sees, which the collection alone cannot tell.
 func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int) *CollectionDto {
-	return &CollectionDto{
+	dto := &CollectionDto{
 		Id:              c.ID,
 		Name:            c.Name,
 		Color:           c.Color,
@@ -108,6 +113,17 @@ func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int) *Col
 		CreatedAt:       c.CreatedAt,
 		UpdatedAt:       c.UpdatedAt,
 	}
+	if d := c.Edges.Document; d != nil {
+		dto.Document = appdocuments.DocumentSummaryFromEntity(d)
+	}
+	if removed := c.Edges.RemovedDocument; removed != nil {
+		dto.RemovedDocument = removedDocumentFromEntity(removed)
+	}
+	return dto
+}
+
+func removedDocumentFromEntity(removed *ent.RemovedDocument) *RemovedDocumentDto {
+	return &RemovedDocumentDto{Id: removed.ID, Title: removed.Title, Authors: removed.Authors}
 }
 
 // CollectedAnnotationDto is an annotation seen from its collection, which
@@ -131,7 +147,7 @@ type RemovedDocumentDto struct {
 func CollectedFromEntity(a *ent.Annotation, viewer *ent.User) *CollectedAnnotationDto {
 	collected := &CollectedAnnotationDto{AnnotationDto: *FromEntity(a, viewer)}
 	if removed := a.Edges.RemovedDocument; removed != nil {
-		collected.RemovedDocument = &RemovedDocumentDto{Id: removed.ID, Title: removed.Title, Authors: removed.Authors}
+		collected.RemovedDocument = removedDocumentFromEntity(removed)
 	} else {
 		collected.Document = appdocuments.DocumentSummaryFromEntity(a.Edges.Document)
 	}

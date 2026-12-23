@@ -163,6 +163,7 @@
 		<fieldset class="min-w-0">
 			<legend class="mb-1.5 text-sm font-medium">{m.collection()}</legend>
 			<CollectionPicker
+				{documentId}
 				chosen={collection}
 				{instance}
 				onpick={(picked) => (collection = picked.id === collection?.id ? undefined : picked)}

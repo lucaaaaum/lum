@@ -156,6 +156,7 @@
 		<div class="mt-3 w-[min(22rem,calc(100vw-3rem))] border-t pt-3">
 			<p class="mb-2 text-xs text-muted-foreground">{m.collection_highlight_in()}</p>
 			<CollectionPicker
+				{documentId}
 				disabled={highlight.isPending}
 				{instance}
 				onpick={({ id }) => highlight.mutate({ target, collectionId: id })}

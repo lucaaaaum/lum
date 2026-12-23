@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import { BookOpen, Plus } from '@lucide/svelte';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { tick } from 'svelte';
 	import { createCollection, unusedColor } from '#lib/annotation-collections.js';
@@ -15,15 +15,19 @@
 	import CollectionFields from '#lib/components/collection-fields.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import SwitchField from '#lib/components/switch-field.svelte';
 	import { Debounced } from '#lib/debounced.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
+		documentId,
 		chosen,
 		disabled = false,
 		instance,
 		onpick
 	}: {
+		/** The book of the passage, whose own collections are offered with those of every book. */
+		documentId: string;
 		/** The collection the passage is in, shown first whatever the search. */
 		chosen?: PickedCollection;
 		disabled?: boolean;
@@ -35,7 +39,11 @@
 	const perPage = 6;
 	const search = new Debounced();
 	const found = createQuery(() => ({
-		...annotationCollectionsQuery({ q: search.settled || undefined, sort: 'recent' }, 0, perPage),
+		...annotationCollectionsQuery(
+			{ q: search.settled || undefined, usable_in: documentId, sort: 'recent' },
+			0,
+			perPage
+		),
 		placeholderData: keepPreviousData
 	}));
 	const others = $derived((found.data?.items ?? []).filter(({ id }) => id !== chosen?.id));
@@ -46,19 +54,23 @@
 	let creating = $state(false);
 	let name = $state('');
 	let color = $state('');
+	let onlyThisBook = $state(false);
 	let fields: HTMLElement | undefined = $state();
+	const instanceId = $props.id();
 
 	const create = createMutation(() => ({
-		mutationFn: () => createCollection({ name, color }),
+		mutationFn: () =>
+			createCollection({ name, color, document_id: onlyThisBook ? documentId : undefined }),
 		onSuccess: (created) => {
 			creating = false;
-			onpick(created);
+			onpick({ ...created, document_id: created.document?.id });
 		}
 	}));
 
 	async function start() {
 		name = search.typed.trim();
 		color = unusedColor(found.data?.items ?? []);
+		onlyThisBook = false;
 		create.reset();
 		creating = true;
 		await tick();
@@ -81,7 +93,7 @@
 	}
 </script>
 
-{#snippet chip(collection: PickedCollection, pressed: boolean)}
+{#snippet chip(collection: PickedCollection, pressed: boolean, ofThisBook: boolean)}
 	<button
 		type="button"
 		class="flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm hover:bg-accent disabled:opacity-50 aria-pressed:border-foreground aria-pressed:font-medium"
@@ -91,6 +103,13 @@
 	>
 		<CollectionDot color={collection.color} />
 		<span class="truncate">{collection.name}</span>
+		{#if ofThisBook}
+			<BookOpen
+				class="size-3 shrink-0 text-muted-foreground"
+				role="img"
+				aria-label={m.collection_of_this_book()}
+			/>
+		{/if}
 	</button>
 {/snippet}
 
@@ -98,6 +117,12 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="grid gap-3 rounded-md border p-3" bind:this={fields} onkeydown={pressed}>
 		<CollectionFields bind:name bind:color />
+		<SwitchField
+			bind:checked={onlyThisBook}
+			id="{instanceId}-only-this-book"
+			label={m.collection_only_this_book()}
+			hint={m.collection_only_this_book_hint()}
+		/>
 		{#if create.error}
 			<p class="text-sm text-destructive" role="alert">
 				{describe(create.error, instance, { 409: m.collection_name_taken() })}
@@ -129,9 +154,9 @@
 			/>
 		{/if}
 		<div class="flex flex-wrap gap-1.5">
-			{#if chosen}{@render chip(chosen, true)}{/if}
+			{#if chosen}{@render chip(chosen, true, chosen.document_id !== undefined)}{/if}
 			{#each others as collection (collection.id)}
-				{@render chip(collection, false)}
+				{@render chip(collection, false, collection.document !== undefined)}
 			{/each}
 			<button
 				type="button"

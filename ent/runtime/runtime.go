@@ -624,7 +624,7 @@ func init() {
 	// annotationcollection.NameKeyValidator is a validator for the "name_key" field. It is called by the builders before save.
 	annotationcollection.NameKeyValidator = annotationcollectionDescNameKey.Validators[0].(func(string) error)
 	// annotationcollectionDescName is the schema descriptor for name field.
-	annotationcollectionDescName := annotationcollectionFields[1].Descriptor()
+	annotationcollectionDescName := annotationcollectionFields[3].Descriptor()
 	// annotationcollection.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	annotationcollection.NameValidator = func() func(string) error {
 		validators := annotationcollectionDescName.Validators
@@ -642,7 +642,7 @@ func init() {
 		}
 	}()
 	// annotationcollectionDescColor is the schema descriptor for color field.
-	annotationcollectionDescColor := annotationcollectionFields[2].Descriptor()
+	annotationcollectionDescColor := annotationcollectionFields[4].Descriptor()
 	// annotationcollection.ColorValidator is a validator for the "color" field. It is called by the builders before save.
 	annotationcollection.ColorValidator = func() func(string) error {
 		validators := annotationcollectionDescColor.Validators

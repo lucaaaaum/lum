@@ -247,3 +247,102 @@ func TestHighlightsMayOverlap(t *testing.T) {
 		t.Errorf("annotations = %q, want the passage in both collections and the part of it", got)
 	}
 }
+
+type scopedCollectionBody struct {
+	collectionBody
+	Document *struct {
+		Id            string
+		Manifestation *struct{ Title string }
+	}
+	RemovedDocument *struct{ Title string } `json:"removed_document"`
+}
+
+func TestACollectionMayBelongToOneDocumentAlone(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	casmurro := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt")).Id
+	iliad := uploadEPUB(t, api, capitu, bookEPUB(t, "Ilíada", "Homero", "pt")).Id
+	phrases := createCollection(t, api, machado, "Frases", "#4a90c2")
+
+	created := api.Post(collectionsPath, machado, map[string]any{"name": "Personagens", "color": "#d0021b", "document_id": casmurro})
+	expectStatus(t, created, http.StatusCreated)
+	characters := decode[scopedCollectionBody](t, created)
+	if characters.Document == nil || characters.Document.Id != casmurro || characters.Document.Manifestation.Title != "Dom Casmurro" {
+		t.Errorf("document = %+v, want Dom Casmurro", characters.Document)
+	}
+	if spanning := decode[scopedCollectionBody](t, api.Get(collectionsPath+"/"+phrases.Id, machado)); spanning.Document != nil || spanning.RemovedDocument != nil {
+		t.Errorf("collection = %+v, want it to span every document", spanning)
+	}
+
+	expectStatus(t, api.Post(collectionsPath, machado, map[string]any{"name": "Personagens", "color": "#000000", "document_id": casmurro}), http.StatusConflict)
+	createCollection(t, api, machado, "Personagens", "#000000")
+	expectStatus(t, api.Post(collectionsPath, machado, map[string]any{"name": "Frases", "color": "#000000", "document_id": casmurro}), http.StatusCreated)
+	expectStatus(t, api.Post(collectionsPath, machado, map[string]any{"name": "Hidden", "color": "#000000", "document_id": iliad}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Post(collectionsPath, machado, map[string]any{"name": "Nowhere", "color": "#000000", "document_id": uuid.NewString()}), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Patch(collectionsPath+"/"+characters.Id, machado, map[string]any{"name": "Frases"}), http.StatusConflict)
+
+	if got := collectionNames(t, api, machado, "?usable_in="+casmurro); got != "Frases,Frases,Personagens,Personagens" {
+		t.Errorf("collections usable in Dom Casmurro = %q, want those of every document and its own", got)
+	}
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
+	if got := collectionNames(t, api, machado, "?usable_in="+iliad); got != "Frases,Personagens" {
+		t.Errorf("collections usable in the Iliad = %q, want only those of every document", got)
+	}
+
+	marked := annotate(t, api, casmurro, machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": characters.Id, "body": "Capitu"}))
+	if got := collectionOf(t, api, machado, casmurro, marked.Id); got == nil || got.Id != characters.Id {
+		t.Errorf("collection = %+v, want Personagens", got)
+	}
+	expectStatus(t, api.Post(annotationsOf(iliad), machado, highlight("chapter-1", 0.1, map[string]any{"collection_id": characters.Id})), http.StatusUnprocessableEntity)
+	elsewhere := annotate(t, api, iliad, machado, highlight("chapter-1", 0.1, nil))
+	expectStatus(t, api.Patch(annotationsOf(iliad)+"/"+elsewhere.Id, machado, map[string]any{"collection_id": characters.Id}), http.StatusUnprocessableEntity)
+
+	expectStatus(t, api.Patch("/documents/"+casmurro, machado, map[string]any{"visibility": "private"}), http.StatusOK)
+	expectStatus(t, api.Post(collectionsPath, capitu, map[string]any{"name": "Dela", "color": "#000000", "document_id": casmurro}), http.StatusUnprocessableEntity)
+
+	expectStatus(t, api.Delete("/documents/"+casmurro, machado), http.StatusNoContent)
+	kept := decode[scopedCollectionBody](t, api.Get(collectionsPath+"/"+characters.Id, machado))
+	if kept.Document != nil || kept.RemovedDocument == nil || kept.RemovedDocument.Title != "Dom Casmurro" || kept.AnnotationCount != 1 {
+		t.Errorf("collection = %+v, want it kept on the removed Dom Casmurro, with its passage", kept)
+	}
+	if got := collectionNames(t, api, machado, "?usable_in="+iliad); got != "Frases,Personagens" {
+		t.Errorf("collections usable in the Iliad = %q, want none of the removed document", got)
+	}
+}
+
+func TestACollectionOfADocumentNoLongerSeenIsHidden(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	iliad := uploadEPUB(t, api, capitu, bookEPUB(t, "Ilíada", "Homero", "pt")).Id
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
+	created := api.Post(collectionsPath, machado, map[string]any{"name": "Heróis", "color": "#d0021b", "document_id": iliad})
+	expectStatus(t, created, http.StatusCreated)
+	heroes := decode[collectionBody](t, created)
+
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "private"}), http.StatusOK)
+	if got := collectionNames(t, api, machado, ""); got != "" {
+		t.Errorf("collections = %q, want none of a document machado no longer sees", got)
+	}
+	expectStatus(t, api.Get(collectionsPath+"/"+heroes.Id, machado), http.StatusNotFound)
+
+	expectStatus(t, api.Patch("/documents/"+iliad, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
+	if got := collectionNames(t, api, machado, ""); got != "Heróis" {
+		t.Errorf("collections = %q, want Heróis back", got)
+	}
+}
+
+func TestAnEmptyCollectionOfARemovedDocumentStays(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	casmurro := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt")).Id
+	created := api.Post(collectionsPath, machado, map[string]any{"name": "Personagens", "color": "#d0021b", "document_id": casmurro})
+	expectStatus(t, created, http.StatusCreated)
+	characters := decode[collectionBody](t, created)
+
+	expectStatus(t, api.Delete("/documents/"+casmurro, machado), http.StatusNoContent)
+	if kept := decode[scopedCollectionBody](t, api.Get(collectionsPath+"/"+characters.Id, machado)); kept.RemovedDocument == nil || kept.RemovedDocument.Title != "Dom Casmurro" {
+		t.Errorf("collection = %+v, want it kept on the removed Dom Casmurro", kept)
+	}
+}

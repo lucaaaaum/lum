@@ -186,6 +186,9 @@ var (
 	ErrBookmarkCollected = errors.New("only a highlight goes in a collection")
 	// ErrNoCollection is returned for a collection the user does not have.
 	ErrNoCollection = errors.New("the user has no such collection")
+	// ErrCollectionOfAnotherDocument is returned for a highlight put in a
+	// collection that belongs to another Document alone.
+	ErrCollectionOfAnotherDocument = errors.New("the collection belongs to another document")
 	// ErrSetAndCleared is returned for a change that both sets the collection
 	// and clears it, whose meaning is unclear.
 	ErrSetAndCleared = errors.New("a field cannot be both set and cleared")
@@ -202,7 +205,7 @@ func Create(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	if err != nil {
 		return nil, err
 	}
-	collection, err := collectionOf(ctx, client, viewer, draft.Motivation, draft.CollectionId)
+	collection, err := collectionOf(ctx, client, viewer, documentId, draft.Motivation, draft.CollectionId)
 	if err != nil {
 		return nil, err
 	}
@@ -258,9 +261,10 @@ func mayShow(motivation annotations.Motivation, policies Policies, visibility sh
 	}
 }
 
-// collectionOf finds the collection a highlight goes in, which must be
-// viewer's own; nil for none.
-func collectionOf(ctx context.Context, client *ent.Client, viewer *ent.User, motivation annotations.Motivation, collectionId *uuid.UUID) (*ent.AnnotationCollection, error) {
+// collectionOf finds the collection a highlight on a Document goes in, which
+// must be viewer's own and span every Document or belong to that one; nil for
+// none.
+func collectionOf(ctx context.Context, client *ent.Client, viewer *ent.User, documentId uuid.UUID, motivation annotations.Motivation, collectionId *uuid.UUID) (*ent.AnnotationCollection, error) {
 	if collectionId == nil {
 		return nil, nil
 	}
@@ -271,7 +275,13 @@ func collectionOf(ctx context.Context, client *ent.Client, viewer *ent.User, mot
 	if ent.IsNotFound(err) {
 		return nil, ErrNoCollection
 	}
-	return found, err
+	if err != nil {
+		return nil, err
+	}
+	if found.RemovedDocumentID != nil || (found.DocumentID != nil && *found.DocumentID != documentId) {
+		return nil, ErrCollectionOfAnotherDocument
+	}
+	return found, nil
 }
 
 // Find finds an annotation viewer sees on a Document; any other is not found.
@@ -316,7 +326,7 @@ func Update(ctx context.Context, client *ent.Client, viewer *ent.User, policies 
 	if leaves && changes.CollectionId != nil {
 		return nil, ErrSetAndCleared
 	}
-	collection, err := collectionOf(ctx, client, viewer, a.Motivation, changes.CollectionId)
+	collection, err := collectionOf(ctx, client, viewer, *a.DocumentID, a.Motivation, changes.CollectionId)
 	if err != nil {
 		return nil, err
 	}

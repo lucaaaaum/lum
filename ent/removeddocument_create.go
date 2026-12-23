@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/removeddocument"
 	"time"
 
@@ -103,6 +104,21 @@ func (_c *RemovedDocumentCreate) AddAnnotations(v ...*Annotation) *RemovedDocume
 		ids[i] = v[i].ID
 	}
 	return _c.AddAnnotationIDs(ids...)
+}
+
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_c *RemovedDocumentCreate) AddAnnotationCollectionIDs(ids ...uuid.UUID) *RemovedDocumentCreate {
+	_c.mutation.AddAnnotationCollectionIDs(ids...)
+	return _c
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_c *RemovedDocumentCreate) AddAnnotationCollections(v ...*AnnotationCollection) *RemovedDocumentCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAnnotationCollectionIDs(ids...)
 }
 
 // Mutation returns the RemovedDocumentMutation object of the builder.
@@ -239,6 +255,22 @@ func (_c *RemovedDocumentCreate) createSpec() (*RemovedDocument, *sqlgraph.Creat
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

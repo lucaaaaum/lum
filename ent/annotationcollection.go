@@ -5,6 +5,8 @@ package ent
 import (
 	"fmt"
 	"lum/ent/annotationcollection"
+	"lum/ent/document"
+	"lum/ent/removeddocument"
 	"lum/ent/user"
 	"strings"
 	"time"
@@ -27,6 +29,10 @@ type AnnotationCollection struct {
 	NameKey string `json:"name_key,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
+	// DocumentID holds the value of the "document_id" field.
+	DocumentID *uuid.UUID `json:"document_id,omitempty"`
+	// RemovedDocumentID holds the value of the "removed_document_id" field.
+	RemovedDocumentID *uuid.UUID `json:"removed_document_id,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Color holds the value of the "color" field.
@@ -41,11 +47,15 @@ type AnnotationCollection struct {
 type AnnotationCollectionEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
+	// Document holds the value of the document edge.
+	Document *Document `json:"document,omitempty"`
+	// RemovedDocument holds the value of the removed_document edge.
+	RemovedDocument *RemovedDocument `json:"removed_document,omitempty"`
 	// Annotations holds the value of the annotations edge.
 	Annotations []*Annotation `json:"annotations,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [4]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -59,10 +69,32 @@ func (e AnnotationCollectionEdges) UserOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "user"}
 }
 
+// DocumentOrErr returns the Document value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AnnotationCollectionEdges) DocumentOrErr() (*Document, error) {
+	if e.Document != nil {
+		return e.Document, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: document.Label}
+	}
+	return nil, &NotLoadedError{edge: "document"}
+}
+
+// RemovedDocumentOrErr returns the RemovedDocument value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AnnotationCollectionEdges) RemovedDocumentOrErr() (*RemovedDocument, error) {
+	if e.RemovedDocument != nil {
+		return e.RemovedDocument, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: removeddocument.Label}
+	}
+	return nil, &NotLoadedError{edge: "removed_document"}
+}
+
 // AnnotationsOrErr returns the Annotations value or an error if the edge
 // was not loaded in eager-loading.
 func (e AnnotationCollectionEdges) AnnotationsOrErr() ([]*Annotation, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[3] {
 		return e.Annotations, nil
 	}
 	return nil, &NotLoadedError{edge: "annotations"}
@@ -73,6 +105,8 @@ func (*AnnotationCollection) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case annotationcollection.FieldDocumentID, annotationcollection.FieldRemovedDocumentID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case annotationcollection.FieldNameKey, annotationcollection.FieldName, annotationcollection.FieldColor:
 			values[i] = new(sql.NullString)
 		case annotationcollection.FieldCreatedAt, annotationcollection.FieldUpdatedAt:
@@ -124,6 +158,20 @@ func (_m *AnnotationCollection) assignValues(columns []string, values []any) err
 			} else if value != nil {
 				_m.UserID = *value
 			}
+		case annotationcollection.FieldDocumentID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field document_id", values[i])
+			} else if value.Valid {
+				_m.DocumentID = new(uuid.UUID)
+				*_m.DocumentID = *value.S.(*uuid.UUID)
+			}
+		case annotationcollection.FieldRemovedDocumentID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field removed_document_id", values[i])
+			} else if value.Valid {
+				_m.RemovedDocumentID = new(uuid.UUID)
+				*_m.RemovedDocumentID = *value.S.(*uuid.UUID)
+			}
 		case annotationcollection.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
@@ -152,6 +200,16 @@ func (_m *AnnotationCollection) Value(name string) (ent.Value, error) {
 // QueryUser queries the "user" edge of the AnnotationCollection entity.
 func (_m *AnnotationCollection) QueryUser() *UserQuery {
 	return NewAnnotationCollectionClient(_m.config).QueryUser(_m)
+}
+
+// QueryDocument queries the "document" edge of the AnnotationCollection entity.
+func (_m *AnnotationCollection) QueryDocument() *DocumentQuery {
+	return NewAnnotationCollectionClient(_m.config).QueryDocument(_m)
+}
+
+// QueryRemovedDocument queries the "removed_document" edge of the AnnotationCollection entity.
+func (_m *AnnotationCollection) QueryRemovedDocument() *RemovedDocumentQuery {
+	return NewAnnotationCollectionClient(_m.config).QueryRemovedDocument(_m)
 }
 
 // QueryAnnotations queries the "annotations" edge of the AnnotationCollection entity.
@@ -193,6 +251,16 @@ func (_m *AnnotationCollection) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
+	builder.WriteString(", ")
+	if v := _m.DocumentID; v != nil {
+		builder.WriteString("document_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RemovedDocumentID; v != nil {
+		builder.WriteString("removed_document_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)

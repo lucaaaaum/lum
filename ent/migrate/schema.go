@@ -382,6 +382,8 @@ var (
 		{Name: "name_key", Type: field.TypeString, Nullable: true, Size: 200},
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "color", Type: field.TypeString, Size: 7},
+		{Name: "document_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "removed_document_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// AnnotationCollectionsTable holds the schema information for the "annotation_collections" table.
@@ -391,8 +393,20 @@ var (
 		PrimaryKey: []*schema.Column{AnnotationCollectionsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "annotation_collections_users_annotation_collections",
+				Symbol:     "annotation_collections_documents_annotation_collections",
 				Columns:    []*schema.Column{AnnotationCollectionsColumns[6]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "annotation_collections_removed_documents_annotation_collections",
+				Columns:    []*schema.Column{AnnotationCollectionsColumns[7]},
+				RefColumns: []*schema.Column{RemovedDocumentsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "annotation_collections_users_annotation_collections",
+				Columns:    []*schema.Column{AnnotationCollectionsColumns[8]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -406,7 +420,28 @@ var (
 			{
 				Name:    "annotationcollection_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{AnnotationCollectionsColumns[6], AnnotationCollectionsColumns[4]},
+				Columns: []*schema.Column{AnnotationCollectionsColumns[8], AnnotationCollectionsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "document_id IS NULL AND removed_document_id IS NULL",
+				},
+			},
+			{
+				Name:    "annotationcollection_document_id_user_id_name",
+				Unique:  true,
+				Columns: []*schema.Column{AnnotationCollectionsColumns[6], AnnotationCollectionsColumns[8], AnnotationCollectionsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "document_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "annotationcollection_user_id_name_key",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationCollectionsColumns[8], AnnotationCollectionsColumns[3]},
+			},
+			{
+				Name:    "annotationcollection_removed_document_id",
+				Unique:  false,
+				Columns: []*schema.Column{AnnotationCollectionsColumns[7]},
 			},
 		},
 	}
@@ -1252,7 +1287,13 @@ func init() {
 		"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",
 		"annotation_one_document":         "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
 	}
-	AnnotationCollectionsTable.ForeignKeys[0].RefTable = UsersTable
+	AnnotationCollectionsTable.ForeignKeys[0].RefTable = DocumentsTable
+	AnnotationCollectionsTable.ForeignKeys[1].RefTable = RemovedDocumentsTable
+	AnnotationCollectionsTable.ForeignKeys[2].RefTable = UsersTable
+	AnnotationCollectionsTable.Annotation = &entsql.Annotation{}
+	AnnotationCollectionsTable.Annotation.Checks = map[string]string{
+		"annotation_collection_one_document": "document_id IS NULL OR removed_document_id IS NULL",
+	}
 	DocumentsTable.ForeignKeys[0].RefTable = FilesTable
 	DocumentsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	DocumentsTable.ForeignKeys[2].RefTable = UsersTable

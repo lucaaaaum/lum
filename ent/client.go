@@ -2034,6 +2034,38 @@ func (c *AnnotationCollectionClient) QueryUser(_m *AnnotationCollection) *UserQu
 	return query
 }
 
+// QueryDocument queries the document edge of a AnnotationCollection.
+func (c *AnnotationCollectionClient) QueryDocument(_m *AnnotationCollection) *DocumentQuery {
+	query := (&DocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotationcollection.Table, annotationcollection.FieldID, id),
+			sqlgraph.To(document.Table, document.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotationcollection.DocumentTable, annotationcollection.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRemovedDocument queries the removed_document edge of a AnnotationCollection.
+func (c *AnnotationCollectionClient) QueryRemovedDocument(_m *AnnotationCollection) *RemovedDocumentQuery {
+	query := (&RemovedDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(annotationcollection.Table, annotationcollection.FieldID, id),
+			sqlgraph.To(removeddocument.Table, removeddocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, annotationcollection.RemovedDocumentTable, annotationcollection.RemovedDocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryAnnotations queries the annotations edge of a AnnotationCollection.
 func (c *AnnotationCollectionClient) QueryAnnotations(_m *AnnotationCollection) *AnnotationQuery {
 	query := (&AnnotationClient{config: c.config}).Query()
@@ -2486,6 +2518,22 @@ func (c *DocumentClient) QueryAnnotations(_m *Document) *AnnotationQuery {
 			sqlgraph.From(document.Table, document.FieldID, id),
 			sqlgraph.To(annotation.Table, annotation.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, document.AnnotationsTable, document.AnnotationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnnotationCollections queries the annotation_collections edge of a Document.
+func (c *DocumentClient) QueryAnnotationCollections(_m *Document) *AnnotationCollectionQuery {
+	query := (&AnnotationCollectionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(document.Table, document.FieldID, id),
+			sqlgraph.To(annotationcollection.Table, annotationcollection.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, document.AnnotationCollectionsTable, document.AnnotationCollectionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4155,6 +4203,22 @@ func (c *RemovedDocumentClient) QueryAnnotations(_m *RemovedDocument) *Annotatio
 			sqlgraph.From(removeddocument.Table, removeddocument.FieldID, id),
 			sqlgraph.To(annotation.Table, annotation.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, removeddocument.AnnotationsTable, removeddocument.AnnotationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnnotationCollections queries the annotation_collections edge of a RemovedDocument.
+func (c *RemovedDocumentClient) QueryAnnotationCollections(_m *RemovedDocument) *AnnotationCollectionQuery {
+	query := (&AnnotationCollectionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(removeddocument.Table, removeddocument.FieldID, id),
+			sqlgraph.To(annotationcollection.Table, annotationcollection.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, removeddocument.AnnotationCollectionsTable, removeddocument.AnnotationCollectionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

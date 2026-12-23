@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/predicate"
 	"lum/ent/removeddocument"
 	"time"
@@ -51,6 +52,21 @@ func (_u *RemovedDocumentUpdate) AddAnnotations(v ...*Annotation) *RemovedDocume
 	return _u.AddAnnotationIDs(ids...)
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_u *RemovedDocumentUpdate) AddAnnotationCollectionIDs(ids ...uuid.UUID) *RemovedDocumentUpdate {
+	_u.mutation.AddAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *RemovedDocumentUpdate) AddAnnotationCollections(v ...*AnnotationCollection) *RemovedDocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAnnotationCollectionIDs(ids...)
+}
+
 // Mutation returns the RemovedDocumentMutation object of the builder.
 func (_u *RemovedDocumentUpdate) Mutation() *RemovedDocumentMutation {
 	return _u.mutation
@@ -75,6 +91,27 @@ func (_u *RemovedDocumentUpdate) RemoveAnnotations(v ...*Annotation) *RemovedDoc
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAnnotationIDs(ids...)
+}
+
+// ClearAnnotationCollections clears all "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *RemovedDocumentUpdate) ClearAnnotationCollections() *RemovedDocumentUpdate {
+	_u.mutation.ClearAnnotationCollections()
+	return _u
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to AnnotationCollection entities by IDs.
+func (_u *RemovedDocumentUpdate) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) *RemovedDocumentUpdate {
+	_u.mutation.RemoveAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// RemoveAnnotationCollections removes "annotation_collections" edges to AnnotationCollection entities.
+func (_u *RemovedDocumentUpdate) RemoveAnnotationCollections(v ...*AnnotationCollection) *RemovedDocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAnnotationCollectionIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -176,6 +213,51 @@ func (_u *RemovedDocumentUpdate) sqlSave(ctx context.Context) (_node int, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAnnotationCollectionsIDs(); len(nodes) > 0 && !_u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{removeddocument.Label}
@@ -217,6 +299,21 @@ func (_u *RemovedDocumentUpdateOne) AddAnnotations(v ...*Annotation) *RemovedDoc
 	return _u.AddAnnotationIDs(ids...)
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_u *RemovedDocumentUpdateOne) AddAnnotationCollectionIDs(ids ...uuid.UUID) *RemovedDocumentUpdateOne {
+	_u.mutation.AddAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *RemovedDocumentUpdateOne) AddAnnotationCollections(v ...*AnnotationCollection) *RemovedDocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAnnotationCollectionIDs(ids...)
+}
+
 // Mutation returns the RemovedDocumentMutation object of the builder.
 func (_u *RemovedDocumentUpdateOne) Mutation() *RemovedDocumentMutation {
 	return _u.mutation
@@ -241,6 +338,27 @@ func (_u *RemovedDocumentUpdateOne) RemoveAnnotations(v ...*Annotation) *Removed
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAnnotationIDs(ids...)
+}
+
+// ClearAnnotationCollections clears all "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *RemovedDocumentUpdateOne) ClearAnnotationCollections() *RemovedDocumentUpdateOne {
+	_u.mutation.ClearAnnotationCollections()
+	return _u
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to AnnotationCollection entities by IDs.
+func (_u *RemovedDocumentUpdateOne) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) *RemovedDocumentUpdateOne {
+	_u.mutation.RemoveAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// RemoveAnnotationCollections removes "annotation_collections" edges to AnnotationCollection entities.
+func (_u *RemovedDocumentUpdateOne) RemoveAnnotationCollections(v ...*AnnotationCollection) *RemovedDocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAnnotationCollectionIDs(ids...)
 }
 
 // Where appends a list predicates to the RemovedDocumentUpdate builder.
@@ -365,6 +483,51 @@ func (_u *RemovedDocumentUpdateOne) sqlSave(ctx context.Context) (_node *Removed
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAnnotationCollectionsIDs(); len(nodes) > 0 && !_u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   removeddocument.AnnotationCollectionsTable,
+			Columns: []string{removeddocument.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
