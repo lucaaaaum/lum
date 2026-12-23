@@ -1,4 +1,4 @@
-h1:4YfaBtlFsA34SdlOfZriQR1QpcqjM0o28HOVW1dVxtc=
+h1:LCdcTGeT3yw0j5UcbjBp1EymfechzIeTeuDDrv/+08k=
 20261209131336_init.up.sql h1:4tjltNaeiPtrWQm548pG1GO6nmlqtrE5tcxNVyrpUME=
 20261216113439_add_relator_code.up.sql h1:LvupkTtSdjiLgCAbrmEjvDCPr18mNM0p25CaLjXREbc=
 20261216113740_add_match_keys.up.sql h1:HlsCOnVMgvqKaE4SJUQpWIiHInd0ArpwgAMeTn9s7JM=
@@ -31,4 +31,5 @@ h1:4YfaBtlFsA34SdlOfZriQR1QpcqjM0o28HOVW1dVxtc=
 20261223194044_reader_profile_announce_pages.up.sql h1:xRCnCX8HRBv5YYsewRBO7pg5g4HKLsG2UqsGs3t52XA=
 20261223200153_manifestation_accessibility.up.sql h1:FcShExcz1jBVsLqYkgQY0k+u8SjQuAvxtnWpQeWVVRU=
 20261223210946_user_settings_theme.up.sql h1:HaHBcbKeCr3o2AfiV5hw5WsOunPqVpM893+xT2139zg=
-20261223221307_user_settings_color_scheme.up.sql h1:5Qzb6rsLTzjDAvBGyJQVakqK3ekIyXe/JGCphXO44u0=
+20261223215927_reader_profile_hide_interface.up.sql h1:iwGg4UYl7hii/42YwOq/dpj9XX6BR2C2rZ6O7tU6/Jw=
+20261223221307_user_settings_color_scheme.up.sql h1:CGd2rRAf79hYLignj5gc4XbtgcbClyuYCwV3CoDm4ug=

@@ -120,6 +120,7 @@ func (ReaderProfile) Fields() []ent.Field {
 		field.Bool("link_popups").Optional().Nillable(),
 		field.Bool("external_link_popups").Optional().Nillable(),
 		field.Bool("announce_pages").Optional().Nillable(),
+		field.Bool("hide_interface").Optional().Nillable(),
 	}
 }
 

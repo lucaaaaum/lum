@@ -1204,13 +1204,12 @@
 			});
 			return;
 		}
-		if (flow !== 'paged') {
-			return;
-		}
 		const x = event.clientX / window.innerWidth;
-		if (x < 0.3) {
+		if (flow !== 'paged' || (x >= 0.3 && x <= 0.7)) {
+			post({ type: 'middle' });
+		} else if (x < 0.3) {
 			go('previous');
-		} else if (x > 0.7) {
+		} else {
 			go('next');
 		}
 	});
