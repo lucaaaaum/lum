@@ -17135,6 +17135,10 @@ type ManifestationMutation struct {
 	edition_statement        *string
 	description              *string
 	format                   *string
+	accessibility            *documents.Accessibility
+	readable_without_sight   *bool
+	prerecorded_audio        *bool
+	hazard_free              *bool
 	clearedFields            map[string]struct{}
 	expressions              map[uuid.UUID]struct{}
 	removedexpressions       map[uuid.UUID]struct{}
@@ -17925,6 +17929,163 @@ func (m *ManifestationMutation) ResetFormat() {
 	delete(m.clearedFields, manifestation.FieldFormat)
 }
 
+// SetAccessibility sets the "accessibility" field.
+func (m *ManifestationMutation) SetAccessibility(d documents.Accessibility) {
+	m.accessibility = &d
+}
+
+// Accessibility returns the value of the "accessibility" field in the mutation.
+func (m *ManifestationMutation) Accessibility() (r documents.Accessibility, exists bool) {
+	v := m.accessibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccessibility returns the old "accessibility" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldAccessibility(ctx context.Context) (v documents.Accessibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccessibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccessibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccessibility: %w", err)
+	}
+	return oldValue.Accessibility, nil
+}
+
+// ClearAccessibility clears the value of the "accessibility" field.
+func (m *ManifestationMutation) ClearAccessibility() {
+	m.accessibility = nil
+	m.clearedFields[manifestation.FieldAccessibility] = struct{}{}
+}
+
+// AccessibilityCleared returns if the "accessibility" field was cleared in this mutation.
+func (m *ManifestationMutation) AccessibilityCleared() bool {
+	_, ok := m.clearedFields[manifestation.FieldAccessibility]
+	return ok
+}
+
+// ResetAccessibility resets all changes to the "accessibility" field.
+func (m *ManifestationMutation) ResetAccessibility() {
+	m.accessibility = nil
+	delete(m.clearedFields, manifestation.FieldAccessibility)
+}
+
+// SetReadableWithoutSight sets the "readable_without_sight" field.
+func (m *ManifestationMutation) SetReadableWithoutSight(b bool) {
+	m.readable_without_sight = &b
+}
+
+// ReadableWithoutSight returns the value of the "readable_without_sight" field in the mutation.
+func (m *ManifestationMutation) ReadableWithoutSight() (r bool, exists bool) {
+	v := m.readable_without_sight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadableWithoutSight returns the old "readable_without_sight" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldReadableWithoutSight(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadableWithoutSight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadableWithoutSight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadableWithoutSight: %w", err)
+	}
+	return oldValue.ReadableWithoutSight, nil
+}
+
+// ResetReadableWithoutSight resets all changes to the "readable_without_sight" field.
+func (m *ManifestationMutation) ResetReadableWithoutSight() {
+	m.readable_without_sight = nil
+}
+
+// SetPrerecordedAudio sets the "prerecorded_audio" field.
+func (m *ManifestationMutation) SetPrerecordedAudio(b bool) {
+	m.prerecorded_audio = &b
+}
+
+// PrerecordedAudio returns the value of the "prerecorded_audio" field in the mutation.
+func (m *ManifestationMutation) PrerecordedAudio() (r bool, exists bool) {
+	v := m.prerecorded_audio
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrerecordedAudio returns the old "prerecorded_audio" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldPrerecordedAudio(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrerecordedAudio is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrerecordedAudio requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrerecordedAudio: %w", err)
+	}
+	return oldValue.PrerecordedAudio, nil
+}
+
+// ResetPrerecordedAudio resets all changes to the "prerecorded_audio" field.
+func (m *ManifestationMutation) ResetPrerecordedAudio() {
+	m.prerecorded_audio = nil
+}
+
+// SetHazardFree sets the "hazard_free" field.
+func (m *ManifestationMutation) SetHazardFree(b bool) {
+	m.hazard_free = &b
+}
+
+// HazardFree returns the value of the "hazard_free" field in the mutation.
+func (m *ManifestationMutation) HazardFree() (r bool, exists bool) {
+	v := m.hazard_free
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHazardFree returns the old "hazard_free" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldHazardFree(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHazardFree is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHazardFree requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHazardFree: %w", err)
+	}
+	return oldValue.HazardFree, nil
+}
+
+// ResetHazardFree resets all changes to the "hazard_free" field.
+func (m *ManifestationMutation) ResetHazardFree() {
+	m.hazard_free = nil
+}
+
 // AddExpressionIDs adds the "expressions" edge to the Expression entity by ids.
 func (m *ManifestationMutation) AddExpressionIDs(ids ...uuid.UUID) {
 	if m.expressions == nil {
@@ -18175,7 +18336,7 @@ func (m *ManifestationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, manifestation.FieldCreatedAt)
 	}
@@ -18218,6 +18379,18 @@ func (m *ManifestationMutation) Fields() []string {
 	if m.format != nil {
 		fields = append(fields, manifestation.FieldFormat)
 	}
+	if m.accessibility != nil {
+		fields = append(fields, manifestation.FieldAccessibility)
+	}
+	if m.readable_without_sight != nil {
+		fields = append(fields, manifestation.FieldReadableWithoutSight)
+	}
+	if m.prerecorded_audio != nil {
+		fields = append(fields, manifestation.FieldPrerecordedAudio)
+	}
+	if m.hazard_free != nil {
+		fields = append(fields, manifestation.FieldHazardFree)
+	}
 	return fields
 }
 
@@ -18254,6 +18427,14 @@ func (m *ManifestationMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case manifestation.FieldFormat:
 		return m.Format()
+	case manifestation.FieldAccessibility:
+		return m.Accessibility()
+	case manifestation.FieldReadableWithoutSight:
+		return m.ReadableWithoutSight()
+	case manifestation.FieldPrerecordedAudio:
+		return m.PrerecordedAudio()
+	case manifestation.FieldHazardFree:
+		return m.HazardFree()
 	}
 	return nil, false
 }
@@ -18291,6 +18472,14 @@ func (m *ManifestationMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldDescription(ctx)
 	case manifestation.FieldFormat:
 		return m.OldFormat(ctx)
+	case manifestation.FieldAccessibility:
+		return m.OldAccessibility(ctx)
+	case manifestation.FieldReadableWithoutSight:
+		return m.OldReadableWithoutSight(ctx)
+	case manifestation.FieldPrerecordedAudio:
+		return m.OldPrerecordedAudio(ctx)
+	case manifestation.FieldHazardFree:
+		return m.OldHazardFree(ctx)
 	}
 	return nil, fmt.Errorf("unknown Manifestation field %s", name)
 }
@@ -18398,6 +18587,34 @@ func (m *ManifestationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetFormat(v)
 		return nil
+	case manifestation.FieldAccessibility:
+		v, ok := value.(documents.Accessibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccessibility(v)
+		return nil
+	case manifestation.FieldReadableWithoutSight:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadableWithoutSight(v)
+		return nil
+	case manifestation.FieldPrerecordedAudio:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrerecordedAudio(v)
+		return nil
+	case manifestation.FieldHazardFree:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHazardFree(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Manifestation field %s", name)
 }
@@ -18476,6 +18693,9 @@ func (m *ManifestationMutation) ClearedFields() []string {
 	if m.FieldCleared(manifestation.FieldFormat) {
 		fields = append(fields, manifestation.FieldFormat)
 	}
+	if m.FieldCleared(manifestation.FieldAccessibility) {
+		fields = append(fields, manifestation.FieldAccessibility)
+	}
 	return fields
 }
 
@@ -18522,6 +18742,9 @@ func (m *ManifestationMutation) ClearField(name string) error {
 		return nil
 	case manifestation.FieldFormat:
 		m.ClearFormat()
+		return nil
+	case manifestation.FieldAccessibility:
+		m.ClearAccessibility()
 		return nil
 	}
 	return fmt.Errorf("unknown Manifestation nullable field %s", name)
@@ -18572,6 +18795,18 @@ func (m *ManifestationMutation) ResetField(name string) error {
 		return nil
 	case manifestation.FieldFormat:
 		m.ResetFormat()
+		return nil
+	case manifestation.FieldAccessibility:
+		m.ResetAccessibility()
+		return nil
+	case manifestation.FieldReadableWithoutSight:
+		m.ResetReadableWithoutSight()
+		return nil
+	case manifestation.FieldPrerecordedAudio:
+		m.ResetPrerecordedAudio()
+		return nil
+	case manifestation.FieldHazardFree:
+		m.ResetHazardFree()
 		return nil
 	}
 	return fmt.Errorf("unknown Manifestation field %s", name)

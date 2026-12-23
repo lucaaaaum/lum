@@ -675,6 +675,10 @@ var (
 		{Name: "edition_statement", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "format", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "accessibility", Type: field.TypeJSON, Nullable: true},
+		{Name: "readable_without_sight", Type: field.TypeBool, Default: false},
+		{Name: "prerecorded_audio", Type: field.TypeBool, Default: false},
+		{Name: "hazard_free", Type: field.TypeBool, Default: false},
 	}
 	// ManifestationsTable holds the schema information for the "manifestations" table.
 	ManifestationsTable = &schema.Table{

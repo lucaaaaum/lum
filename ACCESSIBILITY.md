@@ -18,7 +18,7 @@ lum is a work in progress, and these parts are known not to meet the target yet.
 
 - Motion: a book's own animations keep moving inside the reader when motion is reduced;
 - Screen readers in the reader: `j` and `k` move only between the annotations of the chapter shown, and the reader has not yet been tried by hand with every screen reader the release checklist names;
-- The books' own accessibility: lum does not yet read or show a book's accessibility metadata.
+- The books' own accessibility: books uploaded before lum read accessibility metadata show none yet, and lum has no OPDS feed to carry it yet.
 
 ## Reporting a problem
 

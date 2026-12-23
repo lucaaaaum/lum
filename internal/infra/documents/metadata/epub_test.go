@@ -145,3 +145,61 @@ func TestExtractRejectsNonZip(t *testing.T) {
 		t.Fatal("got nil error, want one")
 	}
 }
+
+func TestExtractAccessibilityOfEPUB3(t *testing.T) {
+	md := extract(t, `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Dom Casmurro</dc:title>
+    <meta property="schema:accessMode">textual</meta>
+    <meta property="schema:accessMode">visual</meta>
+    <meta property="schema:accessModeSufficient">textual</meta>
+    <meta property="schema:accessModeSufficient">textual,visual</meta>
+    <meta property="schema:accessibilityFeature">tableOfContents</meta>
+    <meta property="schema:accessibilityFeature">alternativeText</meta>
+    <meta property="schema:accessibilityHazard">none</meta>
+    <meta property="schema:accessibilitySummary">Texto com títulos
+      e sumário.</meta>
+    <meta property="dcterms:conformsTo">EPUB Accessibility 1.1 - WCAG 2.2 Level AA</meta>
+    <meta property="a11y:certifiedBy" id="certifier">Biblioteca Nacional</meta>
+    <meta property="a11y:certifierCredential" refines="#certifier">Selo de acessibilidade</meta>
+    <link rel="a11y:certifierReport" refines="#certifier" href="https://example.org/report"/>
+    <meta property="schema:accessMode" refines="#figure">visual</meta>
+  </metadata>
+</package>`)
+	want := documents.Accessibility{
+		AccessModes:           []string{"textual", "visual"},
+		AccessModesSufficient: [][]string{{"textual"}, {"textual", "visual"}},
+		Features:              []string{"tableOfContents", "alternativeText"},
+		Hazards:               []string{"none"},
+		Summary:               "Texto com títulos e sumário.",
+		ConformsTo:            []string{"EPUB Accessibility 1.1 - WCAG 2.2 Level AA"},
+		CertifiedBy:           "Biblioteca Nacional",
+		CertifierCredential:   "Selo de acessibilidade",
+		CertifierReport:       "https://example.org/report",
+	}
+	if !reflect.DeepEqual(md.Accessibility, want) {
+		t.Errorf("Accessibility =\n%+v\nwant\n%+v", md.Accessibility, want)
+	}
+}
+
+func TestExtractAccessibilityOfEPUB2(t *testing.T) {
+	md := extract(t, `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+    <dc:title>Dom Casmurro</dc:title>
+    <meta name="schema:accessMode" content="textual"/>
+    <meta name="schema:accessibilityHazard" content="noFlashingHazard"/>
+    <link rel="dcterms:conformsTo" href="http://www.idpf.org/epub/a11y/accessibility-20170105.html#wcag-aa"/>
+    <link rel="a11y:certifierReport" href="javascript:alert(1)"/>
+  </metadata>
+</package>`)
+	want := documents.Accessibility{
+		AccessModes: []string{"textual"},
+		Hazards:     []string{"noFlashingHazard"},
+		ConformsTo:  []string{"http://www.idpf.org/epub/a11y/accessibility-20170105.html#wcag-aa"},
+	}
+	if !reflect.DeepEqual(md.Accessibility, want) {
+		t.Errorf("Accessibility = %+v, want %+v", md.Accessibility, want)
+	}
+}

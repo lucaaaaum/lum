@@ -11,6 +11,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/internal/domain/documents"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -213,6 +214,62 @@ func (_c *ManifestationCreate) SetNillableFormat(v *string) *ManifestationCreate
 	return _c
 }
 
+// SetAccessibility sets the "accessibility" field.
+func (_c *ManifestationCreate) SetAccessibility(v documents.Accessibility) *ManifestationCreate {
+	_c.mutation.SetAccessibility(v)
+	return _c
+}
+
+// SetNillableAccessibility sets the "accessibility" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableAccessibility(v *documents.Accessibility) *ManifestationCreate {
+	if v != nil {
+		_c.SetAccessibility(*v)
+	}
+	return _c
+}
+
+// SetReadableWithoutSight sets the "readable_without_sight" field.
+func (_c *ManifestationCreate) SetReadableWithoutSight(v bool) *ManifestationCreate {
+	_c.mutation.SetReadableWithoutSight(v)
+	return _c
+}
+
+// SetNillableReadableWithoutSight sets the "readable_without_sight" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableReadableWithoutSight(v *bool) *ManifestationCreate {
+	if v != nil {
+		_c.SetReadableWithoutSight(*v)
+	}
+	return _c
+}
+
+// SetPrerecordedAudio sets the "prerecorded_audio" field.
+func (_c *ManifestationCreate) SetPrerecordedAudio(v bool) *ManifestationCreate {
+	_c.mutation.SetPrerecordedAudio(v)
+	return _c
+}
+
+// SetNillablePrerecordedAudio sets the "prerecorded_audio" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillablePrerecordedAudio(v *bool) *ManifestationCreate {
+	if v != nil {
+		_c.SetPrerecordedAudio(*v)
+	}
+	return _c
+}
+
+// SetHazardFree sets the "hazard_free" field.
+func (_c *ManifestationCreate) SetHazardFree(v bool) *ManifestationCreate {
+	_c.mutation.SetHazardFree(v)
+	return _c
+}
+
+// SetNillableHazardFree sets the "hazard_free" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableHazardFree(v *bool) *ManifestationCreate {
+	if v != nil {
+		_c.SetHazardFree(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ManifestationCreate) SetID(v uuid.UUID) *ManifestationCreate {
 	_c.mutation.SetID(v)
@@ -338,6 +395,18 @@ func (_c *ManifestationCreate) defaults() error {
 		v := manifestation.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.ReadableWithoutSight(); !ok {
+		v := manifestation.DefaultReadableWithoutSight
+		_c.mutation.SetReadableWithoutSight(v)
+	}
+	if _, ok := _c.mutation.PrerecordedAudio(); !ok {
+		v := manifestation.DefaultPrerecordedAudio
+		_c.mutation.SetPrerecordedAudio(v)
+	}
+	if _, ok := _c.mutation.HazardFree(); !ok {
+		v := manifestation.DefaultHazardFree
+		_c.mutation.SetHazardFree(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if manifestation.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized manifestation.DefaultID (forgotten import ent/runtime?)")
@@ -413,6 +482,15 @@ func (_c *ManifestationCreate) check() error {
 		if err := manifestation.FormatValidator(v); err != nil {
 			return &ValidationError{Name: "format", err: fmt.Errorf(`ent: validator failed for field "Manifestation.format": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ReadableWithoutSight(); !ok {
+		return &ValidationError{Name: "readable_without_sight", err: errors.New(`ent: missing required field "Manifestation.readable_without_sight"`)}
+	}
+	if _, ok := _c.mutation.PrerecordedAudio(); !ok {
+		return &ValidationError{Name: "prerecorded_audio", err: errors.New(`ent: missing required field "Manifestation.prerecorded_audio"`)}
+	}
+	if _, ok := _c.mutation.HazardFree(); !ok {
+		return &ValidationError{Name: "hazard_free", err: errors.New(`ent: missing required field "Manifestation.hazard_free"`)}
 	}
 	return nil
 }
@@ -504,6 +582,22 @@ func (_c *ManifestationCreate) createSpec() (*Manifestation, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Format(); ok {
 		_spec.SetField(manifestation.FieldFormat, field.TypeString, value)
 		_node.Format = value
+	}
+	if value, ok := _c.mutation.Accessibility(); ok {
+		_spec.SetField(manifestation.FieldAccessibility, field.TypeJSON, value)
+		_node.Accessibility = value
+	}
+	if value, ok := _c.mutation.ReadableWithoutSight(); ok {
+		_spec.SetField(manifestation.FieldReadableWithoutSight, field.TypeBool, value)
+		_node.ReadableWithoutSight = value
+	}
+	if value, ok := _c.mutation.PrerecordedAudio(); ok {
+		_spec.SetField(manifestation.FieldPrerecordedAudio, field.TypeBool, value)
+		_node.PrerecordedAudio = value
+	}
+	if value, ok := _c.mutation.HazardFree(); ok {
+		_spec.SetField(manifestation.FieldHazardFree, field.TypeBool, value)
+		_node.HazardFree = value
 	}
 	if nodes := _c.mutation.ExpressionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
