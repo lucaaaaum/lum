@@ -101,6 +101,7 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
+- [ ] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
 - [ ] Average rating of a book, from the readings other users of the instance made visible.
 - [ ] Ratings from other platforms beside the instance's average.
 - [ ] Decide: average rating per Document, Manifestation or Work.
@@ -121,6 +122,9 @@
 - [ ] Users' contributions to the instance's shelves, allowed on each shelf by the administrator (the administrator alone by default).
 - [x] Decide: whether a shelf holds Documents or catalog records (Documents).
 - [ ] Order of a shelf chosen by its owner, instead of the newest first.
+- [ ] "Want to read" shelf that receives the books just added (DESIGN.md R93).
+- [ ] Automatic "Finished" shelf, with a timeline of the books finished (DESIGN.md R94).
+- [ ] Dynamic shelves defined by rules, which can be pinned to the home screen (DESIGN.md R96).
 
 ### Annotations
 
@@ -135,6 +139,7 @@
 - [x] Markdown in notes, drawn without trusting HTML.
 - [x] Export of the user's highlights, notes and bookmarks, of one book or of all, as Markdown and as W3C Web Annotations (JSON-LD).
 - [ ] Export as EPUB Annotations 1.0 (a zipped annotation set per book), once it is a W3C Recommendation.
+- [ ] Export of highlights and notes into an Obsidian vault (DESIGN.md R100).
 - [ ] Import of W3C Web Annotations (JSON-LD), found again in the book by their EPUB CFI or text quote.
 - [ ] PDF annotations exported as XFDF (ISO 19444-1) and written into a copy of the PDF (ISO 32000-2), for PDF readers.
 - [ ] Export of a group's highlights alone, from the group's screen.
@@ -223,6 +228,7 @@
 - [ ] Show the administrator which accounts each invitation link created.
 - [ ] Admin endpoints to change roles and delete accounts.
 - [ ] Revoke tokens on logout and password change.
+- [ ] Sign-in through OpenID Connect (DESIGN.md R99).
 
 ## Catalog
 
@@ -234,12 +240,14 @@
 - [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [x] Fill missing data from external metadata APIs.
 - [ ] Review queue for files that cannot be matched.
+- [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
 - [ ] Decide: review queue item kinds, ownership, accept and reject, API.
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [x] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
 - [x] Metadata source contract in the domain, and the Open Library adapter.
+- [ ] Google Books and Amazon as metadata sources (DESIGN.md R98).
 - [x] Setting that lists the active metadata sources.
 - [ ] User-configurable precedence between file and source data.
 - [ ] Per-user choice of metadata sources, within those the instance enables.
@@ -310,10 +318,19 @@
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
-- [ ] Skeuomorphic theme, as the interface's default look.
+- [ ] Skeuomorphic theme (a wooden bookcase…), optional, never the default look (DESIGN.md R24).
 - [ ] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
+- [ ] Seasonal festive themes (Christmas, Halloween…) turned on by themselves in their season, and turned off as a user setting (DESIGN.md R23).
+- [ ] E-ink theme: black and white, hard shadows, reduced motion and paged menus (DESIGN.md R26).
+- [ ] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31).
+- [ ] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [ ] Settings in two levels: theme, typeface and size up front with ready-made suggestions, everything else in an advanced mode (DESIGN.md R12).
+- [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
+- [ ] Reader profiles and themes exported, imported and shared (DESIGN.md R14).
+- [ ] Any user option turned off by the administrator, and hidden from the interface once off (DESIGN.md R11).
+- [ ] Undo or a trash for everything that deletes (DESIGN.md R80).
 - [x] Interface build and checks in the Nix build and CI.
 - [x] Sign-in, first setup and registration screens.
 - [x] Documents screen: list and upload.
@@ -323,11 +340,17 @@
 - [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
+- [ ] "Reading now" as the home screen, with the books in progress always in view (DESIGN.md R93).
+- [ ] A moment of its own when a book is finished (DESIGN.md R94).
 - [ ] Quotes from great books of world literature on the sign-in screen and while screens load, in the interface's language.
 - [ ] Instance setting to turn the quotes off, and quotes of the administrator's own choosing.
 - [ ] Decide: where the quotes come from (a collection bundled with lum, from public-domain works and translations, or the instance's own catalog).
 - [ ] Author screen: biography, portrait, magnum opus (even when the library does not hold it) and a famous quote.
 - [ ] Grid or list, as a user setting.
+- [ ] Other books by the same author or in the same series shown without leaving the list (DESIGN.md R102).
+- [ ] Search results as a comparison page, with synopsis, rating and series (DESIGN.md R104).
+- [ ] Tags on documents, and a tag browser where each click switches a tag between including and excluding and dropping a book on a tag applies it (DESIGN.md R103).
+- [ ] Books dragged and flung onto a shelf, the gesture's momentum choosing where they land (DESIGN.md R48).
 - [x] Filters on the documents screen, any number of them combined.
 - [x] Shelves in the interface: creating them, putting Documents on them and browsing them.
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
@@ -351,9 +374,16 @@
 - [ ] Instance setting to turn the MCP server off (on by default).
 - [ ] Decide: MCP transport (streamable HTTP in the lum binary, stdio) and authentication (OAuth 2.1 as the MCP specification asks, or personal tokens).
 
+### Integrations
+
+- [ ] OPDS catalog of the documents a user sees (DESIGN.md R99).
+- [ ] Reading progress synced with KOReader (DESIGN.md R99).
+- [ ] Send to Kindle (DESIGN.md R99).
+
 ### Reader
 
 - [ ] One reader for every format, with one adapter per format (EPUB, PDF, plain text, Markdown).
+- [ ] Decide: foliate-js as the base of the renderer (DESIGN.md R75).
 - [x] Book loaded in parts through paginated API requests.
 - [x] Images fetched as they come close to the screen, with their size known beforehand.
 - [x] Fetching ahead (up to 10 pages forward and 5 back by default), as an instance limit and a user setting within it.
@@ -369,6 +399,7 @@
 - [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
+- [ ] Page turned by a click anywhere on either half of the screen, instead of only its outer thirds (DESIGN.md R83).
 - [x] Scrolling mode.
 - [ ] Skeuomorphic 3D scroll (parchment) mode.
 - [ ] Skeuomorphic 3D book, sized after the physical edition.
@@ -400,6 +431,18 @@
 - [ ] Popup as a shared component, reused by the forum and annotations for the passages they cite.
 - [x] Browser back button returns to where a link inside the book was followed from.
 - [x] Warm night theme, as a palette of the reader.
+- [ ] Pure black palette for OLED screens (DESIGN.md R68).
+- [ ] Images dimmed or inverted in night palettes, as a setting of each book (DESIGN.md R68).
+- [ ] Drop caps at the opening of chapters (DESIGN.md R69).
+- [ ] Footer chosen by the reader: time left, chapter, position and the print edition's page (DESIGN.md R70).
+- [ ] Go to a percentage of the book (DESIGN.md R70).
+- [ ] Search inside the book, ignoring accents (DESIGN.md R101).
+- [ ] Dictionary, Wikipedia and a translator offered on a selected word, beside the AI (DESIGN.md R73).
+- [ ] Non-fiction reading mode (DESIGN.md R72).
+- [ ] Reader profile suggested when a new book is opened, accepted or changed by the reader, as a user setting on by default (DESIGN.md R18).
+- [ ] lum reopened on the last book, at its last page (DESIGN.md R19).
+- [ ] Size and position of the reader's panels remembered (DESIGN.md R19).
+- [ ] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.
@@ -409,6 +452,7 @@
 - [ ] "Previously" summary when a book is reopened after a pause.
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
+- [ ] Line ruler shown only while its key is held (DESIGN.md R78).
 - [ ] Read-aloud with the text highlighted as it is read, following EPUB Media Overlays.
 
 ### Desktop and mobile apps
