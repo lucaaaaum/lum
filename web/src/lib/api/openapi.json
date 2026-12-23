@@ -836,7 +836,7 @@
             "type": "string"
           },
           "column_count": {
-            "description": "How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2",
+            "description": "How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages; left out, the profile takes the default, 2",
             "format": "int64",
             "maximum": 4,
             "minimum": 1,
@@ -2570,7 +2570,7 @@
           },
           "column_count": {
             "$ref": "#/components/schemas/ProfileColumnCountDto",
-            "description": "How many columns of text a page shows at most, while the reader turns pages; a screen too narrow for them shows fewer, and a fixed layout, such as a PDF, ignores it"
+            "description": "How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages; a screen too small for them shows fewer"
           },
           "external_link_popups": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
@@ -4220,7 +4220,7 @@
             "type": "string"
           },
           "column_count": {
-            "description": "How many columns of text a page shows at most, while the reader turns pages",
+            "description": "How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages",
             "format": "int64",
             "maximum": 4,
             "minimum": 1,

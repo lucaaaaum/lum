@@ -811,7 +811,8 @@
 	function go(direction) {
 		const s = scroller();
 		if (flow === 'paged') {
-			const target = (fixed ? current : page) + (direction === 'next' ? 1 : -1);
+			const step = (fixed ? columns : 1) * (direction === 'next' ? 1 : -1);
+			const target = (fixed ? current : page) + step;
 			if (target < 0 || target >= (fixed ? pages.length : pageCount())) {
 				post({ type: 'edge', direction });
 			} else if (fixed) {
@@ -1379,7 +1380,7 @@
 	// of it, since a drawn page holds far more memory than its file.
 	const PDF = 'application/pdf';
 	const PAGE_STYLE = `
-.lum-page { position: relative; overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
+.lum-page { overflow: hidden; --scale-round-x: 1px; --scale-round-y: 1px; }
 .lum-page > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none; z-index: 0; mix-blend-mode: multiply;
 	--min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
@@ -1398,6 +1399,7 @@
 	let fixed = false;
 	/** @type {FixedPage[]} */
 	let pages = [];
+	/** When turning pages, the first of the pages on screen, which come `columns` at a time. */
 	let current = 0;
 	/** @type {Promise<any> | null} */
 	let pdfjs = null;
@@ -1472,10 +1474,18 @@
 
 	/** @param {number} index */
 	function turnToPage(index) {
-		current = Math.min(Math.max(index, 0), pages.length - 1);
-		pages.forEach((page, i) => page.element.classList.toggle('lum-current', i === current));
+		const shownIndex = Math.min(Math.max(index, 0), pages.length - 1);
+		current = shownIndex - (shownIndex % columns);
+		pages.forEach((page, i) =>
+			page.element.classList.toggle('lum-current', i >= current && i <= lastTurned())
+		);
 		refreshPages();
 		report();
+	}
+
+	/** The last of the pages on screen when turning pages. */
+	function lastTurned() {
+		return Math.min(current + columns, pages.length) - 1;
 	}
 
 	/** Where a page lies in the document, measured from its top. */
@@ -1486,8 +1496,8 @@
 	}
 
 	// Asks for the pages near the screen, draws those closest to it, and lets
-	// the others go. Pages are asked for and drawn from the one on screen
-	// outwards, forward first, so the page the reader waits for never queues
+	// the others go. Pages are asked for and drawn from those on screen
+	// outwards, forward first, so a page the reader waits for never queues
 	// behind the ones fetched ahead.
 	function refreshPages() {
 		const near = nearbyPages();
@@ -1502,7 +1512,7 @@
 				release(page);
 			}
 		});
-		for (const i of outwards(near.focus, near.fetch)) {
+		for (const i of outwards(near.shown, near.fetch)) {
 			const page = pages[i];
 			if (!page.blob && !page.requested) {
 				page.requested = true;
@@ -1517,13 +1527,13 @@
 		}
 	}
 
-	/** The ranges of pages to fetch and to draw, as first and last indexes, and the page on screen. */
+	/** The ranges of pages on screen, to fetch and to draw, as first and last indexes. */
 	function nearbyPages() {
 		if (flow === 'paged') {
 			return {
-				focus: current,
-				fetch: [current - behind, current + ahead],
-				draw: [current - 1, current + 1]
+				shown: [current, lastTurned()],
+				fetch: [current - behind, lastTurned() + ahead],
+				draw: [current - columns, lastTurned() + columns]
 			};
 		}
 		const s = scroller();
@@ -1531,28 +1541,31 @@
 		/** @param {number} top @param {number} bottom */
 		const within = (top, bottom) => [pageAt(top), pageAt(bottom)];
 		return {
-			focus: pageAt(s.scrollTop),
+			shown: within(s.scrollTop, s.scrollTop),
 			fetch: within(s.scrollTop - behind * screen, s.scrollTop + (ahead + 1) * screen),
 			draw: within(s.scrollTop - screen, s.scrollTop + 2 * screen)
 		};
 	}
 
 	/**
-	 * The indexes of a range, from focus outwards: focus, the next, the one
-	 * before, and so on.
-	 * @param {number} focus
+	 * The indexes of a range, from the pages on screen outwards: those, the
+	 * next, the one before, and so on.
+	 * @param {number[]} shown
 	 * @param {number[]} range
 	 */
-	function outwards(focus, [first, last]) {
+	function outwards([firstShown, lastShown], [first, last]) {
 		const from = Math.max(first, 0);
 		const to = Math.min(last, pages.length - 1);
 		const indexes = [];
-		for (let distance = 0; focus + distance <= to || focus - distance >= from; distance++) {
-			if (focus + distance >= from && focus + distance <= to) {
-				indexes.push(focus + distance);
+		for (let i = firstShown; i <= lastShown; i++) {
+			indexes.push(i);
+		}
+		for (let distance = 1; lastShown + distance <= to || firstShown - distance >= from; distance++) {
+			if (lastShown + distance <= to) {
+				indexes.push(lastShown + distance);
 			}
-			if (distance > 0 && focus - distance >= from && focus - distance <= to) {
-				indexes.push(focus - distance);
+			if (firstShown - distance >= from) {
+				indexes.push(firstShown - distance);
 			}
 		}
 		return indexes;
@@ -1676,11 +1689,13 @@
 		}
 	}
 
-	// The place is the page at the top of the screen, and how far into it the
-	// screen starts and ends; at the bottom of the book, the last page.
+	// When turning pages, the place goes from the first page on screen to the end
+	// of the last. When scrolling, it is the page at the top of the screen, and
+	// how far into it the screen starts and ends; at the bottom of the book, the
+	// last page.
 	function pagePosition() {
 		if (flow === 'paged') {
-			return { unit: pages[current]?.id, at: 0, end: 1, left: pages.length - current - 1, passed: current };
+			return { unit: pages[current]?.id, last: pages[lastTurned()]?.id, at: 0, end: 1 };
 		}
 		const s = scroller();
 		const bottom = s.scrollTop + window.innerHeight;
@@ -1688,7 +1703,8 @@
 		const box = boundsOf(index);
 		/** @param {number} y */
 		const share = (y) => Math.min(1, Math.max(0, (y - box.top) / box.height));
-		return { unit: pages[index]?.id, at: share(s.scrollTop), end: share(bottom), left: 0, passed: 0 };
+		const unit = pages[index]?.id;
+		return { unit, last: unit, at: share(s.scrollTop), end: share(bottom) };
 	}
 
 	// Highlights are painted with the CSS Custom Highlight API, which colors
@@ -2108,7 +2124,7 @@
 		return best < 0 ? null : rangeOf(flat, best, best + exact.length);
 	}
 
-	/** Tells the interface where the marked annotations on screen are: the column each is in, and that column's right edge. */
+	/** Tells the interface where the marked annotations on screen are: the column each is in, and that column's edges. */
 	function reportMarks() {
 		if (!shown) {
 			return;
@@ -2121,23 +2137,25 @@
 			const range = ranges.get(annotation.id);
 			const rect = range && hasPageOnScreen(annotation.unit) ? firstOnScreen(range) : null;
 			if (rect || (annotation.bookmark && !range && placeOnScreen(annotation))) {
-				const column = rect ? columnOf(rect) : 0;
 				marks.push({
 					id: annotation.id,
 					top: rect?.top ?? 0,
-					column,
-					edge: edgeOf(annotation.unit, column)
+					...(fixed ? pageColumn(annotation.unit) : textColumn(rect))
 				});
 			}
 		}
 		post({ type: 'marks', marks });
 	}
 
-	// When turning pages, the pages of a fixed layout lie over one another and
-	// only one shows.
+	// When turning pages, the pages of a fixed layout lie over one another, and
+	// only those turned to show.
 	/** @param {string} unit */
 	function hasPageOnScreen(unit) {
-		return !fixed || flow === 'scrolled' || pages[current]?.id === unit;
+		return (
+			!fixed ||
+			flow === 'scrolled' ||
+			pages.slice(current, current + columns).some((page) => page.id === unit)
+		);
 	}
 
 	/** @param {Range} range */
@@ -2178,26 +2196,28 @@
 	/** Whether a place without text, such as a page of images, is on screen. */
 	/** @param {Annotation} annotation */
 	function placeOnScreen({ unit, at }) {
+		if (fixed && flow === 'paged') {
+			return hasPageOnScreen(unit);
+		}
 		const place = position();
 		const here = 'unit' in place ? place.unit : shownUnit;
 		return unit === here && at >= place.at - 1e-4 && (at < place.end - 1e-4 || place.end >= 1);
 	}
 
-	/** @param {DOMRect} rect */
-	function columnOf(rect) {
-		const column = Math.floor(((rect.left + rect.right) / 2 / window.innerWidth) * columns);
-		return Math.min(Math.max(column, 0), columns - 1);
+	/** Each page of a fixed layout is a column of the screen. */
+	/** @param {string} unit */
+	function pageColumn(unit) {
+		const index = pages.findIndex((page) => page.id === unit);
+		const { left, right } = pages[index].element.getBoundingClientRect();
+		return { column: flow === 'paged' ? index - current : 0, left, right };
 	}
 
-	/**
-	 * @param {string} unit
-	 * @param {number} column
-	 */
-	function edgeOf(unit, column) {
-		const page = fixed ? pages.find((page) => page.id === unit) : null;
-		return page
-			? page.element.getBoundingClientRect().right
-			: ((column + 1) * window.innerWidth) / columns;
+	/** @param {DOMRect | null} rect */
+	function textColumn(rect) {
+		const width = window.innerWidth / columns;
+		const middle = rect ? (rect.left + rect.right) / 2 : 0;
+		const column = Math.min(Math.max(Math.floor(middle / width), 0), columns - 1);
+		return { column, left: column * width, right: (column + 1) * width };
 	}
 
 	/**

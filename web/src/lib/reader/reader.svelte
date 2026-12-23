@@ -12,7 +12,9 @@
 	export type Place = {
 		unitId: string;
 		index: number;
-		/** How far into the unit the screen starts and ends, from 0 to 1. */
+		/** The unit the screen ends in, another one only when it shows several pages of a fixed layout. */
+		lastIndex: number;
+		/** How far into the first unit the screen starts, and into the last it ends, from 0 to 1. */
 		at: number;
 		end: number;
 	} & TextAnchor;
@@ -34,6 +36,8 @@
 		isDark,
 		longestLineOf,
 		narrowestColumnOf,
+		pageGap,
+		pagesThatFit,
 		textSizeOf,
 		type Typography
 	} from './typography.js';
@@ -65,7 +69,7 @@
 		flow: Flow;
 		/** Which page turning the wheel down shows while turning pages. */
 		wheelPaging: WheelPaging;
-		/** How many columns a page of a reflowable book shows, where they fit. */
+		/** How many columns of text, or pages of a fixed layout, show at once, where they fit. */
 		columnCount: number;
 		/** How the text and the page look; a fixed layout takes only the page's color. */
 		typography: Typography;
@@ -113,9 +117,19 @@
 	let areaWidth = $state(0);
 	let areaHeight = $state(0);
 	let narrowest = $state(0);
-	const columns = $derived(
-		book.fixed || flow !== 'paged' ? 1 : columnsThatFit(columnCount, areaWidth, narrowest)
-	);
+	const typicalPage = $derived(book.typicalPage);
+	const columns = $derived.by(() => {
+		if (flow !== 'paged') {
+			return 1;
+		}
+		return book.fixed
+			? pagesThatFit(
+					Math.min(columnCount, Math.max(book.readingOrder.length, 1)),
+					{ width: areaWidth, height: areaHeight },
+					typicalPage
+				)
+			: columnsThatFit(columnCount, areaWidth, narrowest);
+	});
 	let ready = $state(false);
 	let current = -1;
 	let queued: (() => void) | undefined;
@@ -186,30 +200,34 @@ ${images}`;
 		return `scrollbar-width: thin; scrollbar-color: color-mix(in srgb, ${colors.text} 30%, transparent) transparent;`;
 	}
 
-	// A fixed page fits the screen when turning pages, and the screen's width
-	// when scrolling, though never past 125% of its size, as PDF.js's automatic
+	// Fixed pages fit the screen when turning them, and the screen's width when
+	// scrolling, though never past 125% of its size, as PDF.js's automatic
 	// zoom does, so a wide screen does not blow a small page up.
 	//
-	// While there are notes to show, a page without room for them on its right
+	// Pages not turned to keep their size, out of the row, so those close to the
+	// screen can be drawn before they show.
+	//
+	// While there are notes to show, a page alone without room for them on its right
 	// moves left by what it lacks, when the space on both sides is enough.
 	function fixedStyles(flow: Flow, besideNotes: boolean): string {
-		const room = `calc((100vw - ${
+		const width =
 			flow === 'paged'
-				? 'min(100vw - 2rem, (100vh - 2rem) * var(--width) / var(--height))'
-				: 'min(100vw - 2rem, var(--width) * 1.25px)'
-		}) / 2)`;
-		const shift = besideNotes
-			? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
-			: '';
+				? `min((100vw - ${(columns + 1) * pageGap}px) / ${columns}, (100vh - ${2 * pageGap}px) * var(--width) / var(--height))`
+				: `min(100vw - ${2 * pageGap}px, var(--width) * 1.25px)`;
+		const room = `calc((100vw - ${width}) / 2)`;
+		const shift =
+			besideNotes && columns === 1
+				? `.lum-page { --room: ${room}; translate: calc(-1 * min(max(0px, ${noteRoom}px - var(--room)), max(0px, (2 * var(--room) - 1rem - ${noteRoom}px) * 1000))); }`
+				: '';
 		const layout =
 			flow === 'paged'
 				? `:root { height: 100vh; overflow: hidden; }
-.lum-pages { display: grid; height: 100vh; place-items: center; }
-.lum-page { grid-area: 1 / 1; visibility: hidden; width: min(calc(100vw - 2rem), calc((100vh - 2rem) * var(--width) / var(--height))); }
-.lum-page.lum-current { visibility: visible; }`
+.lum-pages { display: flex; justify-content: center; align-items: center; gap: ${pageGap}px; height: 100vh; }
+.lum-page { position: absolute; visibility: hidden; flex: none; width: ${width}; }
+.lum-page.lum-current { position: relative; visibility: visible; }`
 				: `:root { overflow-y: auto; ${scrollbar()} }
-.lum-pages { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1rem; }
-.lum-page { width: min(100%, calc(var(--width) * 1.25px)); }`;
+.lum-pages { display: flex; flex-direction: column; align-items: center; gap: ${pageGap}px; padding: ${pageGap}px; }
+.lum-page { position: relative; width: min(100%, calc(var(--width) * 1.25px)); }`;
 		return `@layer reader {
 :root { background: ${colors.background}; color: ${colors.text}; }
 body { margin: 0; }
@@ -332,7 +350,7 @@ ${layout}
 		}
 	});
 
-	type Mark = { id: string; top: number; column: number; edge: number };
+	type Mark = { id: string; top: number; column: number; left: number; right: number };
 	let marks = $state.raw<Mark[]>([]);
 
 	const marked = $derived(
@@ -362,10 +380,10 @@ ${layout}
 			side: sideOf(column),
 			notes: marked
 				.filter((mark) => mark.annotation.motivation !== 'bookmarking' && mark.column === column)
-				.map(({ annotation, top, edge }): PlacedNote => ({
+				.map(({ annotation, top, left, right }): PlacedNote => ({
 					annotation,
 					top,
-					edge: sideOf(column) === 'left' ? frameLeft : frameLeft + edge
+					edge: frameLeft + edgeOf(sideOf(column), left, right)
 				}))
 		}))
 	);
@@ -378,13 +396,21 @@ ${layout}
 		return column === 0 ? 'left' : 'gutter';
 	}
 
+	function edgeOf(side: NoteSide, left: number, right: number): number {
+		if (side === 'left') {
+			return left;
+		}
+		return side === 'gutter' && book.fixed ? right + pageGap / 2 : right;
+	}
+
 	function marksOf(value: unknown): Mark[] {
 		return (Array.isArray(value) ? value : []).filter(
 			(mark) =>
 				typeof mark?.id === 'string' &&
 				typeof mark.top === 'number' &&
 				typeof mark.column === 'number' &&
-				typeof mark.edge === 'number'
+				typeof mark.left === 'number' &&
+				typeof mark.right === 'number'
 		);
 	}
 
@@ -477,6 +503,7 @@ ${layout}
 				onplace({
 					unitId: unit.id,
 					index: current,
+					lastIndex: book.fixed ? book.indexOf(message.last) : current,
 					at: message.at,
 					end: message.end,
 					cfi: message.cfi,
@@ -730,8 +757,8 @@ ${layout}
 	// changes re-lay it out where the reader is.
 	let applied: string | undefined;
 	$effect(() => {
-		const text = book.fixed ? [hasNotes, colors] : [columns, typography];
-		const chosen = JSON.stringify([flow, wheelPaging, ahead, behind, text]);
+		const look = book.fixed ? [hasNotes, colors] : typography;
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {

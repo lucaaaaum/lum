@@ -313,7 +313,9 @@
 - [x] PDF pages drawn by PDF.js inside the sandboxed frame, with their text selectable.
 - [x] PDF pages fitting the screen when turning pages, and its width up to 125% of their size when scrolling.
 - [ ] PDF page zoom, as a profile setting.
-- [ ] Two pages side by side on wide screens, as a profile setting.
+- [x] Up to four pages of a PDF side by side, by the same profile setting as the columns of text.
+- [ ] First page of a PDF alone, so facing pages pair as in print, as a profile setting.
+- [ ] Decide: one setting for columns of text and pages of a PDF, or one for each.
 - [x] Two, three or four columns of text at once in the reader, instead of only one, as a profile setting.
 - [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.

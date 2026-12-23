@@ -13,7 +13,7 @@ type ProfileDto struct {
 	Name               string                `json:"name" doc:"Name the user gave the profile, such as the device it is for"`
 	Flow               ProfileFlowDto        `json:"flow" doc:"How the reader moves through a book: pages turned one at a time, or continuous scrolling"`
 	WheelPaging        ProfileWheelPagingDto `json:"wheel_paging" doc:"Which page turning the mouse wheel down shows while the reader turns pages: the next one, the previous one, or none; scrolling leaves the wheel to the browser"`
-	ColumnCount        ProfileColumnCountDto `json:"column_count" doc:"How many columns of text a page shows at most, while the reader turns pages; a screen too narrow for them shows fewer, and a fixed layout, such as a PDF, ignores it"`
+	ColumnCount        ProfileColumnCountDto `json:"column_count" doc:"How many columns of text, or pages of a fixed layout such as a PDF, show at once at most, while the reader turns pages; a screen too small for them shows fewer"`
 	FontSize           ProfileFontSizeDto    `json:"font_size" doc:"Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"`
 	LineHeight         ProfileLineHeightDto  `json:"line_height" doc:"Distance between the lines of text, as a multiple of its size (CSS line-height); a fixed layout, such as a PDF, ignores it"`
 	Typeface           ProfileTypefaceDto    `json:"typeface" doc:"Typeface of the text: the system's serif or sans serif, one lum brings, or the one the book chose; a fixed layout, such as a PDF, ignores it"`

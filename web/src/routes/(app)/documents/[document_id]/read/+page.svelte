@@ -164,7 +164,7 @@
 		}
 	}
 
-	const progress = $derived(book && place ? book.progress(place.index, place.end) : 0);
+	const progress = $derived(book && place ? book.progress(place.lastIndex, place.end) : 0);
 	const heading = $derived(book && place ? book.headingAt(place.index) : undefined);
 	const percent = $derived(
 		new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(
@@ -302,7 +302,7 @@
 		}
 		if (!comparedOnOpening) {
 			comparedOnOpening = true;
-			tracker?.compare(position, false);
+			tracker?.compare(position, pagesOf(reached), false);
 		}
 		tracker?.placed(position);
 	}
@@ -313,14 +313,21 @@
 		if (!book) {
 			return undefined;
 		}
-		const atEnd = book.neighbor(reached.index, 1) === undefined && reached.end >= 0.999;
+		const atEnd = book.neighbor(reached.lastIndex, 1) === undefined && reached.end >= 0.999;
 		return {
 			unit_id: reached.unitId,
 			cfi: reached.cfi || undefined,
 			text: reached.text || undefined,
 			progression: Math.min(1, Math.max(0, reached.at)),
-			total_progression: atEnd ? 1 : Math.min(book.progress(reached.index, reached.end), 0.999)
+			total_progression: atEnd ? 1 : Math.min(book.progress(reached.lastIndex, reached.end), 0.999)
 		};
+	}
+
+	/** The pages on screen when it shows several at once. */
+	function pagesOf({ index, lastIndex }: Place): string[] {
+		return index === lastIndex || !book
+			? []
+			: book.readingOrder.slice(index, lastIndex + 1).map(({ id }) => id);
 	}
 
 	// Another device may have read on while this page was hidden; saving
@@ -331,7 +338,7 @@
 		} else if (place) {
 			const position = positionOf(place);
 			if (position) {
-				tracker?.compare(position, true);
+				tracker?.compare(position, pagesOf(place), true);
 			}
 		}
 	}

@@ -171,7 +171,7 @@
 	"reader_scrolled": "Rolagem",
 	"reader_scrolled_hint": "Role por cada capítulo.",
 	"reader_columns": "Colunas",
-	"reader_columns_hint": "Quantas colunas de texto cada página mostra, no máximo. As páginas de um PDF ficam como são.",
+	"reader_columns_hint": "Quantas colunas de texto aparecem ao mesmo tempo, no máximo. Em um PDF, quantas páginas inteiras, lado a lado.",
 	"reader_columns_fewer": "Com o texto neste tamanho, cabem nesta tela menos colunas do que as {chosen} escolhidas: {shown}.",
 	"reader_wheel_paging": "Roda do mouse",
 	"reader_wheel_paging_hint": "Para que lado a roda do mouse ou o touchpad vira as páginas.",
