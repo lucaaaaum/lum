@@ -2,6 +2,7 @@
 	import './layout.css';
 	import { afterNavigate } from '$app/navigation';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
+	import { Tooltip } from 'bits-ui';
 	import { queryClient } from '#lib/api/queries.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import LiveRegions from '#lib/components/live-regions.svelte';
@@ -33,6 +34,8 @@
 
 <SkipLink target="content" label={m.skip_to_content()} />
 <QueryClientProvider client={queryClient}>
-	{@render children()}
+	<Tooltip.Provider>
+		{@render children()}
+	</Tooltip.Provider>
 </QueryClientProvider>
 <LiveRegions />

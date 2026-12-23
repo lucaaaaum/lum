@@ -1,0 +1,64 @@
+package handlers
+
+import (
+	"net/http"
+	"testing"
+
+	"lum/internal/domain/auth"
+)
+
+func TestKeyboardShortcutsAreUserSettings(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+
+	settings := decode[map[string]any](t, api.Get("/users/me/settings", machado))
+	if settings["single_key_shortcuts"] != true {
+		t.Errorf("single_key_shortcuts = %v, want true by default", settings["single_key_shortcuts"])
+	}
+	if keys, ok := settings["shortcut_keys"].(map[string]any); !ok || len(keys) != 0 {
+		t.Errorf("shortcut_keys = %v, want an empty object by default", settings["shortcut_keys"])
+	}
+
+	changed := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{
+		"single_key_shortcuts": false,
+		"shortcut_keys":        map[string]string{"contents": "Alt+t", "go_documents": "g d"},
+	}))
+	keys, _ := changed["shortcut_keys"].(map[string]any)
+	if changed["single_key_shortcuts"] != false || keys["contents"] != "Alt+t" || keys["go_documents"] != "g d" {
+		t.Errorf("settings = %v, want the shortcuts saved", changed)
+	}
+
+	other := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"resume_abandoned_readings": false}))
+	if kept, _ := other["shortcut_keys"].(map[string]any); kept["contents"] != "Alt+t" {
+		t.Errorf("shortcut_keys = %v, want them kept by a change that leaves them out", other["shortcut_keys"])
+	}
+
+	reset := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"shortcut_keys": map[string]string{}}))
+	if left, _ := reset["shortcut_keys"].(map[string]any); len(left) != 0 {
+		t.Errorf("shortcut_keys = %v, want every action back to its default", reset["shortcut_keys"])
+	}
+
+	for name, keys := range map[string]map[string]string{
+		"not an action":       {"Contents!": "t"},
+		"empty keys":          {"contents": ""},
+		"a control character": {"contents": "t\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			response := api.Patch("/users/me/settings", machado, map[string]any{"shortcut_keys": keys})
+			if response.Code != http.StatusUnprocessableEntity {
+				t.Errorf("status = %d, want 422", response.Code)
+			}
+		})
+	}
+}
+
+func TestKeyboardShortcutsAreSavedWithTheFirstSettings(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	ada := registerAndLogin(t, api, "ada", nil)
+	saved := decode[map[string]any](t, api.Patch("/users/me/settings", ada, map[string]any{
+		"shortcut_keys": map[string]string{"help": "Shift+?"},
+	}))
+	if keys, _ := saved["shortcut_keys"].(map[string]any); keys["help"] != "Shift+?" || saved["single_key_shortcuts"] != true {
+		t.Errorf("settings = %v, want the keys saved with every other default", saved)
+	}
+}

@@ -29,6 +29,9 @@
 		instance: string;
 	} = $props();
 
+	// The controls stay enabled while a change saves: disabling the one just
+	// pressed would take focus from it (WCAG 2.4.3), and each change saves in
+	// turn.
 	const update = createMutation(() => ({
 		mutationFn: (changes: ReadingChanges) => updateReading(documentId, changes)
 	}));
@@ -49,7 +52,6 @@
 					size="sm"
 					variant={reading.status === status ? 'default' : 'outline'}
 					aria-pressed={reading.status === status}
-					disabled={update.isPending}
 					onclick={() => chose(status)}
 				>
 					{statusLabel(status)}
@@ -61,18 +63,13 @@
 	<div class="grid gap-2">
 		<span class="text-sm font-medium">{m.rating()}</span>
 		<div class="flex items-center gap-2">
-			<RatingStars
-				value={reading.rating}
-				disabled={update.isPending}
-				onchange={(rating) => update.mutate({ rating })}
-			/>
+			<RatingStars value={reading.rating} onchange={(rating) => update.mutate({ rating })} />
 			{#if reading.rating}
 				<Button
 					variant="ghost"
 					size="icon"
 					class="size-7"
 					aria-label={m.rating_clear()}
-					disabled={update.isPending}
 					onclick={() => update.mutate({ clear: ['rating'] })}
 				>
 					<X />
@@ -87,7 +84,6 @@
 				id="reading-visibility-{documentId}"
 				class="mt-0.5"
 				checked={reading.visibility === 'public'}
-				disabled={update.isPending}
 				onCheckedChange={(checked) => update.mutate({ visibility: checked ? 'public' : 'private' })}
 			/>
 			<div class="grid gap-1">

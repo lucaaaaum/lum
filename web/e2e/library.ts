@@ -15,16 +15,25 @@ export const en: Record<string, string> = JSON.parse(
 	readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')
 );
 
+/** A member who reads, Ada Lovelace, whose settings the tests may change. */
+export const reader = {
+	username: 'ada',
+	password: 'notes-on-the-analytical-engine',
+	name: 'Ada Lovelace'
+};
+
 export const stateFile = fileURLToPath(new URL('.state/library.json', import.meta.url));
 
 export const library = {
-	storageState: fileURLToPath(new URL('.state/session.json', import.meta.url))
+	storageState: fileURLToPath(new URL('.state/session.json', import.meta.url)),
+	readerState: fileURLToPath(new URL('.state/reader.json', import.meta.url))
 };
 
 /** What the setup created, by id. */
 export type Library = {
 	token: string;
 	documentId: string;
+	secondDocumentId: string;
 	shelfId: string;
 	collectionId: string;
 	profileId: string;

@@ -28,6 +28,27 @@
 		children: Snippet;
 	} = $props();
 
+	let element = $state<HTMLElement>();
+
+	// A popup the user acts in hands focus back, when it closes, to what had
+	// it before: the control that opened it, or the book's frame for one opened
+	// from a selection, so focus is never lost to the page's start.
+	$effect(() => {
+		if (role !== 'dialog') {
+			return;
+		}
+		const opener = document.activeElement as HTMLElement | null;
+		return () => {
+			const lost =
+				!document.activeElement ||
+				document.activeElement === document.body ||
+				element?.contains(document.activeElement);
+			if (lost && opener?.isConnected && opener !== document.body) {
+				opener.focus({ preventScroll: true });
+			}
+		};
+	});
+
 	const margin = 8;
 	let width = $state(0);
 	let height = $state(0);
@@ -61,6 +82,7 @@
 />
 
 <div
+	bind:this={element}
 	{role}
 	aria-label={label}
 	class={[

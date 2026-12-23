@@ -42,6 +42,7 @@ import (
 	"lum/internal/domain/catalog"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/reader"
 	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
@@ -29880,6 +29881,8 @@ type UserSettingsMutation struct {
 	addreader_fetch_ahead         *int
 	reader_fetch_behind           *int
 	addreader_fetch_behind        *int
+	single_key_shortcuts          *bool
+	shortcut_keys                 *keyboard.Keys
 	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
@@ -30529,6 +30532,91 @@ func (m *UserSettingsMutation) ResetReaderFetchBehind() {
 	delete(m.clearedFields, usersettings.FieldReaderFetchBehind)
 }
 
+// SetSingleKeyShortcuts sets the "single_key_shortcuts" field.
+func (m *UserSettingsMutation) SetSingleKeyShortcuts(b bool) {
+	m.single_key_shortcuts = &b
+}
+
+// SingleKeyShortcuts returns the value of the "single_key_shortcuts" field in the mutation.
+func (m *UserSettingsMutation) SingleKeyShortcuts() (r bool, exists bool) {
+	v := m.single_key_shortcuts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSingleKeyShortcuts returns the old "single_key_shortcuts" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldSingleKeyShortcuts(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSingleKeyShortcuts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSingleKeyShortcuts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSingleKeyShortcuts: %w", err)
+	}
+	return oldValue.SingleKeyShortcuts, nil
+}
+
+// ResetSingleKeyShortcuts resets all changes to the "single_key_shortcuts" field.
+func (m *UserSettingsMutation) ResetSingleKeyShortcuts() {
+	m.single_key_shortcuts = nil
+}
+
+// SetShortcutKeys sets the "shortcut_keys" field.
+func (m *UserSettingsMutation) SetShortcutKeys(k keyboard.Keys) {
+	m.shortcut_keys = &k
+}
+
+// ShortcutKeys returns the value of the "shortcut_keys" field in the mutation.
+func (m *UserSettingsMutation) ShortcutKeys() (r keyboard.Keys, exists bool) {
+	v := m.shortcut_keys
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShortcutKeys returns the old "shortcut_keys" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldShortcutKeys(ctx context.Context) (v keyboard.Keys, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShortcutKeys is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShortcutKeys requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShortcutKeys: %w", err)
+	}
+	return oldValue.ShortcutKeys, nil
+}
+
+// ClearShortcutKeys clears the value of the "shortcut_keys" field.
+func (m *UserSettingsMutation) ClearShortcutKeys() {
+	m.shortcut_keys = nil
+	m.clearedFields[usersettings.FieldShortcutKeys] = struct{}{}
+}
+
+// ShortcutKeysCleared returns if the "shortcut_keys" field was cleared in this mutation.
+func (m *UserSettingsMutation) ShortcutKeysCleared() bool {
+	_, ok := m.clearedFields[usersettings.FieldShortcutKeys]
+	return ok
+}
+
+// ResetShortcutKeys resets all changes to the "shortcut_keys" field.
+func (m *UserSettingsMutation) ResetShortcutKeys() {
+	m.shortcut_keys = nil
+	delete(m.clearedFields, usersettings.FieldShortcutKeys)
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -30639,7 +30727,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -30679,6 +30767,12 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.reader_fetch_behind != nil {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.single_key_shortcuts != nil {
+		fields = append(fields, usersettings.FieldSingleKeyShortcuts)
+	}
+	if m.shortcut_keys != nil {
+		fields = append(fields, usersettings.FieldShortcutKeys)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -30716,6 +30810,10 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ReaderFetchAhead()
 	case usersettings.FieldReaderFetchBehind:
 		return m.ReaderFetchBehind()
+	case usersettings.FieldSingleKeyShortcuts:
+		return m.SingleKeyShortcuts()
+	case usersettings.FieldShortcutKeys:
+		return m.ShortcutKeys()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -30753,6 +30851,10 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldReaderFetchAhead(ctx)
 	case usersettings.FieldReaderFetchBehind:
 		return m.OldReaderFetchBehind(ctx)
+	case usersettings.FieldSingleKeyShortcuts:
+		return m.OldSingleKeyShortcuts(ctx)
+	case usersettings.FieldShortcutKeys:
+		return m.OldShortcutKeys(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -30855,6 +30957,20 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReaderFetchBehind(v)
 		return nil
+	case usersettings.FieldSingleKeyShortcuts:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSingleKeyShortcuts(v)
+		return nil
+	case usersettings.FieldShortcutKeys:
+		v, ok := value.(keyboard.Keys)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShortcutKeys(v)
+		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
 		if !ok {
@@ -30925,6 +31041,9 @@ func (m *UserSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(usersettings.FieldReaderFetchBehind) {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.FieldCleared(usersettings.FieldShortcutKeys) {
+		fields = append(fields, usersettings.FieldShortcutKeys)
+	}
 	if m.FieldCleared(usersettings.FieldInterfaceLanguage) {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -30947,6 +31066,9 @@ func (m *UserSettingsMutation) ClearField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ClearReaderFetchBehind()
+		return nil
+	case usersettings.FieldShortcutKeys:
+		m.ClearShortcutKeys()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ClearInterfaceLanguage()
@@ -30997,6 +31119,12 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ResetReaderFetchBehind()
+		return nil
+	case usersettings.FieldSingleKeyShortcuts:
+		m.ResetSingleKeyShortcuts()
+		return nil
+	case usersettings.FieldShortcutKeys:
+		m.ResetShortcutKeys()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()

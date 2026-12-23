@@ -3669,6 +3669,17 @@
           "resume_abandoned_readings": {
             "description": "Whether opening a document the user abandoned marks it as being read again",
             "type": "boolean"
+          },
+          "shortcut_keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The keys the user chose for the interface's actions, by action, such as {\"contents\": \"Alt+t\"} or {\"go_documents\": \"g d\"}; an action left out keeps the interface's default",
+            "type": "object"
+          },
+          "single_key_shortcuts": {
+            "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3681,7 +3692,9 @@
           "resume_abandoned_readings",
           "new_collections_of_book",
           "reader_fetch_ahead",
-          "reader_fetch_behind"
+          "reader_fetch_behind",
+          "single_key_shortcuts",
+          "shortcut_keys"
         ],
         "type": "object"
       },
@@ -4598,6 +4611,17 @@
           },
           "resume_abandoned_readings": {
             "description": "Whether opening a document the user abandoned marks it as being read again",
+            "type": "boolean"
+          },
+          "shortcut_keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default",
+            "type": "object"
+          },
+          "single_key_shortcuts": {
+            "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
             "type": "boolean"
           }
         },

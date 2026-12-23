@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
+	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
 	import { announced } from '#lib/announcer.svelte.js';
 	import SkipLink from '#lib/components/skip-link.svelte';
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
@@ -58,7 +60,7 @@
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
-	import { Book, type Heading } from '#lib/reader/book.js';
+	import { Book, flatten, type Heading } from '#lib/reader/book.js';
 	import {
 		deviceProfile,
 		othersAnnotations,
@@ -501,8 +503,41 @@
 		}
 	}
 
+	function chapter(step: 1 | -1) {
+		if (!book || !place) {
+			return;
+		}
+		const entries = flatten(publication.data?.table_of_contents ?? []).filter(
+			(entry) => entry.unit_id && book!.indexOf(entry.unit_id) >= 0
+		);
+		const current = heading ? entries.indexOf(heading) : -1;
+		const to =
+			step > 0
+				? (entries
+						.slice(current + 1)
+						.find((entry) => book!.indexOf(entry.unit_id!) > place!.index) ?? entries[current + 1])
+				: entries[current - 1];
+		if (to) {
+			open(to);
+		}
+	}
+
+	$effect(() => shortcut('next_chapter', () => chapter(1)));
+	$effect(() => shortcut('previous_chapter', () => chapter(-1)));
+	$effect(() => shortcut('contents', () => (contentsOpen = true)));
+	$effect(() => shortcut('annotations', () => (annotationsOpen = true)));
+	$effect(() => shortcut('profiles', () => profile && (settingsOpen = true)));
+	$effect(() =>
+		shortcut('bookmark', () => {
+			if (place && ownAnnotations.data && !toggleBookmark.isPending) {
+				toggleBookmark.mutate();
+			}
+		})
+	);
+
 	function pressed(event: KeyboardEvent) {
-		const target = event.target as HTMLElement | null;
+		// A key handed on by the book's frame comes from the window itself.
+		const target = event.target instanceof Element ? event.target : null;
 		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
 			return;
 		}
@@ -580,25 +615,44 @@
 				</span>{/if}
 		</div>
 
-		<Button
-			variant="ghost"
-			size="icon"
-			aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
-			aria-pressed={bookmarksShown.length > 0}
-			disabled={!place || !ownAnnotations.data || toggleBookmark.isPending}
-			onclick={() => toggleBookmark.mutate()}
+		<ShortcutTooltip
+			action="bookmark"
+			label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
 		>
-			<Bookmark class={[bookmarksShown.length > 0 && 'fill-current']} />
-		</Button>
+			{#snippet trigger(hint)}
+				<Button
+					{...hint}
+					variant="ghost"
+					size="icon"
+					aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
+					aria-pressed={bookmarksShown.length > 0}
+					aria-keyshortcuts={ariaKeys('bookmark')}
+					disabled={!place || !ownAnnotations.data || toggleBookmark.isPending}
+					onclick={() => toggleBookmark.mutate()}
+				>
+					<Bookmark class={[bookmarksShown.length > 0 && 'fill-current']} />
+				</Button>
+			{/snippet}
+		</ShortcutTooltip>
 
 		<Sheet.Root bind:open={annotationsOpen}>
-			<Sheet.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.annotations()}>
-						<Highlighter />
-					</Button>
+			<ShortcutTooltip action="annotations" label={m.annotations()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.annotations()}
+								aria-keyshortcuts={ariaKeys('annotations')}
+							>
+								<Highlighter />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="left" class="overflow-y-auto sm:max-w-md">
 				<Sheet.Header>
 					<Sheet.Title>{m.annotations()}</Sheet.Title>
@@ -703,13 +757,23 @@
 		</Popover.Root>
 
 		<Sheet.Root bind:open={contentsOpen}>
-			<Sheet.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.reader_contents()}>
-						<List />
-					</Button>
+			<ShortcutTooltip action="contents" label={m.reader_contents()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.reader_contents()}
+								aria-keyshortcuts={ariaKeys('contents')}
+							>
+								<List />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="left" class="overflow-y-auto">
 				<Sheet.Header>
 					<Sheet.Title>{m.reader_contents()}</Sheet.Title>
@@ -725,13 +789,23 @@
 		</Sheet.Root>
 
 		<Sheet.Root bind:open={settingsOpen}>
-			<Sheet.Trigger disabled={!profile}>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.reader_settings()}>
-						<Type />
-					</Button>
+			<ShortcutTooltip action="profiles" label={m.reader_settings()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint} disabled={!profile}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.reader_settings()}
+								aria-keyshortcuts={ariaKeys('profiles')}
+							>
+								<Type />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="right" class="overflow-y-auto">
 				<Sheet.Header>
 					<Sheet.Title>{m.reader_settings()}</Sheet.Title>
@@ -922,6 +996,7 @@
 			current={profile?.id}
 			onchosen={chosen}
 			oncancel={profile ? () => (choosing = false) : undefined}
+			back={documentPage}
 		/>
 	</main>
 

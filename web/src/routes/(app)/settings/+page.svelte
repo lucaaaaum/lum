@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ShortcutSettings from '#lib/components/shortcut-settings.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -23,7 +24,8 @@
 
 	type Settings = Omit<components['schemas']['SettingsDto'], '$schema'>;
 	// An empty language leaves it to each device, as the API takes it.
-	type Draft = Required<Settings>;
+	// The shortcuts save as they change, on their own section.
+	type Draft = Required<Omit<Settings, 'single_key_shortcuts' | 'shortcut_keys'>>;
 
 	const server = createQuery(serverQuery);
 	const instance = $derived(server.data?.name ?? 'lum');
@@ -284,6 +286,8 @@
 			</div>
 		</form>
 	{/if}
+
+	<ShortcutSettings />
 
 	<ProfileList />
 </div>
