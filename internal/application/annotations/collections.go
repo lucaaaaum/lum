@@ -10,6 +10,7 @@ import (
 	"lum/ent"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/collectionentry"
 	"lum/ent/predicate"
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/domain/catalog"
@@ -21,8 +22,8 @@ type CollectionSort string
 const (
 	// CollectionSortName goes by name.
 	CollectionSortName CollectionSort = "name"
-	// CollectionSortRecent starts with the one that holds the last highlight
-	// made, a new one counting from its creation.
+	// CollectionSortRecent starts with the one a highlight was last put in, a
+	// new one counting from its creation.
 	CollectionSortRecent CollectionSort = "recent"
 )
 
@@ -52,7 +53,9 @@ func Collections(ctx context.Context, client *ent.Client, viewer *ent.User, filt
 		query.Where(annotationcollection.NameKeyContains(key))
 	}
 	if filter.DocumentId != nil {
-		query.Where(annotationcollection.HasAnnotationsWith(annotation.DocumentID(*filter.DocumentId), onVisibleDocument(viewer)))
+		query.Where(annotationcollection.HasEntriesWith(
+			collectionentry.HasAnnotationWith(annotation.DocumentID(*filter.DocumentId), onVisibleDocument(viewer)),
+		))
 	}
 	if filter.UsableIn != nil {
 		query.Where(annotationcollection.Or(
@@ -93,10 +96,10 @@ func spansEveryDocument() predicate.AnnotationCollection {
 }
 
 func lastUsedFirst(s *sql.Selector) {
-	annotations := sql.Table(annotation.Table)
-	lastUsed := sql.Select(sql.Max(annotations.C(annotation.FieldCreatedAt))).
-		From(annotations).
-		Where(sql.ColumnsEQ(annotations.C(annotation.FieldCollectionID), s.C(annotationcollection.FieldID)))
+	entries := sql.Table(collectionentry.Table)
+	lastUsed := sql.Select(sql.Max(entries.C(collectionentry.FieldCreatedAt))).
+		From(entries).
+		Where(sql.ColumnsEQ(entries.C(collectionentry.FieldCollectionID), s.C(annotationcollection.FieldID)))
 	s.OrderExpr(sql.ExprFunc(func(b *sql.Builder) {
 		b.WriteString("COALESCE(").Wrap(func(b *sql.Builder) { b.Join(lastUsed) })
 		b.Comma().Ident(s.C(annotationcollection.FieldCreatedAt)).WriteString(") DESC")
@@ -121,8 +124,8 @@ func Collection(ctx context.Context, client *ent.Client, viewer *ent.User, colle
 // AnnotationCount counts the passages of a collection of viewer's that they
 // still reach.
 func AnnotationCount(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection) (int, error) {
-	return client.Annotation.Query().
-		Where(annotation.CollectionID(c.ID), reachedBy(viewer)).
+	return client.CollectionEntry.Query().
+		Where(collectionentry.CollectionID(c.ID), collectionentry.HasAnnotationWith(reachedBy(viewer))).
 		Count(ctx)
 }
 
@@ -133,25 +136,34 @@ func reachedBy(viewer *ent.User) predicate.Annotation {
 	return annotation.Or(annotation.RemovedDocumentIDNotNil(), onVisibleDocument(viewer))
 }
 
-// Collected lists the passages of a collection of viewer's, the last one made
-// first, that they still reach, with their Users, their collection and the
-// summary of their Documents, or what is left of the removed ones.
+// Collected lists the passages of a collection of viewer's that they still
+// reach, the last one put in first, with their Users, their collections and
+// the summary of their Documents, or what is left of the removed ones.
 func Collected(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection, page appdocuments.Page) ([]*ent.Annotation, int, error) {
-	query := client.Annotation.Query().Where(annotation.CollectionID(c.ID), reachedBy(viewer))
+	query := client.CollectionEntry.Query().
+		Where(collectionentry.CollectionID(c.ID), collectionentry.HasAnnotationWith(reachedBy(viewer)))
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	found, err := query.
-		WithUser().
-		WithCollection().
-		WithDocument(func(q *ent.DocumentQuery) { appdocuments.WithManifestationSummary(q) }).
-		WithRemovedDocument().
-		Order(annotation.ByCreatedAt(sql.OrderDesc()), annotation.ByID(sql.OrderDesc())).
+	entries, err := query.
+		WithAnnotation(func(q *ent.AnnotationQuery) {
+			withCollections(q.WithUser()).
+				WithDocument(func(q *ent.DocumentQuery) { appdocuments.WithManifestationSummary(q) }).
+				WithRemovedDocument()
+		}).
+		Order(collectionentry.ByCreatedAt(sql.OrderDesc()), collectionentry.ByID(sql.OrderDesc())).
 		Offset(page.Offset).
 		Limit(page.Limit).
 		All(ctx)
-	return found, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	found := make([]*ent.Annotation, 0, len(entries))
+	for _, entry := range entries {
+		found = append(found, entry.Edges.Annotation)
+	}
+	return found, total, nil
 }
 
 // CollectionChanges holds what a user sets on a collection; nil fields stay
@@ -200,7 +212,8 @@ func UpdateCollection(ctx context.Context, client *ent.Client, viewer *ent.User,
 	return Collection(ctx, client, viewer, c.ID)
 }
 
-// DeleteCollection deletes a collection; its highlights stay, without one.
+// DeleteCollection deletes a collection; its highlights stay, in the other
+// collections they are in, if any.
 func DeleteCollection(ctx context.Context, client *ent.Client, c *ent.AnnotationCollection) error {
 	return client.AnnotationCollection.DeleteOne(c).Exec(ctx)
 }

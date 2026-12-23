@@ -38,8 +38,8 @@ const (
 	EdgeDocument = "document"
 	// EdgeRemovedDocument holds the string denoting the removed_document edge name in mutations.
 	EdgeRemovedDocument = "removed_document"
-	// EdgeAnnotations holds the string denoting the annotations edge name in mutations.
-	EdgeAnnotations = "annotations"
+	// EdgeEntries holds the string denoting the entries edge name in mutations.
+	EdgeEntries = "entries"
 	// Table holds the table name of the annotationcollection in the database.
 	Table = "annotation_collections"
 	// UserTable is the table that holds the user relation/edge.
@@ -63,13 +63,13 @@ const (
 	RemovedDocumentInverseTable = "removed_documents"
 	// RemovedDocumentColumn is the table column denoting the removed_document relation/edge.
 	RemovedDocumentColumn = "removed_document_id"
-	// AnnotationsTable is the table that holds the annotations relation/edge.
-	AnnotationsTable = "annotations"
-	// AnnotationsInverseTable is the table name for the Annotation entity.
-	// It exists in this package in order to avoid circular dependency with the "annotation" package.
-	AnnotationsInverseTable = "annotations"
-	// AnnotationsColumn is the table column denoting the annotations relation/edge.
-	AnnotationsColumn = "collection_id"
+	// EntriesTable is the table that holds the entries relation/edge.
+	EntriesTable = "collection_entries"
+	// EntriesInverseTable is the table name for the CollectionEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "collectionentry" package.
+	EntriesInverseTable = "collection_entries"
+	// EntriesColumn is the table column denoting the entries relation/edge.
+	EntriesColumn = "collection_id"
 )
 
 // Columns holds all SQL columns for annotationcollection fields.
@@ -187,17 +187,17 @@ func ByRemovedDocumentField(field string, opts ...sql.OrderTermOption) OrderOpti
 	}
 }
 
-// ByAnnotationsCount orders the results by annotations count.
-func ByAnnotationsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByEntriesCount orders the results by entries count.
+func ByEntriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAnnotationsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newEntriesStep(), opts...)
 	}
 }
 
-// ByAnnotations orders the results by annotations terms.
-func ByAnnotations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByEntries orders the results by entries terms.
+func ByEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAnnotationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newUserStep() *sqlgraph.Step {
@@ -221,10 +221,10 @@ func newRemovedDocumentStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, RemovedDocumentTable, RemovedDocumentColumn),
 	)
 }
-func newAnnotationsStep() *sqlgraph.Step {
+func newEntriesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AnnotationsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AnnotationsTable, AnnotationsColumn),
+		sqlgraph.To(EntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, EntriesTable, EntriesColumn),
 	)
 }

@@ -436,9 +436,15 @@
             "description": "The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text",
             "type": "string"
           },
-          "collection": {
-            "$ref": "#/components/schemas/CollectionSummaryDto",
-            "description": "The collection its user put the highlight in; absent when there is none, and on another user's annotation, since collections are always private"
+          "collections": {
+            "description": "The collections its user put the highlight in, in the order it was put in them; absent when there is none, and on another user's annotation, since collections are always private",
+            "items": {
+              "$ref": "#/components/schemas/CollectionSummaryDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "created_at": {
             "description": "When it was made (RFC 3339, UTC)",
@@ -573,9 +579,15 @@
             "description": "The note on a highlight, in Markdown (text/markdown, CommonMark with GitHub's extensions), which clients must render without trusting any HTML in it; or the name of a bookmark, as plain text",
             "type": "string"
           },
-          "collection": {
-            "$ref": "#/components/schemas/CollectionSummaryDto",
-            "description": "The collection its user put the highlight in; absent when there is none, and on another user's annotation, since collections are always private"
+          "collections": {
+            "description": "The collections its user put the highlight in, in the order it was put in them; absent when there is none, and on another user's annotation, since collections are always private",
+            "items": {
+              "$ref": "#/components/schemas/CollectionSummaryDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "created_at": {
             "description": "When it was made (RFC 3339, UTC)",
@@ -771,9 +783,16 @@
             "maxLength": 10000,
             "type": "string"
           },
-          "collection_id": {
-            "description": "The user's collection the highlight goes in, which spans every document or belongs to this one alone; left out, it goes in none. A bookmark goes in none",
-            "type": "string"
+          "collection_ids": {
+            "description": "The user's collections the highlight goes in, in this order, each spanning every document or belonging to this one alone; left out, it goes in none. A bookmark goes in none",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "motivation": {
             "description": "highlighting for a passage, with or without a note, or bookmarking for a place to come back to",
@@ -4162,7 +4181,7 @@
             "description": "Fields left without a value; a field cannot be both set and cleared",
             "items": {
               "enum": [
-                "collection"
+                "collections"
               ],
               "type": "string"
             },
@@ -4171,9 +4190,16 @@
               "null"
             ]
           },
-          "collection_id": {
-            "description": "The user's collection the highlight moves to, which spans every document or belongs to this one alone",
-            "type": "string"
+          "collection_ids": {
+            "description": "Every one of the user's collections the highlight is in afterwards, each spanning every document or belonging to this one alone: it leaves the others, keeps its place in those it was already in and goes last in the new ones. Clear collections to leave them all",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "target": {
             "$ref": "#/components/schemas/TargetDto",

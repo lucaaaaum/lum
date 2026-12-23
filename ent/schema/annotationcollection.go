@@ -69,10 +69,10 @@ func (AnnotationCollection) Edges() []ent.Edge {
 			Ref("annotation_collections").
 			Field("removed_document_id").
 			Unique(),
-		// A highlight outlives its collection: the passage and the note are
+		// A highlight outlives its collections: the passage and the note are
 		// worth keeping on their own.
-		edge.To("annotations", Annotation.Type).
-			Annotations(entsql.OnDelete(entsql.SetNull)),
+		edge.To("entries", CollectionEntry.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

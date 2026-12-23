@@ -21,18 +21,18 @@
 
 	let {
 		documentId,
-		chosen,
+		chosen = [],
 		disabled = false,
 		instance,
 		onpick
 	}: {
 		/** The book of the passage, whose own collections are offered with those of every book. */
 		documentId: string;
-		/** The collection the passage is in, shown first whatever the search. */
-		chosen?: PickedCollection;
+		/** The collections the passage is in, pressed and shown first whatever the search. */
+		chosen?: PickedCollection[];
 		disabled?: boolean;
 		instance: string;
-		/** Called with the collection picked, or just created. */
+		/** Called with the collection pressed, chosen or not, or just created. */
 		onpick: (collection: PickedCollection) => void;
 	} = $props();
 
@@ -46,7 +46,9 @@
 		),
 		placeholderData: keepPreviousData
 	}));
-	const others = $derived((found.data?.items ?? []).filter(({ id }) => id !== chosen?.id));
+	const others = $derived(
+		(found.data?.items ?? []).filter(({ id }) => !chosen.some((picked) => picked.id === id))
+	);
 	const searchable = $derived(
 		search.typed !== '' || (found.data?.total_count ?? 0) > (found.data?.items?.length ?? 0)
 	);
@@ -154,7 +156,9 @@
 			/>
 		{/if}
 		<div class="flex flex-wrap gap-1.5">
-			{#if chosen}{@render chip(chosen, true, chosen.document_id !== undefined)}{/if}
+			{#each chosen as collection (collection.id)}
+				{@render chip(collection, true, collection.document_id !== undefined)}
+			{/each}
 			{#each others as collection (collection.id)}
 				{@render chip(collection, false, collection.document !== undefined)}
 			{/each}

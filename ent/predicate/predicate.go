@@ -33,6 +33,9 @@ type Annotation func(*sql.Selector)
 // AnnotationCollection is the predicate function for annotationcollection builders.
 type AnnotationCollection func(*sql.Selector)
 
+// CollectionEntry is the predicate function for collectionentry builders.
+type CollectionEntry func(*sql.Selector)
+
 // Country is the predicate function for country builders.
 type Country func(*sql.Selector)
 

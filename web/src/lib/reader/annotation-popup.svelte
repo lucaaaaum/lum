@@ -11,22 +11,32 @@
 				/** Whether it is what the user has selected, rather than the passage of a highlight. */
 				selected: boolean;
 				writing: boolean;
+				/** The user's own highlights of this very passage, the oldest first. */
+				same: Annotation[];
+				/** The user's own highlights of a part of it, or of more. */
+				overlapping: Annotation[];
 		  }
 		| { kind: 'annotation'; anchor: Anchor; annotation: Annotation }
 		| { kind: 'annotations'; anchor: Anchor; annotations: Annotation[] };
 </script>
 
 <script lang="ts">
-	import { Highlighter, NotebookPen } from '@lucide/svelte';
+	import { Highlighter, Merge, NotebookPen } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
-	import { createAnnotation, maxPassageLength } from '#lib/annotations.js';
+	import {
+		createAnnotation,
+		deleteAnnotation,
+		maxPassageLength,
+		updateAnnotation
+	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import Popup from '#lib/components/popup/popup.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { namesOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import CollectionPicker from './collection-picker.svelte';
+	import CollectionPicker, { type PickedCollection } from './collection-picker.svelte';
 	import AnnotationForm from './annotation-form.svelte';
 
 	let {
@@ -41,7 +51,6 @@
 		instance,
 		onwrite,
 		onchoose,
-		onagain,
 		onemphasize,
 		onchange,
 		onstep,
@@ -64,10 +73,8 @@
 		instance: string;
 		/** Called when the user chooses to write a note on the passage. */
 		onwrite: () => void;
-		/** Called with the one the user picks among those that overlap. */
+		/** Called with the one the user picks among those that overlap, or the highlight of the passage they open. */
 		onchoose: (annotation: Annotation) => void;
-		/** Called to highlight the passage of an annotation once more. */
-		onagain: (annotation: Annotation) => void;
 		/** Called with the annotation pointed at in the list, so its passage stands out, and with null when none is. */
 		onemphasize: (annotationId: string | null) => void;
 		/** Called with whether the form holds something not saved yet. */
@@ -80,11 +87,105 @@
 			createAnnotation(documentId, {
 				motivation: 'highlighting',
 				target,
-				collection_id: collectionId
+				collection_ids: collectionId ? [collectionId] : undefined
 			}),
 		onSuccess: onclose
 	}));
+
+	// A passage highlighted twice before a highlight could be in several groups
+	// keeps the one with a note, which the others may join.
+	const same = $derived(focus.kind === 'passage' ? focus.same : []);
+	const noted = $derived(same.filter(({ body }) => body));
+	const kept = $derived(noted[0] ?? same[0]);
+	const twins = $derived(same.filter((each) => each !== kept));
+	const mergeable = $derived(noted.length <= 1);
+
+	// The groups shown are those last saved, since the popup stays open while
+	// the user presses one after another.
+	// svelte-ignore state_referenced_locally
+	let groups = $state.raw<PickedCollection[]>(kept?.collections ?? []);
+
+	const regroup = createMutation(() => ({
+		mutationFn: (collections: PickedCollection[]) =>
+			updateAnnotation(
+				documentId,
+				kept.id,
+				collections.length > 0
+					? { collection_ids: collections.map(({ id }) => id) }
+					: { clear: ['collections'] }
+			),
+		onSuccess: (saved) => (groups = saved.collections ?? [])
+	}));
+
+	function toggle(collection: PickedCollection) {
+		regroup.mutate(
+			groups.some(({ id }) => id === collection.id)
+				? groups.filter(({ id }) => id !== collection.id)
+				: [...groups, collection]
+		);
+	}
+
+	const merge = createMutation(() => ({
+		mutationFn: async () => {
+			const joined = [...groups];
+			for (const collection of twins.flatMap((twin) => twin.collections ?? [])) {
+				if (!joined.some(({ id }) => id === collection.id)) {
+					joined.push(collection);
+				}
+			}
+			if (joined.length > groups.length) {
+				await updateAnnotation(documentId, kept.id, {
+					collection_ids: joined.map(({ id }) => id)
+				});
+			}
+			for (const twin of twins) {
+				await deleteAnnotation(documentId, twin.id);
+			}
+		},
+		onSuccess: onclose
+	}));
+
+	const failure = $derived(highlight.error ?? regroup.error ?? merge.error);
 </script>
+
+{#snippet row(annotation: Annotation)}
+	{@const own = annotation.user.id === userId}
+	{@const collections = own ? (annotation.collections ?? []) : []}
+	<button
+		class="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-accent"
+		onclick={() => onchoose(annotation)}
+		onpointerenter={() => onemphasize(annotation.id)}
+		onpointerleave={() => onemphasize(null)}
+		onfocus={() => onemphasize(annotation.id)}
+		onblur={() => onemphasize(null)}
+	>
+		<span class="mt-1 flex gap-0.5">
+			{#if !own}
+				<CollectionDot color="#4a90c2" />
+			{:else if collections.length === 0}
+				<CollectionDot color="#d9a400" />
+			{/if}
+			{#each collections as collection (collection.id)}
+				<CollectionDot color={collection.color} />
+			{/each}
+		</span>
+		<span class="min-w-0 flex-1">
+			<span class="block truncate font-medium">
+				{own
+					? collections.length > 0
+						? namesOf(collections.map(({ name }) => name))
+						: m.collection_none()
+					: annotation.user.name || annotation.user.username}
+			</span>
+			<span class="line-clamp-2 font-serif break-words text-muted-foreground">
+				{annotation.target.exact}
+			</span>
+			{#if annotation.body}
+				<span class="line-clamp-1 text-xs break-words">{annotation.body}</span>
+			{/if}
+		</span>
+	</button>
+{/snippet}
 
 <div
 	class={[
@@ -97,36 +198,7 @@
 			<p class="mb-2 text-xs text-muted-foreground">{m.annotations_here()}</p>
 			<ul class="-mx-1.5 grid w-[min(22rem,calc(100vw-3rem))] gap-1">
 				{#each focus.annotations as annotation (annotation.id)}
-					{@const own = annotation.user.id === userId}
-					<li>
-						<button
-							class="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-accent"
-							onclick={() => onchoose(annotation)}
-							onpointerenter={() => onemphasize(annotation.id)}
-							onpointerleave={() => onemphasize(null)}
-							onfocus={() => onemphasize(annotation.id)}
-							onblur={() => onemphasize(null)}
-						>
-							<span class="mt-1 flex">
-								<CollectionDot
-									color={own ? (annotation.collection?.color ?? '#d9a400') : '#4a90c2'}
-								/>
-							</span>
-							<span class="min-w-0 flex-1">
-								<span class="block truncate font-medium">
-									{own
-										? (annotation.collection?.name ?? m.collection_none())
-										: annotation.user.name || annotation.user.username}
-								</span>
-								<span class="line-clamp-2 font-serif break-words text-muted-foreground">
-									{annotation.target.exact}
-								</span>
-								{#if annotation.body}
-									<span class="line-clamp-1 text-xs break-words">{annotation.body}</span>
-								{/if}
-							</span>
-						</button>
-					</li>
+					<li>{@render row(annotation)}</li>
 				{/each}
 			</ul>
 		{:else if focus.kind === 'annotation' && focus.annotation.user.id !== userId}
@@ -149,7 +221,6 @@
 					{shareable}
 					{defaultVisibility}
 					{instance}
-					{onagain}
 					{onchange}
 					passage={passage ??
 						(focus.kind === 'annotation' ? focus.annotation.target.exact : undefined)}
@@ -158,6 +229,49 @@
 						: undefined}
 					{onclose}
 				/>
+			</div>
+		{:else if kept}
+			<div class="grid w-[min(22rem,calc(100vw-3rem))] gap-3">
+				<div>
+					<p class="mb-2 text-xs text-muted-foreground">{m.annotation_groups_of_highlight()}</p>
+					<CollectionPicker
+						{documentId}
+						chosen={groups}
+						disabled={regroup.isPending || merge.isPending}
+						{instance}
+						onpick={toggle}
+					/>
+				</div>
+				<div class="-mx-1.5 -mb-1.5 flex flex-wrap gap-1 border-t pt-2">
+					<Button
+						size="sm"
+						variant="ghost"
+						onclick={() => onchoose({ ...kept, collections: groups })}
+					>
+						<NotebookPen />{kept.body ? m.annotation_edit_note() : m.annotation_write_note()}
+					</Button>
+				</div>
+				{#if twins.length > 0}
+					<div class="border-t pt-3">
+						<p class="mb-2 text-xs text-muted-foreground">{m.annotation_twins()}</p>
+						{#if mergeable}
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={regroup.isPending || merge.isPending}
+								onclick={() => merge.mutate()}
+							>
+								<Merge />{m.annotation_merge()}
+							</Button>
+						{:else}
+							<ul class="-mx-1.5 grid gap-1">
+								{#each twins as twin (twin.id)}
+									<li>{@render row(twin)}</li>
+								{/each}
+							</ul>
+						{/if}
+					</div>
+				{/if}
 			</div>
 		{:else if (focus.target.exact?.length ?? 0) > maxPassageLength}
 			<p>{m.annotation_passage_too_long()}</p>
@@ -185,9 +299,19 @@
 					onpick={({ id }) => highlight.mutate({ target, collectionId: id })}
 				/>
 			</div>
-			{#if highlight.error}
-				<p class="mt-2 text-destructive" role="alert">{describe(highlight.error, instance)}</p>
+			{#if focus.overlapping.length > 0}
+				<div class="mt-3 w-[min(22rem,calc(100vw-3rem))] border-t pt-3">
+					<p class="mb-2 text-xs text-muted-foreground">{m.annotations_overlapping()}</p>
+					<ul class="-mx-1.5 grid gap-1">
+						{#each focus.overlapping as annotation (annotation.id)}
+							<li>{@render row(annotation)}</li>
+						{/each}
+					</ul>
+				</div>
 			{/if}
+		{/if}
+		{#if failure}
+			<p class="mt-2 text-destructive" role="alert">{describe(failure, instance)}</p>
 		{/if}
 	</Popup>
 </div>

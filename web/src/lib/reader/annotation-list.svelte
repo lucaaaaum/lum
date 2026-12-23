@@ -91,7 +91,7 @@
 											? 'border-s-2 border-[#d9a400] ps-2'
 											: 'border-s-2 border-[#4a90c2] ps-2'
 								]}
-								style:border-color={annotation.collection?.color}
+								style:border-color={annotation.collections?.[0]?.color}
 							>
 								{annotation.target.exact}
 							</span>
@@ -129,11 +129,11 @@
 							<Globe class="size-3" role="img" aria-label={m.annotation_public()} />
 						{/if}
 						{formatDate(annotation.created_at)}
-						{#if annotation.collection}
+						{#each annotation.collections ?? [] as collection (collection.id)}
 							<span aria-hidden="true">·</span>
-							<CollectionDot color={annotation.collection.color} />
-							<span class="min-w-0 truncate">{annotation.collection.name}</span>
-						{/if}
+							<CollectionDot color={collection.color} />
+							<span class="min-w-0 truncate">{collection.name}</span>
+						{/each}
 					</p>
 				{/if}
 			</li>

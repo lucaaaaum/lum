@@ -1725,10 +1725,10 @@
 
 	/**
 	 * What the interface tells the frame of an annotation: marked ones have
-	 * their place on the screen reported, and color is their collection's, in
-	 * hexadecimal, or empty.
+	 * their place on the screen reported, and colors are their collections', in
+	 * hexadecimal and in the order the highlight was put in them.
 	 * @typedef {{id: string, unit: string, bookmark: boolean, own: boolean, marked: boolean,
-	 *   color: string, cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
+	 *   colors: string[], cfi: string, exact: string, prefix: string, suffix: string, at: number}} Annotation
 	 */
 
 	/** @type {Annotation[]} */
@@ -1973,7 +1973,8 @@
 	}
 
 	/** @param {Annotation} annotation */
-	function fillOf({ own, color }) {
+	function fillOf({ own, colors }) {
+		const color = colors[0] ?? '';
 		if (!own) {
 			return 'lum-others';
 		}
@@ -1993,18 +1994,19 @@
 
 	/**
 	 * Underlines every highlight that overlaps another, from its start to its
-	 * end and each on a line of its own, so all of them can be told apart.
+	 * end and each on a line of its own, so all of them can be told apart. A
+	 * highlight in several collections overlaps itself, once in each color.
 	 * @param {Span[]} spans
 	 * @param {FlatText} flat
 	 * @param {Map<string, Range[]>} painted
 	 */
 	function underline(spans, flat, painted) {
-		/** @typedef {Span & {line: number, overlaps: boolean}} Placed */
+		/** @typedef {Span & {color: string, line: number, overlaps: boolean}} Placed */
 		/** @type {Placed[]} */
 		const placed = [];
 		/** @type {Placed[]} */
 		let here = [];
-		for (const span of spans) {
+		for (const span of spans.flatMap(inEachColor)) {
 			here = here.filter(({ end }) => end > span.start);
 			const taken = new Set(here.map(({ line }) => line));
 			let line = 0;
@@ -2016,18 +2018,25 @@
 			here.push(added);
 			placed.push(added);
 		}
-		for (const { annotation, start, end, line, overlaps } of placed) {
+		for (const { annotation, color, start, end, line, overlaps } of placed) {
 			if (overlaps && line < LINES) {
-				add(painted, lineOf(annotation, line), rangeOf(flat, start, end));
+				add(painted, lineOf(annotation.own, color, line), rangeOf(flat, start, end));
 			}
 		}
 	}
 
+	/** @param {Span} span */
+	function inEachColor(span) {
+		const { colors } = span.annotation;
+		return colors.length > 0 ? colors.map((color) => ({ ...span, color })) : [{ ...span, color: '' }];
+	}
+
 	/**
-	 * @param {Annotation} annotation
+	 * @param {boolean} own
+	 * @param {string} color
 	 * @param {number} line
 	 */
-	function lineOf({ own, color }, line) {
+	function lineOf(own, color, line) {
 		const shown = own ? (COLOR.test(color) ? color : UNGROUPED) : OTHERS;
 		const name = `lum-line-${line}-${shown.slice(1)}`;
 		style(
@@ -2366,8 +2375,37 @@
 					),
 			exact: flat.text.slice(start, end),
 			prefix: flat.text.slice(Math.max(0, start - CONTEXT_LENGTH), start),
-			suffix: flat.text.slice(end, end + CONTEXT_LENGTH)
+			suffix: flat.text.slice(end, end + CONTEXT_LENGTH),
+			...highlightsOver(unit, flat, start, end)
 		};
+	}
+
+	/**
+	 * The highlights that mark the very passage selected, and those that mark
+	 * a part of it, so the interface can offer them instead of a new one.
+	 * @param {string} unit
+	 * @param {FlatText} flat
+	 * @param {number} start
+	 * @param {number} end
+	 */
+	function highlightsOver(unit, flat, start, end) {
+		/** @type {string[]} */
+		const same = [];
+		/** @type {string[]} */
+		const overlapping = [];
+		for (const annotation of annotations) {
+			const range = ranges.get(annotation.id);
+			if (annotation.bookmark || annotation.unit !== unit || !range) {
+				continue;
+			}
+			const marked = covered(flat, range);
+			if (marked.start === start && marked.end === end) {
+				same.push(annotation.id);
+			} else if (marked.start < end && marked.end > start) {
+				overlapping.push(annotation.id);
+			}
+		}
+		return { same, overlapping };
 	}
 
 	/**
@@ -2486,7 +2524,8 @@
 		const { start, end } = covered(flat, range);
 		if (start < end) {
 			adjusting = { id: annotation.id, unit: annotation.unit, start, end, found: true };
-			const color = COLOR.test(annotation.color) ? annotation.color : UNGROUPED;
+			const first = annotation.colors[0] ?? '';
+			const color = COLOR.test(first) ? first : UNGROUPED;
 			for (const handle of Object.values(handles)) {
 				handle.style.setProperty('--color', color);
 				handle.style.setProperty('--edge', getComputedStyle(document.body).color);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Highlighter, Trash2 } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Trash2 } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { onMount } from 'svelte';
 	import {
@@ -28,7 +28,6 @@
 		shareable,
 		defaultVisibility,
 		instance,
-		onagain,
 		onchange,
 		passage,
 		onstep,
@@ -42,8 +41,6 @@
 		shareable: boolean;
 		defaultVisibility: Annotation['visibility'];
 		instance: string;
-		/** Called to highlight the same passage once more; without it, the form does not offer that. */
-		onagain?: (annotation: Annotation) => void;
 		/** Called with whether the form holds something not saved yet. */
 		onchange?: (changed: boolean) => void;
 		/** The passage the highlight marks, as it stands. */
@@ -63,7 +60,7 @@
 	// svelte-ignore state_referenced_locally
 	let visibility = $state(annotation?.visibility ?? (shareable ? defaultVisibility : 'private'));
 	// svelte-ignore state_referenced_locally
-	let collection = $state.raw<PickedCollection | undefined>(annotation?.collection);
+	let collections = $state.raw<PickedCollection[]>(annotation?.collections ?? []);
 	let confirming = $state(false);
 	let form: HTMLFormElement | undefined = $state();
 
@@ -74,7 +71,7 @@
 	const changed = $derived(
 		body !== (annotation?.body ?? '') ||
 			visibility !== initialVisibility ||
-			collection?.id !== annotation?.collection?.id
+			!sameIds(collections, annotation?.collections ?? [])
 	);
 	$effect(() => onchange?.(changed));
 
@@ -91,7 +88,7 @@
 					motivation: 'highlighting',
 					body,
 					visibility,
-					collection_id: collection?.id,
+					collection_ids: collections.length > 0 ? collections.map(({ id }) => id) : undefined,
 					target
 				});
 			}
@@ -99,11 +96,23 @@
 		onSuccess: onclose
 	}));
 
-	function collectionChange({ collection: before }: Annotation): AnnotationChanges {
-		if (collection?.id === before?.id) {
+	function sameIds(a: PickedCollection[], b: PickedCollection[]) {
+		return a.length === b.length && a.every(({ id }, i) => id === b[i].id);
+	}
+
+	function collectionChange({ collections: before }: Annotation): AnnotationChanges {
+		if (sameIds(collections, before ?? [])) {
 			return {};
 		}
-		return collection ? { collection_id: collection.id } : { clear: ['collection'] };
+		return collections.length > 0
+			? { collection_ids: collections.map(({ id }) => id) }
+			: { clear: ['collections'] };
+	}
+
+	function toggle(picked: PickedCollection) {
+		collections = collections.some(({ id }) => id === picked.id)
+			? collections.filter(({ id }) => id !== picked.id)
+			: [...collections, picked];
 	}
 
 	const remove = createMutation(() => ({
@@ -214,13 +223,8 @@
 	{/if}
 	{#if !bookmark}
 		<fieldset class="min-w-0">
-			<legend class="mb-1.5 text-sm font-medium">{m.collection()}</legend>
-			<CollectionPicker
-				{documentId}
-				chosen={collection}
-				{instance}
-				onpick={(picked) => (collection = picked.id === collection?.id ? undefined : picked)}
-			/>
+			<legend class="mb-1.5 text-sm font-medium">{m.collections_of_highlight()}</legend>
+			<CollectionPicker {documentId} chosen={collections} {instance} onpick={toggle} />
 		</fieldset>
 	{/if}
 	{#if shareable && !bookmark}
@@ -239,18 +243,6 @@
 	{/if}
 	{#if failure}
 		<p class="text-sm text-destructive" role="alert">{describe(failure, instance)}</p>
-	{/if}
-	{#if annotation && onagain}
-		<Button
-			type="button"
-			size="sm"
-			variant="outline"
-			class="w-fit"
-			disabled={pending || changed}
-			onclick={() => onagain(annotation)}
-		>
-			<Highlighter />{m.annotation_highlight_again()}
-		</Button>
 	{/if}
 	<div class="flex items-center gap-2">
 		<Button type="submit" size="sm" disabled={pending}>{m.save()}</Button>

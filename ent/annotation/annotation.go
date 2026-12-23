@@ -28,8 +28,6 @@ const (
 	FieldDocumentID = "document_id"
 	// FieldRemovedDocumentID holds the string denoting the removed_document_id field in the database.
 	FieldRemovedDocumentID = "removed_document_id"
-	// FieldCollectionID holds the string denoting the collection_id field in the database.
-	FieldCollectionID = "collection_id"
 	// FieldMotivation holds the string denoting the motivation field in the database.
 	FieldMotivation = "motivation"
 	// FieldVisibility holds the string denoting the visibility field in the database.
@@ -56,8 +54,8 @@ const (
 	EdgeDocument = "document"
 	// EdgeRemovedDocument holds the string denoting the removed_document edge name in mutations.
 	EdgeRemovedDocument = "removed_document"
-	// EdgeCollection holds the string denoting the collection edge name in mutations.
-	EdgeCollection = "collection"
+	// EdgeCollectionEntries holds the string denoting the collection_entries edge name in mutations.
+	EdgeCollectionEntries = "collection_entries"
 	// Table holds the table name of the annotation in the database.
 	Table = "annotations"
 	// UserTable is the table that holds the user relation/edge.
@@ -81,13 +79,13 @@ const (
 	RemovedDocumentInverseTable = "removed_documents"
 	// RemovedDocumentColumn is the table column denoting the removed_document relation/edge.
 	RemovedDocumentColumn = "removed_document_id"
-	// CollectionTable is the table that holds the collection relation/edge.
-	CollectionTable = "annotations"
-	// CollectionInverseTable is the table name for the AnnotationCollection entity.
-	// It exists in this package in order to avoid circular dependency with the "annotationcollection" package.
-	CollectionInverseTable = "annotation_collections"
-	// CollectionColumn is the table column denoting the collection relation/edge.
-	CollectionColumn = "collection_id"
+	// CollectionEntriesTable is the table that holds the collection_entries relation/edge.
+	CollectionEntriesTable = "collection_entries"
+	// CollectionEntriesInverseTable is the table name for the CollectionEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "collectionentry" package.
+	CollectionEntriesInverseTable = "collection_entries"
+	// CollectionEntriesColumn is the table column denoting the collection_entries relation/edge.
+	CollectionEntriesColumn = "annotation_id"
 )
 
 // Columns holds all SQL columns for annotation fields.
@@ -98,7 +96,6 @@ var Columns = []string{
 	FieldUserID,
 	FieldDocumentID,
 	FieldRemovedDocumentID,
-	FieldCollectionID,
 	FieldMotivation,
 	FieldVisibility,
 	FieldBody,
@@ -203,11 +200,6 @@ func ByRemovedDocumentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRemovedDocumentID, opts...).ToFunc()
 }
 
-// ByCollectionID orders the results by the collection_id field.
-func ByCollectionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCollectionID, opts...).ToFunc()
-}
-
 // ByMotivation orders the results by the motivation field.
 func ByMotivation(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMotivation, opts...).ToFunc()
@@ -279,10 +271,17 @@ func ByRemovedDocumentField(field string, opts ...sql.OrderTermOption) OrderOpti
 	}
 }
 
-// ByCollectionField orders the results by collection field.
-func ByCollectionField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByCollectionEntriesCount orders the results by collection_entries count.
+func ByCollectionEntriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCollectionStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborsCount(s, newCollectionEntriesStep(), opts...)
+	}
+}
+
+// ByCollectionEntries orders the results by collection_entries terms.
+func ByCollectionEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCollectionEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newUserStep() *sqlgraph.Step {
@@ -306,10 +305,10 @@ func newRemovedDocumentStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, RemovedDocumentTable, RemovedDocumentColumn),
 	)
 }
-func newCollectionStep() *sqlgraph.Step {
+func newCollectionEntriesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CollectionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, CollectionTable, CollectionColumn),
+		sqlgraph.To(CollectionEntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CollectionEntriesTable, CollectionEntriesColumn),
 	)
 }

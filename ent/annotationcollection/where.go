@@ -530,21 +530,21 @@ func HasRemovedDocumentWith(preds ...predicate.RemovedDocument) predicate.Annota
 	})
 }
 
-// HasAnnotations applies the HasEdge predicate on the "annotations" edge.
-func HasAnnotations() predicate.AnnotationCollection {
+// HasEntries applies the HasEdge predicate on the "entries" edge.
+func HasEntries() predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AnnotationsTable, AnnotationsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, EntriesTable, EntriesColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAnnotationsWith applies the HasEdge predicate on the "annotations" edge with a given conditions (other predicates).
-func HasAnnotationsWith(preds ...predicate.Annotation) predicate.AnnotationCollection {
+// HasEntriesWith applies the HasEdge predicate on the "entries" edge with a given conditions (other predicates).
+func HasEntriesWith(preds ...predicate.CollectionEntry) predicate.AnnotationCollection {
 	return predicate.AnnotationCollection(func(s *sql.Selector) {
-		step := newAnnotationsStep()
+		step := newEntriesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

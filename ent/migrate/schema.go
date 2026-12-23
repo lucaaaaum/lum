@@ -310,7 +310,6 @@ var (
 		{Name: "suffix", Type: field.TypeString, Nullable: true, Size: 200},
 		{Name: "progression", Type: field.TypeFloat64},
 		{Name: "total_progression", Type: field.TypeFloat64},
-		{Name: "collection_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "document_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "removed_document_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
@@ -322,26 +321,20 @@ var (
 		PrimaryKey: []*schema.Column{AnnotationsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "annotations_annotation_collections_annotations",
-				Columns:    []*schema.Column{AnnotationsColumns[13]},
-				RefColumns: []*schema.Column{AnnotationCollectionsColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
 				Symbol:     "annotations_documents_annotations",
-				Columns:    []*schema.Column{AnnotationsColumns[14]},
+				Columns:    []*schema.Column{AnnotationsColumns[13]},
 				RefColumns: []*schema.Column{DocumentsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "annotations_removed_documents_annotations",
-				Columns:    []*schema.Column{AnnotationsColumns[15]},
+				Columns:    []*schema.Column{AnnotationsColumns[14]},
 				RefColumns: []*schema.Column{RemovedDocumentsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "annotations_users_annotations",
-				Columns:    []*schema.Column{AnnotationsColumns[16]},
+				Columns:    []*schema.Column{AnnotationsColumns[15]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -350,27 +343,22 @@ var (
 			{
 				Name:    "annotation_document_id_user_id_total_progression",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[14], AnnotationsColumns[16], AnnotationsColumns[12]},
+				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[15], AnnotationsColumns[12]},
 			},
 			{
 				Name:    "annotation_document_id_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[14], AnnotationsColumns[6]},
+				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[6]},
 			},
 			{
 				Name:    "annotation_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[16]},
-			},
-			{
-				Name:    "annotation_collection_id_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[13], AnnotationsColumns[1]},
+				Columns: []*schema.Column{AnnotationsColumns[15]},
 			},
 			{
 				Name:    "annotation_removed_document_id",
 				Unique:  false,
-				Columns: []*schema.Column{AnnotationsColumns[15]},
+				Columns: []*schema.Column{AnnotationsColumns[14]},
 			},
 		},
 	}
@@ -442,6 +430,51 @@ var (
 				Name:    "annotationcollection_removed_document_id",
 				Unique:  false,
 				Columns: []*schema.Column{AnnotationCollectionsColumns[7]},
+			},
+		},
+	}
+	// CollectionEntriesColumns holds the columns for the "collection_entries" table.
+	CollectionEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "annotation_id", Type: field.TypeUUID},
+		{Name: "collection_id", Type: field.TypeUUID},
+	}
+	// CollectionEntriesTable holds the schema information for the "collection_entries" table.
+	CollectionEntriesTable = &schema.Table{
+		Name:       "collection_entries",
+		Columns:    CollectionEntriesColumns,
+		PrimaryKey: []*schema.Column{CollectionEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "collection_entries_annotations_collection_entries",
+				Columns:    []*schema.Column{CollectionEntriesColumns[3]},
+				RefColumns: []*schema.Column{AnnotationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "collection_entries_annotation_collections_entries",
+				Columns:    []*schema.Column{CollectionEntriesColumns[4]},
+				RefColumns: []*schema.Column{AnnotationCollectionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "collectionentry_collection_id_annotation_id",
+				Unique:  true,
+				Columns: []*schema.Column{CollectionEntriesColumns[4], CollectionEntriesColumns[3]},
+			},
+			{
+				Name:    "collectionentry_collection_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{CollectionEntriesColumns[4], CollectionEntriesColumns[1]},
+			},
+			{
+				Name:    "collectionentry_annotation_id",
+				Unique:  false,
+				Columns: []*schema.Column{CollectionEntriesColumns[3]},
 			},
 		},
 	}
@@ -1234,6 +1267,7 @@ var (
 		AgentRelationsTable,
 		AnnotationsTable,
 		AnnotationCollectionsTable,
+		CollectionEntriesTable,
 		CountriesTable,
 		DocumentsTable,
 		ExpressionsTable,
@@ -1276,16 +1310,14 @@ func init() {
 		"agent_relation_not_self":        "source_id <> target_id",
 		"agent_relation_symmetric_order": "type NOT IN ('spouse_of', 'sibling_of', 'related_to') OR source_id < target_id",
 	}
-	AnnotationsTable.ForeignKeys[0].RefTable = AnnotationCollectionsTable
-	AnnotationsTable.ForeignKeys[1].RefTable = DocumentsTable
-	AnnotationsTable.ForeignKeys[2].RefTable = RemovedDocumentsTable
-	AnnotationsTable.ForeignKeys[3].RefTable = UsersTable
+	AnnotationsTable.ForeignKeys[0].RefTable = DocumentsTable
+	AnnotationsTable.ForeignKeys[1].RefTable = RemovedDocumentsTable
+	AnnotationsTable.ForeignKeys[2].RefTable = UsersTable
 	AnnotationsTable.Annotation = &entsql.Annotation{}
 	AnnotationsTable.Annotation.Checks = map[string]string{
-		"annotation_bookmark_private":     "motivation <> 'bookmarking' OR visibility = 'private'",
-		"annotation_bookmark_uncollected": "motivation <> 'bookmarking' OR collection_id IS NULL",
-		"annotation_highlight_quotes":     "motivation <> 'highlighting' OR exact IS NOT NULL",
-		"annotation_one_document":         "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
+		"annotation_bookmark_private": "motivation <> 'bookmarking' OR visibility = 'private'",
+		"annotation_highlight_quotes": "motivation <> 'highlighting' OR exact IS NOT NULL",
+		"annotation_one_document":     "1 = (document_id IS NOT NULL) + (removed_document_id IS NOT NULL)",
 	}
 	AnnotationCollectionsTable.ForeignKeys[0].RefTable = DocumentsTable
 	AnnotationCollectionsTable.ForeignKeys[1].RefTable = RemovedDocumentsTable
@@ -1294,6 +1326,8 @@ func init() {
 	AnnotationCollectionsTable.Annotation.Checks = map[string]string{
 		"annotation_collection_one_document": "document_id IS NULL OR removed_document_id IS NULL",
 	}
+	CollectionEntriesTable.ForeignKeys[0].RefTable = AnnotationsTable
+	CollectionEntriesTable.ForeignKeys[1].RefTable = AnnotationCollectionsTable
 	DocumentsTable.ForeignKeys[0].RefTable = FilesTable
 	DocumentsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	DocumentsTable.ForeignKeys[2].RefTable = UsersTable
