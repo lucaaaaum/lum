@@ -20,6 +20,32 @@ test.describe('signed in', () => {
 	}
 });
 
+test.describe('themes', () => {
+	test.use({ storageState: library.storageState });
+
+	// Paper, the default, goes through every screen above.
+	for (const theme of ['desk', 'plain']) {
+		for (const name of ['documents', 'document', 'shelves', 'settings']) {
+			test(`${name} in the ${theme} theme meets WCAG 2.2 AA @axe`, async ({ page }) => {
+				await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
+				await page.route('**/api/v1/users/me/settings', async (route) => {
+					const response = await route.fetch();
+					if (route.request().method() !== 'GET') {
+						return route.fulfill({ response });
+					}
+					route.fulfill({ response, json: { ...(await response.json()), theme } });
+				});
+				await open(
+					page,
+					screens.signedIn.find((screen) => screen.name === name)!
+				);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				expect(await axeViolations(page)).toEqual([]);
+			});
+		}
+	}
+});
+
 test.describe('reader', () => {
 	test.use({ storageState: library.storageState });
 

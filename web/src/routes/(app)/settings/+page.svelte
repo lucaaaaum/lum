@@ -52,6 +52,7 @@
 		reader_fetch_ahead,
 		reader_fetch_behind,
 		motion,
+		theme,
 		interface_language
 	}: Settings): Draft {
 		return {
@@ -66,6 +67,7 @@
 			reader_fetch_ahead,
 			reader_fetch_behind,
 			motion,
+			theme,
 			interface_language: interface_language ?? ''
 		};
 	}
@@ -147,6 +149,17 @@
 			/>
 
 			<h2 class="border-t pt-6 text-lg font-medium">{m.display()}</h2>
+			<ChoiceField
+				bind:value={draft.theme}
+				name="theme"
+				legend={m.theme()}
+				description={m.theme_description()}
+				options={[
+					{ value: 'paper', label: m.theme_paper(), hint: m.theme_paper_hint() },
+					{ value: 'desk', label: m.theme_desk(), hint: m.theme_desk_hint() },
+					{ value: 'plain', label: m.theme_plain(), hint: m.theme_plain_hint() }
+				]}
+			/>
 			<ChoiceField
 				bind:value={draft.motion}
 				name="motion"
