@@ -994,6 +994,10 @@
             "minimum": 1,
             "type": "integer"
           },
+          "hide_interface": {
+            "description": "Whether the reader opens with its interface hidden, showing only the book; left out, the profile takes the default, off",
+            "type": "boolean"
+          },
           "hyphenation": {
             "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; left out, the profile takes the default, off",
             "type": "boolean"
@@ -2726,6 +2730,10 @@
             "$ref": "#/components/schemas/ProfileFontSizeDto",
             "description": "Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"
           },
+          "hide_interface": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether the reader opens with its interface hidden, showing only the book until the user brings the interface back"
+          },
           "hyphenation": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
             "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; a fixed layout, such as a PDF, ignores it"
@@ -2820,7 +2828,8 @@
           "note_popups",
           "link_popups",
           "external_link_popups",
-          "announce_pages"
+          "announce_pages",
+          "hide_interface"
         ],
         "type": "object"
       },
@@ -4474,6 +4483,10 @@
             "minimum": 1,
             "type": "integer"
           },
+          "hide_interface": {
+            "description": "Whether the reader opens with its interface hidden, showing only the book",
+            "type": "boolean"
+          },
           "hyphenation": {
             "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are",
             "type": "boolean"
@@ -4565,7 +4578,8 @@
                 "note_popups",
                 "link_popups",
                 "external_link_popups",
-                "announce_pages"
+                "announce_pages",
+                "hide_interface"
               ],
               "type": "string"
             },

@@ -34,6 +34,7 @@ type ProfileDto struct {
 	LinkPopups         ProfileSwitchDto      `json:"link_popups" doc:"Whether pointing at a link to another part of the book previews where it leads in a popup"`
 	ExternalLinkPopups ProfileSwitchDto      `json:"external_link_popups" doc:"Whether pointing at a link outside the book shows where it leads in a popup"`
 	AnnouncePages      ProfileSwitchDto      `json:"announce_pages" doc:"Whether each page turned to is announced to screen readers, with where in the chapter it is"`
+	HideInterface      ProfileSwitchDto      `json:"hide_interface" doc:"Whether the reader opens with its interface hidden, showing only the book until the user brings the interface back"`
 }
 
 type ProfileFlowDto struct {
@@ -141,6 +142,7 @@ func ProfileFromEntity(profile *ent.ReaderProfile, account *ent.UserSettings, li
 		LinkPopups:         switchOf(profile.LinkPopups, defaults.LinkPopups),
 		ExternalLinkPopups: switchOf(profile.ExternalLinkPopups, defaults.ExternalLinkPopups),
 		AnnouncePages:      switchOf(profile.AnnouncePages, defaults.AnnouncePages),
+		HideInterface:      switchOf(profile.HideInterface, defaults.HideInterface),
 	}
 }
 

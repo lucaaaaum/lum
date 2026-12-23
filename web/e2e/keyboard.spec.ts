@@ -135,6 +135,28 @@ test.describe('flows with the keyboard alone', () => {
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(new RegExp(`/documents/${created().documentId}$`));
 	});
+
+	test('the profile form keeps colors, typeface and size up front, and every setting in advanced', async ({
+		page
+	}) => {
+		await page.addInitScript(() => localStorage.removeItem('lum.reader.profile'));
+		await page.goto(screens.reader.path(created())!);
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('button', { name: en.reader_new_profile }).click();
+		const simple = dialog.getByRole('tabpanel');
+		await expect(simple.getByRole('group', { name: en.reader_typeface })).toBeVisible();
+		await expect(simple.getByRole('spinbutton', { name: en.reader_font_size })).toBeVisible();
+		await expect(simple.getByText(en.reader_columns, { exact: true })).toHaveCount(0);
+		await expect(simple.getByRole('spinbutton', { name: en.reader_line_height })).toHaveCount(0);
+		await expect(simple.getByRole('group', { name: en.reader_text_align })).toHaveCount(0);
+
+		await dialog.getByRole('tab', { name: en.reader_profile_advanced }).click();
+		const advanced = dialog.getByRole('tabpanel');
+		await expect(advanced.getByRole('group', { name: en.reader_typeface })).toBeVisible();
+		await expect(advanced.getByText(en.reader_columns, { exact: true })).toBeVisible();
+		await expect(advanced.getByRole('spinbutton', { name: en.reader_line_height })).toBeVisible();
+		await expect(advanced.getByRole('group', { name: en.reader_text_align })).toBeVisible();
+	});
 });
 
 test.describe('the user’s own keys', () => {

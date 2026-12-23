@@ -31,7 +31,8 @@ export const actions = {
 	open_annotation: { keys: 'o', where: 'reader', label: () => m.shortcut_open_annotation() },
 	highlight: { keys: 'h', where: 'reader', label: () => m.shortcut_highlight() },
 	note: { keys: 'n', where: 'reader', label: () => m.shortcut_note() },
-	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() }
+	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() },
+	interface: { keys: 'i', where: 'reader', label: () => m.shortcut_interface() }
 } as const satisfies Record<string, { keys: string; where: Place; label: () => string }>;
 
 export type Action = keyof typeof actions;

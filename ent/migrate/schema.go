@@ -802,6 +802,7 @@ var (
 		{Name: "link_popups", Type: field.TypeBool, Nullable: true},
 		{Name: "external_link_popups", Type: field.TypeBool, Nullable: true},
 		{Name: "announce_pages", Type: field.TypeBool, Nullable: true},
+		{Name: "hide_interface", Type: field.TypeBool, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// ReaderProfilesTable holds the schema information for the "reader_profiles" table.
@@ -812,7 +813,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_profiles_users_reader_profiles",
-				Columns:    []*schema.Column{ReaderProfilesColumns[27]},
+				Columns:    []*schema.Column{ReaderProfilesColumns[28]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -821,7 +822,7 @@ var (
 			{
 				Name:    "readerprofile_user_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderProfilesColumns[27], ReaderProfilesColumns[3]},
+				Columns: []*schema.Column{ReaderProfilesColumns[28], ReaderProfilesColumns[3]},
 			},
 		},
 	}

@@ -332,7 +332,8 @@
 - [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
-- [ ] Settings in two levels: theme, typeface and size up front with ready-made suggestions, everything else in an advanced mode (DESIGN.md R12).
+- [x] Reader profile settings in two levels: colors, typeface and size up front, every setting in an advanced mode (DESIGN.md R12).
+- [ ] Ready-made suggestions beside the simple level's settings (DESIGN.md R12).
 - [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
 - [ ] Reader profiles and themes exported, imported and shared (DESIGN.md R14).
 - [ ] Any user option turned off by the administrator, and hidden from the interface once off (DESIGN.md R11).
@@ -456,8 +457,8 @@
 - [ ] Optional recall prompt at the end of a chapter.
 - [ ] Spaced review of the reader's highlights.
 - [ ] "Previously" summary when a book is reopened after a pause.
-- [ ] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
-- [ ] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
+- [x] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
+- [x] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).

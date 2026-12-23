@@ -20646,6 +20646,7 @@ type ReaderProfileMutation struct {
 	link_popups          *bool
 	external_link_popups *bool
 	announce_pages       *bool
+	hide_interface       *bool
 	clearedFields        map[string]struct{}
 	user                 *uuid.UUID
 	cleareduser          bool
@@ -22260,6 +22261,55 @@ func (m *ReaderProfileMutation) ResetAnnouncePages() {
 	delete(m.clearedFields, readerprofile.FieldAnnouncePages)
 }
 
+// SetHideInterface sets the "hide_interface" field.
+func (m *ReaderProfileMutation) SetHideInterface(b bool) {
+	m.hide_interface = &b
+}
+
+// HideInterface returns the value of the "hide_interface" field in the mutation.
+func (m *ReaderProfileMutation) HideInterface() (r bool, exists bool) {
+	v := m.hide_interface
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHideInterface returns the old "hide_interface" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldHideInterface(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHideInterface is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHideInterface requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHideInterface: %w", err)
+	}
+	return oldValue.HideInterface, nil
+}
+
+// ClearHideInterface clears the value of the "hide_interface" field.
+func (m *ReaderProfileMutation) ClearHideInterface() {
+	m.hide_interface = nil
+	m.clearedFields[readerprofile.FieldHideInterface] = struct{}{}
+}
+
+// HideInterfaceCleared returns if the "hide_interface" field was cleared in this mutation.
+func (m *ReaderProfileMutation) HideInterfaceCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldHideInterface]
+	return ok
+}
+
+// ResetHideInterface resets all changes to the "hide_interface" field.
+func (m *ReaderProfileMutation) ResetHideInterface() {
+	m.hide_interface = nil
+	delete(m.clearedFields, readerprofile.FieldHideInterface)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *ReaderProfileMutation) ClearUser() {
 	m.cleareduser = true
@@ -22321,7 +22371,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 27)
+	fields := make([]string, 0, 28)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -22403,6 +22453,9 @@ func (m *ReaderProfileMutation) Fields() []string {
 	if m.announce_pages != nil {
 		fields = append(fields, readerprofile.FieldAnnouncePages)
 	}
+	if m.hide_interface != nil {
+		fields = append(fields, readerprofile.FieldHideInterface)
+	}
 	return fields
 }
 
@@ -22465,6 +22518,8 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.ExternalLinkPopups()
 	case readerprofile.FieldAnnouncePages:
 		return m.AnnouncePages()
+	case readerprofile.FieldHideInterface:
+		return m.HideInterface()
 	}
 	return nil, false
 }
@@ -22528,6 +22583,8 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldExternalLinkPopups(ctx)
 	case readerprofile.FieldAnnouncePages:
 		return m.OldAnnouncePages(ctx)
+	case readerprofile.FieldHideInterface:
+		return m.OldHideInterface(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReaderProfile field %s", name)
 }
@@ -22725,6 +22782,13 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAnnouncePages(v)
+		return nil
+	case readerprofile.FieldHideInterface:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHideInterface(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
@@ -22960,6 +23024,9 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldAnnouncePages) {
 		fields = append(fields, readerprofile.FieldAnnouncePages)
 	}
+	if m.FieldCleared(readerprofile.FieldHideInterface) {
+		fields = append(fields, readerprofile.FieldHideInterface)
+	}
 	return fields
 }
 
@@ -23042,6 +23109,9 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldAnnouncePages:
 		m.ClearAnnouncePages()
+		return nil
+	case readerprofile.FieldHideInterface:
+		m.ClearHideInterface()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile nullable field %s", name)
@@ -23131,6 +23201,9 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldAnnouncePages:
 		m.ResetAnnouncePages()
+		return nil
+	case readerprofile.FieldHideInterface:
+		m.ResetHideInterface()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
