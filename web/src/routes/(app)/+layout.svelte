@@ -116,7 +116,7 @@
 				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-14 sm:flex-nowrap"
 			>
 				<a href={resolve('/(app)/documents')} class="min-w-12 flex-1 truncate py-3 font-semibold">
-					{server.data?.name ?? 'lum'}
+					<span data-slot="app-name">{server.data?.name ?? 'lum'}</span>
 				</a>
 				<!-- On a phone the links take lines of their own, wrapping rather than
 				scrolling sideways (WCAG 1.4.10). -->

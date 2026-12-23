@@ -23,7 +23,11 @@ const pairs: [string, string, number][] = [
 
 /** What a theme draws beyond the shared colors: the desk's tabs and felt. */
 const ownPairs: Record<string, [string, string, number][]> = {
-	paper: [],
+	paper: [
+		['--muted-foreground', '--track', 4.5],
+		['--foreground', '--track', 4.5],
+		['--progress', '--track', 3]
+	],
 	desk: [
 		['--foreground', '--desk', 4.5],
 		['--muted-foreground', '--desk', 4.5],
