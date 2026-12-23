@@ -297,7 +297,10 @@
 	</p>
 {/snippet}
 
-{#snippet essentials()}
+<!-- The simple level holds what R12 puts up front, the colors, the typeface
+and the size, after the name and the flow that make a profile; the advanced
+level holds every setting, those included, so nothing is hidden there. -->
+{#snippet essentials(advanced: boolean)}
 	<div class="grid gap-2">
 		<Label for="profile-name">{m.reader_profile_name()}</Label>
 		<Input
@@ -315,7 +318,7 @@
 		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
-	{#if draft.flow === 'paged'}
+	{#if advanced && draft.flow === 'paged'}
 		<div class="grid gap-2">
 			<ColumnsField bind:value={draft.column_count} name="profile-columns" typography={draft} />
 			{#if profile?.column_count.customized}{@render restoreButton('column_count')}{/if}
@@ -336,16 +339,18 @@
 				/>
 				{#if profile?.font_size.customized}{@render restoreButton('font_size')}{/if}
 			</div>
-			<div class="grid content-start gap-2">
-				<StepperField
-					bind:value={draft.line_height}
-					id="profile-line-height"
-					label={m.reader_line_height()}
-					min={1}
-					step={0.1}
-				/>
-				{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
-			</div>
+			{#if advanced}
+				<div class="grid content-start gap-2">
+					<StepperField
+						bind:value={draft.line_height}
+						id="profile-line-height"
+						label={m.reader_line_height()}
+						min={1}
+						step={0.1}
+					/>
+					{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
+				</div>
+			{/if}
 		</div>
 		<div class="grid gap-2">
 			<ChoiceField
@@ -382,10 +387,10 @@
 			<Tabs.Trigger value="advanced">{m.reader_profile_advanced()}</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="simple" class="grid gap-6 pt-4">
-			{@render essentials()}
+			{@render essentials(false)}
 		</Tabs.Content>
 		<Tabs.Content value="advanced" class="grid gap-6 pt-4">
-			{@render essentials()}
+			{@render essentials(true)}
 			<fieldset class="grid gap-4">
 				<legend class="mb-1 text-sm font-medium">{m.reader_spacing()}</legend>
 				<p class="text-sm text-muted-foreground">{m.reader_spacing_hint()}</p>
