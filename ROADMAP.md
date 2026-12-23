@@ -305,7 +305,7 @@
 - [x] Documents screen: list and upload.
 - [x] Documents screen as a grid of covers.
 - [x] Author screen (portrait, biography, quote, identifiers, works) and a card that previews an author when their link is pointed at or focused.
-- [ ] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
+- [x] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
 - [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.

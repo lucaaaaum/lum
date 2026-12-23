@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
@@ -23,7 +24,8 @@
 	import Pagination from '#lib/components/pagination.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { authorsOf, formatDate, namesOf, titleOf } from '#lib/documents.js';
+	import AuthorLinks from '#lib/components/author-links.svelte';
+	import { authorListOf, formatDate, namesOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatProgress } from '#lib/readings.js';
 
@@ -49,12 +51,15 @@
 	<title>{collection.data?.name ?? m.collections()} · {instance}</title>
 </svelte:head>
 
-{#snippet quoted(passage: CollectedAnnotation, title: string, authors: string)}
+{#snippet bookLine(title: string, authors: Snippet)}
+	<span class="text-sm">
+		<span class="font-medium break-words">{title}</span>
+		<span class="text-muted-foreground"> · {@render authors()}</span>
+	</span>
+{/snippet}
+
+{#snippet quoted(passage: CollectedAnnotation)}
 	<span class="grid gap-2">
-		<span class="text-sm">
-			<span class="font-medium break-words">{title}</span>
-			{#if authors}<span class="text-muted-foreground"> · {authors}</span>{/if}
-		</span>
 		<span
 			class="line-clamp-6 border-s-2 ps-3 font-serif break-words"
 			style:border-color={collection.data?.color}
@@ -133,19 +138,38 @@
 				{#each passages.data.items ?? [] as passage (passage.id)}
 					<li class="overflow-hidden rounded-lg border">
 						{#if passage.document}
-							<a
-								href={placeInBook(passage.document.id, passage.target)}
-								class="block p-4 transition-colors hover:bg-muted/50"
-							>
-								{@render quoted(passage, titleOf(passage.document), authorsOf(passage.document))}
-							</a>
+							{@const document = passage.document}
+							{@const authors = authorListOf(document)}
+							<div class="relative grid gap-2 p-4 transition-colors hover:bg-muted/50">
+								{#snippet links()}<span class="relative z-10">
+										<AuthorLinks {authors} class="hover:text-foreground" />
+									</span>{/snippet}
+								{#if authors.length > 0}
+									{@render bookLine(titleOf(document), links)}
+								{:else}
+									<span class="text-sm font-medium break-words">{titleOf(document)}</span>
+								{/if}
+								<!-- The passage's link stretches over the whole card, while the
+								authors' links sit above it. -->
+								<a
+									href={placeInBook(document.id, passage.target)}
+									class="rounded-sm after:absolute after:inset-0"
+								>
+									{@render quoted(passage)}
+								</a>
+							</div>
 						{:else}
-							<div class="p-4">
-								{@render quoted(
-									passage,
-									passage.removed_document?.title ?? m.untitled(),
-									namesOf(passage.removed_document?.authors ?? [])
-								)}
+							{@const names = namesOf(passage.removed_document?.authors ?? [])}
+							<div class="grid gap-2 p-4">
+								{#snippet plain()}{names}{/snippet}
+								{#if names}
+									{@render bookLine(passage.removed_document?.title ?? m.untitled(), plain)}
+								{:else}
+									<span class="text-sm font-medium break-words">
+										{passage.removed_document?.title ?? m.untitled()}
+									</span>
+								{/if}
+								{@render quoted(passage)}
 							</div>
 						{/if}
 						{#if passage.body}

@@ -28,6 +28,11 @@ export function authorsOf(document: Named): string {
 	return namesOf(document.manifestation?.authors?.map((author) => author.name) ?? []);
 }
 
+/** The authors of a document, each with the id that links to their screen. */
+export function authorListOf(document: Named): { id: string; name: string }[] {
+	return document.manifestation?.authors ?? [];
+}
+
 export function namesOf(names: string[]): string {
 	return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
 }

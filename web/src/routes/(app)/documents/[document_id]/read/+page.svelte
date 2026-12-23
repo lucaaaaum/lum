@@ -47,7 +47,8 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
-	import { authorsOf, titleOf } from '#lib/documents.js';
+	import AuthorLinks from '#lib/components/author-links.svelte';
+	import { authorListOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
@@ -79,7 +80,7 @@
 	const profiles = createQuery(readerProfilesQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
-	const authors = $derived(document.data ? authorsOf(document.data) : '');
+	const authors = $derived(document.data ? authorListOf(document.data) : []);
 
 	const publicSettings = createQuery(publicSettingsQuery);
 	const reading = createQuery(() => readingQuery(documentId));
@@ -570,7 +571,9 @@
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
 			<span class="font-medium">{title}</span>
-			{#if authors}<span class="text-current/70"> · {authors}</span>{/if}
+			{#if authors.length > 0}<span class="text-current/70">
+					· <AuthorLinks {authors} class="hover:text-current" />
+				</span>{/if}
 		</div>
 
 		<Button

@@ -4,7 +4,8 @@
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { type Document, authorsOf, formatOf, titleOf } from '#lib/documents.js';
+	import AuthorLinks from '#lib/components/author-links.svelte';
+	import { type Document, authorListOf, formatOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { documents }: { documents: Document[] } = $props();
@@ -12,43 +13,44 @@
 
 <ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 	{#each documents as document (document.id)}
-		<li>
-			<a
-				href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
-				class="group grid gap-2 rounded-md outline-offset-4"
-			>
-				<div class="relative">
-					<DocumentCover
-						{document}
-						class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
-					/>
-					<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-						{#if document.visibility === 'private'}
-							<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm">
-								<Lock class="size-3" aria-label={m.visibility_private()} />
-							</span>
-						{/if}
-						{#if !document.readable}
-							<Badge variant="secondary" class="bg-background/80 backdrop-blur-sm">
-								{formatOf(document)}
-							</Badge>
-						{/if}
-					</div>
+		{@const authors = authorListOf(document)}
+		<li class="group relative grid gap-2">
+			<div class="relative">
+				<DocumentCover
+					{document}
+					class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
+				/>
+				<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+					{#if document.visibility === 'private'}
+						<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm">
+							<Lock class="size-3" aria-label={m.visibility_private()} />
+						</span>
+					{/if}
+					{#if !document.readable}
+						<Badge variant="secondary" class="bg-background/80 backdrop-blur-sm">
+							{formatOf(document)}
+						</Badge>
+					{/if}
 				</div>
-				<div class="grid gap-0.5">
-					<p class="line-clamp-2 text-sm leading-snug font-medium break-words">
-						{titleOf(document)}
+			</div>
+			<div class="grid gap-0.5">
+				<!-- The title's link stretches over the whole card, so the cover opens the
+				document too, while the authors' links sit above it. -->
+				<a
+					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
+					class="line-clamp-2 rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
+				>
+					{titleOf(document)}
+				</a>
+				{#if authors.length > 0}
+					<p class="relative z-10 line-clamp-1 text-xs break-words text-muted-foreground">
+						<AuthorLinks {authors} class="hover:text-foreground" />
 					</p>
-					{#if authorsOf(document)}
-						<p class="line-clamp-1 text-xs break-words text-muted-foreground">
-							{authorsOf(document)}
-						</p>
-					{/if}
-					{#if document.reading}
-						<ReadingSummary reading={document.reading} />
-					{/if}
-				</div>
-			</a>
+				{/if}
+				{#if document.reading}
+					<ReadingSummary reading={document.reading} />
+				{/if}
+			</div>
 		</li>
 	{/each}
 </ul>
