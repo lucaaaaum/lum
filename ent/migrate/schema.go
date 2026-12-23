@@ -1051,6 +1051,7 @@ var (
 		{Name: "default_annotation_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_shelf_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "resume_abandoned_readings", Type: field.TypeBool, Default: true},
+		{Name: "new_collections_of_book", Type: field.TypeBool, Default: false},
 		{Name: "reader_fetch_ahead", Type: field.TypeInt, Nullable: true},
 		{Name: "reader_fetch_behind", Type: field.TypeInt, Nullable: true},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
@@ -1064,7 +1065,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[13]},
+				Columns:    []*schema.Column{UserSettingsColumns[14]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

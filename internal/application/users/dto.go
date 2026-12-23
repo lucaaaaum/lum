@@ -35,6 +35,7 @@ type SettingsDto struct {
 	DefaultAnnotationVisibility sharing.Visibility `json:"default_annotation_visibility" enum:"private,public" doc:"Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)"`
 	DefaultShelfVisibility      sharing.Visibility `json:"default_shelf_visibility" enum:"private,public" doc:"Visibility a new shelf gets when its creation does not choose one: private (the user alone) or public (every user who sees the account)"`
 	ResumeAbandonedReadings     bool               `json:"resume_abandoned_readings" doc:"Whether opening a document the user abandoned marks it as being read again"`
+	NewCollectionsOfBook        bool               `json:"new_collections_of_book" doc:"Whether a highlight group created while reading belongs to that document alone unless the user says otherwise"`
 	ReaderFetchAhead            int                `json:"reader_fetch_ahead" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 	ReaderFetchBehind           int                `json:"reader_fetch_behind" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling: the user's choice, or the instance limit when it is smaller or the user chose none"`
 	InterfaceLanguage           string             `json:"interface_language,omitempty" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's"`
@@ -52,6 +53,7 @@ func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *Setti
 		DefaultAnnotationVisibility: s.DefaultAnnotationVisibility,
 		DefaultShelfVisibility:      s.DefaultShelfVisibility,
 		ResumeAbandonedReadings:     s.ResumeAbandonedReadings,
+		NewCollectionsOfBook:        s.NewCollectionsOfBook,
 		ReaderFetchAhead:            fetch.Ahead,
 		ReaderFetchBehind:           fetch.Behind,
 		InterfaceLanguage:           valueOrEmpty(s.InterfaceLanguage),

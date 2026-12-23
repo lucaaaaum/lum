@@ -37,6 +37,8 @@ const (
 	FieldDefaultShelfVisibility = "default_shelf_visibility"
 	// FieldResumeAbandonedReadings holds the string denoting the resume_abandoned_readings field in the database.
 	FieldResumeAbandonedReadings = "resume_abandoned_readings"
+	// FieldNewCollectionsOfBook holds the string denoting the new_collections_of_book field in the database.
+	FieldNewCollectionsOfBook = "new_collections_of_book"
 	// FieldReaderFetchAhead holds the string denoting the reader_fetch_ahead field in the database.
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
@@ -69,6 +71,7 @@ var Columns = []string{
 	FieldDefaultAnnotationVisibility,
 	FieldDefaultShelfVisibility,
 	FieldResumeAbandonedReadings,
+	FieldNewCollectionsOfBook,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
 	FieldInterfaceLanguage,
@@ -95,6 +98,8 @@ var (
 	DefaultDefaultDocumentDownloadable bool
 	// DefaultResumeAbandonedReadings holds the default value on creation for the "resume_abandoned_readings" field.
 	DefaultResumeAbandonedReadings bool
+	// DefaultNewCollectionsOfBook holds the default value on creation for the "new_collections_of_book" field.
+	DefaultNewCollectionsOfBook bool
 	// ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	ReaderFetchAheadValidator func(int) error
 	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
@@ -221,6 +226,11 @@ func ByDefaultShelfVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByResumeAbandonedReadings orders the results by the resume_abandoned_readings field.
 func ByResumeAbandonedReadings(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldResumeAbandonedReadings, opts...).ToFunc()
+}
+
+// ByNewCollectionsOfBook orders the results by the new_collections_of_book field.
+func ByNewCollectionsOfBook(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNewCollectionsOfBook, opts...).ToFunc()
 }
 
 // ByReaderFetchAhead orders the results by the reader_fetch_ahead field.

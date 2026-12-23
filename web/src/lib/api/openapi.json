@@ -685,6 +685,10 @@
             "description": "Name of the collection, unique among the user's collections that span every document, or among those of its document",
             "type": "string"
           },
+          "narrowable_to": {
+            "description": "For a collection that spans every document, the one document all its passages are in, to which it can be narrowed; absent when it has no passage, or they are in several documents, in a removed one or in one the user no longer sees",
+            "type": "string"
+          },
           "removed_document": {
             "$ref": "#/components/schemas/RemovedDocumentDto",
             "description": "The document the collection belonged to alone, when it was removed from the library; such a collection takes no new highlight"
@@ -3638,6 +3642,10 @@
             "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's",
             "type": "string"
           },
+          "new_collections_of_book": {
+            "description": "Whether a highlight group created while reading belongs to that document alone unless the user says otherwise",
+            "type": "boolean"
+          },
           "profile_visibility": {
             "description": "Whether other users see this account; applies only when the instance lets users choose (LUM_USER_VISIBILITY=user_choice)",
             "enum": [
@@ -3671,6 +3679,7 @@
           "default_annotation_visibility",
           "default_shelf_visibility",
           "resume_abandoned_readings",
+          "new_collections_of_book",
           "reader_fetch_ahead",
           "reader_fetch_behind"
         ],
@@ -4151,10 +4160,22 @@
             "pattern": "^#[0-9a-fA-F]{6}$",
             "type": "string"
           },
+          "document_id": {
+            "description": "With scope one_document, the document to narrow to: needed for a collection with no passage, a document the user sees, and otherwise the one its passages are in",
+            "type": "string"
+          },
           "name": {
             "description": "Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to",
             "maxLength": 100,
             "minLength": 1,
+            "type": "string"
+          },
+          "scope": {
+            "description": "every_document widens a collection of one document to every document; one_document narrows a collection that spans every document to the one document all its passages are in (its narrowable_to). Without it, the scope stays.",
+            "enum": [
+              "every_document",
+              "one_document"
+            ],
             "type": "string"
           }
         },
@@ -4550,6 +4571,10 @@
             "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again",
             "maxLength": 35,
             "type": "string"
+          },
+          "new_collections_of_book": {
+            "description": "Whether a highlight group created while reading belongs to that document alone unless the user says otherwise",
+            "type": "boolean"
           },
           "profile_visibility": {
             "description": "Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)",
@@ -9350,6 +9375,20 @@
             }
           },
           {
+            "description": "Only the collections that span every document (every_document), or only those of one document alone, removed from the library or not (one_document); without it, both",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "Only the collections that span every document (every_document), or only those of one document alone, removed from the library or not (one_document); without it, both",
+              "enum": [
+                "every_document",
+                "one_document"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "By name, or starting with the one that holds the last highlight made (recent), a new one counting from its creation",
             "explode": false,
             "in": "query",
@@ -9621,7 +9660,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one in the same place answers 409.",
+        "description": "Changes the name or the color of an annotation collection, and so the color of every highlight in it, or widens it to every document or narrows it to the one its passages are in. A name the user already gave another one in the same place answers 409; narrowing one whose passages are in several documents, or to a document the user does not see, 422.",
         "operationId": "patch-users-me-annotation-collections-by-collection-id",
         "parameters": [
           {

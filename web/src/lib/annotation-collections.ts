@@ -6,6 +6,8 @@ import { m } from '#lib/paraglide/messages.js';
 
 export type AnnotationCollection = components['schemas']['CollectionDto'];
 export type CollectionDraft = components['schemas']['CreateAnnotationCollectionRequestBody'];
+export type CollectionChanges = components['schemas']['UpdateAnnotationCollectionRequestBody'];
+export type CollectionScope = NonNullable<CollectionChanges['scope']>;
 
 /** The colors offered for a collection; the user may also pick any other. */
 export const collectionColors = [
@@ -33,7 +35,7 @@ export async function createCollection(body: CollectionDraft): Promise<Annotatio
 
 export async function updateCollection(
 	collectionId: string,
-	body: CollectionDraft
+	body: CollectionChanges
 ): Promise<AnnotationCollection> {
 	const saved = await bodyOf(
 		api.PATCH('/users/me/annotation-collections/{collection_id}', {
@@ -83,4 +85,23 @@ export function bookOf({ document, removed_document }: AnnotationCollection): st
 		return m.collection_of_removed_book({ title: removed_document.title ?? m.untitled() });
 	}
 	return undefined;
+}
+
+/** Whether a collection belongs to one book alone, removed from the library or not. */
+export function ofOneBook({ document, removed_document }: AnnotationCollection): boolean {
+	return document !== undefined || removed_document !== undefined;
+}
+
+/**
+ * The book a collection that spans every book can be narrowed to: the one its
+ * passages are in, or, while it has none, the book being read.
+ */
+export function narrowTargetOf(
+	collection: AnnotationCollection,
+	reading?: string
+): string | undefined {
+	if (ofOneBook(collection)) {
+		return undefined;
+	}
+	return collection.narrowable_to ?? (collection.annotation_count === 0 ? reading : undefined);
 }

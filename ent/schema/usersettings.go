@@ -52,6 +52,9 @@ func (UserSettings) Fields() []ent.Field {
 			Default(string(sharing.Private)),
 		// Whether opening an abandoned Document marks it as being read again.
 		field.Bool("resume_abandoned_readings").Default(true),
+		// Whether a highlight group created while reading belongs to that
+		// Document alone unless the user says otherwise.
+		field.Bool("new_collections_of_book").Default(false),
 		// How many pages the reader fetches beyond the one shown, as the user
 		// chose it; the reader fetches no more than the instance allows, and
 		// NULL takes the instance limit.

@@ -82,6 +82,11 @@ func ResumeAbandonedReadings(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldResumeAbandonedReadings, v))
 }
 
+// NewCollectionsOfBook applies equality check predicate on the "new_collections_of_book" field. It's identical to NewCollectionsOfBookEQ.
+func NewCollectionsOfBook(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldNewCollectionsOfBook, v))
+}
+
 // ReaderFetchAhead applies equality check predicate on the "reader_fetch_ahead" field. It's identical to ReaderFetchAheadEQ.
 func ReaderFetchAhead(v int) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldReaderFetchAhead, v))
@@ -365,6 +370,16 @@ func ResumeAbandonedReadingsEQ(v bool) predicate.UserSettings {
 // ResumeAbandonedReadingsNEQ applies the NEQ predicate on the "resume_abandoned_readings" field.
 func ResumeAbandonedReadingsNEQ(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNEQ(FieldResumeAbandonedReadings, v))
+}
+
+// NewCollectionsOfBookEQ applies the EQ predicate on the "new_collections_of_book" field.
+func NewCollectionsOfBookEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldNewCollectionsOfBook, v))
+}
+
+// NewCollectionsOfBookNEQ applies the NEQ predicate on the "new_collections_of_book" field.
+func NewCollectionsOfBookNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldNewCollectionsOfBook, v))
 }
 
 // ReaderFetchAheadEQ applies the EQ predicate on the "reader_fetch_ahead" field.

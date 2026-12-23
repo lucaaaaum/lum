@@ -99,6 +99,7 @@ type CollectionDto struct {
 	Document        *appdocuments.DocumentSummaryDto `json:"document,omitempty" doc:"The document the collection belongs to alone, whose highlights are the only ones it takes; absent for one that spans every document"`
 	RemovedDocument *RemovedDocumentDto              `json:"removed_document,omitempty" doc:"The document the collection belonged to alone, when it was removed from the library; such a collection takes no new highlight"`
 	AnnotationCount int                              `json:"annotation_count" doc:"How many highlights it holds, in every document the user still sees and in those removed from the library"`
+	NarrowableTo    *uuid.UUID                       `json:"narrowable_to,omitempty" doc:"For a collection that spans every document, the one document all its passages are in, to which it can be narrowed; absent when it has no passage, or they are in several documents, in a removed one or in one the user no longer sees"`
 	CreatedAt       time.Time                        `json:"created_at" doc:"When the collection was created (RFC 3339, UTC)"`
 	UpdatedAt       time.Time                        `json:"updated_at" doc:"When the collection was last changed (RFC 3339, UTC)"`
 }
@@ -106,13 +107,15 @@ type CollectionDto struct {
 // CollectionFromEntity needs the collection's Document, with its Manifestation
 // as WithManifestationSummary loads it, and its RemovedDocument, as Collection
 // and Collections load them. annotationCount is how many of its highlights the
-// user sees, which the collection alone cannot tell.
-func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int) *CollectionDto {
+// user sees and narrowableTo the Document PassagesDocument gives, which the
+// collection alone cannot tell.
+func CollectionFromEntity(c *ent.AnnotationCollection, annotationCount int, narrowableTo *uuid.UUID) *CollectionDto {
 	dto := &CollectionDto{
 		Id:              c.ID,
 		Name:            c.Name,
 		Color:           c.Color,
 		AnnotationCount: annotationCount,
+		NarrowableTo:    narrowableTo,
 		CreatedAt:       c.CreatedAt,
 		UpdatedAt:       c.UpdatedAt,
 	}

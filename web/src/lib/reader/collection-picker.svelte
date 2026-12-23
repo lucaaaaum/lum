@@ -10,7 +10,7 @@
 	import { tick } from 'svelte';
 	import { createCollection, unusedColor } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
-	import { annotationCollectionsQuery } from '#lib/api/queries.js';
+	import { annotationCollectionsQuery, mySettingsQuery } from '#lib/api/queries.js';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import CollectionFields from '#lib/components/collection-fields.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -53,6 +53,8 @@
 		search.typed !== '' || (found.data?.total_count ?? 0) > (found.data?.items?.length ?? 0)
 	);
 
+	const settings = createQuery(mySettingsQuery);
+
 	let creating = $state(false);
 	let name = $state('');
 	let color = $state('');
@@ -72,7 +74,7 @@
 	async function start() {
 		name = search.typed.trim();
 		color = unusedColor(found.data?.items ?? []);
-		onlyThisBook = false;
+		onlyThisBook = settings.data?.new_collections_of_book ?? false;
 		create.reset();
 		creating = true;
 		await tick();

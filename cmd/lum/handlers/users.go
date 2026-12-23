@@ -58,6 +58,7 @@ type UpdateSettingsRequest struct {
 		DefaultAnnotationVisibility *sharing.Visibility `json:"default_annotation_visibility,omitempty" enum:"private,public" doc:"Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)"`
 		DefaultShelfVisibility      *sharing.Visibility `json:"default_shelf_visibility,omitempty" enum:"private,public" doc:"Visibility a new shelf gets when its creation does not choose one: private (the user alone) or public (every user who sees the account)"`
 		ResumeAbandonedReadings     *bool               `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
+		NewCollectionsOfBook        *bool               `json:"new_collections_of_book,omitempty" doc:"Whether a highlight group created while reading belongs to that document alone unless the user says otherwise"`
 		ReaderFetchAhead            *int                `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 		ReaderFetchBehind           *int                `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
 		InterfaceLanguage           *string             `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
@@ -206,6 +207,7 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		DefaultAnnotationVisibility: request.Body.DefaultAnnotationVisibility,
 		DefaultShelfVisibility:      request.Body.DefaultShelfVisibility,
 		ResumeAbandonedReadings:     request.Body.ResumeAbandonedReadings,
+		NewCollectionsOfBook:        request.Body.NewCollectionsOfBook,
 		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
 		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
 		InterfaceLanguage:           interfaceLanguage,

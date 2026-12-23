@@ -133,6 +133,20 @@ func (_u *UserSettingsUpdate) SetNillableResumeAbandonedReadings(v *bool) *UserS
 	return _u
 }
 
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_u *UserSettingsUpdate) SetNewCollectionsOfBook(v bool) *UserSettingsUpdate {
+	_u.mutation.SetNewCollectionsOfBook(v)
+	return _u
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetNewCollectionsOfBook(*v)
+	}
+	return _u
+}
+
 // SetReaderFetchAhead sets the "reader_fetch_ahead" field.
 func (_u *UserSettingsUpdate) SetReaderFetchAhead(v int) *UserSettingsUpdate {
 	_u.mutation.ResetReaderFetchAhead()
@@ -332,6 +346,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
 	}
@@ -476,6 +493,20 @@ func (_u *UserSettingsUpdateOne) SetResumeAbandonedReadings(v bool) *UserSetting
 func (_u *UserSettingsUpdateOne) SetNillableResumeAbandonedReadings(v *bool) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetResumeAbandonedReadings(*v)
+	}
+	return _u
+}
+
+// SetNewCollectionsOfBook sets the "new_collections_of_book" field.
+func (_u *UserSettingsUpdateOne) SetNewCollectionsOfBook(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetNewCollectionsOfBook(v)
+	return _u
+}
+
+// SetNillableNewCollectionsOfBook sets the "new_collections_of_book" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableNewCollectionsOfBook(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetNewCollectionsOfBook(*v)
 	}
 	return _u
 }
@@ -708,6 +739,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.ResumeAbandonedReadings(); ok {
 		_spec.SetField(usersettings.FieldResumeAbandonedReadings, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.NewCollectionsOfBook(); ok {
+		_spec.SetField(usersettings.FieldNewCollectionsOfBook, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ReaderFetchAhead(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchAhead, field.TypeInt, value)
