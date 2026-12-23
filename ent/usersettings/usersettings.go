@@ -43,6 +43,10 @@ const (
 	FieldReaderFetchAhead = "reader_fetch_ahead"
 	// FieldReaderFetchBehind holds the string denoting the reader_fetch_behind field in the database.
 	FieldReaderFetchBehind = "reader_fetch_behind"
+	// FieldSingleKeyShortcuts holds the string denoting the single_key_shortcuts field in the database.
+	FieldSingleKeyShortcuts = "single_key_shortcuts"
+	// FieldShortcutKeys holds the string denoting the shortcut_keys field in the database.
+	FieldShortcutKeys = "shortcut_keys"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -74,6 +78,8 @@ var Columns = []string{
 	FieldNewCollectionsOfBook,
 	FieldReaderFetchAhead,
 	FieldReaderFetchBehind,
+	FieldSingleKeyShortcuts,
+	FieldShortcutKeys,
 	FieldInterfaceLanguage,
 }
 
@@ -104,6 +110,8 @@ var (
 	ReaderFetchAheadValidator func(int) error
 	// ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	ReaderFetchBehindValidator func(int) error
+	// DefaultSingleKeyShortcuts holds the default value on creation for the "single_key_shortcuts" field.
+	DefaultSingleKeyShortcuts bool
 	// InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	InterfaceLanguageValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
@@ -241,6 +249,11 @@ func ByReaderFetchAhead(opts ...sql.OrderTermOption) OrderOption {
 // ByReaderFetchBehind orders the results by the reader_fetch_behind field.
 func ByReaderFetchBehind(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReaderFetchBehind, opts...).ToFunc()
+}
+
+// BySingleKeyShortcuts orders the results by the single_key_shortcuts field.
+func BySingleKeyShortcuts(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSingleKeyShortcuts, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

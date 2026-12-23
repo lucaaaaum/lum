@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ariaKeys } from '#lib/shortcuts.svelte.js';
 	import { createQueries, createQuery } from '@tanstack/svelte-query';
 	import { ListFilter, Search, X } from '@lucide/svelte';
 	import {
@@ -87,7 +88,9 @@
 				aria-hidden="true"
 			/>
 			<Input
+				id="document-search"
 				type="search"
+				aria-keyshortcuts={ariaKeys('search')}
 				class="pl-8"
 				placeholder={m.filter_search()}
 				aria-label={m.filter_search()}

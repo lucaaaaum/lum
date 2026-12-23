@@ -606,6 +606,17 @@ ${layout}
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
 				break;
+			case 'key':
+				window.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: String(message.key),
+						ctrlKey: Boolean(message.ctrlKey),
+						altKey: Boolean(message.altKey),
+						metaKey: Boolean(message.metaKey),
+						shiftKey: Boolean(message.shiftKey)
+					})
+				);
+				break;
 			case 'open':
 				previews.close();
 				if (/^(https?|mailto|tel):/i.test(message.href)) {

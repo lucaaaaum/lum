@@ -97,6 +97,11 @@ func ReaderFetchBehind(v int) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldReaderFetchBehind, v))
 }
 
+// SingleKeyShortcuts applies equality check predicate on the "single_key_shortcuts" field. It's identical to SingleKeyShortcutsEQ.
+func SingleKeyShortcuts(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldSingleKeyShortcuts, v))
+}
+
 // InterfaceLanguage applies equality check predicate on the "interface_language" field. It's identical to InterfaceLanguageEQ.
 func InterfaceLanguage(v string) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))
@@ -480,6 +485,26 @@ func ReaderFetchBehindIsNil() predicate.UserSettings {
 // ReaderFetchBehindNotNil applies the NotNil predicate on the "reader_fetch_behind" field.
 func ReaderFetchBehindNotNil() predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotNull(FieldReaderFetchBehind))
+}
+
+// SingleKeyShortcutsEQ applies the EQ predicate on the "single_key_shortcuts" field.
+func SingleKeyShortcutsEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldSingleKeyShortcuts, v))
+}
+
+// SingleKeyShortcutsNEQ applies the NEQ predicate on the "single_key_shortcuts" field.
+func SingleKeyShortcutsNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldSingleKeyShortcuts, v))
+}
+
+// ShortcutKeysIsNil applies the IsNil predicate on the "shortcut_keys" field.
+func ShortcutKeysIsNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldIsNull(FieldShortcutKeys))
+}
+
+// ShortcutKeysNotNil applies the NotNil predicate on the "shortcut_keys" field.
+func ShortcutKeysNotNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNotNull(FieldShortcutKeys))
 }
 
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.

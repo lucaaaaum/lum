@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { roving } from '#lib/roving.js';
+	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
 	import { Lock } from '@lucide/svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
@@ -9,9 +12,26 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { documents }: { documents: Document[] } = $props();
+
+	// Reads the document whose card has focus.
+	$effect(() =>
+		shortcut('read', () => {
+			const card = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
+				'[data-document]'
+			);
+			if (card?.dataset.document) {
+				goto(
+					resolve('/(app)/documents/[document_id]/read', { document_id: card.dataset.document })
+				);
+			}
+		})
+	);
 </script>
 
-<ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+<ul
+	class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+	{@attach roving('a[data-document]')}
+>
 	{#each documents as document (document.id)}
 		{@const authors = authorListOf(document)}
 		<li class="group relative grid gap-2">
@@ -38,6 +58,8 @@
 				document too, while the authors' links sit above it. -->
 				<a
 					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
+					data-document={document.id}
+					aria-keyshortcuts={ariaKeys('read')}
 					class="line-clamp-2 min-h-6 rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
 				>
 					{titleOf(document)}

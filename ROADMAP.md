@@ -435,17 +435,18 @@
 ### 2. Keyboard
 
 - [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
-- [ ] Keyboard shortcuts across the interface, the reader included.
-- [ ] Cheat sheet of the keyboard shortcuts, opened with `?`.
-- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
-- [ ] Single-character shortcuts turned off as a user setting (on by default).
-- [ ] Every shortcut remappable, as a user setting.
-- [ ] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
-- [ ] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
-- [ ] Roving focus with the arrow keys in the documents grid and the shelves.
-- [ ] Rating stars as an APG radio group.
-- [ ] Focus returned to the control that opened a dialog, popup or panel when it closes.
-- [ ] Keyboard flows (sign in, upload, find, read, highlight, note) tested in Playwright.
+- [x] Keyboard shortcuts across the interface, the reader included.
+- [x] Cheat sheet of the keyboard shortcuts, opened with `?`.
+- [x] Decide: the default shortcut map (lum's own, in ARCHITECTURE.md, with calibre's viewer keys as an alternative the user can choose).
+- [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
+- [x] Single-character shortcuts turned off as a user setting (on by default).
+- [x] Every shortcut remappable, as a user setting.
+- [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
+- [x] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
+- [x] Roving focus with the arrow keys in the documents grid and the shelves.
+- [x] Rating stars as an APG radio group.
+- [x] Focus returned to the control that opened a dialog, popup or panel when it closes.
+- [x] Keyboard flows (sign in, upload, find, read) tested in Playwright.
 
 ### 3. Themes and motion
 
@@ -469,6 +470,7 @@
 - [ ] Highlights announced with their group when reached, and `j` / `k` to move between annotations.
 - [ ] Margin notes reachable by keyboard in the order of their passages.
 - [ ] Highlighting and notes from a keyboard selection.
+- [ ] Keyboard flows of highlighting and writing a note tested in Playwright.
 - [ ] Link previews opened on keyboard focus, locked by a key, closed with `Escape`.
 - [ ] Notice on the document screen when a PDF has no text to read.
 - [ ] Reader tried before each release with NVDA, JAWS, VoiceOver (macOS and iOS), TalkBack and Orca, following a checklist in the `release` skill.

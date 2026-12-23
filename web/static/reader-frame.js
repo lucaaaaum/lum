@@ -890,10 +890,25 @@
 	const NEXT_KEYS = ['ArrowRight', 'PageDown', ' '];
 	const PREVIOUS_KEYS = ['ArrowLeft', 'PageUp'];
 
+	// The frame has its own focus, so a key pressed in the book never reaches
+	// the page: every key it does not use is handed on, for the page's
+	// shortcuts and Escape to work wherever focus is.
+	const KEPT_KEYS = ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'];
+
 	window.addEventListener('keydown', (event) => {
 		const next = NEXT_KEYS.includes(event.key) && !event.shiftKey;
 		const previous = PREVIOUS_KEYS.includes(event.key) || (event.key === ' ' && event.shiftKey);
 		if (!next && !previous) {
+			if (!KEPT_KEYS.includes(event.key) && !event.target?.closest?.('input, textarea, select')) {
+				post({
+					type: 'key',
+					key: event.key,
+					ctrlKey: event.ctrlKey,
+					altKey: event.altKey,
+					metaKey: event.metaKey,
+					shiftKey: event.shiftKey
+				});
+			}
 			return;
 		}
 		const direction = next ? 'next' : 'previous';

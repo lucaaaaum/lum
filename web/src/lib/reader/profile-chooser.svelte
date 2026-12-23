@@ -12,7 +12,8 @@
 		profiles,
 		current,
 		onchosen,
-		oncancel
+		oncancel,
+		back
 	}: {
 		open: boolean;
 		profiles: Profile[];
@@ -21,6 +22,11 @@
 		onchosen: (profile: Profile) => void;
 		/** Closes the choice, offered only when the device already has a profile. */
 		oncancel?: () => void;
+		/**
+		 * Where the user goes instead of choosing, so a choice they cannot
+		 * dismiss never holds the keyboard (WCAG 2.1.2).
+		 */
+		back: string;
 	} = $props();
 
 	// A user without profiles has nothing to choose from, so the choice starts
@@ -54,6 +60,9 @@
 				onsaved={onchosen}
 				oncancel={firstProfile ? oncancel : () => (creating = false)}
 			/>
+			{#if firstProfile && !oncancel}
+				<Button variant="ghost" class="justify-self-start" href={back}>{m.reader_back()}</Button>
+			{/if}
 		{:else}
 			<Dialog.Header>
 				<Dialog.Title>{m.reader_choose_profile()}</Dialog.Title>
@@ -84,6 +93,8 @@
 				</Button>
 				{#if oncancel}
 					<Button variant="ghost" onclick={oncancel}>{m.cancel()}</Button>
+				{:else}
+					<Button variant="ghost" href={back}>{m.reader_back()}</Button>
 				{/if}
 			</div>
 		{/if}

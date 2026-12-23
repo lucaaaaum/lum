@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { request, type FullConfig } from '@playwright/test';
-import { administrator, library, stateFile, type Library } from './library.js';
+import { administrator, library, reader, stateFile, type Library } from './library.js';
 
 /**
  * Fills the empty lum the tests run against with what every screen needs to
@@ -11,6 +11,7 @@ import { administrator, library, stateFile, type Library } from './library.js';
 export default async function setup(config: FullConfig) {
 	const baseURL = config.projects[0].use.baseURL!;
 	const api = await request.newContext({ baseURL: `${baseURL}/api/v1/` });
+	await mkdir(new URL('.state/', import.meta.url), { recursive: true });
 
 	await expectOk(api.post('auth/register', { data: administrator }));
 	const { token } = await json<{ token: string }>(
@@ -28,6 +29,21 @@ export default async function setup(config: FullConfig) {
 					name: 'dom-casmurro.epub',
 					mimeType: 'application/epub+zip',
 					buffer: await readFile(new URL('fixtures/dom-casmurro.epub', import.meta.url))
+				},
+				visibility: 'public'
+			}
+		})
+	);
+	// A second book, that only the tests reading it with the keyboard open,
+	// so no other test moves its place meanwhile.
+	const second = await json<{ id: string }>(
+		api.post('documents', {
+			headers,
+			multipart: {
+				file: {
+					name: 'memorias-postumas.epub',
+					mimeType: 'application/epub+zip',
+					buffer: await readFile(new URL('fixtures/memorias-postumas.epub', import.meta.url))
 				},
 				visibility: 'public'
 			}
@@ -61,16 +77,32 @@ export default async function setup(config: FullConfig) {
 		api.get('agents', { headers, params: { q: 'Machado' } })
 	);
 
+	// A second account, whose settings the keyboard tests change without
+	// touching the administrator's.
+	await expectOk(api.post('auth/register', { data: reader }));
+	const readerSession = await json<{ token: string }>(
+		api.post('auth/login', { data: { username: reader.username, password: reader.password } })
+	);
+	await writeFile(
+		library.readerState,
+		JSON.stringify({
+			cookies: [],
+			origins: [
+				{ origin: baseURL, localStorage: [{ name: 'lum.token', value: readerSession.token }] }
+			]
+		})
+	);
+
 	const saved: Library = {
 		token,
 		documentId: document.id,
+		secondDocumentId: second.id,
 		shelfId: shelf.id,
 		collectionId: collection.id,
 		profileId: profile.id,
 		palettes,
 		agentId: agents.items[0]?.id
 	};
-	await mkdir(new URL('.state/', import.meta.url), { recursive: true });
 	await writeFile(stateFile, JSON.stringify(saved));
 	await writeFile(
 		library.storageState,
