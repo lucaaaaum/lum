@@ -7,6 +7,7 @@ import (
 
 	"lum/ent"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
@@ -33,6 +34,7 @@ func defaultSettings(userId uuid.UUID) *ent.UserSettings {
 		DefaultShelfVisibility:      sharing.Private,
 		ResumeAbandonedReadings:     true,
 		SingleKeyShortcuts:          true,
+		Motion:                      display.MotionSystem,
 	}
 }
 
@@ -50,6 +52,7 @@ type SettingsChanges struct {
 	ReaderFetchAhead            *int
 	ReaderFetchBehind           *int
 	SingleKeyShortcuts          *bool
+	Motion                      *display.Motion
 	// ShortcutKeys replaces every key the user chose; an empty map brings
 	// every action back to its default.
 	ShortcutKeys *keyboard.Keys
@@ -86,6 +89,7 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 			SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 			SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
 			SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
+			SetNillableMotion(changes.Motion).
 			SetShortcutKeys(chosenKeys(changes.ShortcutKeys)).
 			SetNillableInterfaceLanguage(chosenLanguage(changes.InterfaceLanguage)).
 			Save(ctx)
@@ -104,7 +108,8 @@ func UpdateSettings(ctx context.Context, client *ent.Client, userId uuid.UUID, c
 		SetNillableNewCollectionsOfBook(changes.NewCollectionsOfBook).
 		SetNillableReaderFetchAhead(changes.ReaderFetchAhead).
 		SetNillableReaderFetchBehind(changes.ReaderFetchBehind).
-		SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts)
+		SetNillableSingleKeyShortcuts(changes.SingleKeyShortcuts).
+		SetNillableMotion(changes.Motion)
 	if changes.ShortcutKeys != nil {
 		update.SetShortcutKeys(*changes.ShortcutKeys)
 	}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/user"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
 	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"time"
@@ -218,6 +219,20 @@ func (_c *UserSettingsCreate) SetShortcutKeys(v keyboard.Keys) *UserSettingsCrea
 	return _c
 }
 
+// SetMotion sets the "motion" field.
+func (_c *UserSettingsCreate) SetMotion(v display.Motion) *UserSettingsCreate {
+	_c.mutation.SetMotion(v)
+	return _c
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableMotion(v *display.Motion) *UserSettingsCreate {
+	if v != nil {
+		_c.SetMotion(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -330,6 +345,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultSingleKeyShortcuts
 		_c.mutation.SetSingleKeyShortcuts(v)
 	}
+	if _, ok := _c.mutation.Motion(); !ok {
+		v := usersettings.DefaultMotion
+		_c.mutation.SetMotion(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -412,6 +431,14 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.ShortcutKeys(); ok {
 		if err := v.Validate(); err != nil {
 			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Motion(); !ok {
+		return &ValidationError{Name: "motion", err: errors.New(`ent: missing required field "UserSettings.motion"`)}
+	}
+	if v, ok := _c.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
@@ -512,6 +539,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ShortcutKeys(); ok {
 		_spec.SetField(usersettings.FieldShortcutKeys, field.TypeJSON, value)
 		_node.ShortcutKeys = value
+	}
+	if value, ok := _c.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+		_node.Motion = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

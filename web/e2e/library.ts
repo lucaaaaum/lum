@@ -42,6 +42,14 @@ export type Library = {
 	agentId?: string;
 };
 
+/** The token a saved session signs in with. */
+export function tokenIn(storageState: string): string {
+	const saved = JSON.parse(readFileSync(storageState, 'utf8')) as {
+		origins: { localStorage: { name: string; value: string }[] }[];
+	};
+	return saved.origins[0].localStorage.find((item) => item.name === 'lum.token')!.value;
+}
+
 export function created(): Library {
 	return JSON.parse(readFileSync(stateFile, 'utf8')) as Library;
 }

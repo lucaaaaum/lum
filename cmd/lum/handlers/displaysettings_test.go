@@ -62,3 +62,17 @@ func TestKeyboardShortcutsAreSavedWithTheFirstSettings(t *testing.T) {
 		t.Errorf("settings = %v, want the keys saved with every other default", saved)
 	}
 }
+
+func TestMotionIsAUserSetting(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["motion"] != "system" {
+		t.Errorf("motion = %v, want system by default", settings["motion"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"motion": "reduce"})); settings["motion"] != "reduce" {
+		t.Errorf("motion = %v, want reduce once set", settings["motion"])
+	}
+	if response := api.Patch("/users/me/settings", machado, map[string]any{"motion": "spin"}); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("status = %d, want 422 for an unknown motion", response.Code)
+	}
+}

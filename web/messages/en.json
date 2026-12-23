@@ -582,5 +582,14 @@
 	"shortcut_taken": "Those keys already belong to “{action}”.",
 	"shortcuts_reset_all": "Restore every default",
 	"shortcut_column_action": "Action",
-	"shortcut_column_keys": "Keys"
+	"shortcut_column_keys": "Keys",
+	"display": "Display",
+	"motion": "Motion",
+	"motion_description": "Page turns, transitions and anything else on screen that moves.",
+	"motion_system": "As my device says",
+	"motion_system_hint": "Follows the reduced motion setting of each device you use.",
+	"motion_reduce": "Reduced",
+	"motion_reduce_hint": "Changes happen at once, with nothing sliding, fading or spinning.",
+	"motion_full": "Full",
+	"motion_full_hint": "Animates, even on a device set to reduce motion."
 }

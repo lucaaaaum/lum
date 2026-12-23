@@ -1709,7 +1709,7 @@ func init() {
 	// usersettings.DefaultSingleKeyShortcuts holds the default value on creation for the single_key_shortcuts field.
 	usersettings.DefaultSingleKeyShortcuts = usersettingsDescSingleKeyShortcuts.Default.(bool)
 	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
-	usersettingsDescInterfaceLanguage := usersettingsFields[13].Descriptor()
+	usersettingsDescInterfaceLanguage := usersettingsFields[14].Descriptor()
 	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	usersettings.InterfaceLanguageValidator = func() func(string) error {
 		validators := usersettingsDescInterfaceLanguage.Validators

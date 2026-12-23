@@ -40,6 +40,7 @@ import (
 	"lum/internal/domain/annotations"
 	"lum/internal/domain/auth"
 	"lum/internal/domain/catalog"
+	"lum/internal/domain/display"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
 	"lum/internal/domain/keyboard"
@@ -29883,6 +29884,7 @@ type UserSettingsMutation struct {
 	addreader_fetch_behind        *int
 	single_key_shortcuts          *bool
 	shortcut_keys                 *keyboard.Keys
+	motion                        *display.Motion
 	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
@@ -30617,6 +30619,42 @@ func (m *UserSettingsMutation) ResetShortcutKeys() {
 	delete(m.clearedFields, usersettings.FieldShortcutKeys)
 }
 
+// SetMotion sets the "motion" field.
+func (m *UserSettingsMutation) SetMotion(d display.Motion) {
+	m.motion = &d
+}
+
+// Motion returns the value of the "motion" field in the mutation.
+func (m *UserSettingsMutation) Motion() (r display.Motion, exists bool) {
+	v := m.motion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMotion returns the old "motion" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldMotion(ctx context.Context) (v display.Motion, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMotion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMotion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMotion: %w", err)
+	}
+	return oldValue.Motion, nil
+}
+
+// ResetMotion resets all changes to the "motion" field.
+func (m *UserSettingsMutation) ResetMotion() {
+	m.motion = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -30727,7 +30765,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -30773,6 +30811,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.shortcut_keys != nil {
 		fields = append(fields, usersettings.FieldShortcutKeys)
 	}
+	if m.motion != nil {
+		fields = append(fields, usersettings.FieldMotion)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -30814,6 +30855,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.SingleKeyShortcuts()
 	case usersettings.FieldShortcutKeys:
 		return m.ShortcutKeys()
+	case usersettings.FieldMotion:
+		return m.Motion()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -30855,6 +30898,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldSingleKeyShortcuts(ctx)
 	case usersettings.FieldShortcutKeys:
 		return m.OldShortcutKeys(ctx)
+	case usersettings.FieldMotion:
+		return m.OldMotion(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -30970,6 +31015,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetShortcutKeys(v)
+		return nil
+	case usersettings.FieldMotion:
+		v, ok := value.(display.Motion)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMotion(v)
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
@@ -31125,6 +31177,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldShortcutKeys:
 		m.ResetShortcutKeys()
+		return nil
+	case usersettings.FieldMotion:
+		m.ResetMotion()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()

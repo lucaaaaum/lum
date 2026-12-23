@@ -22,6 +22,11 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'], contextOptions: { reducedMotion: 'reduce' } },
 			grep: /@axe/
 		},
+		{
+			name: 'dark',
+			use: { ...devices['Desktop Chrome'], colorScheme: 'dark' },
+			grep: /@axe|@theme/
+		},
 		{ name: 'touch', use: { ...devices['Pixel 7'] }, grep: /@touch/ }
 	],
 	webServer: {

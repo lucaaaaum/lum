@@ -4,6 +4,7 @@ package usersettings
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/display"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -505,6 +506,36 @@ func ShortcutKeysIsNil() predicate.UserSettings {
 // ShortcutKeysNotNil applies the NotNil predicate on the "shortcut_keys" field.
 func ShortcutKeysNotNil() predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotNull(FieldShortcutKeys))
+}
+
+// MotionEQ applies the EQ predicate on the "motion" field.
+func MotionEQ(v display.Motion) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldMotion, vc))
+}
+
+// MotionNEQ applies the NEQ predicate on the "motion" field.
+func MotionNEQ(v display.Motion) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldMotion, vc))
+}
+
+// MotionIn applies the In predicate on the "motion" field.
+func MotionIn(vs ...display.Motion) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldMotion, v...))
+}
+
+// MotionNotIn applies the NotIn predicate on the "motion" field.
+func MotionNotIn(vs ...display.Motion) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldMotion, v...))
 }
 
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.
