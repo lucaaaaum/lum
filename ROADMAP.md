@@ -456,8 +456,8 @@
 - [ ] Optional recall prompt at the end of a chapter.
 - [ ] Spaced review of the reader's highlights.
 - [ ] "Previously" summary when a book is reopened after a pause.
-- [ ] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
-- [ ] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
+- [x] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
+- [x] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).

@@ -62,6 +62,7 @@
 		behind,
 		popups,
 		annotations,
+		marginNotes,
 		userId,
 		start,
 		title,
@@ -73,6 +74,7 @@
 		onadjusting,
 		onplace,
 		onjump,
+		onmiddle,
 		onerror
 	}: {
 		book: Book;
@@ -90,6 +92,8 @@
 		popups: { notes: boolean; links: boolean; externalLinks: boolean };
 		/** The annotations of the units near the one shown. */
 		annotations: Annotation[];
+		/** Whether notes show beside the page, or only in their highlights' popups. */
+		marginNotes: boolean;
 		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
@@ -114,6 +118,8 @@
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
+		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights. */
+		onmiddle: () => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
@@ -130,7 +136,7 @@
 	/** The space beside a page that holds a note comfortably, in pixels. */
 	const noteRoom = 200;
 	const hasNotes = $derived(
-		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
+		marginNotes && annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
 	);
 	let bookWidth = $state(0);
 	let areaWidth = $state(0);
@@ -390,9 +396,11 @@ ${layout}
 
 	let revealing: { id: string; target: Record<string, unknown> } | undefined;
 
-	/** Closes the previews of links, as Escape does. */
-	export function closePreviews() {
+	/** Closes the previews of links, as Escape does, and says whether one was open. */
+	export function closePreviews(): boolean {
+		const open = previews.entries.length > 0;
 		previews.close();
+		return open;
 	}
 
 	/**
@@ -606,6 +614,9 @@ ${layout}
 				}
 				break;
 			}
+			case 'middle':
+				onmiddle();
+				break;
 			case 'ready':
 				ready = true;
 				markReady();
@@ -942,7 +953,7 @@ ${layout}
 			style:background={colors.background}
 		></iframe>
 	</div>
-	{#each notesByColumn as { side, notes }, column (column)}
+	{#each marginNotes ? notesByColumn : [] as { side, notes }, column (column)}
 		<MarginNotes
 			{side}
 			{notes}

@@ -132,13 +132,16 @@ type Settings struct {
 	// AnnouncePages tells a screen reader each page turned to, and where in
 	// the chapter it is, as a printed book's page number would show.
 	AnnouncePages bool
+	// HideInterface opens the reader with only the book on screen, for
+	// readers who want nothing but the page, as on a printed book.
+	HideInterface bool
 }
 
 // SystemDefault is what every profile starts from, after the reading
 // research in ARCHITECTURE.md: pages of two columns, as an open book,
 // in the plain presentation, turned forward by the wheel, lines one and a half
 // times as high as the text and of at most 60 characters, aligned at their
-// start, dark on a slightly warm background, with every popup and the announcement of pages on. It is fixed,
+// start, dark on a slightly warm background, with every popup and the announcement of pages on, and the interface shown. It is fixed,
 // so a reader can always return to it.
 func SystemDefault() Settings {
 	return Settings{

@@ -93,7 +93,8 @@
 		note_popups: true,
 		link_popups: true,
 		external_link_popups: true,
-		announce_pages: true
+		announce_pages: true,
+		hide_interface: false
 	} as const;
 	type Name = keyof typeof systemDefault;
 	type Values = { [Each in Name]: Profile[Each]['value'] };
@@ -454,6 +455,15 @@
 					{@render restoreButton('wheel_paging')}
 				</div>
 			{/if}
+			<div class="grid gap-2">
+				<SwitchField
+					bind:checked={draft.hide_interface}
+					id="profile-hide_interface"
+					label={m.reader_open_without_interface()}
+					hint={m.reader_open_without_interface_hint()}
+				/>
+				{@render restoreButton('hide_interface')}
+			</div>
 			{#if publicSettings.data && draft.fetch_ahead !== undefined && draft.fetch_behind !== undefined}
 				{@const limit = publicSettings.data.reader}
 				<div class="grid gap-2">

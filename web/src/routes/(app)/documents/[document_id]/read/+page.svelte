@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import {
 		BookOpenCheck,
 		Bookmark,
@@ -18,6 +18,7 @@
 		Highlighter,
 		List,
 		LoaderCircle,
+		Maximize,
 		Type
 	} from '@lucide/svelte';
 	import {
@@ -513,6 +514,63 @@
 	let settingsOpen = $state(false);
 	const asking = $derived(profiles.data !== undefined && (!profile || choosing));
 
+	// The interface hides to leave only the book, and every way back stays at
+	// hand: its key, Escape, a click in the middle of the page, and a button
+	// the Tab key reaches first, so no keyboard or screen reader user is
+	// left without it (R1, R22, R89).
+	let bare = $state(false);
+	let bareHint = $state(false);
+	let openedWith: string | undefined;
+	const HINT_SHOWN = 6000;
+	let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		if (profile && profile.id !== openedWith) {
+			openedWith = profile.id;
+			if (profile.hide_interface.value) {
+				hideInterface(false);
+			} else {
+				bare = false;
+			}
+		}
+	});
+
+	/** Hides the interface and says how to bring it back, moving focus to the book when it was on the button pressed. */
+	async function hideInterface(moveFocus = true) {
+		bare = true;
+		bareHint = true;
+		clearTimeout(hintTimer);
+		hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		await tick();
+		if (moveFocus) {
+			globalThis.document.getElementById('book')?.focus();
+		}
+	}
+
+	async function showInterface() {
+		if (!bare) {
+			return;
+		}
+		const focused = globalThis.document.activeElement;
+		bare = false;
+		bareHint = false;
+		announce(m.reader_interface_shown());
+		await tick();
+		if (!focused || focused === globalThis.document.body || !focused.isConnected) {
+			globalThis.document.getElementById('reader-interface')?.focus();
+		}
+	}
+
+	// A panel opened by its key while the interface is hidden brings it back,
+	// so focus has the panel's button to return to.
+	$effect(() => {
+		if (contentsOpen || annotationsOpen || settingsOpen) {
+			bare = false;
+		}
+	});
+
+	onDestroy(() => clearTimeout(hintTimer));
+
 	function chosen(chosenProfile: Profile) {
 		queryClient.setQueryData(readerProfilesQuery().queryKey, (listed: typeof profiles.data) =>
 			listed && !(listed.items ?? []).some(({ id }) => id === chosenProfile.id)
@@ -660,6 +718,7 @@
 		})
 	);
 	$effect(() => shortcut('preview', () => reader?.enterPreview()));
+	$effect(() => shortcut('interface', () => (bare ? showInterface() : hideInterface())));
 
 	/** The top of the book, where a popup goes when its passage is not on screen. */
 	function bookAnchor(): Anchor | undefined {
@@ -689,9 +748,12 @@
 			return;
 		}
 		if (event.key === 'Escape') {
-			reader?.closePreviews();
+			const closed = reader?.closePreviews() ?? false;
 			if (target?.closest('[data-preview]')) {
 				globalThis.document.getElementById('book')?.focus();
+			}
+			if (!closed && !focus) {
+				showInterface();
 			}
 			unfocus();
 		} else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
@@ -749,7 +811,21 @@
 	{isDark(colors.background) ? 90 : 35}%, white)"
 >
 	<SkipLink target="book" label={m.skip_to_book()} />
-	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4">
+	{#if bare}
+		<h1 class="sr-only">{title}</h1>
+		<Button
+			variant="outline"
+			class="sr-only z-50 bg-(--reader-panel) shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
+			aria-keyshortcuts={ariaKeys('interface')}
+			onclick={showInterface}
+		>
+			{m.reader_show_interface()}
+		</Button>
+	{/if}
+	<header
+		class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
+		hidden={bare}
+	>
 		<Button
 			variant="ghost"
 			size="icon"
@@ -760,7 +836,7 @@
 			<ChevronLeft />
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
-			<h1 class="inline font-medium">{title}</h1>
+			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
 			{#if authors.length > 0}<span class="text-current/70">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
@@ -939,6 +1015,22 @@
 			</Sheet.Content>
 		</Sheet.Root>
 
+		<ShortcutTooltip action="interface" label={m.reader_hide_interface()}>
+			{#snippet trigger(hint)}
+				<Button
+					{...hint}
+					id="reader-interface"
+					variant="ghost"
+					size="icon"
+					aria-label={m.reader_hide_interface()}
+					aria-keyshortcuts={ariaKeys('interface')}
+					onclick={() => hideInterface()}
+				>
+					<Maximize />
+				</Button>
+			{/snippet}
+		</ShortcutTooltip>
+
 		<Sheet.Root bind:open={settingsOpen}>
 			<ShortcutTooltip action="profiles" label={m.reader_settings()}>
 				{#snippet trigger(hint)}
@@ -1022,6 +1114,7 @@
 					externalLinks: profile.external_link_popups.value
 				}}
 				{annotations}
+				marginNotes={!bare}
 				userId={me.data?.id}
 				onselect={selected}
 				onannotations={openAnnotations}
@@ -1033,8 +1126,25 @@
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
+				onmiddle={() => {
+					if (focus) {
+						unfocus();
+					} else {
+						showInterface();
+					}
+				}}
 				onerror={(error) => (failure = error)}
 			/>
+			{#if bareHint}
+				<p
+					class="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-lg"
+					{@attach announced()}
+				>
+					{shownKeys('interface')
+						? m.reader_interface_hidden({ keys: shownKeys('interface')! })
+						: m.reader_interface_hidden_no_key()}
+				</p>
+			{/if}
 			{#if focus}
 				{#key focus}
 					<AnnotationPopup
@@ -1152,7 +1262,10 @@
 		/>
 	</main>
 
-	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4">
+	<footer
+		class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		hidden={bare}
+	>
 		<Button
 			variant="ghost"
 			size="icon"
