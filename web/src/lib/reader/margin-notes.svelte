@@ -5,9 +5,12 @@
 	export type PlacedNote = {
 		annotation: Annotation;
 		top: number;
-		/** The edge of the page the note goes beside. */
+		/** The edge of the column the note goes beside. */
 		edge: number;
 	};
+
+	/** Where the notes go: in a margin of the book, or between two of its columns. */
+	export type NoteSide = 'left' | 'right' | 'gutter';
 </script>
 
 <script lang="ts">
@@ -17,6 +20,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
+		side,
 		notes,
 		width,
 		height,
@@ -24,6 +28,7 @@
 		onopen,
 		onemphasize
 	}: {
+		side: NoteSide;
 		notes: PlacedNote[];
 		/** The size of the area the book fills, whose margins the notes take. */
 		width: number;
@@ -43,10 +48,19 @@
 
 	const ordered = $derived([...notes].sort((a, b) => a.top - b.top));
 	const edge = $derived(Math.max(0, ...notes.map((note) => note.edge)));
-	const room = $derived(width - edge - 2 * gap);
-	// Without room beside the page, as on a phone, each note is an icon at its
+	const room = $derived(side === 'gutter' ? 0 : (side === 'left' ? edge : width - edge) - 2 * gap);
+	// Without room beside the column, as on a phone, each note is an icon at its
 	// edge that opens it.
 	const roomy = $derived(room >= narrowest);
+	const noteWidth = $derived(Math.min(room, widest));
+	const noteLeft = $derived(side === 'left' ? edge - gap - noteWidth : edge + gap);
+	const iconLeft = $derived(
+		{
+			left: Math.max(edge - iconSize, 0),
+			gutter: edge - iconSize / 2,
+			right: Math.min(edge, width - iconSize)
+		}[side]
+	);
 	const tallest = $derived(
 		Math.max(48, Math.min(height * 0.6, height / Math.max(notes.length, 1) - gap))
 	);
@@ -86,13 +100,14 @@
 		<aside
 			data-note
 			class={[
-				'absolute overflow-y-auto rounded-md border-s-2 bg-[#fffaf0] px-3 py-2 text-sm text-[#221e19] shadow-sm',
+				'absolute overflow-y-auto rounded-md bg-[#fffaf0] px-3 py-2 text-sm text-[#221e19] shadow-sm',
+				side === 'left' ? 'border-r-2' : 'border-l-2',
 				own ? 'border-[#d9a400]' : 'border-[#4a90c2]'
 			]}
 			style:border-color={annotation.collection?.color}
-			style:left="{edge + gap}px"
+			style:left="{noteLeft}px"
 			style:top="{tops[i]}px"
-			style:width="{Math.min(room, widest)}px"
+			style:width="{noteWidth}px"
 			style:max-height="{tallest}px"
 			aria-label={m.annotation_note()}
 			onpointerenter={() => onemphasize(annotation.id)}
@@ -121,7 +136,7 @@
 				own ? 'text-[#a87b00]' : 'text-[#2f6f9f]'
 			]}
 			style:border-color={annotation.collection?.color}
-			style:left="{Math.min(edge, width - iconSize)}px"
+			style:left="{iconLeft}px"
 			style:top="{tops[i]}px"
 			style:width="{iconSize}px"
 			style:height="{iconSize}px"

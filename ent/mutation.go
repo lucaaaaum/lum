@@ -19494,6 +19494,8 @@ type ReaderProfileMutation struct {
 	name                 *string
 	flow                 *reader.Flow
 	wheel_paging         *reader.WheelPaging
+	column_count         *int
+	addcolumn_count      *int
 	font_size            *int
 	addfont_size         *int
 	line_height          *float64
@@ -19857,6 +19859,76 @@ func (m *ReaderProfileMutation) WheelPagingCleared() bool {
 func (m *ReaderProfileMutation) ResetWheelPaging() {
 	m.wheel_paging = nil
 	delete(m.clearedFields, readerprofile.FieldWheelPaging)
+}
+
+// SetColumnCount sets the "column_count" field.
+func (m *ReaderProfileMutation) SetColumnCount(i int) {
+	m.column_count = &i
+	m.addcolumn_count = nil
+}
+
+// ColumnCount returns the value of the "column_count" field in the mutation.
+func (m *ReaderProfileMutation) ColumnCount() (r int, exists bool) {
+	v := m.column_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColumnCount returns the old "column_count" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldColumnCount(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColumnCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColumnCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColumnCount: %w", err)
+	}
+	return oldValue.ColumnCount, nil
+}
+
+// AddColumnCount adds i to the "column_count" field.
+func (m *ReaderProfileMutation) AddColumnCount(i int) {
+	if m.addcolumn_count != nil {
+		*m.addcolumn_count += i
+	} else {
+		m.addcolumn_count = &i
+	}
+}
+
+// AddedColumnCount returns the value that was added to the "column_count" field in this mutation.
+func (m *ReaderProfileMutation) AddedColumnCount() (r int, exists bool) {
+	v := m.addcolumn_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearColumnCount clears the value of the "column_count" field.
+func (m *ReaderProfileMutation) ClearColumnCount() {
+	m.column_count = nil
+	m.addcolumn_count = nil
+	m.clearedFields[readerprofile.FieldColumnCount] = struct{}{}
+}
+
+// ColumnCountCleared returns if the "column_count" field was cleared in this mutation.
+func (m *ReaderProfileMutation) ColumnCountCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldColumnCount]
+	return ok
+}
+
+// ResetColumnCount resets all changes to the "column_count" field.
+func (m *ReaderProfileMutation) ResetColumnCount() {
+	m.column_count = nil
+	m.addcolumn_count = nil
+	delete(m.clearedFields, readerprofile.FieldColumnCount)
 }
 
 // SetFontSize sets the "font_size" field.
@@ -20347,7 +20419,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -20365,6 +20437,9 @@ func (m *ReaderProfileMutation) Fields() []string {
 	}
 	if m.wheel_paging != nil {
 		fields = append(fields, readerprofile.FieldWheelPaging)
+	}
+	if m.column_count != nil {
+		fields = append(fields, readerprofile.FieldColumnCount)
 	}
 	if m.font_size != nil {
 		fields = append(fields, readerprofile.FieldFontSize)
@@ -20407,6 +20482,8 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.Flow()
 	case readerprofile.FieldWheelPaging:
 		return m.WheelPaging()
+	case readerprofile.FieldColumnCount:
+		return m.ColumnCount()
 	case readerprofile.FieldFontSize:
 		return m.FontSize()
 	case readerprofile.FieldLineHeight:
@@ -20442,6 +20519,8 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFlow(ctx)
 	case readerprofile.FieldWheelPaging:
 		return m.OldWheelPaging(ctx)
+	case readerprofile.FieldColumnCount:
+		return m.OldColumnCount(ctx)
 	case readerprofile.FieldFontSize:
 		return m.OldFontSize(ctx)
 	case readerprofile.FieldLineHeight:
@@ -20507,6 +20586,13 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetWheelPaging(v)
 		return nil
+	case readerprofile.FieldColumnCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColumnCount(v)
+		return nil
 	case readerprofile.FieldFontSize:
 		v, ok := value.(int)
 		if !ok {
@@ -20564,6 +20650,9 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *ReaderProfileMutation) AddedFields() []string {
 	var fields []string
+	if m.addcolumn_count != nil {
+		fields = append(fields, readerprofile.FieldColumnCount)
+	}
 	if m.addfont_size != nil {
 		fields = append(fields, readerprofile.FieldFontSize)
 	}
@@ -20584,6 +20673,8 @@ func (m *ReaderProfileMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case readerprofile.FieldColumnCount:
+		return m.AddedColumnCount()
 	case readerprofile.FieldFontSize:
 		return m.AddedFontSize()
 	case readerprofile.FieldLineHeight:
@@ -20601,6 +20692,13 @@ func (m *ReaderProfileMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ReaderProfileMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case readerprofile.FieldColumnCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddColumnCount(v)
+		return nil
 	case readerprofile.FieldFontSize:
 		v, ok := value.(int)
 		if !ok {
@@ -20643,6 +20741,9 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldWheelPaging) {
 		fields = append(fields, readerprofile.FieldWheelPaging)
 	}
+	if m.FieldCleared(readerprofile.FieldColumnCount) {
+		fields = append(fields, readerprofile.FieldColumnCount)
+	}
 	if m.FieldCleared(readerprofile.FieldFontSize) {
 		fields = append(fields, readerprofile.FieldFontSize)
 	}
@@ -20683,6 +20784,9 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldWheelPaging:
 		m.ClearWheelPaging()
+		return nil
+	case readerprofile.FieldColumnCount:
+		m.ClearColumnCount()
 		return nil
 	case readerprofile.FieldFontSize:
 		m.ClearFontSize()
@@ -20730,6 +20834,9 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldWheelPaging:
 		m.ResetWheelPaging()
+		return nil
+	case readerprofile.FieldColumnCount:
+		m.ResetColumnCount()
 		return nil
 	case readerprofile.FieldFontSize:
 		m.ResetFontSize()

@@ -29,6 +29,8 @@ const (
 	FieldFlow = "flow"
 	// FieldWheelPaging holds the string denoting the wheel_paging field in the database.
 	FieldWheelPaging = "wheel_paging"
+	// FieldColumnCount holds the string denoting the column_count field in the database.
+	FieldColumnCount = "column_count"
 	// FieldFontSize holds the string denoting the font_size field in the database.
 	FieldFontSize = "font_size"
 	// FieldLineHeight holds the string denoting the line_height field in the database.
@@ -65,6 +67,7 @@ var Columns = []string{
 	FieldName,
 	FieldFlow,
 	FieldWheelPaging,
+	FieldColumnCount,
 	FieldFontSize,
 	FieldLineHeight,
 	FieldFetchAhead,
@@ -93,6 +96,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// ColumnCountValidator is a validator for the "column_count" field. It is called by the builders before save.
+	ColumnCountValidator func(int) error
 	// FontSizeValidator is a validator for the "font_size" field. It is called by the builders before save.
 	FontSizeValidator func(int) error
 	// LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
@@ -161,6 +166,11 @@ func ByFlow(opts ...sql.OrderTermOption) OrderOption {
 // ByWheelPaging orders the results by the wheel_paging field.
 func ByWheelPaging(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWheelPaging, opts...).ToFunc()
+}
+
+// ByColumnCount orders the results by the column_count field.
+func ByColumnCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldColumnCount, opts...).ToFunc()
 }
 
 // ByFontSize orders the results by the font_size field.

@@ -39,6 +39,10 @@ func (ReaderProfile) Fields() []ent.Field {
 			GoType(reader.WheelPaging("")).
 			Optional().
 			Nillable(),
+		field.Int("column_count").
+			Range(1, reader.MaxColumnCount).
+			Optional().
+			Nillable(),
 		// A percentage of the System Default's size.
 		field.Int("font_size").
 			Positive().

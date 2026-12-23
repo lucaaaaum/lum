@@ -91,6 +91,20 @@ func (_c *ReaderProfileCreate) SetNillableWheelPaging(v *reader.WheelPaging) *Re
 	return _c
 }
 
+// SetColumnCount sets the "column_count" field.
+func (_c *ReaderProfileCreate) SetColumnCount(v int) *ReaderProfileCreate {
+	_c.mutation.SetColumnCount(v)
+	return _c
+}
+
+// SetNillableColumnCount sets the "column_count" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableColumnCount(v *int) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetColumnCount(*v)
+	}
+	return _c
+}
+
 // SetFontSize sets the "font_size" field.
 func (_c *ReaderProfileCreate) SetFontSize(v int) *ReaderProfileCreate {
 	_c.mutation.SetFontSize(v)
@@ -286,6 +300,11 @@ func (_c *ReaderProfileCreate) check() error {
 			return &ValidationError{Name: "wheel_paging", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.wheel_paging": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ColumnCount(); ok {
+		if err := readerprofile.ColumnCountValidator(v); err != nil {
+			return &ValidationError{Name: "column_count", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.column_count": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.FontSize(); ok {
 		if err := readerprofile.FontSizeValidator(v); err != nil {
 			return &ValidationError{Name: "font_size", err: fmt.Errorf(`ent: validator failed for field "ReaderProfile.font_size": %w`, err)}
@@ -363,6 +382,10 @@ func (_c *ReaderProfileCreate) createSpec() (*ReaderProfile, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.WheelPaging(); ok {
 		_spec.SetField(readerprofile.FieldWheelPaging, field.TypeEnum, value)
 		_node.WheelPaging = &value
+	}
+	if value, ok := _c.mutation.ColumnCount(); ok {
+		_spec.SetField(readerprofile.FieldColumnCount, field.TypeInt, value)
+		_node.ColumnCount = &value
 	}
 	if value, ok := _c.mutation.FontSize(); ok {
 		_spec.SetField(readerprofile.FieldFontSize, field.TypeInt, value)

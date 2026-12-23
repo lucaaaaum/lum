@@ -830,6 +830,13 @@
             "readOnly": true,
             "type": "string"
           },
+          "column_count": {
+            "description": "How many columns of text a page shows at most, while the reader turns pages; left out, the profile takes the default, 2",
+            "format": "int64",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
           "external_link_popups": {
             "description": "Whether pointing at a link outside the book shows where it leads; left out, the profile takes the default, on",
             "type": "boolean"
@@ -2426,6 +2433,26 @@
         ],
         "type": "object"
       },
+      "ProfileColumnCountDto": {
+        "additionalProperties": false,
+        "properties": {
+          "customized": {
+            "description": "Whether the profile sets this setting; otherwise it takes its default",
+            "type": "boolean"
+          },
+          "value": {
+            "format": "int64",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "customized"
+        ],
+        "type": "object"
+      },
       "ProfileDto": {
         "additionalProperties": false,
         "properties": {
@@ -2437,6 +2464,10 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "column_count": {
+            "$ref": "#/components/schemas/ProfileColumnCountDto",
+            "description": "How many columns of text a page shows at most, while the reader turns pages; a screen too narrow for them shows fewer, and a fixed layout, such as a PDF, ignores it"
           },
           "external_link_popups": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
@@ -2488,6 +2519,7 @@
           "name",
           "flow",
           "wheel_paging",
+          "column_count",
           "font_size",
           "line_height",
           "fetch_ahead",
@@ -3896,6 +3928,13 @@
             "readOnly": true,
             "type": "string"
           },
+          "column_count": {
+            "description": "How many columns of text a page shows at most, while the reader turns pages",
+            "format": "int64",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
           "external_link_popups": {
             "description": "Whether pointing at a link outside the book shows where it leads",
             "type": "boolean"
@@ -3952,6 +3991,7 @@
               "enum": [
                 "flow",
                 "wheel_paging",
+                "column_count",
                 "font_size",
                 "line_height",
                 "fetch_ahead",

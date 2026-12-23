@@ -21,6 +21,7 @@ type Setting string
 const (
 	SettingFlow               Setting = "flow"
 	SettingWheelPaging        Setting = "wheel_paging"
+	SettingColumnCount        Setting = "column_count"
 	SettingFontSize           Setting = "font_size"
 	SettingLineHeight         Setting = "line_height"
 	SettingFetchAhead         Setting = "fetch_ahead"
@@ -32,7 +33,7 @@ const (
 
 func (Setting) Values() []string {
 	return []string{
-		string(SettingFlow), string(SettingWheelPaging), string(SettingFontSize), string(SettingLineHeight),
+		string(SettingFlow), string(SettingWheelPaging), string(SettingColumnCount), string(SettingFontSize), string(SettingLineHeight),
 		string(SettingFetchAhead), string(SettingFetchBehind),
 		string(SettingNotePopups), string(SettingLinkPopups), string(SettingExternalLinkPopups),
 	}
@@ -45,6 +46,7 @@ type ProfileChanges struct {
 	Name               *string
 	Flow               *reader.Flow
 	WheelPaging        *reader.WheelPaging
+	ColumnCount        *int
 	FontSize           *int
 	LineHeight         *float64
 	FetchAhead         *int
@@ -91,6 +93,7 @@ func CreateProfile(ctx context.Context, client *ent.Client, userId uuid.UUID, ch
 		SetName(nameOf(changes.Name)).
 		SetNillableFlow(changes.Flow).
 		SetNillableWheelPaging(changes.WheelPaging).
+		SetNillableColumnCount(changes.ColumnCount).
 		SetNillableFontSize(changes.FontSize).
 		SetNillableLineHeight(changes.LineHeight).
 		SetNillableFetchAhead(changes.FetchAhead).
@@ -110,6 +113,7 @@ func check(changes ProfileChanges, limit documents.ReaderFetch) error {
 	set := map[Setting]bool{
 		SettingFlow:               changes.Flow != nil,
 		SettingWheelPaging:        changes.WheelPaging != nil,
+		SettingColumnCount:        changes.ColumnCount != nil,
 		SettingFontSize:           changes.FontSize != nil,
 		SettingLineHeight:         changes.LineHeight != nil,
 		SettingFetchAhead:         changes.FetchAhead != nil,
@@ -139,6 +143,7 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 	update := profile.Update().
 		SetNillableFlow(changes.Flow).
 		SetNillableWheelPaging(changes.WheelPaging).
+		SetNillableColumnCount(changes.ColumnCount).
 		SetNillableFontSize(changes.FontSize).
 		SetNillableLineHeight(changes.LineHeight).
 		SetNillableFetchAhead(changes.FetchAhead).
@@ -155,6 +160,8 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 			update.ClearFlow()
 		case SettingWheelPaging:
 			update.ClearWheelPaging()
+		case SettingColumnCount:
+			update.ClearColumnCount()
 		case SettingFontSize:
 			update.ClearFontSize()
 		case SettingLineHeight:

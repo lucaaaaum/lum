@@ -77,6 +77,11 @@ func Name(v string) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldName, v))
 }
 
+// ColumnCount applies equality check predicate on the "column_count" field. It's identical to ColumnCountEQ.
+func ColumnCount(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldColumnCount, v))
+}
+
 // FontSize applies equality check predicate on the "font_size" field. It's identical to FontSizeEQ.
 func FontSize(v int) predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldEQ(FieldFontSize, v))
@@ -355,6 +360,56 @@ func WheelPagingIsNil() predicate.ReaderProfile {
 // WheelPagingNotNil applies the NotNil predicate on the "wheel_paging" field.
 func WheelPagingNotNil() predicate.ReaderProfile {
 	return predicate.ReaderProfile(sql.FieldNotNull(FieldWheelPaging))
+}
+
+// ColumnCountEQ applies the EQ predicate on the "column_count" field.
+func ColumnCountEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldEQ(FieldColumnCount, v))
+}
+
+// ColumnCountNEQ applies the NEQ predicate on the "column_count" field.
+func ColumnCountNEQ(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNEQ(FieldColumnCount, v))
+}
+
+// ColumnCountIn applies the In predicate on the "column_count" field.
+func ColumnCountIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIn(FieldColumnCount, vs...))
+}
+
+// ColumnCountNotIn applies the NotIn predicate on the "column_count" field.
+func ColumnCountNotIn(vs ...int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotIn(FieldColumnCount, vs...))
+}
+
+// ColumnCountGT applies the GT predicate on the "column_count" field.
+func ColumnCountGT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGT(FieldColumnCount, v))
+}
+
+// ColumnCountGTE applies the GTE predicate on the "column_count" field.
+func ColumnCountGTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldGTE(FieldColumnCount, v))
+}
+
+// ColumnCountLT applies the LT predicate on the "column_count" field.
+func ColumnCountLT(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLT(FieldColumnCount, v))
+}
+
+// ColumnCountLTE applies the LTE predicate on the "column_count" field.
+func ColumnCountLTE(v int) predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldLTE(FieldColumnCount, v))
+}
+
+// ColumnCountIsNil applies the IsNil predicate on the "column_count" field.
+func ColumnCountIsNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldIsNull(FieldColumnCount))
+}
+
+// ColumnCountNotNil applies the NotNil predicate on the "column_count" field.
+func ColumnCountNotNil() predicate.ReaderProfile {
+	return predicate.ReaderProfile(sql.FieldNotNull(FieldColumnCount))
 }
 
 // FontSizeEQ applies the EQ predicate on the "font_size" field.

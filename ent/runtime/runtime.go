@@ -1250,20 +1250,24 @@ func init() {
 			return nil
 		}
 	}()
+	// readerprofileDescColumnCount is the schema descriptor for column_count field.
+	readerprofileDescColumnCount := readerprofileFields[4].Descriptor()
+	// readerprofile.ColumnCountValidator is a validator for the "column_count" field. It is called by the builders before save.
+	readerprofile.ColumnCountValidator = readerprofileDescColumnCount.Validators[0].(func(int) error)
 	// readerprofileDescFontSize is the schema descriptor for font_size field.
-	readerprofileDescFontSize := readerprofileFields[4].Descriptor()
+	readerprofileDescFontSize := readerprofileFields[5].Descriptor()
 	// readerprofile.FontSizeValidator is a validator for the "font_size" field. It is called by the builders before save.
 	readerprofile.FontSizeValidator = readerprofileDescFontSize.Validators[0].(func(int) error)
 	// readerprofileDescLineHeight is the schema descriptor for line_height field.
-	readerprofileDescLineHeight := readerprofileFields[5].Descriptor()
+	readerprofileDescLineHeight := readerprofileFields[6].Descriptor()
 	// readerprofile.LineHeightValidator is a validator for the "line_height" field. It is called by the builders before save.
 	readerprofile.LineHeightValidator = readerprofileDescLineHeight.Validators[0].(func(float64) error)
 	// readerprofileDescFetchAhead is the schema descriptor for fetch_ahead field.
-	readerprofileDescFetchAhead := readerprofileFields[6].Descriptor()
+	readerprofileDescFetchAhead := readerprofileFields[7].Descriptor()
 	// readerprofile.FetchAheadValidator is a validator for the "fetch_ahead" field. It is called by the builders before save.
 	readerprofile.FetchAheadValidator = readerprofileDescFetchAhead.Validators[0].(func(int) error)
 	// readerprofileDescFetchBehind is the schema descriptor for fetch_behind field.
-	readerprofileDescFetchBehind := readerprofileFields[7].Descriptor()
+	readerprofileDescFetchBehind := readerprofileFields[8].Descriptor()
 	// readerprofile.FetchBehindValidator is a validator for the "fetch_behind" field. It is called by the builders before save.
 	readerprofile.FetchBehindValidator = readerprofileDescFetchBehind.Validators[0].(func(int) error)
 	// readerprofileDescID is the schema descriptor for id field.

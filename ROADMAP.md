@@ -314,6 +314,7 @@
 - [x] PDF pages fitting the screen when turning pages, and its width up to 125% of their size when scrolling.
 - [ ] PDF page zoom, as a profile setting.
 - [ ] Two pages side by side on wide screens, as a profile setting.
+- [x] Two, three or four columns of text at once in the reader, instead of only one, as a profile setting.
 - [ ] Links inside PDF pages, to other pages and outside the book, with the same popups as EPUB links.
 - [ ] Right-to-left and vertical writing in the reader.
 - [x] Paged mode.
