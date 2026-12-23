@@ -247,6 +247,20 @@ func (_c *UserSettingsCreate) SetNillableTheme(v *display.Theme) *UserSettingsCr
 	return _c
 }
 
+// SetColorScheme sets the "color_scheme" field.
+func (_c *UserSettingsCreate) SetColorScheme(v display.ColorScheme) *UserSettingsCreate {
+	_c.mutation.SetColorScheme(v)
+	return _c
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsCreate {
+	if v != nil {
+		_c.SetColorScheme(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -367,6 +381,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultTheme
 		_c.mutation.SetTheme(v)
 	}
+	if _, ok := _c.mutation.ColorScheme(); !ok {
+		v := usersettings.DefaultColorScheme
+		_c.mutation.SetColorScheme(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -465,6 +483,14 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.Theme(); ok {
 		if err := usersettings.ThemeValidator(v); err != nil {
 			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ColorScheme(); !ok {
+		return &ValidationError{Name: "color_scheme", err: errors.New(`ent: missing required field "UserSettings.color_scheme"`)}
+	}
+	if v, ok := _c.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
@@ -573,6 +599,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Theme(); ok {
 		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
 		_node.Theme = value
+	}
+	if value, ok := _c.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+		_node.ColorScheme = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

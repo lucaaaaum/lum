@@ -257,6 +257,20 @@ func (_u *UserSettingsUpdate) SetNillableTheme(v *display.Theme) *UserSettingsUp
 	return _u
 }
 
+// SetColorScheme sets the "color_scheme" field.
+func (_u *UserSettingsUpdate) SetColorScheme(v display.ColorScheme) *UserSettingsUpdate {
+	_u.mutation.SetColorScheme(v)
+	return _u
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetColorScheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -370,6 +384,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -452,6 +471,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.Theme(); ok {
 		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -705,6 +727,20 @@ func (_u *UserSettingsUpdateOne) SetNillableTheme(v *display.Theme) *UserSetting
 	return _u
 }
 
+// SetColorScheme sets the "color_scheme" field.
+func (_u *UserSettingsUpdateOne) SetColorScheme(v display.ColorScheme) *UserSettingsUpdateOne {
+	_u.mutation.SetColorScheme(v)
+	return _u
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetColorScheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -831,6 +867,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -930,6 +971,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.Theme(); ok {
 		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

@@ -53,6 +53,7 @@
 		reader_fetch_behind,
 		motion,
 		theme,
+		color_scheme,
 		interface_language
 	}: Settings): Draft {
 		return {
@@ -68,6 +69,7 @@
 			reader_fetch_behind,
 			motion,
 			theme,
+			color_scheme,
 			interface_language: interface_language ?? ''
 		};
 	}
@@ -149,6 +151,17 @@
 			/>
 
 			<h2 class="border-t pt-6 text-lg font-medium">{m.display()}</h2>
+			<ChoiceField
+				bind:value={draft.color_scheme}
+				name="color-scheme"
+				legend={m.color_scheme()}
+				description={m.color_scheme_description()}
+				options={[
+					{ value: 'system', label: m.color_scheme_system(), hint: m.color_scheme_system_hint() },
+					{ value: 'light', label: m.color_scheme_light() },
+					{ value: 'dark', label: m.color_scheme_dark() }
+				]}
+			/>
 			<ChoiceField
 				bind:value={draft.theme}
 				name="theme"

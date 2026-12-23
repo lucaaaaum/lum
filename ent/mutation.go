@@ -30194,6 +30194,7 @@ type UserSettingsMutation struct {
 	shortcut_keys                 *keyboard.Keys
 	motion                        *display.Motion
 	theme                         *display.Theme
+	color_scheme                  *display.ColorScheme
 	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
@@ -31000,6 +31001,42 @@ func (m *UserSettingsMutation) ResetTheme() {
 	m.theme = nil
 }
 
+// SetColorScheme sets the "color_scheme" field.
+func (m *UserSettingsMutation) SetColorScheme(ds display.ColorScheme) {
+	m.color_scheme = &ds
+}
+
+// ColorScheme returns the value of the "color_scheme" field in the mutation.
+func (m *UserSettingsMutation) ColorScheme() (r display.ColorScheme, exists bool) {
+	v := m.color_scheme
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColorScheme returns the old "color_scheme" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldColorScheme(ctx context.Context) (v display.ColorScheme, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColorScheme is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColorScheme requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColorScheme: %w", err)
+	}
+	return oldValue.ColorScheme, nil
+}
+
+// ResetColorScheme resets all changes to the "color_scheme" field.
+func (m *UserSettingsMutation) ResetColorScheme() {
+	m.color_scheme = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -31110,7 +31147,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -31162,6 +31199,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.theme != nil {
 		fields = append(fields, usersettings.FieldTheme)
 	}
+	if m.color_scheme != nil {
+		fields = append(fields, usersettings.FieldColorScheme)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -31207,6 +31247,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.Motion()
 	case usersettings.FieldTheme:
 		return m.Theme()
+	case usersettings.FieldColorScheme:
+		return m.ColorScheme()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -31252,6 +31294,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldMotion(ctx)
 	case usersettings.FieldTheme:
 		return m.OldTheme(ctx)
+	case usersettings.FieldColorScheme:
+		return m.OldColorScheme(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -31381,6 +31425,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTheme(v)
+		return nil
+	case usersettings.FieldColorScheme:
+		v, ok := value.(display.ColorScheme)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColorScheme(v)
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
@@ -31542,6 +31593,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldTheme:
 		m.ResetTheme()
+		return nil
+	case usersettings.FieldColorScheme:
+		m.ResetColorScheme()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()

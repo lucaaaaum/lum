@@ -52,6 +52,8 @@ const (
 	FieldMotion = "motion"
 	// FieldTheme holds the string denoting the theme field in the database.
 	FieldTheme = "theme"
+	// FieldColorScheme holds the string denoting the color_scheme field in the database.
+	FieldColorScheme = "color_scheme"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -87,6 +89,7 @@ var Columns = []string{
 	FieldShortcutKeys,
 	FieldMotion,
 	FieldTheme,
+	FieldColorScheme,
 	FieldInterfaceLanguage,
 }
 
@@ -209,6 +212,18 @@ func ThemeValidator(t display.Theme) error {
 	}
 }
 
+const DefaultColorScheme display.ColorScheme = "system"
+
+// ColorSchemeValidator is a validator for the "color_scheme" field enum values. It is called by the builders before save.
+func ColorSchemeValidator(cs display.ColorScheme) error {
+	switch cs {
+	case "system", "light", "dark":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for color_scheme field: %q", cs)
+	}
+}
+
 // OrderOption defines the ordering options for the UserSettings queries.
 type OrderOption func(*sql.Selector)
 
@@ -295,6 +310,11 @@ func ByMotion(opts ...sql.OrderTermOption) OrderOption {
 // ByTheme orders the results by the theme field.
 func ByTheme(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTheme, opts...).ToFunc()
+}
+
+// ByColorScheme orders the results by the color_scheme field.
+func ByColorScheme(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldColorScheme, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

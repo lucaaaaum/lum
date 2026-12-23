@@ -5,10 +5,11 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { Keyboard, LogOut } from '@lucide/svelte';
 	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
+	import ColorSchemeMenu from '#lib/components/color-scheme-menu.svelte';
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { display, showTheme } from '#lib/display.svelte.js';
+	import { display, showColorScheme, showTheme } from '#lib/display.svelte.js';
 	import { mayInvite } from '#lib/invitations.js';
 	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -63,6 +64,7 @@
 			preferences.keys = settings.data.shortcut_keys as typeof preferences.keys;
 			display.motion = settings.data.motion;
 			showTheme(settings.data.theme);
+			showColorScheme(settings.data.color_scheme);
 		}
 	});
 
@@ -139,6 +141,7 @@
 						{/if}
 					{/each}
 				</nav>
+				<ColorSchemeMenu />
 				<ShortcutTooltip action="help" label={m.shortcuts()}>
 					{#snippet trigger(hint)}
 						<Button

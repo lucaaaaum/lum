@@ -3706,6 +3706,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "color_scheme": {
+            "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          },
           "default_annotation_visibility": {
             "description": "Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)",
             "enum": [
@@ -3818,7 +3827,8 @@
           "single_key_shortcuts",
           "shortcut_keys",
           "motion",
-          "theme"
+          "theme",
+          "color_scheme"
         ],
         "type": "object"
       },
@@ -4671,6 +4681,15 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "color_scheme": {
+            "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
             "type": "string"
           },
           "default_annotation_visibility": {

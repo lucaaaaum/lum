@@ -568,6 +568,36 @@ func ThemeNotIn(vs ...display.Theme) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotIn(FieldTheme, v...))
 }
 
+// ColorSchemeEQ applies the EQ predicate on the "color_scheme" field.
+func ColorSchemeEQ(v display.ColorScheme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldColorScheme, vc))
+}
+
+// ColorSchemeNEQ applies the NEQ predicate on the "color_scheme" field.
+func ColorSchemeNEQ(v display.ColorScheme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldColorScheme, vc))
+}
+
+// ColorSchemeIn applies the In predicate on the "color_scheme" field.
+func ColorSchemeIn(vs ...display.ColorScheme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldColorScheme, v...))
+}
+
+// ColorSchemeNotIn applies the NotIn predicate on the "color_scheme" field.
+func ColorSchemeNotIn(vs ...display.ColorScheme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldColorScheme, v...))
+}
+
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.
 func InterfaceLanguageEQ(v string) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))

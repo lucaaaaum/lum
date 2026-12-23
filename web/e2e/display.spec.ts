@@ -76,6 +76,59 @@ test.describe('theme', () => {
 	});
 });
 
+test.describe('color scheme', () => {
+	test.use({ storageState: library.readerState });
+
+	for (const theme of ['paper', 'desk', 'plain']) {
+		test(`the choice holds in the ${theme} theme`, async ({ page }) => {
+			await page.addInitScript((theme) => {
+				localStorage.setItem('lum.theme', theme);
+				localStorage.setItem('lum.color-scheme', 'light');
+			}, theme);
+			await page.emulateMedia({ colorScheme: 'dark' });
+			await page.goto('/login');
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			await expect(page.locator('html')).not.toHaveClass(/dark/);
+		});
+	}
+
+	test('follows the device until the user chooses light or dark', async ({ page, request }) => {
+		const token = tokenIn(library.readerState);
+		await request.patch('/api/v1/users/me/settings', {
+			headers: { Authorization: `Bearer ${token}` },
+			data: { color_scheme: 'system' }
+		});
+		const html = page.locator('html');
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.goto('/documents');
+		await expect(html).toHaveClass(/dark/);
+
+		await page.getByRole('button', { name: /^Light or dark/ }).click();
+		await page.getByRole('radio', { name: en.color_scheme_light }).click();
+		await expect(html).not.toHaveClass(/dark/);
+		await expect
+			.poll(async () => {
+				const response = await request.get('/api/v1/users/me/settings', {
+					headers: { Authorization: `Bearer ${token}` }
+				});
+				return (await response.json()).color_scheme;
+			})
+			.toBe('light');
+
+		await page.emulateMedia({ colorScheme: 'light' });
+		await page.goto('/settings');
+		await page.getByRole('radio', { name: en.color_scheme_dark }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).toHaveClass(/dark/);
+		await page.reload();
+		await expect(html).toHaveClass(/dark/);
+
+		await page.getByRole('radio', { name: en.color_scheme_system }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).not.toHaveClass(/dark/);
+	});
+});
+
 test.describe('motion', () => {
 	test.use({ storageState: library.readerState });
 
