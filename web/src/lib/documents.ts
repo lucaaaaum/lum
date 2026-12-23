@@ -82,6 +82,28 @@ export async function download(document: Document) {
 	setTimeout(() => URL.revokeObjectURL(link.href));
 }
 
+/** The formats an export of annotations is written in. */
+export type ExportFormat = 'markdown' | 'json-ld';
+
+/**
+ * Saves the user's own highlights, notes and bookmarks, of one book or of
+ * all, fetched with the token as a download is.
+ */
+export async function exportAnnotations(format: ExportFormat, documentId?: string) {
+	const { data, response } = await api.GET('/users/me/annotations/export', {
+		params: { query: { format, document_id: documentId } },
+		parseAs: 'blob'
+	});
+	if (!response.ok || !data) {
+		throw new ApiError(response.status);
+	}
+	const link = window.document.createElement('a');
+	link.href = URL.createObjectURL(data);
+	link.download = fileNameOf(response) ?? `lum${format === 'json-ld' ? '.jsonld' : '.md'}`;
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
 // RFC 6266: filename* carries the UTF-8 name (RFC 8187), filename an ASCII
 // fallback.
 function fileNameOf(response: Response): string | undefined {

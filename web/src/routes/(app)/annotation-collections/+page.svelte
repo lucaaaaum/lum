@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { BookOpen, Highlighter, Plus, Search } from '@lucide/svelte';
+	import { BookOpen, Download, Highlighter, Plus, Search } from '@lucide/svelte';
 	import { type CollectionScope, annotationCountOf, bookOf } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
 	import { annotationCollectionsQuery, serverQuery } from '#lib/api/queries.js';
+	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import CollectionForm from '#lib/components/collection-form.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
@@ -33,6 +34,7 @@
 	const total = $derived(collections.data?.total_count ?? 0);
 
 	let creating = $state(false);
+	let exporting = $state(false);
 
 	const scopes: { value: CollectionScope | undefined; label: () => string }[] = [
 		{ value: undefined, label: m.collections_scope_all },
@@ -48,7 +50,12 @@
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold">{m.collections()}</h1>
-		<Button onclick={() => (creating = true)}><Plus />{m.collection_new()}</Button>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button variant="outline" onclick={() => (exporting = true)}>
+				<Download />{m.annotations_export()}
+			</Button>
+			<Button onclick={() => (creating = true)}><Plus />{m.collection_new()}</Button>
+		</div>
 	</div>
 
 	<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.collections_scope()}>
@@ -133,3 +140,4 @@
 </div>
 
 <CollectionForm bind:open={creating} others={collections.data?.items ?? []} {instance} />
+<AnnotationExport bind:open={exporting} {instance} />

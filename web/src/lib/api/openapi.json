@@ -9843,6 +9843,113 @@
         ]
       }
     },
+    "/users/me/annotations/export": {
+      "get": {
+        "description": "Downloads the user's own highlights, notes and bookmarks, of one document or of all, as a file: Markdown (CommonMark), one heading per book and per entry of its contents, or a W3C Web Annotation AnnotationCollection in JSON-LD, each annotation targeting its book by an EPUB CFI or a PDF page and by a text quote, with its groups as tags. Another user's annotations are never in it. A document the user does not see answers 404.",
+        "operationId": "list-users-me-annotations-export",
+        "parameters": [
+          {
+            "description": "markdown for people (CommonMark, text/markdown), or json-ld for other programs (W3C Web Annotation Data Model)",
+            "explode": false,
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "default": "markdown",
+              "description": "markdown for people (CommonMark, text/markdown), or json-ld for other programs (W3C Web Annotation Data Model)",
+              "enum": [
+                "markdown",
+                "json-ld"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the annotations of this document; without it, those of every document the user still sees and of those removed from the library",
+            "explode": false,
+            "in": "query",
+            "name": "document_id",
+            "schema": {
+              "description": "Only the annotations of this document; without it, those of every document the user still sees and of those removed from the library",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List users me annotations export",
+        "tags": [
+          "Annotations"
+        ]
+      }
+    },
     "/users/me/invitations": {
       "get": {
         "description": "Lists the links the user created, whatever their status, newest first.",

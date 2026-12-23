@@ -538,5 +538,16 @@
 	"collection_edit_named": "Edit the group “{name}”",
 	"collection_delete_named": "Delete the group “{name}”",
 	"collection_only_one_book": "Only in one book",
-	"collection_one_book_hint": "It takes that book’s highlights alone. Otherwise the group spans every book."
+	"collection_one_book_hint": "It takes that book’s highlights alone. Otherwise the group spans every book.",
+	"annotations_export": "Export",
+	"annotations_export_all": "Export your annotations",
+	"annotations_export_all_hint": "Your highlights, notes and bookmarks of every book, those removed from the library included, in one file. Other readers’ annotations are left out.",
+	"annotations_export_book": "Export this book’s annotations",
+	"annotations_export_book_hint": "Your highlights, notes and bookmarks of this book, in one file. Other readers’ annotations are left out.",
+	"annotations_export_format": "Format",
+	"annotations_export_markdown": "Markdown",
+	"annotations_export_markdown_hint": "To read or keep in a notes app: each passage quoted under its chapter, with its note, groups and date.",
+	"annotations_export_json_ld": "Web Annotations (JSON-LD)",
+	"annotations_export_json_ld_hint": "For other programs, in the W3C standard for annotations, each passage found by its place in the book and by its text.",
+	"annotations_export_download": "Download"
 }

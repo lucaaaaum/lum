@@ -538,5 +538,16 @@
 	"collection_edit_named": "Editar o grupo “{name}”",
 	"collection_delete_named": "Apagar o grupo “{name}”",
 	"collection_only_one_book": "Só em um livro",
-	"collection_one_book_hint": "Recebe só os destaques desse livro. Sem isso, o grupo vale para todos os livros."
+	"collection_one_book_hint": "Recebe só os destaques desse livro. Sem isso, o grupo vale para todos os livros.",
+	"annotations_export": "Exportar",
+	"annotations_export_all": "Exportar suas marcações",
+	"annotations_export_all_hint": "Suas marcações, notas e marca-páginas de todos os livros, inclusive dos que saíram da biblioteca, num só arquivo. As marcações de outros leitores ficam de fora.",
+	"annotations_export_book": "Exportar as marcações deste livro",
+	"annotations_export_book_hint": "Suas marcações, notas e marca-páginas deste livro, num só arquivo. As marcações de outros leitores ficam de fora.",
+	"annotations_export_format": "Formato",
+	"annotations_export_markdown": "Markdown",
+	"annotations_export_markdown_hint": "Para ler ou guardar num app de notas: cada trecho citado sob o seu capítulo, com a nota, os grupos e a data.",
+	"annotations_export_json_ld": "Web Annotations (JSON-LD)",
+	"annotations_export_json_ld_hint": "Para outros programas, no padrão do W3C para anotações, cada trecho achado pelo lugar no livro e pelo texto.",
+	"annotations_export_download": "Baixar"
 }
