@@ -437,7 +437,8 @@
 - [ ] Every action usable with the keyboard alone, with no trap, the profile chooser included.
 - [x] Keyboard shortcuts across the interface, the reader included.
 - [x] Cheat sheet of the keyboard shortcuts, opened with `?`.
-- [ ] Decide: the default shortcut map proposed in ARCHITECTURE.md.
+- [x] Decide: the default shortcut map (lum's own, in ARCHITECTURE.md, with calibre's viewer keys as an alternative the user can choose).
+- [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
 - [x] Single-character shortcuts turned off as a user setting (on by default).
 - [x] Every shortcut remappable, as a user setting.
 - [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
