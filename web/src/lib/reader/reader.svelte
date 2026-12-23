@@ -61,6 +61,8 @@
 		onselect,
 		onannotations,
 		onbookmarks,
+		onadjust,
+		onadjusting,
 		onplace,
 		onjump,
 		onerror
@@ -92,6 +94,10 @@
 		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
+		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
+		onadjust: (annotationId: string, target: AnnotationTarget, anchor?: Anchor) => void;
+		/** Called when the user starts dragging an end of a highlight, and when they let it go. */
+		onadjusting: (dragging: boolean) => void;
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
@@ -325,6 +331,22 @@ ${layout}
 		post({ type: 'unselect' });
 	}
 
+	/**
+	 * Lets the user stretch or narrow a highlight of their own by dragging its
+	 * ends, or no highlight with null. Asking again for the same one puts it
+	 * back where it is saved.
+	 */
+	export function adjust(annotationId: string | null) {
+		if (ready) {
+			post({ type: 'adjust', id: annotationId });
+		}
+	}
+
+	/** Moves an end of the highlight being adjusted by a word, earlier (back) or later (forward). */
+	export function step(edge: 'start' | 'end', direction: 'back' | 'forward') {
+		post({ type: 'adjust-step', edge, direction });
+	}
+
 	/** Makes an annotation's passage stand out, or none with null. */
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
@@ -475,6 +497,16 @@ ${layout}
 			}
 			case 'unselected':
 				onselect();
+				break;
+			case 'adjusted': {
+				const target = targetOf(message);
+				if (typeof message.id === 'string' && target) {
+					onadjust(message.id, target, anchorOf(message.rect));
+				}
+				break;
+			}
+			case 'adjusting':
+				onadjusting(message.active === true);
 				break;
 			case 'annotation': {
 				const ids: unknown[] = Array.isArray(message.ids) ? message.ids : [];

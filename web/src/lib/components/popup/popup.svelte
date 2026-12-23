@@ -48,6 +48,12 @@
 		)
 	);
 	const left = $derived(Math.max(margin, Math.min(anchor.left, viewport.width - width - margin)));
+	// Where neither side has room for all of it, it takes the larger one and
+	// scrolls, rather than cover what it describes.
+	const minHeight = 160;
+	const room = $derived(
+		Math.max(minHeight, viewport.height - anchor.bottom - 2 * margin, anchor.top - 2 * margin)
+	);
 </script>
 
 <svelte:window
@@ -69,7 +75,7 @@
 	{onpointerenter}
 	{onpointerleave}
 >
-	<div class="max-h-[min(24rem,60vh)] overflow-y-auto p-3">
+	<div class="overflow-y-auto p-3" style:max-height="min(24rem, 60vh, {room}px)">
 		{@render children()}
 	</div>
 	{#if !locked}

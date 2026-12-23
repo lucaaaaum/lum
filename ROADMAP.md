@@ -139,6 +139,9 @@
 - [x] Highlights filtered by group in the annotations panel.
 - [x] Screen of a highlight group, with its passages from every book, each opening the book there.
 - [x] Highlights over one another, even on the very same passage, each with its own group and note.
+- [x] A highlight's ends dragged to stretch or narrow its passage, as an e-reader's selection is, with a mouse or a finger, a word at a time, and buttons that do the same from the keyboard.
+- [ ] Highlight ends dragged past the end of a unit, onto the next chapter.
+- [ ] Handles that move a highlight's ends by a character instead of a word, as a setting.
 - [x] Highlight groups of one book alone ("Characters" in a novel), created while highlighting in it, offered beside those of every book and kept when the book is removed.
 - [ ] A book's group widened to every book, and a group of every book narrowed to the one book its passages are in.
 - [ ] The groups of a book listed in the reader, renamed, recolored and deleted there.

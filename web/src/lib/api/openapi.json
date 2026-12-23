@@ -4175,6 +4175,10 @@
             "description": "The user's collection the highlight moves to, which spans every document or belongs to this one alone",
             "type": "string"
           },
+          "target": {
+            "$ref": "#/components/schemas/TargetDto",
+            "description": "The passage a highlight marks now, as when its user stretches or narrows it; it stays in the unit it is in, and a bookmark's place never changes"
+          },
           "visibility": {
             "description": "Who besides the user sees it: private (no one) or public (every user who sees the document and the account)",
             "enum": [
@@ -6725,7 +6729,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the note, the visibility or the collection of an annotation. Only who made it may; others who see it get 403.",
+        "description": "Changes the note, the visibility or the collection of an annotation, or the passage a highlight marks. Only who made it may; others who see it get 403. A new passage for a bookmark, one in another unit, and one that quotes nothing answer 422.",
         "operationId": "patch-documents-by-document-id-annotations-by-annotation-id",
         "parameters": [
           {

@@ -62,10 +62,11 @@ type AnnotationsSummaryResponse struct {
 type UpdateAnnotationRequest struct {
 	AnnotationPath
 	Body struct {
-		Body         *string                `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
-		CollectionId *uuid.UUID             `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to, which spans every document or belongs to this one alone"`
-		Clear        []appannotations.Field `json:"clear,omitempty" enum:"collection" doc:"Fields left without a value; a field cannot be both set and cleared"`
-		Visibility   *sharing.Visibility    `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
+		Body         *string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
+		CollectionId *uuid.UUID                `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to, which spans every document or belongs to this one alone"`
+		Clear        []appannotations.Field    `json:"clear,omitempty" enum:"collection" doc:"Fields left without a value; a field cannot be both set and cleared"`
+		Visibility   *sharing.Visibility       `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
+		Target       *appannotations.TargetDto `json:"target,omitempty" doc:"The passage a highlight marks now, as when its user stretches or narrows it; it stays in the unit it is in, and a bookmark's place never changes"`
 	}
 }
 
@@ -81,7 +82,7 @@ func (h *AnnotationsHandler) MapEndpoints(api huma.API) {
 		o.DefaultStatus = http.StatusCreated
 		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, one that belongs to another document alone, and a public annotation while the instance keeps them private answer 422."
 	})
-	patch(write, "/{annotation_id}", h.UpdateAnnotation, editorOnly("Changes the note, the visibility or the collection of an annotation. Only who made it may; others who see it get 403."))
+	patch(write, "/{annotation_id}", h.UpdateAnnotation, editorOnly("Changes the note, the visibility or the collection of an annotation, or the passage a highlight marks. Only who made it may; others who see it get 403. A new passage for a bookmark, one in another unit, and one that quotes nothing answer 422."))
 	del(write, "/{annotation_id}", h.DeleteAnnotation, editorOnly("Deletes an annotation. Only who made it may; others who see it get 403."), func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusNoContent
 	})
@@ -163,7 +164,9 @@ func refusedAnnotation(err error) error {
 		errors.Is(err, appannotations.ErrBookmarkCollected),
 		errors.Is(err, appannotations.ErrNoCollection),
 		errors.Is(err, appannotations.ErrCollectionOfAnotherDocument),
-		errors.Is(err, appannotations.ErrSetAndCleared):
+		errors.Is(err, appannotations.ErrSetAndCleared),
+		errors.Is(err, appannotations.ErrBookmarkMoved),
+		errors.Is(err, appannotations.ErrAnotherUnit):
 		return huma.Error422UnprocessableEntity(err.Error())
 	default:
 		return err
@@ -184,6 +187,7 @@ func (h *AnnotationsHandler) UpdateAnnotation(ctx context.Context, request *Upda
 		Visibility:   request.Body.Visibility,
 		CollectionId: request.Body.CollectionId,
 		Clear:        request.Body.Clear,
+		Target:       targetOf(request.Body.Target),
 	})
 	if err != nil {
 		return nil, refusedAnnotation(err)
@@ -198,6 +202,14 @@ func visibleAnnotation(ctx context.Context, client *ent.Client, viewer *ent.User
 		return nil, huma.Error404NotFound("Annotation not found")
 	}
 	return found, err
+}
+
+func targetOf(dto *appannotations.TargetDto) *appannotations.Target {
+	if dto == nil {
+		return nil
+	}
+	target := dto.Target()
+	return &target
 }
 
 func (h *AnnotationsHandler) DeleteAnnotation(ctx context.Context, request *AnnotationPath) (*struct{}, error) {

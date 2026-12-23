@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Highlighter, Trash2 } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Highlighter, Trash2 } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { onMount } from 'svelte';
 	import {
@@ -30,6 +30,8 @@
 		instance,
 		onagain,
 		onchange,
+		passage,
+		onstep,
 		onclose
 	}: {
 		documentId: string;
@@ -44,6 +46,10 @@
 		onagain?: (annotation: Annotation) => void;
 		/** Called with whether the form holds something not saved yet. */
 		onchange?: (changed: boolean) => void;
+		/** The passage the highlight marks, as it stands. */
+		passage?: string;
+		/** Called to move an end of the highlight by a word, which is saved at once; without it, the form does not offer that. */
+		onstep?: (edge: 'start' | 'end', direction: 'back' | 'forward') => void;
 		/** Called once the annotation was saved or deleted, or the user gave up. */
 		onclose: () => void;
 	} = $props();
@@ -133,6 +139,32 @@
 	}
 </script>
 
+{#snippet ends(edge: 'start' | 'end', name: string, [earlier, later]: [string, string])}
+	<div class="flex items-center gap-1" role="group" aria-label={name}>
+		<span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{name}</span>
+		<Button
+			type="button"
+			size="icon-sm"
+			variant="outline"
+			aria-label={earlier}
+			title={earlier}
+			onclick={() => onstep?.(edge, 'back')}
+		>
+			<ChevronLeft class="rtl:-scale-x-100" />
+		</Button>
+		<Button
+			type="button"
+			size="icon-sm"
+			variant="outline"
+			aria-label={later}
+			title={later}
+			onclick={() => onstep?.(edge, 'forward')}
+		>
+			<ChevronRight class="rtl:-scale-x-100" />
+		</Button>
+	</div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <form
 	bind:this={form}
@@ -159,6 +191,27 @@
 			<p id="{id}-hint" class="text-xs text-muted-foreground">{m.annotation_note_hint()}</p>
 		{/if}
 	</div>
+	{#if annotation && onstep}
+		<fieldset class="min-w-0" aria-describedby="{id}-passage-hint">
+			<legend class="mb-1 text-sm font-medium">{m.annotation_passage()}</legend>
+			{#if passage}
+				<p class="mb-1.5 line-clamp-2 font-serif break-words" aria-live="polite">{passage}</p>
+			{/if}
+			<p id="{id}-passage-hint" class="mb-1.5 text-xs text-muted-foreground">
+				{m.annotation_passage_hint()}
+			</p>
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+				{@render ends('start', m.annotation_passage_start(), [
+					m.annotation_start_earlier(),
+					m.annotation_start_later()
+				])}
+				{@render ends('end', m.annotation_passage_end(), [
+					m.annotation_end_earlier(),
+					m.annotation_end_later()
+				])}
+			</div>
+		</fieldset>
+	{/if}
 	{#if !bookmark}
 		<fieldset class="min-w-0">
 			<legend class="mb-1.5 text-sm font-medium">{m.collection()}</legend>
