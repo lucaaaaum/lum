@@ -281,6 +281,20 @@
 - [ ] Biographies and quotes in languages beyond the interface's.
 - [ ] Orphan cleanup of Agents no longer referenced.
 
+## Physical books
+
+- [ ] Physical copies of a book in the library, read outside lum, with no file.
+- [ ] Decide: a physical copy as a Document without a File, or an entity of its own (both FRBR's Item).
+- [ ] Decide: copies, locations and loans following a library standard (MARC 21 Holdings, BIBFRAME Item, NCIP).
+- [ ] Instance's physical copies, added and managed by the administrator.
+- [ ] Users' own physical copies.
+- [ ] Location of a physical copy (building, room and bookcase), with no control of who has it.
+- [ ] Loans: a user borrows a physical copy from its owner, the instance or another user.
+- [ ] Decide: whether a copy is either lent through lum or only located, or both at once.
+- [ ] Decide: how a loan starts and ends (request, the owner's approval, due date, return).
+- [ ] Decide: who sees a user's physical copies, and the instance's.
+- [ ] Decide: how physical copies appear on the documents screen, the document screen, the filters and the shelves.
+
 ## Clients
 
 ### Server
