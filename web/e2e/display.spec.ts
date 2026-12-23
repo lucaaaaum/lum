@@ -21,19 +21,25 @@ const pairs: [string, string, number][] = [
 	['--action', '--background', 3]
 ];
 
-/** What a theme draws beyond the shared colors: the desk's tabs and felt. */
+/** What a theme draws beyond the shared colors: the paper's grooves, the desk's tabs and felt, and both themes' icon buttons. */
 const ownPairs: Record<string, [string, string, number][]> = {
 	paper: [
 		['--muted-foreground', '--track', 4.5],
 		['--foreground', '--track', 4.5],
-		['--progress', '--track', 3]
+		['--progress', '--track', 3],
+		['--foreground', '--key', 4.5],
+		['--foreground', '--key-hover', 4.5],
+		['--foreground', '--key-pressed', 4.5]
 	],
 	desk: [
 		['--foreground', '--desk', 4.5],
 		['--muted-foreground', '--desk', 4.5],
 		['--muted-foreground', '--tab', 4.5],
 		['--focus-ring', '--desk', 3],
-		['--focus-ring', '--tab', 3]
+		['--focus-ring', '--tab', 3],
+		['--foreground', '--key', 4.5],
+		['--foreground', '--key-hover', 4.5],
+		['--foreground', '--key-pressed', 4.5]
 	],
 	plain: []
 };
