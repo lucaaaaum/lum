@@ -661,13 +661,21 @@
             "format": "date-time",
             "type": "string"
           },
+          "document": {
+            "$ref": "#/components/schemas/DocumentSummaryDto",
+            "description": "The document the collection belongs to alone, whose highlights are the only ones it takes; absent for one that spans every document"
+          },
           "id": {
             "description": "Unique identifier of the collection (UUIDv7)",
             "type": "string"
           },
           "name": {
-            "description": "Name of the collection, unique among the user's",
+            "description": "Name of the collection, unique among the user's collections that span every document, or among those of its document",
             "type": "string"
+          },
+          "removed_document": {
+            "$ref": "#/components/schemas/RemovedDocumentDto",
+            "description": "The document the collection belonged to alone, when it was removed from the library; such a collection takes no new highlight"
           },
           "updated_at": {
             "description": "When the collection was last changed (RFC 3339, UTC)",
@@ -690,6 +698,10 @@
         "properties": {
           "color": {
             "description": "The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800",
+            "type": "string"
+          },
+          "document_id": {
+            "description": "The document the collection belongs to alone; absent for one that spans every document",
             "type": "string"
           },
           "id": {
@@ -725,8 +737,12 @@
             "pattern": "^#[0-9a-fA-F]{6}$",
             "type": "string"
           },
+          "document_id": {
+            "description": "A document the user sees, to which the collection belongs alone, taking only its highlights; without it, the collection spans every document. It never changes.",
+            "type": "string"
+          },
           "name": {
-            "description": "Name of the collection, unique among the user's",
+            "description": "Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
@@ -756,7 +772,7 @@
             "type": "string"
           },
           "collection_id": {
-            "description": "The user's collection the highlight goes in; left out, it goes in none. A bookmark goes in none",
+            "description": "The user's collection the highlight goes in, which spans every document or belongs to this one alone; left out, it goes in none. A bookmark goes in none",
             "type": "string"
           },
           "motivation": {
@@ -4117,7 +4133,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Name of the collection, unique among the user's",
+            "description": "Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
@@ -4156,7 +4172,7 @@
             ]
           },
           "collection_id": {
-            "description": "The user's collection the highlight moves to",
+            "description": "The user's collection the highlight moves to, which spans every document or belongs to this one alone",
             "type": "string"
           },
           "visibility": {
@@ -6481,7 +6497,7 @@
         ]
       },
       "post": {
-        "description": "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, and a public annotation while the instance keeps them private answer 422.",
+        "description": "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, one that belongs to another document alone, and a public annotation while the instance keeps them private answer 422.",
         "operationId": "post-documents-by-document-id-annotations",
         "parameters": [
           {
@@ -9240,7 +9256,7 @@
     },
     "/users/me/annotation-collections": {
       "get": {
-        "description": "Lists the user's annotation collections: the groups they gather highlights in, across every document, each with a name and a color. No one else sees them.",
+        "description": "Lists the user's annotation collections: the groups they gather highlights in, each with a name and a color, across every document or within one document alone. Those of a document the user no longer sees are left out. No one else sees them.",
         "operationId": "get-users-me-annotation-collections",
         "parameters": [
           {
@@ -9288,6 +9304,17 @@
             "name": "document_id",
             "schema": {
               "description": "Only the collections with a passage of this document",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the collections a highlight of this document may go in: those that span every document, and those that belong to this one alone",
+            "explode": false,
+            "in": "query",
+            "name": "usable_in",
+            "schema": {
+              "description": "Only the collections a highlight of this document may go in: those that span every document, and those that belong to this one alone",
               "format": "uuid",
               "type": "string"
             }
@@ -9361,7 +9388,7 @@
         ]
       },
       "post": {
-        "description": "Creates an annotation collection. A name the user already gave another one answers 409.",
+        "description": "Creates an annotation collection, across every document or, with document_id, within that document alone. A name the user already gave another one in the same place answers 409, and a document they do not see 422.",
         "operationId": "post-users-me-annotation-collections",
         "requestBody": {
           "content": {
@@ -9564,7 +9591,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one answers 409.",
+        "description": "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one in the same place answers 409.",
         "operationId": "patch-users-me-annotation-collections-by-collection-id",
         "parameters": [
           {

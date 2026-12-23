@@ -50,7 +50,7 @@ type CreateAnnotationRequest struct {
 		Motivation   annotations.Motivation   `json:"motivation" enum:"highlighting,bookmarking" doc:"highlighting for a passage, with or without a note, or bookmarking for a place to come back to"`
 		Body         string                   `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown (CommonMark with GitHub's extensions), or the name of a bookmark"`
 		Visibility   *sharing.Visibility      `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account). Defaults to the user's default_annotation_visibility setting, or to private for a bookmark, which is never public, and while the instance keeps annotations private"`
-		CollectionId *uuid.UUID               `json:"collection_id,omitempty" doc:"The user's collection the highlight goes in; left out, it goes in none. A bookmark goes in none"`
+		CollectionId *uuid.UUID               `json:"collection_id,omitempty" doc:"The user's collection the highlight goes in, which spans every document or belongs to this one alone; left out, it goes in none. A bookmark goes in none"`
 		Target       appannotations.TargetDto `json:"target" doc:"The passage or the place it is about"`
 	}
 }
@@ -63,7 +63,7 @@ type UpdateAnnotationRequest struct {
 	AnnotationPath
 	Body struct {
 		Body         *string                `json:"body,omitempty" maxLength:"10000" doc:"The note on a highlight, in Markdown, or the name of a bookmark; an empty string removes it"`
-		CollectionId *uuid.UUID             `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to"`
+		CollectionId *uuid.UUID             `json:"collection_id,omitempty" doc:"The user's collection the highlight moves to, which spans every document or belongs to this one alone"`
 		Clear        []appannotations.Field `json:"clear,omitempty" enum:"collection" doc:"Fields left without a value; a field cannot be both set and cleared"`
 		Visibility   *sharing.Visibility    `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the user sees it: private (no one) or public (every user who sees the document and the account)"`
 	}
@@ -79,7 +79,7 @@ func (h *AnnotationsHandler) MapEndpoints(api huma.API) {
 	get(read, "/summary", h.SummarizeAnnotations, describe("Counts the annotations of a document the user sees: their own, and those of others, with how many users made them. Private annotations of others are never counted."))
 	post(write, "", h.CreateAnnotation, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
-		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, and a public annotation while the instance keeps them private answer 422."
+		o.Description = "Highlights a passage of a document the user sees, with or without a note, or bookmarks a place in it. A highlight that quotes nothing, a public bookmark, a bookmark in a collection, a collection the user does not have, one that belongs to another document alone, and a public annotation while the instance keeps them private answer 422."
 	})
 	patch(write, "/{annotation_id}", h.UpdateAnnotation, editorOnly("Changes the note, the visibility or the collection of an annotation. Only who made it may; others who see it get 403."))
 	del(write, "/{annotation_id}", h.DeleteAnnotation, editorOnly("Deletes an annotation. Only who made it may; others who see it get 403."), func(o *huma.Operation) {
@@ -162,6 +162,7 @@ func refusedAnnotation(err error) error {
 		errors.Is(err, appannotations.ErrPublicForbidden),
 		errors.Is(err, appannotations.ErrBookmarkCollected),
 		errors.Is(err, appannotations.ErrNoCollection),
+		errors.Is(err, appannotations.ErrCollectionOfAnotherDocument),
 		errors.Is(err, appannotations.ErrSetAndCleared):
 		return huma.Error422UnprocessableEntity(err.Error())
 	default:

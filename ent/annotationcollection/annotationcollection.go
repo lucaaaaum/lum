@@ -24,12 +24,20 @@ const (
 	FieldNameKey = "name_key"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
+	// FieldDocumentID holds the string denoting the document_id field in the database.
+	FieldDocumentID = "document_id"
+	// FieldRemovedDocumentID holds the string denoting the removed_document_id field in the database.
+	FieldRemovedDocumentID = "removed_document_id"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldColor holds the string denoting the color field in the database.
 	FieldColor = "color"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
+	// EdgeDocument holds the string denoting the document edge name in mutations.
+	EdgeDocument = "document"
+	// EdgeRemovedDocument holds the string denoting the removed_document edge name in mutations.
+	EdgeRemovedDocument = "removed_document"
 	// EdgeAnnotations holds the string denoting the annotations edge name in mutations.
 	EdgeAnnotations = "annotations"
 	// Table holds the table name of the annotationcollection in the database.
@@ -41,6 +49,20 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
+	// DocumentTable is the table that holds the document relation/edge.
+	DocumentTable = "annotation_collections"
+	// DocumentInverseTable is the table name for the Document entity.
+	// It exists in this package in order to avoid circular dependency with the "document" package.
+	DocumentInverseTable = "documents"
+	// DocumentColumn is the table column denoting the document relation/edge.
+	DocumentColumn = "document_id"
+	// RemovedDocumentTable is the table that holds the removed_document relation/edge.
+	RemovedDocumentTable = "annotation_collections"
+	// RemovedDocumentInverseTable is the table name for the RemovedDocument entity.
+	// It exists in this package in order to avoid circular dependency with the "removeddocument" package.
+	RemovedDocumentInverseTable = "removed_documents"
+	// RemovedDocumentColumn is the table column denoting the removed_document relation/edge.
+	RemovedDocumentColumn = "removed_document_id"
 	// AnnotationsTable is the table that holds the annotations relation/edge.
 	AnnotationsTable = "annotations"
 	// AnnotationsInverseTable is the table name for the Annotation entity.
@@ -57,6 +79,8 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldNameKey,
 	FieldUserID,
+	FieldDocumentID,
+	FieldRemovedDocumentID,
 	FieldName,
 	FieldColor,
 }
@@ -122,6 +146,16 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
+// ByDocumentID orders the results by the document_id field.
+func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
+}
+
+// ByRemovedDocumentID orders the results by the removed_document_id field.
+func ByRemovedDocumentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRemovedDocumentID, opts...).ToFunc()
+}
+
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
@@ -136,6 +170,20 @@ func ByColor(opts ...sql.OrderTermOption) OrderOption {
 func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByDocumentField orders the results by document field.
+func ByDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDocumentStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByRemovedDocumentField orders the results by removed_document field.
+func ByRemovedDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRemovedDocumentStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -157,6 +205,20 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(UserInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+	)
+}
+func newDocumentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DocumentInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, DocumentTable, DocumentColumn),
+	)
+}
+func newRemovedDocumentStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RemovedDocumentInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, RemovedDocumentTable, RemovedDocumentColumn),
 	)
 }
 func newAnnotationsStep() *sqlgraph.Step {

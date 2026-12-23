@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { Highlighter, Plus, Search } from '@lucide/svelte';
-	import { annotationCountOf } from '#lib/annotation-collections.js';
+	import { BookOpen, Highlighter, Plus, Search } from '@lucide/svelte';
+	import { annotationCountOf, bookOf } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
 	import { annotationCollectionsQuery, serverQuery } from '#lib/api/queries.js';
 	import CollectionDot from '#lib/components/collection-dot.svelte';
@@ -80,6 +80,7 @@
 	{:else if collections.data}
 		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each collections.data.items ?? [] as collection (collection.id)}
+				{@const book = bookOf(collection)}
 				<li>
 					<a
 						href={resolve('/(app)/annotation-collections/[collection_id]', {
@@ -91,6 +92,12 @@
 							<CollectionDot color={collection.color} />
 							<span class="min-w-0 font-medium break-words">{collection.name}</span>
 						</span>
+						{#if book}
+							<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+								<BookOpen class="size-3 shrink-0" aria-hidden="true" />
+								<span class="min-w-0 truncate">{book}</span>
+							</span>
+						{/if}
 						<span class="text-xs text-muted-foreground">{annotationCountOf(collection)}</span>
 					</a>
 				</li>

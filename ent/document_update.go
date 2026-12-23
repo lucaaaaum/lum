@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/annotation"
+	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/file"
 	"lum/ent/manifestation"
@@ -189,6 +190,21 @@ func (_u *DocumentUpdate) AddAnnotations(v ...*Annotation) *DocumentUpdate {
 	return _u.AddAnnotationIDs(ids...)
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_u *DocumentUpdate) AddAnnotationCollectionIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.AddAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *DocumentUpdate) AddAnnotationCollections(v ...*AnnotationCollection) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAnnotationCollectionIDs(ids...)
+}
+
 // AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by IDs.
 func (_u *DocumentUpdate) AddShelfEntryIDs(ids ...uuid.UUID) *DocumentUpdate {
 	_u.mutation.AddShelfEntryIDs(ids...)
@@ -267,6 +283,27 @@ func (_u *DocumentUpdate) RemoveAnnotations(v ...*Annotation) *DocumentUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAnnotationIDs(ids...)
+}
+
+// ClearAnnotationCollections clears all "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *DocumentUpdate) ClearAnnotationCollections() *DocumentUpdate {
+	_u.mutation.ClearAnnotationCollections()
+	return _u
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to AnnotationCollection entities by IDs.
+func (_u *DocumentUpdate) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) *DocumentUpdate {
+	_u.mutation.RemoveAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// RemoveAnnotationCollections removes "annotation_collections" edges to AnnotationCollection entities.
+func (_u *DocumentUpdate) RemoveAnnotationCollections(v ...*AnnotationCollection) *DocumentUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAnnotationCollectionIDs(ids...)
 }
 
 // ClearShelfEntries clears all "shelf_entries" edges to the ShelfEntry entity.
@@ -551,6 +588,51 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAnnotationCollectionsIDs(); len(nodes) > 0 && !_u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ShelfEntriesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -769,6 +851,21 @@ func (_u *DocumentUpdateOne) AddAnnotations(v ...*Annotation) *DocumentUpdateOne
 	return _u.AddAnnotationIDs(ids...)
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (_u *DocumentUpdateOne) AddAnnotationCollectionIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.AddAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// AddAnnotationCollections adds the "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *DocumentUpdateOne) AddAnnotationCollections(v ...*AnnotationCollection) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAnnotationCollectionIDs(ids...)
+}
+
 // AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by IDs.
 func (_u *DocumentUpdateOne) AddShelfEntryIDs(ids ...uuid.UUID) *DocumentUpdateOne {
 	_u.mutation.AddShelfEntryIDs(ids...)
@@ -847,6 +944,27 @@ func (_u *DocumentUpdateOne) RemoveAnnotations(v ...*Annotation) *DocumentUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAnnotationIDs(ids...)
+}
+
+// ClearAnnotationCollections clears all "annotation_collections" edges to the AnnotationCollection entity.
+func (_u *DocumentUpdateOne) ClearAnnotationCollections() *DocumentUpdateOne {
+	_u.mutation.ClearAnnotationCollections()
+	return _u
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to AnnotationCollection entities by IDs.
+func (_u *DocumentUpdateOne) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) *DocumentUpdateOne {
+	_u.mutation.RemoveAnnotationCollectionIDs(ids...)
+	return _u
+}
+
+// RemoveAnnotationCollections removes "annotation_collections" edges to AnnotationCollection entities.
+func (_u *DocumentUpdateOne) RemoveAnnotationCollections(v ...*AnnotationCollection) *DocumentUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAnnotationCollectionIDs(ids...)
 }
 
 // ClearShelfEntries clears all "shelf_entries" edges to the ShelfEntry entity.
@@ -1154,6 +1272,51 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(annotation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAnnotationCollectionsIDs(); len(nodes) > 0 && !_u.mutation.AnnotationCollectionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AnnotationCollectionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   document.AnnotationCollectionsTable,
+			Columns: []string{document.AnnotationCollectionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(annotationcollection.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

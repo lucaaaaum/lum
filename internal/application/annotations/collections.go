@@ -37,18 +37,28 @@ type CollectionFilter struct {
 	Query string
 	// DocumentId keeps only the collections with a passage of this Document.
 	DocumentId *uuid.UUID
-	Sort       CollectionSort
+	// UsableIn keeps only the collections a highlight of this Document may go
+	// in: those that span every Document and the Document's own.
+	UsableIn *uuid.UUID
+	Sort     CollectionSort
 }
 
-// Collections lists viewer's collections. They are always their own: no one
-// else sees them, not even the administrator.
+// Collections lists viewer's collections, with their Documents as
+// CollectionFromEntity needs them. They are always their own: no one else sees
+// them, not even the administrator.
 func Collections(ctx context.Context, client *ent.Client, viewer *ent.User, filter CollectionFilter, page appdocuments.Page) ([]*ent.AnnotationCollection, int, error) {
-	query := client.AnnotationCollection.Query().Where(annotationcollection.UserID(viewer.ID))
+	query := client.AnnotationCollection.Query().Where(annotationcollection.UserID(viewer.ID), collectionReachedBy(viewer))
 	if key := catalog.MatchKey(filter.Query); key != "" {
 		query.Where(annotationcollection.NameKeyContains(key))
 	}
 	if filter.DocumentId != nil {
 		query.Where(annotationcollection.HasAnnotationsWith(annotation.DocumentID(*filter.DocumentId), onVisibleDocument(viewer)))
+	}
+	if filter.UsableIn != nil {
+		query.Where(annotationcollection.Or(
+			spansEveryDocument(),
+			annotationcollection.DocumentID(*filter.UsableIn),
+		))
 	}
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
@@ -57,12 +67,29 @@ func Collections(ctx context.Context, client *ent.Client, viewer *ent.User, filt
 	if filter.Sort == CollectionSortRecent {
 		query.Order(lastUsedFirst)
 	}
-	found, err := query.
+	found, err := withDocument(query).
 		Order(annotationcollection.ByNameKey(), annotationcollection.ByName(), annotationcollection.ByID()).
 		Offset(page.Offset).
 		Limit(page.Limit).
 		All(ctx)
 	return found, total, err
+}
+
+// collectionReachedBy keeps the collections that span every Document, those
+// of a Document viewer sees and those of one removed from the library; one of
+// a Document its owner made private is hidden until they see it again.
+func collectionReachedBy(viewer *ent.User) predicate.AnnotationCollection {
+	return annotationcollection.Or(
+		annotationcollection.DocumentIDIsNil(),
+		annotationcollection.HasDocumentWith(appdocuments.VisibleTo(viewer.ID)),
+	)
+}
+
+func spansEveryDocument() predicate.AnnotationCollection {
+	return annotationcollection.And(
+		annotationcollection.DocumentIDIsNil(),
+		annotationcollection.RemovedDocumentIDIsNil(),
+	)
 }
 
 func lastUsedFirst(s *sql.Selector) {
@@ -76,10 +103,18 @@ func lastUsedFirst(s *sql.Selector) {
 	}))
 }
 
-// Collection finds one of viewer's collections; another user's is not found.
+func withDocument(query *ent.AnnotationCollectionQuery) *ent.AnnotationCollectionQuery {
+	return query.
+		WithDocument(func(q *ent.DocumentQuery) { appdocuments.WithManifestationSummary(q) }).
+		WithRemovedDocument()
+}
+
+// Collection finds one of viewer's collections, with its Document as
+// CollectionFromEntity needs it; another user's is not found, nor one of a
+// Document viewer no longer sees.
 func Collection(ctx context.Context, client *ent.Client, viewer *ent.User, collectionId uuid.UUID) (*ent.AnnotationCollection, error) {
-	return client.AnnotationCollection.Query().
-		Where(annotationcollection.ID(collectionId), annotationcollection.UserID(viewer.ID)).
+	return withDocument(client.AnnotationCollection.Query()).
+		Where(annotationcollection.ID(collectionId), annotationcollection.UserID(viewer.ID), collectionReachedBy(viewer)).
 		Only(ctx)
 }
 
@@ -140,20 +175,29 @@ func (c CollectionChanges) normalized() CollectionChanges {
 }
 
 // CreateCollection saves a new collection of viewer's, which needs both a
-// name and a color.
-func CreateCollection(ctx context.Context, client *ent.Client, viewer *ent.User, changes CollectionChanges) (*ent.AnnotationCollection, error) {
+// name and a color. documentId makes it belong to that Document alone, which
+// the caller has checked viewer sees; nil makes it span every Document.
+func CreateCollection(ctx context.Context, client *ent.Client, viewer *ent.User, documentId *uuid.UUID, changes CollectionChanges) (*ent.AnnotationCollection, error) {
 	changes = changes.normalized()
-	return client.AnnotationCollection.Create().
+	created, err := client.AnnotationCollection.Create().
 		SetUserID(viewer.ID).
+		SetNillableDocumentID(documentId).
 		SetName(*changes.Name).
 		SetColor(*changes.Color).
 		Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return Collection(ctx, client, viewer, created.ID)
 }
 
-// UpdateCollection changes a collection's name or color.
-func UpdateCollection(ctx context.Context, c *ent.AnnotationCollection, changes CollectionChanges) (*ent.AnnotationCollection, error) {
+// UpdateCollection changes the name or the color of a collection of viewer's.
+func UpdateCollection(ctx context.Context, client *ent.Client, viewer *ent.User, c *ent.AnnotationCollection, changes CollectionChanges) (*ent.AnnotationCollection, error) {
 	changes = changes.normalized()
-	return c.Update().SetNillableName(changes.Name).SetNillableColor(changes.Color).Save(ctx)
+	if err := c.Update().SetNillableName(changes.Name).SetNillableColor(changes.Color).Exec(ctx); err != nil {
+		return nil, err
+	}
+	return Collection(ctx, client, viewer, c.ID)
 }
 
 // DeleteCollection deletes a collection; its highlights stay, without one.

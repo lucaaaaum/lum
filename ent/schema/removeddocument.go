@@ -8,8 +8,9 @@ import (
 )
 
 // RemovedDocument holds the schema definition for the RemovedDocument entity:
-// what is left of a Document its owner removed while it had Annotations, so
-// their users still know which book they are about.
+// what is left of a Document its owner removed while it had Annotations, or
+// AnnotationCollections of its own, so their users still know which book they
+// are about.
 type RemovedDocument struct {
 	ent.Schema
 }
@@ -34,6 +35,8 @@ func (RemovedDocument) Fields() []ent.Field {
 func (RemovedDocument) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("annotations", Annotation.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("annotation_collections", AnnotationCollection.Type).
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }

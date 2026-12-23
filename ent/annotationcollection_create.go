@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"lum/ent/annotation"
 	"lum/ent/annotationcollection"
+	"lum/ent/document"
+	"lum/ent/removeddocument"
 	"lum/ent/user"
 	"time"
 
@@ -71,6 +73,34 @@ func (_c *AnnotationCollectionCreate) SetUserID(v uuid.UUID) *AnnotationCollecti
 	return _c
 }
 
+// SetDocumentID sets the "document_id" field.
+func (_c *AnnotationCollectionCreate) SetDocumentID(v uuid.UUID) *AnnotationCollectionCreate {
+	_c.mutation.SetDocumentID(v)
+	return _c
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_c *AnnotationCollectionCreate) SetNillableDocumentID(v *uuid.UUID) *AnnotationCollectionCreate {
+	if v != nil {
+		_c.SetDocumentID(*v)
+	}
+	return _c
+}
+
+// SetRemovedDocumentID sets the "removed_document_id" field.
+func (_c *AnnotationCollectionCreate) SetRemovedDocumentID(v uuid.UUID) *AnnotationCollectionCreate {
+	_c.mutation.SetRemovedDocumentID(v)
+	return _c
+}
+
+// SetNillableRemovedDocumentID sets the "removed_document_id" field if the given value is not nil.
+func (_c *AnnotationCollectionCreate) SetNillableRemovedDocumentID(v *uuid.UUID) *AnnotationCollectionCreate {
+	if v != nil {
+		_c.SetRemovedDocumentID(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *AnnotationCollectionCreate) SetName(v string) *AnnotationCollectionCreate {
 	_c.mutation.SetName(v)
@@ -100,6 +130,16 @@ func (_c *AnnotationCollectionCreate) SetNillableID(v *uuid.UUID) *AnnotationCol
 // SetUser sets the "user" edge to the User entity.
 func (_c *AnnotationCollectionCreate) SetUser(v *User) *AnnotationCollectionCreate {
 	return _c.SetUserID(v.ID)
+}
+
+// SetDocument sets the "document" edge to the Document entity.
+func (_c *AnnotationCollectionCreate) SetDocument(v *Document) *AnnotationCollectionCreate {
+	return _c.SetDocumentID(v.ID)
+}
+
+// SetRemovedDocument sets the "removed_document" edge to the RemovedDocument entity.
+func (_c *AnnotationCollectionCreate) SetRemovedDocument(v *RemovedDocument) *AnnotationCollectionCreate {
+	return _c.SetRemovedDocumentID(v.ID)
 }
 
 // AddAnnotationIDs adds the "annotations" edge to the Annotation entity by IDs.
@@ -283,6 +323,40 @@ func (_c *AnnotationCollectionCreate) createSpec() (*AnnotationCollection, *sqlg
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotationcollection.DocumentTable,
+			Columns: []string{annotationcollection.DocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(document.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.DocumentID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RemovedDocumentIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   annotationcollection.RemovedDocumentTable,
+			Columns: []string{annotationcollection.RemovedDocumentColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(removeddocument.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RemovedDocumentID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.AnnotationsIDs(); len(nodes) > 0 {

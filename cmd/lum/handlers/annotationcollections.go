@@ -32,20 +32,22 @@ type ListAnnotationCollectionsRequest struct {
 	PageRequest
 	Query      string                        `query:"q" maxLength:"200" doc:"Only the collections whose name holds this text, ignoring case, accents and punctuation"`
 	DocumentId string                        `query:"document_id" format:"uuid" doc:"Only the collections with a passage of this document"`
+	UsableIn   string                        `query:"usable_in" format:"uuid" doc:"Only the collections a highlight of this document may go in: those that span every document, and those that belong to this one alone"`
 	Sort       appannotations.CollectionSort `query:"sort" enum:"name,recent" default:"name" doc:"By name, or starting with the one that holds the last highlight made (recent), a new one counting from its creation"`
 }
 
 type CreateAnnotationCollectionRequest struct {
 	Body struct {
-		Name  string `json:"name" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's"`
-		Color string `json:"color" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+		Name       string     `json:"name" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to"`
+		Color      string     `json:"color" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
+		DocumentId *uuid.UUID `json:"document_id,omitempty" doc:"A document the user sees, to which the collection belongs alone, taking only its highlights; without it, the collection spans every document. It never changes."`
 	}
 }
 
 type UpdateAnnotationCollectionRequest struct {
 	AnnotationCollectionPath
 	Body struct {
-		Name  *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's"`
+		Name  *string `json:"name,omitempty" minLength:"1" maxLength:"100" doc:"Name of the collection, unique among the user's collections that span every document, or among those of the document it belongs to"`
 		Color *string `json:"color,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The color of its highlights, an sRGB color in CSS hexadecimal notation, such as #ffc800"`
 	}
 }
@@ -61,15 +63,15 @@ func (h *AnnotationCollectionsHandler) MapEndpoints(api huma.API) {
 		o.Tags = append(o.Tags, "Annotation collections")
 	})
 	read, write := newReadWriteRouters(group, h.uow)
-	get(read, "", h.ListCollections, describe("Lists the user's annotation collections: the groups they gather highlights in, across every document, each with a name and a color. No one else sees them."))
+	get(read, "", h.ListCollections, describe("Lists the user's annotation collections: the groups they gather highlights in, each with a name and a color, across every document or within one document alone. Those of a document the user no longer sees are left out. No one else sees them."))
 	post(write, "", h.CreateCollection, func(o *huma.Operation) {
 		o.DefaultStatus = http.StatusCreated
-		o.Description = "Creates an annotation collection. A name the user already gave another one answers 409."
-		o.Errors = append(o.Errors, http.StatusConflict)
+		o.Description = "Creates an annotation collection, across every document or, with document_id, within that document alone. A name the user already gave another one in the same place answers 409, and a document they do not see 422."
+		o.Errors = append(o.Errors, http.StatusConflict, http.StatusUnprocessableEntity)
 	})
 	get(read, "/{collection_id}", h.GetCollection)
 	patch(write, "/{collection_id}", h.UpdateCollection, func(o *huma.Operation) {
-		o.Description = "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one answers 409."
+		o.Description = "Changes the name or the color of an annotation collection, and so the color of every highlight in it. A name the user already gave another one in the same place answers 409."
 		o.Errors = append(o.Errors, http.StatusConflict)
 	})
 	del(write, "/{collection_id}", h.DeleteCollection, func(o *huma.Operation) {
@@ -87,6 +89,7 @@ func (h *AnnotationCollectionsHandler) ListCollections(ctx context.Context, requ
 	found, total, err := appannotations.Collections(ctx, client, viewer, appannotations.CollectionFilter{
 		Query:      request.Query,
 		DocumentId: optionalId(request.DocumentId),
+		UsableIn:   optionalId(request.UsableIn),
 		Sort:       request.Sort,
 	}, request.page())
 	if err != nil {
@@ -114,7 +117,16 @@ func (h *AnnotationCollectionsHandler) CreateCollection(ctx context.Context, req
 	if err != nil {
 		return nil, err
 	}
-	created, err := appannotations.CreateCollection(ctx, client, viewer, appannotations.CollectionChanges{
+	if id := request.Body.DocumentId; id != nil {
+		visible, err := seesDocument(ctx, client, viewer, *id)
+		if err != nil {
+			return nil, err
+		}
+		if !visible {
+			return nil, huma.Error422UnprocessableEntity("The collection's document does not exist")
+		}
+	}
+	created, err := appannotations.CreateCollection(ctx, client, viewer, request.Body.DocumentId, appannotations.CollectionChanges{
 		Name:  &request.Body.Name,
 		Color: &request.Body.Color,
 	})
@@ -158,7 +170,7 @@ func (h *AnnotationCollectionsHandler) UpdateCollection(ctx context.Context, req
 	if err != nil {
 		return nil, err
 	}
-	updated, err := appannotations.UpdateCollection(ctx, collection, appannotations.CollectionChanges{
+	updated, err := appannotations.UpdateCollection(ctx, client, viewer, collection, appannotations.CollectionChanges{
 		Name:  request.Body.Name,
 		Color: request.Body.Color,
 	})

@@ -9489,23 +9489,27 @@ func (m *AnnotationMutation) ResetEdge(name string) error {
 // AnnotationCollectionMutation represents an operation that mutates the AnnotationCollection nodes in the graph.
 type AnnotationCollectionMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	name_key           *string
-	name               *string
-	color              *string
-	clearedFields      map[string]struct{}
-	user               *uuid.UUID
-	cleareduser        bool
-	annotations        map[uuid.UUID]struct{}
-	removedannotations map[uuid.UUID]struct{}
-	clearedannotations bool
-	done               bool
-	oldValue           func(context.Context) (*AnnotationCollection, error)
-	predicates         []predicate.AnnotationCollection
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	created_at              *time.Time
+	updated_at              *time.Time
+	name_key                *string
+	name                    *string
+	color                   *string
+	clearedFields           map[string]struct{}
+	user                    *uuid.UUID
+	cleareduser             bool
+	document                *uuid.UUID
+	cleareddocument         bool
+	removed_document        *uuid.UUID
+	clearedremoved_document bool
+	annotations             map[uuid.UUID]struct{}
+	removedannotations      map[uuid.UUID]struct{}
+	clearedannotations      bool
+	done                    bool
+	oldValue                func(context.Context) (*AnnotationCollection, error)
+	predicates              []predicate.AnnotationCollection
 }
 
 var _ ent.Mutation = (*AnnotationCollectionMutation)(nil)
@@ -9769,6 +9773,104 @@ func (m *AnnotationCollectionMutation) ResetUserID() {
 	m.user = nil
 }
 
+// SetDocumentID sets the "document_id" field.
+func (m *AnnotationCollectionMutation) SetDocumentID(u uuid.UUID) {
+	m.document = &u
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *AnnotationCollectionMutation) DocumentID() (r uuid.UUID, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the AnnotationCollection entity.
+// If the AnnotationCollection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationCollectionMutation) OldDocumentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ClearDocumentID clears the value of the "document_id" field.
+func (m *AnnotationCollectionMutation) ClearDocumentID() {
+	m.document = nil
+	m.clearedFields[annotationcollection.FieldDocumentID] = struct{}{}
+}
+
+// DocumentIDCleared returns if the "document_id" field was cleared in this mutation.
+func (m *AnnotationCollectionMutation) DocumentIDCleared() bool {
+	_, ok := m.clearedFields[annotationcollection.FieldDocumentID]
+	return ok
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *AnnotationCollectionMutation) ResetDocumentID() {
+	m.document = nil
+	delete(m.clearedFields, annotationcollection.FieldDocumentID)
+}
+
+// SetRemovedDocumentID sets the "removed_document_id" field.
+func (m *AnnotationCollectionMutation) SetRemovedDocumentID(u uuid.UUID) {
+	m.removed_document = &u
+}
+
+// RemovedDocumentID returns the value of the "removed_document_id" field in the mutation.
+func (m *AnnotationCollectionMutation) RemovedDocumentID() (r uuid.UUID, exists bool) {
+	v := m.removed_document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemovedDocumentID returns the old "removed_document_id" field's value of the AnnotationCollection entity.
+// If the AnnotationCollection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AnnotationCollectionMutation) OldRemovedDocumentID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemovedDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemovedDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemovedDocumentID: %w", err)
+	}
+	return oldValue.RemovedDocumentID, nil
+}
+
+// ClearRemovedDocumentID clears the value of the "removed_document_id" field.
+func (m *AnnotationCollectionMutation) ClearRemovedDocumentID() {
+	m.removed_document = nil
+	m.clearedFields[annotationcollection.FieldRemovedDocumentID] = struct{}{}
+}
+
+// RemovedDocumentIDCleared returns if the "removed_document_id" field was cleared in this mutation.
+func (m *AnnotationCollectionMutation) RemovedDocumentIDCleared() bool {
+	_, ok := m.clearedFields[annotationcollection.FieldRemovedDocumentID]
+	return ok
+}
+
+// ResetRemovedDocumentID resets all changes to the "removed_document_id" field.
+func (m *AnnotationCollectionMutation) ResetRemovedDocumentID() {
+	m.removed_document = nil
+	delete(m.clearedFields, annotationcollection.FieldRemovedDocumentID)
+}
+
 // SetName sets the "name" field.
 func (m *AnnotationCollectionMutation) SetName(s string) {
 	m.name = &s
@@ -9868,6 +9970,60 @@ func (m *AnnotationCollectionMutation) ResetUser() {
 	m.cleareduser = false
 }
 
+// ClearDocument clears the "document" edge to the Document entity.
+func (m *AnnotationCollectionMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[annotationcollection.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the Document entity was cleared.
+func (m *AnnotationCollectionMutation) DocumentCleared() bool {
+	return m.DocumentIDCleared() || m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *AnnotationCollectionMutation) DocumentIDs() (ids []uuid.UUID) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *AnnotationCollectionMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
+// ClearRemovedDocument clears the "removed_document" edge to the RemovedDocument entity.
+func (m *AnnotationCollectionMutation) ClearRemovedDocument() {
+	m.clearedremoved_document = true
+	m.clearedFields[annotationcollection.FieldRemovedDocumentID] = struct{}{}
+}
+
+// RemovedDocumentCleared reports if the "removed_document" edge to the RemovedDocument entity was cleared.
+func (m *AnnotationCollectionMutation) RemovedDocumentCleared() bool {
+	return m.RemovedDocumentIDCleared() || m.clearedremoved_document
+}
+
+// RemovedDocumentIDs returns the "removed_document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RemovedDocumentID instead. It exists only for internal usage by the builders.
+func (m *AnnotationCollectionMutation) RemovedDocumentIDs() (ids []uuid.UUID) {
+	if id := m.removed_document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRemovedDocument resets all changes to the "removed_document" edge.
+func (m *AnnotationCollectionMutation) ResetRemovedDocument() {
+	m.removed_document = nil
+	m.clearedremoved_document = false
+}
+
 // AddAnnotationIDs adds the "annotations" edge to the Annotation entity by ids.
 func (m *AnnotationCollectionMutation) AddAnnotationIDs(ids ...uuid.UUID) {
 	if m.annotations == nil {
@@ -9956,7 +10112,7 @@ func (m *AnnotationCollectionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AnnotationCollectionMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, annotationcollection.FieldCreatedAt)
 	}
@@ -9968,6 +10124,12 @@ func (m *AnnotationCollectionMutation) Fields() []string {
 	}
 	if m.user != nil {
 		fields = append(fields, annotationcollection.FieldUserID)
+	}
+	if m.document != nil {
+		fields = append(fields, annotationcollection.FieldDocumentID)
+	}
+	if m.removed_document != nil {
+		fields = append(fields, annotationcollection.FieldRemovedDocumentID)
 	}
 	if m.name != nil {
 		fields = append(fields, annotationcollection.FieldName)
@@ -9991,6 +10153,10 @@ func (m *AnnotationCollectionMutation) Field(name string) (ent.Value, bool) {
 		return m.NameKey()
 	case annotationcollection.FieldUserID:
 		return m.UserID()
+	case annotationcollection.FieldDocumentID:
+		return m.DocumentID()
+	case annotationcollection.FieldRemovedDocumentID:
+		return m.RemovedDocumentID()
 	case annotationcollection.FieldName:
 		return m.Name()
 	case annotationcollection.FieldColor:
@@ -10012,6 +10178,10 @@ func (m *AnnotationCollectionMutation) OldField(ctx context.Context, name string
 		return m.OldNameKey(ctx)
 	case annotationcollection.FieldUserID:
 		return m.OldUserID(ctx)
+	case annotationcollection.FieldDocumentID:
+		return m.OldDocumentID(ctx)
+	case annotationcollection.FieldRemovedDocumentID:
+		return m.OldRemovedDocumentID(ctx)
 	case annotationcollection.FieldName:
 		return m.OldName(ctx)
 	case annotationcollection.FieldColor:
@@ -10052,6 +10222,20 @@ func (m *AnnotationCollectionMutation) SetField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
+		return nil
+	case annotationcollection.FieldDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
+		return nil
+	case annotationcollection.FieldRemovedDocumentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemovedDocumentID(v)
 		return nil
 	case annotationcollection.FieldName:
 		v, ok := value.(string)
@@ -10100,6 +10284,12 @@ func (m *AnnotationCollectionMutation) ClearedFields() []string {
 	if m.FieldCleared(annotationcollection.FieldNameKey) {
 		fields = append(fields, annotationcollection.FieldNameKey)
 	}
+	if m.FieldCleared(annotationcollection.FieldDocumentID) {
+		fields = append(fields, annotationcollection.FieldDocumentID)
+	}
+	if m.FieldCleared(annotationcollection.FieldRemovedDocumentID) {
+		fields = append(fields, annotationcollection.FieldRemovedDocumentID)
+	}
 	return fields
 }
 
@@ -10116,6 +10306,12 @@ func (m *AnnotationCollectionMutation) ClearField(name string) error {
 	switch name {
 	case annotationcollection.FieldNameKey:
 		m.ClearNameKey()
+		return nil
+	case annotationcollection.FieldDocumentID:
+		m.ClearDocumentID()
+		return nil
+	case annotationcollection.FieldRemovedDocumentID:
+		m.ClearRemovedDocumentID()
 		return nil
 	}
 	return fmt.Errorf("unknown AnnotationCollection nullable field %s", name)
@@ -10137,6 +10333,12 @@ func (m *AnnotationCollectionMutation) ResetField(name string) error {
 	case annotationcollection.FieldUserID:
 		m.ResetUserID()
 		return nil
+	case annotationcollection.FieldDocumentID:
+		m.ResetDocumentID()
+		return nil
+	case annotationcollection.FieldRemovedDocumentID:
+		m.ResetRemovedDocumentID()
+		return nil
 	case annotationcollection.FieldName:
 		m.ResetName()
 		return nil
@@ -10149,9 +10351,15 @@ func (m *AnnotationCollectionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AnnotationCollectionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 4)
 	if m.user != nil {
 		edges = append(edges, annotationcollection.EdgeUser)
+	}
+	if m.document != nil {
+		edges = append(edges, annotationcollection.EdgeDocument)
+	}
+	if m.removed_document != nil {
+		edges = append(edges, annotationcollection.EdgeRemovedDocument)
 	}
 	if m.annotations != nil {
 		edges = append(edges, annotationcollection.EdgeAnnotations)
@@ -10167,6 +10375,14 @@ func (m *AnnotationCollectionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.user; id != nil {
 			return []ent.Value{*id}
 		}
+	case annotationcollection.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
+	case annotationcollection.EdgeRemovedDocument:
+		if id := m.removed_document; id != nil {
+			return []ent.Value{*id}
+		}
 	case annotationcollection.EdgeAnnotations:
 		ids := make([]ent.Value, 0, len(m.annotations))
 		for id := range m.annotations {
@@ -10179,7 +10395,7 @@ func (m *AnnotationCollectionMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AnnotationCollectionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 4)
 	if m.removedannotations != nil {
 		edges = append(edges, annotationcollection.EdgeAnnotations)
 	}
@@ -10202,9 +10418,15 @@ func (m *AnnotationCollectionMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AnnotationCollectionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 4)
 	if m.cleareduser {
 		edges = append(edges, annotationcollection.EdgeUser)
+	}
+	if m.cleareddocument {
+		edges = append(edges, annotationcollection.EdgeDocument)
+	}
+	if m.clearedremoved_document {
+		edges = append(edges, annotationcollection.EdgeRemovedDocument)
 	}
 	if m.clearedannotations {
 		edges = append(edges, annotationcollection.EdgeAnnotations)
@@ -10218,6 +10440,10 @@ func (m *AnnotationCollectionMutation) EdgeCleared(name string) bool {
 	switch name {
 	case annotationcollection.EdgeUser:
 		return m.cleareduser
+	case annotationcollection.EdgeDocument:
+		return m.cleareddocument
+	case annotationcollection.EdgeRemovedDocument:
+		return m.clearedremoved_document
 	case annotationcollection.EdgeAnnotations:
 		return m.clearedannotations
 	}
@@ -10231,6 +10457,12 @@ func (m *AnnotationCollectionMutation) ClearEdge(name string) error {
 	case annotationcollection.EdgeUser:
 		m.ClearUser()
 		return nil
+	case annotationcollection.EdgeDocument:
+		m.ClearDocument()
+		return nil
+	case annotationcollection.EdgeRemovedDocument:
+		m.ClearRemovedDocument()
+		return nil
 	}
 	return fmt.Errorf("unknown AnnotationCollection unique edge %s", name)
 }
@@ -10241,6 +10473,12 @@ func (m *AnnotationCollectionMutation) ResetEdge(name string) error {
 	switch name {
 	case annotationcollection.EdgeUser:
 		m.ResetUser()
+		return nil
+	case annotationcollection.EdgeDocument:
+		m.ResetDocument()
+		return nil
+	case annotationcollection.EdgeRemovedDocument:
+		m.ResetRemovedDocument()
 		return nil
 	case annotationcollection.EdgeAnnotations:
 		m.ResetAnnotations()
@@ -11146,34 +11384,37 @@ func (m *CountryMutation) ResetEdge(name string) error {
 // DocumentMutation represents an operation that mutates the Document nodes in the graph.
 type DocumentMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *uuid.UUID
-	created_at           *time.Time
-	updated_at           *time.Time
-	description          *string
-	original_filename    *string
-	visibility           *sharing.Visibility
-	downloadable         *bool
-	clearedFields        map[string]struct{}
-	file                 *uuid.UUID
-	clearedfile          bool
-	manifestation        *uuid.UUID
-	clearedmanifestation bool
-	owner                *uuid.UUID
-	clearedowner         bool
-	readings             map[uuid.UUID]struct{}
-	removedreadings      map[uuid.UUID]struct{}
-	clearedreadings      bool
-	annotations          map[uuid.UUID]struct{}
-	removedannotations   map[uuid.UUID]struct{}
-	clearedannotations   bool
-	shelf_entries        map[uuid.UUID]struct{}
-	removedshelf_entries map[uuid.UUID]struct{}
-	clearedshelf_entries bool
-	done                 bool
-	oldValue             func(context.Context) (*Document, error)
-	predicates           []predicate.Document
+	op                            Op
+	typ                           string
+	id                            *uuid.UUID
+	created_at                    *time.Time
+	updated_at                    *time.Time
+	description                   *string
+	original_filename             *string
+	visibility                    *sharing.Visibility
+	downloadable                  *bool
+	clearedFields                 map[string]struct{}
+	file                          *uuid.UUID
+	clearedfile                   bool
+	manifestation                 *uuid.UUID
+	clearedmanifestation          bool
+	owner                         *uuid.UUID
+	clearedowner                  bool
+	readings                      map[uuid.UUID]struct{}
+	removedreadings               map[uuid.UUID]struct{}
+	clearedreadings               bool
+	annotations                   map[uuid.UUID]struct{}
+	removedannotations            map[uuid.UUID]struct{}
+	clearedannotations            bool
+	annotation_collections        map[uuid.UUID]struct{}
+	removedannotation_collections map[uuid.UUID]struct{}
+	clearedannotation_collections bool
+	shelf_entries                 map[uuid.UUID]struct{}
+	removedshelf_entries          map[uuid.UUID]struct{}
+	clearedshelf_entries          bool
+	done                          bool
+	oldValue                      func(context.Context) (*Document, error)
+	predicates                    []predicate.Document
 }
 
 var _ ent.Mutation = (*DocumentMutation)(nil)
@@ -11845,6 +12086,60 @@ func (m *DocumentMutation) ResetAnnotations() {
 	m.removedannotations = nil
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by ids.
+func (m *DocumentMutation) AddAnnotationCollectionIDs(ids ...uuid.UUID) {
+	if m.annotation_collections == nil {
+		m.annotation_collections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.annotation_collections[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAnnotationCollections clears the "annotation_collections" edge to the AnnotationCollection entity.
+func (m *DocumentMutation) ClearAnnotationCollections() {
+	m.clearedannotation_collections = true
+}
+
+// AnnotationCollectionsCleared reports if the "annotation_collections" edge to the AnnotationCollection entity was cleared.
+func (m *DocumentMutation) AnnotationCollectionsCleared() bool {
+	return m.clearedannotation_collections
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (m *DocumentMutation) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) {
+	if m.removedannotation_collections == nil {
+		m.removedannotation_collections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.annotation_collections, ids[i])
+		m.removedannotation_collections[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAnnotationCollections returns the removed IDs of the "annotation_collections" edge to the AnnotationCollection entity.
+func (m *DocumentMutation) RemovedAnnotationCollectionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedannotation_collections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AnnotationCollectionsIDs returns the "annotation_collections" edge IDs in the mutation.
+func (m *DocumentMutation) AnnotationCollectionsIDs() (ids []uuid.UUID) {
+	for id := range m.annotation_collections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAnnotationCollections resets all changes to the "annotation_collections" edge.
+func (m *DocumentMutation) ResetAnnotationCollections() {
+	m.annotation_collections = nil
+	m.clearedannotation_collections = false
+	m.removedannotation_collections = nil
+}
+
 // AddShelfEntryIDs adds the "shelf_entries" edge to the ShelfEntry entity by ids.
 func (m *DocumentMutation) AddShelfEntryIDs(ids ...uuid.UUID) {
 	if m.shelf_entries == nil {
@@ -12195,7 +12490,7 @@ func (m *DocumentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *DocumentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.file != nil {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -12210,6 +12505,9 @@ func (m *DocumentMutation) AddedEdges() []string {
 	}
 	if m.annotations != nil {
 		edges = append(edges, document.EdgeAnnotations)
+	}
+	if m.annotation_collections != nil {
+		edges = append(edges, document.EdgeAnnotationCollections)
 	}
 	if m.shelf_entries != nil {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -12245,6 +12543,12 @@ func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeAnnotationCollections:
+		ids := make([]ent.Value, 0, len(m.annotation_collections))
+		for id := range m.annotation_collections {
+			ids = append(ids, id)
+		}
+		return ids
 	case document.EdgeShelfEntries:
 		ids := make([]ent.Value, 0, len(m.shelf_entries))
 		for id := range m.shelf_entries {
@@ -12257,12 +12561,15 @@ func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DocumentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.removedreadings != nil {
 		edges = append(edges, document.EdgeReadings)
 	}
 	if m.removedannotations != nil {
 		edges = append(edges, document.EdgeAnnotations)
+	}
+	if m.removedannotation_collections != nil {
+		edges = append(edges, document.EdgeAnnotationCollections)
 	}
 	if m.removedshelf_entries != nil {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -12286,6 +12593,12 @@ func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case document.EdgeAnnotationCollections:
+		ids := make([]ent.Value, 0, len(m.removedannotation_collections))
+		for id := range m.removedannotation_collections {
+			ids = append(ids, id)
+		}
+		return ids
 	case document.EdgeShelfEntries:
 		ids := make([]ent.Value, 0, len(m.removedshelf_entries))
 		for id := range m.removedshelf_entries {
@@ -12298,7 +12611,7 @@ func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *DocumentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.clearedfile {
 		edges = append(edges, document.EdgeFile)
 	}
@@ -12313,6 +12626,9 @@ func (m *DocumentMutation) ClearedEdges() []string {
 	}
 	if m.clearedannotations {
 		edges = append(edges, document.EdgeAnnotations)
+	}
+	if m.clearedannotation_collections {
+		edges = append(edges, document.EdgeAnnotationCollections)
 	}
 	if m.clearedshelf_entries {
 		edges = append(edges, document.EdgeShelfEntries)
@@ -12334,6 +12650,8 @@ func (m *DocumentMutation) EdgeCleared(name string) bool {
 		return m.clearedreadings
 	case document.EdgeAnnotations:
 		return m.clearedannotations
+	case document.EdgeAnnotationCollections:
+		return m.clearedannotation_collections
 	case document.EdgeShelfEntries:
 		return m.clearedshelf_entries
 	}
@@ -12375,6 +12693,9 @@ func (m *DocumentMutation) ResetEdge(name string) error {
 		return nil
 	case document.EdgeAnnotations:
 		m.ResetAnnotations()
+		return nil
+	case document.EdgeAnnotationCollections:
+		m.ResetAnnotationCollections()
 		return nil
 	case document.EdgeShelfEntries:
 		m.ResetShelfEntries()
@@ -23360,22 +23681,25 @@ func (m *ReadingMutation) ResetEdge(name string) error {
 // RemovedDocumentMutation represents an operation that mutates the RemovedDocument nodes in the graph.
 type RemovedDocumentMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	title              *string
-	authors            *[]string
-	appendauthors      []string
-	sha256             *string
-	clearedFields      map[string]struct{}
-	annotations        map[uuid.UUID]struct{}
-	removedannotations map[uuid.UUID]struct{}
-	clearedannotations bool
-	done               bool
-	oldValue           func(context.Context) (*RemovedDocument, error)
-	predicates         []predicate.RemovedDocument
+	op                            Op
+	typ                           string
+	id                            *uuid.UUID
+	created_at                    *time.Time
+	updated_at                    *time.Time
+	title                         *string
+	authors                       *[]string
+	appendauthors                 []string
+	sha256                        *string
+	clearedFields                 map[string]struct{}
+	annotations                   map[uuid.UUID]struct{}
+	removedannotations            map[uuid.UUID]struct{}
+	clearedannotations            bool
+	annotation_collections        map[uuid.UUID]struct{}
+	removedannotation_collections map[uuid.UUID]struct{}
+	clearedannotation_collections bool
+	done                          bool
+	oldValue                      func(context.Context) (*RemovedDocument, error)
+	predicates                    []predicate.RemovedDocument
 }
 
 var _ ent.Mutation = (*RemovedDocumentMutation)(nil)
@@ -23758,6 +24082,60 @@ func (m *RemovedDocumentMutation) ResetAnnotations() {
 	m.removedannotations = nil
 }
 
+// AddAnnotationCollectionIDs adds the "annotation_collections" edge to the AnnotationCollection entity by ids.
+func (m *RemovedDocumentMutation) AddAnnotationCollectionIDs(ids ...uuid.UUID) {
+	if m.annotation_collections == nil {
+		m.annotation_collections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.annotation_collections[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAnnotationCollections clears the "annotation_collections" edge to the AnnotationCollection entity.
+func (m *RemovedDocumentMutation) ClearAnnotationCollections() {
+	m.clearedannotation_collections = true
+}
+
+// AnnotationCollectionsCleared reports if the "annotation_collections" edge to the AnnotationCollection entity was cleared.
+func (m *RemovedDocumentMutation) AnnotationCollectionsCleared() bool {
+	return m.clearedannotation_collections
+}
+
+// RemoveAnnotationCollectionIDs removes the "annotation_collections" edge to the AnnotationCollection entity by IDs.
+func (m *RemovedDocumentMutation) RemoveAnnotationCollectionIDs(ids ...uuid.UUID) {
+	if m.removedannotation_collections == nil {
+		m.removedannotation_collections = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.annotation_collections, ids[i])
+		m.removedannotation_collections[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAnnotationCollections returns the removed IDs of the "annotation_collections" edge to the AnnotationCollection entity.
+func (m *RemovedDocumentMutation) RemovedAnnotationCollectionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedannotation_collections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AnnotationCollectionsIDs returns the "annotation_collections" edge IDs in the mutation.
+func (m *RemovedDocumentMutation) AnnotationCollectionsIDs() (ids []uuid.UUID) {
+	for id := range m.annotation_collections {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAnnotationCollections resets all changes to the "annotation_collections" edge.
+func (m *RemovedDocumentMutation) ResetAnnotationCollections() {
+	m.annotation_collections = nil
+	m.clearedannotation_collections = false
+	m.removedannotation_collections = nil
+}
+
 // Where appends a list predicates to the RemovedDocumentMutation builder.
 func (m *RemovedDocumentMutation) Where(ps ...predicate.RemovedDocument) {
 	m.predicates = append(m.predicates, ps...)
@@ -23974,9 +24352,12 @@ func (m *RemovedDocumentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RemovedDocumentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.annotations != nil {
 		edges = append(edges, removeddocument.EdgeAnnotations)
+	}
+	if m.annotation_collections != nil {
+		edges = append(edges, removeddocument.EdgeAnnotationCollections)
 	}
 	return edges
 }
@@ -23991,15 +24372,24 @@ func (m *RemovedDocumentMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case removeddocument.EdgeAnnotationCollections:
+		ids := make([]ent.Value, 0, len(m.annotation_collections))
+		for id := range m.annotation_collections {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RemovedDocumentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.removedannotations != nil {
 		edges = append(edges, removeddocument.EdgeAnnotations)
+	}
+	if m.removedannotation_collections != nil {
+		edges = append(edges, removeddocument.EdgeAnnotationCollections)
 	}
 	return edges
 }
@@ -24014,15 +24404,24 @@ func (m *RemovedDocumentMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case removeddocument.EdgeAnnotationCollections:
+		ids := make([]ent.Value, 0, len(m.removedannotation_collections))
+		for id := range m.removedannotation_collections {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RemovedDocumentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedannotations {
 		edges = append(edges, removeddocument.EdgeAnnotations)
+	}
+	if m.clearedannotation_collections {
+		edges = append(edges, removeddocument.EdgeAnnotationCollections)
 	}
 	return edges
 }
@@ -24033,6 +24432,8 @@ func (m *RemovedDocumentMutation) EdgeCleared(name string) bool {
 	switch name {
 	case removeddocument.EdgeAnnotations:
 		return m.clearedannotations
+	case removeddocument.EdgeAnnotationCollections:
+		return m.clearedannotation_collections
 	}
 	return false
 }
@@ -24051,6 +24452,9 @@ func (m *RemovedDocumentMutation) ResetEdge(name string) error {
 	switch name {
 	case removeddocument.EdgeAnnotations:
 		m.ResetAnnotations()
+		return nil
+	case removeddocument.EdgeAnnotationCollections:
+		m.ResetAnnotationCollections()
 		return nil
 	}
 	return fmt.Errorf("unknown RemovedDocument edge %s", name)
