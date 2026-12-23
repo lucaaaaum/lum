@@ -110,3 +110,5 @@ jobs:
         run: nix develop ..#web --command npm run lint
       - name: Check types
         run: nix develop ..#web --command npm run check
+      - name: Test
+        run: nix develop ..#web --command npm test

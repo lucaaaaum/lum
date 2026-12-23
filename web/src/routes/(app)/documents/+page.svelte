@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { Upload } from '@lucide/svelte';
@@ -14,7 +13,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import Pagination from '#lib/components/pagination.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { type DocumentFilters, filtersFrom, searchOf } from '#lib/document-filters.js';
+	import { type DocumentFilters, documentsHref, filtersFrom } from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Uploads } from '#lib/uploads.svelte.js';
 
@@ -33,12 +32,12 @@
 	const pages = $derived(Math.max(1, Math.ceil(total / documentsPerPage)));
 
 	$effect(() => {
-		searchOf(filters);
+		void filters;
 		page = 0;
 	});
 
 	function filter(next: DocumentFilters, replace = false) {
-		goto(resolve('/(app)/documents') + searchOf(next), {
+		goto(documentsHref(next), {
 			replace,
 			reset: false
 		});

@@ -72,12 +72,13 @@ go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
 nix build .#lum                    # build the static lum binary, interface included, into result/
 cd web && npm run dev              # serve the interface with live reload, sending /api to LUM_DEV_API (http://localhost:8080)
 cd web && npm run check            # check the interface's types (npm run lint the formatting, npm run format fixes it)
+cd web && npm test                 # run the interface's unit tests (Vitest)
 cd web && npm run build            # write the interface to web/build/site, where go build embeds it
 ```
 
 ### Tests
 
-Tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions are tested directly. Run them with `go test ./...`, or `go test ./path/to/pkg -run TestName` for a single test.
+Go tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions are tested directly. Run them with `go test ./...`, or `go test ./path/to/pkg -run TestName` for a single test. The interface's tests run on Vitest, as `web/AGENTS.md` describes.
 
 - Every program's `main` only calls `run` with what it takes from the process (`os.Getenv`, `os.ReadFile`, `os.Args`, a context) and exits with its error, so the tests call `run` and the whole program is covered. `run` returns errors instead of calling `log.Fatal`, and stops when its context ends.
 - `.github/scripts/coverage.sh` measures the coverage of the hand-written code (every package under `cmd/` and `internal/`, not what Ent generates) across all the tests. The minimum is 90%, held by that script: CI fails every PR below it, and the release workflow checks the merged commit again before tagging. Cover a new behavior with tests in the same PR, error paths included.
