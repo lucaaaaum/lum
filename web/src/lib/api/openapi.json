@@ -3793,6 +3793,15 @@
           "single_key_shortcuts": {
             "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
             "type": "boolean"
+          },
+          "theme": {
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "enum": [
+              "paper",
+              "desk",
+              "plain"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -3808,7 +3817,8 @@
           "reader_fetch_behind",
           "single_key_shortcuts",
           "shortcut_keys",
-          "motion"
+          "motion",
+          "theme"
         ],
         "type": "object"
       },
@@ -4751,6 +4761,15 @@
           "single_key_shortcuts": {
             "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
             "type": "boolean"
+          },
+          "theme": {
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "enum": [
+              "paper",
+              "desk",
+              "plain"
+            ],
+            "type": "string"
           }
         },
         "type": "object"

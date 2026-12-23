@@ -76,3 +76,20 @@ func TestMotionIsAUserSetting(t *testing.T) {
 		t.Errorf("status = %d, want 422 for an unknown motion", response.Code)
 	}
 }
+
+func TestThemeIsAUserSetting(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["theme"] != "paper" {
+		t.Errorf("theme = %v, want paper by default", settings["theme"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"theme": "desk"})); settings["theme"] != "desk" {
+		t.Errorf("theme = %v, want desk once set", settings["theme"])
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"motion": "reduce"})); settings["theme"] != "desk" {
+		t.Errorf("theme = %v, want it kept by a change that leaves it out", settings["theme"])
+	}
+	if response := api.Patch("/users/me/settings", machado, map[string]any{"theme": "wood"}); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("status = %d, want 422 for an unknown theme", response.Code)
+	}
+}

@@ -538,6 +538,36 @@ func MotionNotIn(vs ...display.Motion) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotIn(FieldMotion, v...))
 }
 
+// ThemeEQ applies the EQ predicate on the "theme" field.
+func ThemeEQ(v display.Theme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldTheme, vc))
+}
+
+// ThemeNEQ applies the NEQ predicate on the "theme" field.
+func ThemeNEQ(v display.Theme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldTheme, vc))
+}
+
+// ThemeIn applies the In predicate on the "theme" field.
+func ThemeIn(vs ...display.Theme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldTheme, v...))
+}
+
+// ThemeNotIn applies the NotIn predicate on the "theme" field.
+func ThemeNotIn(vs ...display.Theme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldTheme, v...))
+}
+
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.
 func InterfaceLanguageEQ(v string) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))

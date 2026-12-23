@@ -243,6 +243,20 @@ func (_u *UserSettingsUpdate) SetNillableMotion(v *display.Motion) *UserSettings
 	return _u
 }
 
+// SetTheme sets the "theme" field.
+func (_u *UserSettingsUpdate) SetTheme(v display.Theme) *UserSettingsUpdate {
+	_u.mutation.SetTheme(v)
+	return _u
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableTheme(v *display.Theme) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetTheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -351,6 +365,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -430,6 +449,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.Motion(); ok {
 		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -669,6 +691,20 @@ func (_u *UserSettingsUpdateOne) SetNillableMotion(v *display.Motion) *UserSetti
 	return _u
 }
 
+// SetTheme sets the "theme" field.
+func (_u *UserSettingsUpdateOne) SetTheme(v display.Theme) *UserSettingsUpdateOne {
+	_u.mutation.SetTheme(v)
+	return _u
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableTheme(v *display.Theme) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetTheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -790,6 +826,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -886,6 +927,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.Motion(); ok {
 		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

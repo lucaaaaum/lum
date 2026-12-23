@@ -83,6 +83,7 @@
 
 <div
 	bind:this={element}
+	data-slot="popup"
 	{role}
 	aria-label={label}
 	class={[

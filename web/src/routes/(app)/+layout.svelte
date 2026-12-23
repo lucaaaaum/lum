@@ -8,7 +8,7 @@
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { display } from '#lib/display.svelte.js';
+	import { display, showTheme } from '#lib/display.svelte.js';
 	import { mayInvite } from '#lib/invitations.js';
 	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -62,6 +62,7 @@
 			preferences.singleKey = settings.data.single_key_shortcuts;
 			preferences.keys = settings.data.shortcut_keys as typeof preferences.keys;
 			display.motion = settings.data.motion;
+			showTheme(settings.data.theme);
 		}
 	});
 
@@ -108,7 +109,7 @@
 	{@render children()}
 {:else if session.token}
 	<div class="flex min-h-svh flex-col">
-		<header class="border-b">
+		<header data-slot="app-bar" class="border-b">
 			<div
 				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-14 sm:flex-nowrap"
 			>
@@ -158,7 +159,7 @@
 				</Button>
 			</div>
 		</header>
-		<main id="content" class="mx-auto w-full max-w-5xl flex-1 p-4">
+		<main id="content" data-slot="app-main" class="mx-auto w-full max-w-5xl flex-1 p-4">
 			{@render children()}
 		</main>
 	</div>

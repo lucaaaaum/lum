@@ -16,18 +16,65 @@ const pairs: [string, string, number][] = [
 	['--primary', '--background', 3],
 	['--focus-ring', '--background', 3],
 	['--focus-ring', '--card', 3],
-	['--focus-ring', '--popover', 3]
+	['--focus-ring', '--popover', 3],
+	['--action-foreground', '--action', 4.5],
+	['--action', '--background', 3]
 ];
 
-for (const scheme of ['light', 'dark'] as const) {
-	test(`the ${scheme} colors contrast as WCAG asks`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: scheme });
-		await page.goto('/login');
-		await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^(?!.*dark)/);
-		const found = await contrastOf(page, pairs);
-		expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
-	});
+/** What a theme draws beyond the shared colors: the desk's tabs and felt. */
+const ownPairs: Record<string, [string, string, number][]> = {
+	paper: [],
+	desk: [
+		['--foreground', '--desk', 4.5],
+		['--muted-foreground', '--desk', 4.5],
+		['--muted-foreground', '--tab', 4.5],
+		['--focus-ring', '--desk', 3],
+		['--focus-ring', '--tab', 3]
+	],
+	plain: []
+};
+
+for (const theme of ['paper', 'desk', 'plain']) {
+	for (const scheme of ['light', 'dark'] as const) {
+		test(`the ${theme} theme's ${scheme} colors contrast as WCAG asks`, async ({ page }) => {
+			await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto('/login');
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^(?!.*dark)/);
+			const found = await contrastOf(page, [...pairs, ...ownPairs[theme]]);
+			expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
+		});
+	}
 }
+
+test.describe('theme', () => {
+	test.use({ storageState: library.readerState });
+
+	test('is paper until the user chooses, and is kept for the next load', async ({
+		page,
+		request
+	}) => {
+		const token = tokenIn(library.readerState);
+		await request.patch('/api/v1/users/me/settings', {
+			headers: { Authorization: `Bearer ${token}` },
+			data: { theme: 'paper' }
+		});
+		await page.goto('/settings');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+
+		await page.getByRole('radio', { name: en.theme_desk }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
+		expect(await page.evaluate(() => localStorage.getItem('lum.theme'))).toBe('desk');
+
+		await page.reload();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
+		await page.getByRole('radio', { name: en.theme_paper }).click();
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+	});
+});
 
 test.describe('motion', () => {
 	test.use({ storageState: library.readerState });

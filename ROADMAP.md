@@ -318,17 +318,20 @@
 - [x] Typed API client generated from the OpenAPI document.
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
-- [ ] "Paper and light" theme, the default look: light skeuomorphism that anyone understands at once, with paper sheets on one scale of elevation, a single light from above, frosted glass only on the floating navigation bars, covers with a spine, a thin ribbon bookmark in the cover's color, notes as paper bubbles and soft highlighter (DESIGN.md R21, R24, R32–R38, R42).
-- [ ] "Card-catalog desk" theme, optional: medium skeuomorphism after a 1950s public library, with a felt desk, cardboard folder tabs in the navigation, typed catalog cards beside the covers, a card bookmark on a string, sticky notes and colored-pencil underlines (DESIGN.md R24, R28, R29).
+- [x] "Paper and light" theme for the library, menus and bars, the default look: light skeuomorphism with paper sheets on one scale of elevation, a single light from above, frosted glass only on the top bar, covers with a spine, and the accent only on the main action (DESIGN.md R21, R24, R32–R38, R42).
+- [ ] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
+- [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
+- [ ] "Card-catalog desk" in the reader and the documents grid: a card bookmark on a string, sticky notes, colored-pencil underlines, and typed catalog cards beside the covers (DESIGN.md R22, R29).
 - [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
 - [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
-- [ ] Theme choice, as a user setting.
+- [x] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
 - [ ] Seasonal festive themes (Christmas, Halloween…) turned on by themselves in their season, and turned off as a user setting (DESIGN.md R23).
 - [ ] E-ink theme: black and white, hard shadows, reduced motion and paged menus (DESIGN.md R26).
-- [ ] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31).
-- [ ] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
+- [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
+- [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
 - [ ] Settings in two levels: theme, typeface and size up front with ready-made suggestions, everything else in an advanced mode (DESIGN.md R12).
 - [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
 - [ ] Reader profiles and themes exported, imported and shared (DESIGN.md R14).
