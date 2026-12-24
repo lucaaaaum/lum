@@ -35,6 +35,12 @@
             inherit lum-web;
           };
           default = lum;
+        }
+        // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          lum-desktop = pkgs.callPackage ./nix/packages/lum-desktop/default.nix {
+            src = self;
+            inherit (self.packages.${system}) lum;
+          };
         };
         checks = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           nixos-module = import ./nix/tests/lum.nix self { inherit pkgs; };

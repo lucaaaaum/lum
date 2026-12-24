@@ -550,6 +550,8 @@ A book opened with lum from the file manager goes into the library on this compu
 
 A download is named and placed in the system's own dialog. WebKitGTK wants its destination before a dialog could answer, so it lands in the app's cache directory and moves when it ends. Links to anywhere but the open library open in the user's browser, and only web, mail and telephone addresses do: a book cannot open a file or another program. The window comes back with the size, the place and the state it was left in.
 
+Each release carries the app as an AppImage and a `.deb`, for `x86_64` and `aarch64`, with the static `lum` of the same version inside, and the flake builds it as `lum-desktop`. CI builds the packages on every pull request, on the oldest Ubuntu they support (22.04), and tries them on a newer one, where the end-to-end tests open books in the library each brings.
+
 The pages of a server, the local one's included, get no access to Tauri's commands, which would reach the computer: only the shell's own page has them.
 
 ## Startup Routine

@@ -44,13 +44,15 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: .github/scripts/release-version.sh "$BASE_REF" "$HEAD_REF" >> "$GITHUB_OUTPUT"
       # The tag points to a commit of its own, off the merged branch, that writes
-      # the version into the Nix package, so a flake pinned to the tag builds it.
+      # the version into the Nix packages, so a flake pinned to the tag builds it.
       - name: Tag the version
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          sed -i -E "s/^  version = \".*\";$/  version = \"${VERSION#v}\";/" nix/packages/lum/default.nix
-          grep -q "^  version = \"${VERSION#v}\";$" nix/packages/lum/default.nix
+          for package in nix/packages/{lum,lum-desktop}/default.nix; do
+            sed -i -E "s/^  version = \".*\";$/  version = \"${VERSION#v}\";/" "$package"
+            grep -q "^  version = \"${VERSION#v}\";$" "$package"
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --all --message "Releasing lum $VERSION"
@@ -82,9 +84,17 @@ jobs:
           name: lum-${{ matrix.system }}
           path: lum-${{ needs.tag.outputs.version }}-${{ matrix.system }}
 
+  desktop:
+    name: Desktop packages
+    needs: [tag, build]
+    uses: ./.github/workflows/desktop-packages.yml
+    with:
+      ref: ${{ needs.tag.outputs.version }}
+      version: ${{ needs.tag.outputs.version }}
+
   release:
     name: Release
-    needs: [tag, build]
+    needs: [tag, build, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

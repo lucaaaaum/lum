@@ -7,7 +7,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { until } from './webdriver.mjs';
 
-export const app = fileURLToPath(new URL('../target/debug/lum-desktop', import.meta.url));
+export const app =
+	process.env.LUM_E2E_APP ??
+	fileURLToPath(new URL('../target/debug/lum-desktop', import.meta.url));
 export const books = fileURLToPath(new URL('../../web/e2e/fixtures/', import.meta.url));
 
 /** A home of its own for the app, so a test never touches the user's files. */
@@ -29,7 +31,7 @@ export function temporaryHome() {
 			XDG_DATA_HOME: join(path, 'data'),
 			XDG_CONFIG_HOME: join(path, 'config'),
 			XDG_CACHE_HOME: join(path, 'cache'),
-			LUM_BINARY: process.env.LUM_E2E_BINARY,
+			...(process.env.LUM_E2E_APP ? {} : { LUM_BINARY: process.env.LUM_E2E_BINARY }),
 			LUM_METADATA_SOURCES: 'none',
 			LUM_METADATA_AGENT_SOURCES: 'none',
 			LANG: 'en_US.UTF-8',

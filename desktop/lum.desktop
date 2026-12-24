@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=lum
+GenericName=E-book reader
+GenericName[pt_BR]=Leitor de livros digitais
+Comment=Read and keep your books
+Comment[pt_BR]=Leia e guarde seus livros
+Categories=Office;Viewer;Literature;
+Keywords=book;ebook;epub;pdf;library;reader;
+Keywords[pt_BR]=livro;ebook;epub;pdf;biblioteca;leitor;
+Exec={{exec}} %F
+Icon={{icon}}
+MimeType=application/epub+zip;application/pdf;
+StartupWMClass={{exec}}
+Terminal=false

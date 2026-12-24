@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export LUM_E2E_BINARY=${LUM_E2E_BINARY:-$(nix build ..#lum --no-link --print-out-paths)/bin/lum}
+if [ -z "${LUM_E2E_BINARY:-}" ] && [ -z "${LUM_E2E_APP:-}" ]; then
+	LUM_E2E_BINARY=$(nix build ..#lum --no-link --print-out-paths)/bin/lum
+	export LUM_E2E_BINARY
+fi
 export LIBGL_ALWAYS_SOFTWARE=1
 # Only the virtual screen: never the developer's own, nor its portals.
 unset WAYLAND_DISPLAY
@@ -13,7 +16,8 @@ export GDK_BACKEND=x11 GTK_USE_PORTAL=0 NO_AT_BRIDGE=1
 # and without it no animation frame ever comes.
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 
-cargo build
+# An app already built, such as an installed package, brings its own lum.
+[ -n "${LUM_E2E_APP:-}" ] || cargo build
 # Runs one file on a screen of its own, with a window manager, so no window
 # takes the keyboard from another's. The X server picks a free display, and at
 # any density but 96 the driver's clicks miss their targets.

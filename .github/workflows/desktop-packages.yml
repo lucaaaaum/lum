@@ -1,0 +1,109 @@
+name: Desktop packages
+
+# The desktop app's AppImage and .deb, around the lum binaries the calling
+# workflow uploaded as lum-<system>, tried on a system without Nix.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or tag to build; the one that started the workflow when empty
+        type: string
+        default: ''
+      version:
+        description: Version of the packages, vX.Y.Z; a development build when empty
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.system }}
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            system: x86_64-linux
+          - runner: ubuntu-22.04-arm
+            system: aarch64-linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      NAME: lum-desktop-${{ inputs.version || 'dev' }}-${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: lum-${{ matrix.system }}
+          path: lum
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target/release/build
+            desktop/target/release/deps
+            desktop/target/release/.fingerprint
+          key: desktop-packages-${{ matrix.system }}-${{ hashFiles('desktop/Cargo.lock') }}
+          restore-keys: desktop-packages-${{ matrix.system }}-
+      - name: Install what Tauri builds with
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils file
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build the packages
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          chmod +x lum/*
+          .github/scripts/desktop-packages.sh lum/* "$NAME" ${VERSION:+"$VERSION"}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lum-desktop-${{ matrix.system }}
+          path: |
+            ${{ env.NAME }}.AppImage
+            ${{ env.NAME }}.deb
+
+  try:
+    name: Try the ${{ matrix.package }} for ${{ matrix.system }}
+    needs: package
+    strategy:
+      matrix:
+        package: [deb, AppImage]
+        system: [x86_64-linux, aarch64-linux]
+    timeout-minutes: 15
+    runs-on: ${{ matrix.system == 'x86_64-linux' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: lum-desktop-${{ matrix.system }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install what drives the app
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes webkit2gtk-driver xvfb openbox xdotool dbus
+      - name: Install the .deb
+        if: matrix.package == 'deb'
+        run: |
+          sudo apt-get install --yes ./*.deb
+          echo "LUM_E2E_APP=/usr/bin/lum-desktop" >> "$GITHUB_ENV"
+      - name: Unpack the AppImage
+        if: matrix.package == 'AppImage'
+        run: |
+          chmod +x ./*.AppImage
+          "$(ls "$PWD"/*.AppImage)" --appimage-extract > /dev/null
+          find squashfs-root -name 'libgio*tls*' | grep .
+          echo "LUM_E2E_APP=$PWD/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      - name: Open books in the library it brings
+        run: desktop/e2e/run.sh e2e/local-library.test.mjs e2e/system.test.mjs
