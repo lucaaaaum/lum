@@ -334,6 +334,9 @@
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
 - [x] One shelf under each row of books, from wall to wall of the case, in every theme (DESIGN.md R95, R107).
+- [x] Text on a panel or label of the theme's material, never straight on its background (DESIGN.md R109).
+- [x] The page of the reader in its profile's color whatever the book paints itself.
+- [ ] The weaker themes brought to the level of the reading cabinet.
 - [x] The book laid on a bench in the reader, with room around the page and the bench in the theme's material, following the reader's palette (DESIGN.md R22, R108).
 - [x] Portraits drawn as objects, as covers are, with the author's initials when there is no picture (DESIGN.md R29, R42).
 - [x] Reader profile settings in two levels: colors, typeface and size up front, every setting in an advanced mode (DESIGN.md R12).
@@ -378,6 +381,11 @@
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
 - [x] System settings screen, for the administrator.
+- [x] One Settings entry in the top bar, from which the administrator reaches the instance's settings and accounts.
+- [x] Document screen in panels and tabs: reading, shelves, details and settings, with the book's accessibility behind a button (DESIGN.md R105).
+- [x] Settings as menus and switches beside their text, side by side where there is room (DESIGN.md R110, R111).
+- [x] Settings saved from a bar that follows the user and with `Ctrl+S` (DESIGN.md R111).
+- [ ] Warning before leaving a settings screen with unsaved changes.
 
 ### MCP
 
@@ -513,6 +521,7 @@
 - [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
 - [x] Single-character shortcuts turned off as a user setting (on by default).
 - [x] Every shortcut remappable, as a user setting.
+- [x] Shortcuts changed in a dialog of their own, out of the way of the other settings.
 - [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
 - [x] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
 - [x] Roving focus with the arrow keys in the documents grid and the shelves.

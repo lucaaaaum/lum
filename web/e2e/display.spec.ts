@@ -1,4 +1,4 @@
-import { created, en, expect, library, open, screens, test, tokenIn } from './library.js';
+import { choose, created, en, expect, library, open, screens, test, tokenIn } from './library.js';
 import { contrastOf } from './contrast.js';
 
 /** The pairs of the interface's colors that WCAG holds to a contrast: text 4.5:1, boundaries and focus 3:1. */
@@ -81,21 +81,21 @@ test.describe('theme', () => {
 		await page.goto('/settings');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
 
-		await page.getByRole('radio', { name: en.theme_desk }).click();
+		await choose(page, en.theme, en.theme_desk);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
 		expect(await page.evaluate(() => localStorage.getItem('lum.theme'))).toBe('desk');
 
 		await page.reload();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
-		await page.getByRole('radio', { name: en.theme_paper }).click();
+		await choose(page, en.theme, en.theme_paper);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
 	});
 });
 
-test.describe('color scheme', () => {
-	test.use({ storageState: library.readerState });
+test.describe('color scheme before signing in', () => {
+	test.use({ storageState: { cookies: [], origins: [] } });
 
 	for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 		test(`the choice holds in the ${theme} theme`, async ({ page }) => {
@@ -109,6 +109,10 @@ test.describe('color scheme', () => {
 			await expect(page.locator('html')).not.toHaveClass(/dark/);
 		});
 	}
+});
+
+test.describe('color scheme', () => {
+	test.use({ storageState: library.readerState });
 
 	test('follows the device until the user chooses light or dark', async ({ page, request }) => {
 		const token = tokenIn(library.readerState);
@@ -135,13 +139,13 @@ test.describe('color scheme', () => {
 
 		await page.emulateMedia({ colorScheme: 'light' });
 		await page.goto('/settings');
-		await page.getByRole('radio', { name: en.color_scheme_dark }).click();
+		await choose(page, en.color_scheme, en.color_scheme_dark);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(html).toHaveClass(/dark/);
 		await page.reload();
 		await expect(html).toHaveClass(/dark/);
 
-		await page.getByRole('radio', { name: en.color_scheme_system }).click();
+		await choose(page, en.color_scheme, en.color_scheme_system);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(html).not.toHaveClass(/dark/);
 	});
@@ -165,7 +169,7 @@ test.describe('motion', () => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
 
-		await page.getByRole('radio', { name: en.motion_reduce }).click();
+		await choose(page, en.motion, en.motion_reduce);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
 		const transition = await page.evaluate(() => {
@@ -186,14 +190,14 @@ test.describe('motion', () => {
 test.describe('forced colors', () => {
 	test.use({ storageState: library.storageState });
 
-	test('keep the boundaries and states of switches and radios, and focus', async ({ page }) => {
+	test('keep the boundaries and states of switches and selects, and focus', async ({ page }) => {
 		await page.emulateMedia({ forcedColors: 'active' });
 		await open(
 			page,
 			screens.signedIn.find((screen) => screen.name === 'settings')!
 		);
 		const marks = await page
-			.locator('[data-slot="switch"], [data-slot="radio-group-item"]')
+			.locator('[data-slot="switch"], [data-slot="select-trigger"]')
 			.evaluateAll((elements) =>
 				elements.map((element) => {
 					const style = getComputedStyle(element);

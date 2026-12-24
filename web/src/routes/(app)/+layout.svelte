@@ -40,13 +40,7 @@
 		...(server.data && me.data && mayInvite(server.data.registration, me.data.role)
 			? [{ href: resolve('/(app)/invitations'), label: m.invitations() }]
 			: []),
-		{ href: resolve('/(app)/settings'), label: m.settings(), action: 'go_settings' },
-		...(me.data?.role === 'admin'
-			? [
-					{ href: resolve('/(app)/settings/accounts'), label: m.accounts() },
-					{ href: resolve('/(app)/settings/system'), label: m.system() }
-				]
-			: [])
+		{ href: resolve('/(app)/settings'), label: m.settings(), action: 'go_settings' }
 	]);
 	// The reader takes the whole screen, with bars of its own.
 	const immersive = $derived(page.route.id === '/(app)/documents/[document_id]/read');
@@ -113,7 +107,7 @@
 	<div data-slot="app-frame" class="flex min-h-svh flex-col">
 		<header data-slot="app-bar" class="border-b">
 			<div
-				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-14 sm:flex-nowrap"
+				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-(--bar-height) sm:flex-nowrap"
 			>
 				<a href={resolve('/(app)/documents')} class="min-w-12 flex-1 truncate py-3 font-semibold">
 					<span data-slot="app-name">{server.data?.name ?? 'lum'}</span>

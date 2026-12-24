@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { Lock } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -11,8 +10,12 @@
 		systemSettingsQuery
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
-	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SaveBar from '#lib/components/save-bar.svelte';
+	import SelectField from '#lib/components/select-field.svelte';
+	import InstanceHeader from '#lib/components/instance-header.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
+	import FieldGrid from '#lib/components/field-grid.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -145,7 +148,7 @@
 {/snippet}
 
 <div class="grid gap-6">
-	<h1 class="text-2xl font-semibold">{m.system_settings()}</h1>
+	<InstanceHeader title={m.system_settings()} />
 
 	{#if settings.error}
 		<Alert.Root variant="destructive">
@@ -156,15 +159,15 @@
 	{:else if settings.data && draft}
 		{@const current = settings.data}
 		<form
+			id="instance-settings-form"
 			class="grid gap-6"
 			onsubmit={(event) => {
 				event.preventDefault();
 				save.mutate(changes);
 			}}
 		>
-			<section class="grid gap-3">
-				<h2 class="text-lg font-medium">{m.instance()}</h2>
-				<div class="grid gap-2">
+			<Panel title={m.instance()}>
+				<div class="grid max-w-md gap-2">
 					<Label for="instance-name">{m.instance_name()}</Label>
 					<Input
 						id="instance-name"
@@ -179,263 +182,252 @@
 					</p>
 					{@render lockedNote(current.instance.name.locked)}
 				</div>
-			</section>
+			</Panel>
 
-			<section class="grid gap-6 border-t pt-6">
-				<h2 class="text-lg font-medium">{m.accounts()}</h2>
-				<div class="grid gap-2">
-					<ChoiceField
-						bind:value={draft.registration}
-						name="registration"
-						legend={m.registration()}
-						disabled={current.auth.registration.locked}
-						options={[
-							{
-								value: 'closed',
-								label: m.registration_closed_label(),
-								hint: m.registration_closed_hint()
-							},
-							{
-								value: 'admin_invitations',
-								label: m.registration_admin_invitations_label(),
-								hint: m.registration_admin_invitations_hint()
-							},
-							{
-								value: 'invitations',
-								label: m.registration_invitations_label(),
-								hint: m.registration_invitations_hint()
-							},
-							{
-								value: 'open',
-								label: m.registration_open_label(),
-								hint: m.registration_open_hint()
-							}
-						]}
-					/>
-					{#if draft.registration !== current.auth.registration.value}
-						<p class="text-sm text-muted-foreground">{m.registration_links_note()}</p>
-					{/if}
-					{@render lockedNote(current.auth.registration.locked)}
-				</div>
-				<div class="grid gap-2">
-					<ChoiceField
-						bind:value={draft.user_visibility}
-						name="user-visibility"
-						legend={m.user_visibility()}
-						disabled={current.auth.user_visibility.locked}
-						options={[
-							{
-								value: 'user_choice',
-								label: m.user_visibility_choice(),
-								hint: m.user_visibility_choice_hint()
-							},
-							{
-								value: 'public',
-								label: m.user_visibility_public(),
-								hint: m.user_visibility_public_hint()
-							},
-							{
-								value: 'private',
-								label: m.user_visibility_private(),
-								hint: m.user_visibility_private_hint()
-							}
-						]}
-					/>
-					{@render lockedNote(current.auth.user_visibility.locked)}
-				</div>
-			</section>
+			<Panel title={m.accounts()}>
+				<FieldGrid>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.registration}
+							id="registration"
+							label={m.registration()}
+							disabled={current.auth.registration.locked}
+							options={[
+								{
+									value: 'closed',
+									label: m.registration_closed_label(),
+									hint: m.registration_closed_hint()
+								},
+								{
+									value: 'admin_invitations',
+									label: m.registration_admin_invitations_label(),
+									hint: m.registration_admin_invitations_hint()
+								},
+								{
+									value: 'invitations',
+									label: m.registration_invitations_label(),
+									hint: m.registration_invitations_hint()
+								},
+								{
+									value: 'open',
+									label: m.registration_open_label(),
+									hint: m.registration_open_hint()
+								}
+							]}
+						/>
+						{#if draft.registration !== current.auth.registration.value}
+							<p class="text-sm text-muted-foreground">{m.registration_links_note()}</p>
+						{/if}
+						{@render lockedNote(current.auth.registration.locked)}
+					</div>
+				</FieldGrid>
+			</Panel>
 
-			<section class="grid gap-3 border-t pt-6">
-				<h2 class="text-lg font-medium">{m.documents()}</h2>
-				<ChoiceField
-					bind:value={draft.download}
-					name="download"
-					legend={m.document_download()}
-					disabled={current.documents.download.locked}
-					options={[
-						{
-							value: 'owner_choice',
-							label: m.download_owner_choice(),
-							hint: m.download_owner_choice_hint()
-						},
-						{ value: 'allowed', label: m.download_allowed(), hint: m.download_allowed_hint() },
-						{ value: 'forbidden', label: m.download_forbidden(), hint: m.download_forbidden_hint() }
-					]}
-				/>
-				{@render lockedNote(current.documents.download.locked)}
-			</section>
+			<Panel title={m.sharing()} description={m.instance_sharing_description()}>
+				<FieldGrid>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.user_visibility}
+							id="user-visibility"
+							label={m.user_visibility()}
+							disabled={current.auth.user_visibility.locked}
+							options={[
+								{
+									value: 'user_choice',
+									label: m.user_visibility_choice(),
+									hint: m.user_visibility_choice_hint()
+								},
+								{
+									value: 'public',
+									label: m.user_visibility_public(),
+									hint: m.user_visibility_public_hint()
+								},
+								{
+									value: 'private',
+									label: m.user_visibility_private(),
+									hint: m.user_visibility_private_hint()
+								}
+							]}
+						/>
+						{@render lockedNote(current.auth.user_visibility.locked)}
+					</div>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.download}
+							id="download"
+							label={m.document_download()}
+							disabled={current.documents.download.locked}
+							options={[
+								{
+									value: 'owner_choice',
+									label: m.download_owner_choice(),
+									hint: m.download_owner_choice_hint()
+								},
+								{ value: 'allowed', label: m.download_allowed(), hint: m.download_allowed_hint() },
+								{
+									value: 'forbidden',
+									label: m.download_forbidden(),
+									hint: m.download_forbidden_hint()
+								}
+							]}
+						/>
+						{@render lockedNote(current.documents.download.locked)}
+					</div>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.reading_visibility}
+							id="reading-visibility"
+							label={m.reading_visibility_policy()}
+							disabled={current.reading.visibility.locked}
+							options={[
+								{
+									value: 'user_choice',
+									label: m.reading_visibility_user_choice(),
+									hint: m.reading_visibility_user_choice_hint()
+								},
+								{
+									value: 'private',
+									label: m.reading_visibility_private(),
+									hint: m.reading_visibility_private_hint()
+								}
+							]}
+						/>
+						{@render lockedNote(current.reading.visibility.locked)}
+					</div>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.annotation_visibility}
+							id="annotation-visibility"
+							label={m.annotation_visibility_policy()}
+							disabled={current.annotations.visibility.locked}
+							options={[
+								{
+									value: 'user_choice',
+									label: m.reading_visibility_user_choice(),
+									hint: m.annotation_visibility_user_choice_hint()
+								},
+								{
+									value: 'private',
+									label: m.reading_visibility_private(),
+									hint: m.annotation_visibility_private_hint()
+								}
+							]}
+						/>
+						{@render lockedNote(current.annotations.visibility.locked)}
+					</div>
+				</FieldGrid>
+			</Panel>
 
-			<section class="grid gap-3 border-t pt-6">
-				<h2 class="text-lg font-medium">{m.readings()}</h2>
-				<ChoiceField
-					bind:value={draft.reading_visibility}
-					name="reading-visibility"
-					legend={m.reading_visibility_policy()}
-					disabled={current.reading.visibility.locked}
-					options={[
-						{
-							value: 'user_choice',
-							label: m.reading_visibility_user_choice(),
-							hint: m.reading_visibility_user_choice_hint()
-						},
-						{
-							value: 'private',
-							label: m.reading_visibility_private(),
-							hint: m.reading_visibility_private_hint()
-						}
-					]}
-				/>
-				{@render lockedNote(current.reading.visibility.locked)}
-			</section>
+			<Panel title={m.library()} description={m.library_description()}>
+				<FieldGrid>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.layout}
+							id="layout"
+							label={m.library_layout()}
+							disabled={current.library.layout.locked}
+							options={[
+								{
+									value: 'organized',
+									label: m.layout_organized(),
+									hint: m.layout_organized_hint()
+								},
+								{ value: 'fixed', label: m.layout_fixed(), hint: m.layout_fixed_hint() },
+								{ value: 'flat', label: m.layout_flat(), hint: m.layout_flat_hint() }
+							]}
+						/>
+						{@render lockedNote(current.library.layout.locked)}
+					</div>
+					<div class="col-span-full grid gap-2">
+						<Label for="template">{m.library_template()}</Label>
+						<Input
+							id="template"
+							class="font-mono"
+							bind:value={draft.template}
+							maxlength={1000}
+							required
+							spellcheck={false}
+							autocapitalize="none"
+							disabled={current.library.template.locked}
+							aria-describedby="template-hint"
+						/>
+						<p id="template-hint" class="text-sm text-muted-foreground">
+							{m.library_template_hint()}
+							<code class="text-xs break-words">
+								{'{author} {authors} {work} {title} {subtitle} {part} {language} {publisher} {year} {isbn} {translator}'}
+							</code>
+						</p>
+						{@render lockedNote(current.library.template.locked)}
+					</div>
+				</FieldGrid>
+			</Panel>
 
-			<section class="grid gap-3 border-t pt-6">
-				<h2 class="text-lg font-medium">{m.annotations()}</h2>
-				<ChoiceField
-					bind:value={draft.annotation_visibility}
-					name="annotation-visibility"
-					legend={m.annotation_visibility_policy()}
-					disabled={current.annotations.visibility.locked}
-					options={[
-						{
-							value: 'user_choice',
-							label: m.reading_visibility_user_choice(),
-							hint: m.annotation_visibility_user_choice_hint()
-						},
-						{
-							value: 'private',
-							label: m.reading_visibility_private(),
-							hint: m.annotation_visibility_private_hint()
-						}
-					]}
-				/>
-				{@render lockedNote(current.annotations.visibility.locked)}
-			</section>
-
-			<section class="grid gap-6 border-t pt-6">
-				<div class="grid gap-1">
-					<h2 class="text-lg font-medium">{m.library()}</h2>
-					<p class="text-sm text-muted-foreground">{m.library_description()}</p>
-				</div>
-				<div class="grid gap-2">
-					<ChoiceField
-						bind:value={draft.layout}
-						name="layout"
-						legend={m.library_layout()}
-						disabled={current.library.layout.locked}
-						options={[
-							{ value: 'organized', label: m.layout_organized(), hint: m.layout_organized_hint() },
-							{ value: 'fixed', label: m.layout_fixed(), hint: m.layout_fixed_hint() },
-							{ value: 'flat', label: m.layout_flat(), hint: m.layout_flat_hint() }
-						]}
-					/>
-					{@render lockedNote(current.library.layout.locked)}
-				</div>
-				<div class="grid gap-2">
-					<Label for="template">{m.library_template()}</Label>
-					<Input
-						id="template"
-						class="font-mono"
-						bind:value={draft.template}
-						maxlength={1000}
-						required
-						spellcheck={false}
-						autocapitalize="none"
-						disabled={current.library.template.locked}
-						aria-describedby="template-hint"
-					/>
-					<p id="template-hint" class="text-sm text-muted-foreground">
-						{m.library_template_hint()}
-						<code class="text-xs break-words">
-							{'{author} {authors} {work} {title} {subtitle} {part} {language} {publisher} {year} {isbn} {translator}'}
-						</code>
-					</p>
-					{@render lockedNote(current.library.template.locked)}
-				</div>
-			</section>
-
-			<section class="grid gap-3 border-t pt-6">
-				<div class="grid gap-1">
-					<h2 class="text-lg font-medium">{m.metadata_sources()}</h2>
-					<p class="text-sm text-muted-foreground">{m.metadata_sources_description()}</p>
-				</div>
-				{#each sources as source (source.value)}
-					<SwitchField
-						bind:checked={draft.sources[source.value]}
-						id="source-{source.value}"
-						label={source.label}
-						hint={source.hint}
-						disabled={current.metadata.sources.locked}
-					/>
-				{/each}
+			<Panel title={m.metadata_sources()} description={m.metadata_sources_description()}>
+				<FieldGrid>
+					{#each sources as source (source.value)}
+						<SwitchField
+							bind:checked={draft.sources[source.value]}
+							id="source-{source.value}"
+							label={source.label}
+							hint={source.hint}
+							disabled={current.metadata.sources.locked}
+						/>
+					{/each}
+				</FieldGrid>
 				{@render lockedNote(current.metadata.sources.locked)}
-			</section>
+			</Panel>
 
-			<section class="grid gap-3 border-t pt-6">
-				<div class="grid gap-1">
-					<h2 class="text-lg font-medium">{m.agent_sources()}</h2>
-					<p class="text-sm text-muted-foreground">{m.agent_sources_description()}</p>
-				</div>
-				{#each agentSources as source (source.value)}
-					<SwitchField
-						bind:checked={draft.agent_sources[source.value]}
-						id="agent-source-{source.value}"
-						label={source.label}
-						hint={source.hint}
-						disabled={current.metadata.agent_sources.locked}
-					/>
-				{/each}
+			<Panel title={m.agent_sources()} description={m.agent_sources_description()}>
+				<FieldGrid>
+					{#each agentSources as source (source.value)}
+						<SwitchField
+							bind:checked={draft.agent_sources[source.value]}
+							id="agent-source-{source.value}"
+							label={source.label}
+							hint={source.hint}
+							disabled={current.metadata.agent_sources.locked}
+						/>
+					{/each}
+				</FieldGrid>
 				{@render lockedNote(current.metadata.agent_sources.locked)}
-			</section>
+			</Panel>
 
-			<section class="grid gap-6 border-t pt-6">
-				<div class="grid gap-1">
-					<h2 class="text-lg font-medium">{m.reader_limits()}</h2>
-					<p class="text-sm text-muted-foreground">{m.reader_limits_description()}</p>
-				</div>
-				<div class="grid gap-2">
-					<PagesField
-						bind:value={draft.fetch_ahead}
-						id="fetch-ahead"
-						label={m.reader_fetch_ahead_limit()}
-						hint={m.reader_fetch_limit_hint()}
-						disabled={current.reader.fetch_ahead.locked}
-					/>
-					{@render lockedNote(current.reader.fetch_ahead.locked)}
-				</div>
-				<div class="grid gap-2">
-					<PagesField
-						bind:value={draft.fetch_behind}
-						id="fetch-behind"
-						label={m.reader_fetch_behind_limit()}
-						hint={m.reader_fetch_limit_hint()}
-						disabled={current.reader.fetch_behind.locked}
-					/>
-					{@render lockedNote(current.reader.fetch_behind.locked)}
-				</div>
-			</section>
-
-			{#if save.error}
-				<Alert.Root variant="destructive">
-					<Alert.Description class="whitespace-pre-line">
-						{describe(save.error, instance, { 409: m.setting_locked_conflict() })}
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-
-			<div class="flex items-center gap-3">
-				<Button type="submit" disabled={!changed || save.isPending}>{m.save()}</Button>
-				{#if changed}
-					<Button
-						variant="ghost"
-						onclick={() => (draft = draftFrom(current))}
-						disabled={save.isPending}
-					>
-						{m.discard_changes()}
-					</Button>
-				{:else if save.isSuccess}
-					<span class="text-sm text-muted-foreground" {@attach announced()}>{m.saved()}</span>
-				{/if}
-			</div>
+			<Panel title={m.reader_limits()} description={m.reader_limits_description()}>
+				<FieldGrid>
+					<div class="grid gap-2">
+						<PagesField
+							bind:value={draft.fetch_ahead}
+							id="fetch-ahead"
+							label={m.reader_fetch_ahead_limit()}
+							hint={m.reader_fetch_limit_hint()}
+							disabled={current.reader.fetch_ahead.locked}
+						/>
+						{@render lockedNote(current.reader.fetch_ahead.locked)}
+					</div>
+					<div class="grid gap-2">
+						<PagesField
+							bind:value={draft.fetch_behind}
+							id="fetch-behind"
+							label={m.reader_fetch_behind_limit()}
+							hint={m.reader_fetch_limit_hint()}
+							disabled={current.reader.fetch_behind.locked}
+						/>
+						{@render lockedNote(current.reader.fetch_behind.locked)}
+					</div>
+				</FieldGrid>
+			</Panel>
 		</form>
+	{/if}
+	{#if draft}
+		<SaveBar
+			form="instance-settings-form"
+			{changed}
+			pending={save.isPending}
+			saved={save.isSuccess}
+			error={save.error
+				? describe(save.error, instance, { 409: m.setting_locked_conflict() })
+				: undefined}
+			ondiscard={() => settings.data && (draft = draftFrom(settings.data))}
+		/>
 	{/if}
 </div>

@@ -16,6 +16,7 @@
 	import AgentPortrait from '#lib/components/agent-portrait.svelte';
 	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { documentsHref } from '#lib/document-filters.js';
@@ -89,6 +90,7 @@
 <div class="grid gap-6">
 	<a
 		href={resolve('/(app)/documents')}
+		data-slot="plate"
 		class="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ChevronLeft class="size-4" aria-hidden="true" />{m.documents()}
@@ -103,97 +105,103 @@
 	{:else if agent.data}
 		{@const shown = agent.data}
 		{@const portrait = profile.data?.portrait}
-		<header class="flex items-end gap-4 sm:gap-6">
-			<figure class="grid w-28 shrink-0 gap-1 sm:w-36">
-				<AgentPortrait agentId={shown.id} name={shown.name} hasPortrait={!!portrait} />
-				{#if portrait}
-					<figcaption class="text-[0.7rem] leading-snug text-muted-foreground">
-						{#if portrait.credit.creator}
-							{m.agent_portrait_credit({ creator: portrait.credit.creator })} ·
+		<Panel>
+			<div
+				class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-rows-[auto_1fr] sm:gap-x-8"
+			>
+				<figure class="grid w-28 gap-1 self-start sm:row-span-2 sm:w-48">
+					<AgentPortrait agentId={shown.id} name={shown.name} hasPortrait={!!portrait} />
+					{#if portrait}
+						<figcaption class="text-[0.7rem] leading-snug text-muted-foreground">
+							{#if portrait.credit.creator}
+								{m.agent_portrait_credit({ creator: portrait.credit.creator })} ·
+							{/if}
+							{@render credit(portrait.credit)}
+						</figcaption>
+					{/if}
+				</figure>
+
+				<header class="grid min-w-0 content-start gap-1">
+					<h1 class="text-2xl font-semibold break-words">{shown.name}</h1>
+					{#if shown.fuller_name && shown.fuller_name !== shown.name}
+						<p class="text-lg break-words text-muted-foreground">{shown.fuller_name}</p>
+					{/if}
+					{#if lifespanOf(shown)}
+						<p class="text-muted-foreground">{lifespanOf(shown)}</p>
+					{/if}
+					{#if identifierLinks(shown.identifiers).length}
+						<nav aria-label={m.agent_identifiers()} class="text-sm text-muted-foreground">
+							<ul class="flex flex-wrap gap-x-3 gap-y-1">
+								{#each identifierLinks(shown.identifiers) as link (link.href)}
+									<li>
+										<a
+											href={link.href}
+											target="_blank"
+											rel="noreferrer"
+											class="underline underline-offset-2 hover:text-foreground"
+										>
+											{link.name}
+										</a>
+									</li>
+								{/each}
+							</ul>
+						</nav>
+					{/if}
+				</header>
+				<div class="col-span-2 grid content-start gap-6 empty:hidden sm:col-span-1">
+					<p class="text-sm text-muted-foreground empty:hidden" {@attach announced()}>
+						{#if profile.data?.status === 'pending'}
+							{m.agent_profile_pending()}
+						{:else if profile.data?.status === 'not_found' && !shown.description}
+							{m.agent_profile_not_found()}
+						{:else if profile.data?.status === 'off' && !shown.description}
+							{m.agent_profile_off()}
 						{/if}
-						{@render credit(portrait.credit)}
-					</figcaption>
-				{/if}
-			</figure>
-			<div class="grid min-w-0 gap-1">
-				<h1 class="text-2xl font-semibold break-words">{shown.name}</h1>
-				{#if shown.fuller_name && shown.fuller_name !== shown.name}
-					<p class="text-lg break-words text-muted-foreground">{shown.fuller_name}</p>
-				{/if}
-				{#if lifespanOf(shown)}
-					<p class="text-muted-foreground">{lifespanOf(shown)}</p>
-				{/if}
-				{#if identifierLinks(shown.identifiers).length}
-					<nav aria-label={m.agent_identifiers()} class="text-sm text-muted-foreground">
-						<ul class="flex flex-wrap gap-x-3 gap-y-1">
-							{#each identifierLinks(shown.identifiers) as link (link.href)}
-								<li>
-									<a
-										href={link.href}
-										target="_blank"
-										rel="noreferrer"
-										class="underline underline-offset-2 hover:text-foreground"
-									>
-										{link.name}
-									</a>
-								</li>
-							{/each}
-						</ul>
-					</nav>
-				{/if}
-			</div>
-		</header>
+					</p>
 
-		<p class="text-sm text-muted-foreground empty:hidden" {@attach announced()}>
-			{#if profile.data?.status === 'pending'}
-				{m.agent_profile_pending()}
-			{:else if profile.data?.status === 'not_found' && !shown.description}
-				{m.agent_profile_not_found()}
-			{:else if profile.data?.status === 'off' && !shown.description}
-				{m.agent_profile_off()}
-			{/if}
-		</p>
+					{#if shown.description || biography}
+						<section class="grid gap-3" aria-labelledby="biography">
+							<h2 id="biography" class="text-lg font-medium">{m.agent_biography()}</h2>
+							<div class="grid max-w-prose gap-2">
+								{#if shown.description}
+									{#each paragraphsOf(shown.description) as paragraph, index (index)}
+										<p class="leading-relaxed">{paragraph}</p>
+									{/each}
+								{:else if biography}
+									<div class="grid gap-2" lang={biography.language}>
+										{#each paragraphsOf(biography.text) as paragraph, index (index)}
+											<p class="leading-relaxed">{paragraph}</p>
+										{/each}
+									</div>
+									<p class="text-xs text-muted-foreground">{@render credit(biography.credit)}</p>
+								{/if}
+							</div>
+						</section>
+					{/if}
 
-		{#if shown.description || biography}
-			<section class="grid gap-3 border-t pt-6" aria-labelledby="biography">
-				<h2 id="biography" class="text-lg font-medium">{m.agent_biography()}</h2>
-				<div class="grid max-w-prose gap-2">
-					{#if shown.description}
-						{#each paragraphsOf(shown.description) as paragraph, index (index)}
-							<p class="leading-relaxed">{paragraph}</p>
-						{/each}
-					{:else if biography}
-						<div class="grid gap-2" lang={biography.language}>
-							{#each paragraphsOf(biography.text) as paragraph, index (index)}
-								<p class="leading-relaxed">{paragraph}</p>
-							{/each}
-						</div>
-						<p class="text-xs text-muted-foreground">{@render credit(biography.credit)}</p>
+					{#if quote}
+						<section class="grid gap-3 border-t pt-6" aria-labelledby="quote">
+							<h2 id="quote" class="text-lg font-medium">{m.agent_quote()}</h2>
+							<figure class="grid max-w-prose gap-2">
+								<blockquote
+									class="border-l-2 border-current/30 pl-4 font-serif text-lg leading-relaxed italic"
+									lang={quote.language}
+								>
+									<p>{quote.text}</p>
+								</blockquote>
+								<figcaption class="text-xs text-muted-foreground">
+									— {shown.name} · {@render credit(quote.credit)}
+								</figcaption>
+							</figure>
+						</section>
 					{/if}
 				</div>
-			</section>
-		{/if}
+			</div>
+		</Panel>
 
-		{#if quote}
-			<section class="grid gap-3 border-t pt-6" aria-labelledby="quote">
-				<h2 id="quote" class="text-lg font-medium">{m.agent_quote()}</h2>
-				<figure class="grid max-w-prose gap-2">
-					<blockquote
-						class="border-l-2 border-current/30 pl-4 font-serif text-lg leading-relaxed italic"
-						lang={quote.language}
-					>
-						<p>{quote.text}</p>
-					</blockquote>
-					<figcaption class="text-xs text-muted-foreground">
-						— {shown.name} · {@render credit(quote.credit)}
-					</figcaption>
-				</figure>
-			</section>
-		{/if}
-
-		<section class="grid gap-4 border-t pt-6" aria-labelledby="works">
+		<section class="grid gap-4" aria-labelledby="works">
 			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 id="works" class="text-lg font-medium">{m.agent_works()}</h2>
+				<h2 id="works" data-slot="plate" class="text-lg font-medium">{m.agent_works()}</h2>
 				{#if total > 0}
 					<Button variant="outline" size="sm" href={documentsHref({ author_id: [shown.id] })}>
 						<LibraryBig />{m.agent_documents()}

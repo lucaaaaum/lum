@@ -20,12 +20,59 @@ test.describe('signed in', () => {
 	}
 });
 
+test.describe('the document screen', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const tab of ['shelves', 'document_details', 'settings']) {
+		test(`its ${tab} tab meets WCAG 2.2 AA @axe`, async ({ page }) => {
+			await open(
+				page,
+				screens.signedIn.find((screen) => screen.name === 'document')!
+			);
+			await page.getByRole('tab', { name: en[tab] }).click();
+			await expect(page.getByRole('tabpanel', { name: en[tab] })).toBeVisible();
+			expect(await axeViolations(page)).toEqual([]);
+		});
+	}
+
+	test('its accessibility dialog meets WCAG 2.2 AA @axe', async ({ page }) => {
+		await open(
+			page,
+			screens.signedIn.find((screen) => screen.name === 'document')!
+		);
+		await page.getByRole('button', { name: en.a11y_title }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+});
+
+test('an open list of options meets WCAG 2.2 AA @axe', async ({ browser }) => {
+	const context = await browser.newContext({ storageState: library.storageState });
+	const page = await context.newPage();
+	await open(
+		page,
+		screens.signedIn.find((screen) => screen.name === 'system')!
+	);
+	const field = page.getByRole('combobox', { name: en.user_visibility });
+	await expect(field).toHaveAccessibleDescription(en.user_visibility_choice_hint);
+	await field.click();
+	await expect(
+		page.getByRole('option', {
+			name: `${en.user_visibility_public} ${en.user_visibility_public_hint}`
+		})
+	).toBeVisible();
+	expect(await axeViolations(page)).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(field).toBeFocused();
+	await context.close();
+});
+
 test.describe('themes', () => {
 	test.use({ storageState: library.storageState });
 
 	// Paper, the default, goes through every screen above.
 	for (const theme of ['desk', 'cabinet', 'plain']) {
-		for (const name of ['documents', 'document', 'shelves', 'author', 'settings']) {
+		for (const name of ['documents', 'document', 'shelves', 'author', 'settings', 'system']) {
 			test(`${name} in the ${theme} theme meets WCAG 2.2 AA @axe`, async ({ page }) => {
 				await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
 				await page.route('**/api/v1/users/me/settings', async (route) => {

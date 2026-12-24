@@ -11,7 +11,9 @@
 		<Button variant="outline" size="sm" disabled={page === 0} onclick={() => page--}>
 			<ChevronLeft />{m.previous()}
 		</Button>
-		<span class="text-muted-foreground">{m.page_of({ page: page + 1, pages })}</span>
+		<span data-slot="plate" class="text-muted-foreground">
+			{m.page_of({ page: page + 1, pages })}
+		</span>
 		<Button variant="outline" size="sm" disabled={page + 1 >= pages} onclick={() => page++}>
 			{m.next()}<ChevronRight />
 		</Button>

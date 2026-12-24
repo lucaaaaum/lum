@@ -109,4 +109,11 @@ export async function settled(page: Page) {
 	await page.waitForLoadState('networkidle');
 }
 
+/** Chooses an option of a select field, by the names the user sees. */
+export async function choose(page: Page, field: string, option: string) {
+	await page.getByRole('combobox', { name: field, exact: true }).click();
+	// An option's name goes on with what explains it.
+	await page.getByRole('option', { name: new RegExp(`^${option}`) }).click();
+}
+
 export { expect, test };

@@ -49,7 +49,7 @@
 
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
-		<h1 class="text-2xl font-semibold">{m.collections()}</h1>
+		<h1 data-slot="plate" class="text-2xl font-semibold">{m.collections()}</h1>
 		<div class="flex flex-wrap items-center gap-2">
 			<Button variant="outline" onclick={() => (exporting = true)}>
 				<Download />{m.annotations_export()}
@@ -62,7 +62,7 @@
 		{#each scopes as choice (choice.value ?? 'all')}
 			<button
 				type="button"
-				class="rounded-full border px-3 py-1 text-sm hover:bg-accent aria-pressed:border-foreground aria-pressed:bg-accent aria-pressed:font-medium"
+				class="rounded-full border bg-card px-3 py-1 text-sm hover:bg-accent aria-pressed:border-foreground aria-pressed:bg-accent aria-pressed:font-medium"
 				aria-pressed={scope === choice.value}
 				onclick={() => (scope = choice.value)}
 			>
@@ -95,7 +95,8 @@
 		</Alert.Root>
 	{:else if collections.data && total === 0}
 		<div
-			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+			data-slot="panel"
+			class="flex flex-col items-center gap-2 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 		>
 			<Highlighter class="size-8" aria-hidden="true" />
 			{#if search.settled}

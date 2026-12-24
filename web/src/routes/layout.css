@@ -182,12 +182,32 @@ a user who chose otherwise. */
 :root {
 	--shelf-board: 1px;
 	--book-inset: 1.5rem;
+	/* The library's bar and the reader's, whose buttons are the same size. */
+	--bar-height: 3.5rem;
+	--footer-height: 3rem;
 }
 
 @media (width < 40rem) {
 	:root {
 		--book-inset: 0.5rem;
 	}
+}
+
+/*
+ * The bar that saves a form floats over its end, so what takes focus below
+ * the fold scrolls clear of it (WCAG 2.4.11).
+ */
+html:has([data-slot='save-bar']) {
+	scroll-padding-bottom: 7rem;
+}
+
+[data-slot='save-bar'] {
+	box-shadow: var(--elevation-3, 0 4px 16px rgb(0 0 0 / 0.15));
+}
+
+/* The instance's screens stand side by side, in a groove of their own. */
+[data-slot='segments'] {
+	background: var(--muted);
 }
 
 [data-slot='app-frame'] {
@@ -235,19 +255,25 @@ a user who chose otherwise. */
  */
 @media (pointer: coarse) {
 	:where(
-		button,
+		button:not([role='switch']),
 		select,
 		summary,
 		input:not([type='hidden'], [type='checkbox'], [type='radio']),
 		[role='button'],
 		[role='tab'],
 		[role='menuitem'],
+		[role='combobox'],
 		[role='option'],
 		a[data-slot='button'],
 		nav a
 	) {
 		min-height: 44px;
 		min-width: 44px;
+	}
+
+	/* A switch keeps its shape, and the fingertip's size goes to the area around it. */
+	[data-slot='switch']::after {
+		inset-block: -14px;
 	}
 }
 
@@ -311,6 +337,9 @@ a user who chose otherwise. */
 	}
 	[data-slot='book'] {
 		outline: 1px solid CanvasText;
+	}
+	[data-slot='panel'] {
+		border: 1px solid CanvasText;
 	}
 	[aria-pressed='true'],
 	[aria-current='page'],

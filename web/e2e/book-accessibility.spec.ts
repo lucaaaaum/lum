@@ -7,7 +7,8 @@ test('the document screen says how its edition can be read', async ({ page }) =>
 		page,
 		screens.signedIn.find(({ name }) => name === 'document')!
 	);
-	const section = page.getByRole('region', { name: en.a11y_title });
+	await page.getByRole('button', { name: en.a11y_title }).click();
+	const section = page.getByRole('dialog', { name: en.a11y_title });
 	await expect(section.getByRole('heading', { name: en.a11y_ways_of_reading })).toBeVisible();
 	await expect(section).toContainText(en.a11y_nonvisual_readable);
 	await expect(section).toContainText(en.a11y_conformance_accepted);
@@ -26,7 +27,8 @@ test('a book whose file says nothing shows that nothing is known', async ({ page
 		await route.fulfill({ response, json: body });
 	});
 	await page.goto(`/documents/${created().documentId}`);
-	const section = page.getByRole('region', { name: en.a11y_title });
+	await page.getByRole('button', { name: en.a11y_title }).click();
+	const section = page.getByRole('dialog', { name: en.a11y_title });
 	await expect(section).toContainText(en.a11y_nonvisual_unknown);
 	await expect(section).toContainText(en.a11y_conformance_unknown);
 	await expect(section.getByRole('heading')).toHaveText([

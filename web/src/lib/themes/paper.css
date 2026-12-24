@@ -162,11 +162,21 @@
 	box-shadow: var(--elevation-1);
 }
 
-[data-theme='paper'] :is([data-slot='card'], [data-slot='sheet'], [data-slot='shelf-card']) {
+[data-theme='paper']
+	:is([data-slot='card'], [data-slot='panel'], [data-slot='sheet'], [data-slot='shelf-card']) {
 	border-color: transparent;
 	border-radius: var(--radius);
 	background: var(--card);
 	box-shadow: var(--elevation-1);
+}
+
+/* On a sheet, what is chosen is a lighter one still. */
+[data-theme='paper'] [data-slot='panel'] {
+	--background: #ffffff;
+}
+
+:root[data-theme='paper'].dark [data-slot='panel'] {
+	--background: #3a3b3f;
 }
 
 [data-theme='paper'] :is([data-slot='sheet'], [data-slot='shelf-card']):is(a:hover, :has(a:hover)) {
@@ -186,7 +196,8 @@
 	background: var(--progress);
 }
 
-[data-theme='paper'] :is([data-slot='input'], [data-slot='textarea']) {
+[data-theme='paper']
+	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
 	box-shadow: var(--inset);
 }
 

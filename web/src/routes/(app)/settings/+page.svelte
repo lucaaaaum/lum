@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ShortcutSettings from '#lib/components/shortcut-settings.svelte';
-	import { announced } from '#lib/announcer.svelte.js';
+	import { resolve } from '$app/paths';
+	import { Settings2 } from '@lucide/svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -12,9 +13,12 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
-	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SaveBar from '#lib/components/save-bar.svelte';
+	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
+	import FieldGrid from '#lib/components/field-grid.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { deviceLocale, nameOf } from '#lib/language.js';
@@ -102,11 +106,17 @@
 </svelte:head>
 
 <div class="grid gap-6">
-	<h1 class="text-2xl font-semibold">{m.settings()}</h1>
+	<div class="flex flex-wrap items-center justify-between gap-4">
+		<h1 data-slot="plate" class="text-2xl font-semibold">{m.settings()}</h1>
+		{#if me.data?.role === 'admin'}
+			<Button variant="outline" href={resolve('/(app)/settings/system')}>
+				<Settings2 aria-hidden="true" />{m.system_settings()}
+			</Button>
+		{/if}
+	</div>
 
 	{#if me.data}
-		<section class="grid gap-3">
-			<h2 class="text-lg font-medium">{m.account()}</h2>
+		<Panel title={m.account()}>
 			<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
 				<dt class="text-muted-foreground">{m.username()}</dt>
 				<dd class="break-all">{me.data.username}</dd>
@@ -117,7 +127,7 @@
 				<dt class="text-muted-foreground">{m.role()}</dt>
 				<dd>{me.data.role === 'admin' ? m.role_admin() : m.role_member()}</dd>
 			</dl>
-		</section>
+		</Panel>
 	{/if}
 
 	{#if settings.error}
@@ -126,210 +136,208 @@
 		</Alert.Root>
 	{:else if draft}
 		<form
-			class="grid gap-6 border-t pt-6"
+			id="settings-form"
+			class="grid gap-6"
 			onsubmit={(event) => {
 				event.preventDefault();
 				save.mutate(changes);
 			}}
 		>
-			<h2 class="text-lg font-medium">{m.interface_language()}</h2>
-			<ChoiceField
-				bind:value={draft.interface_language}
-				name="interface-language"
-				legend={m.interface_language_legend()}
-				description={m.interface_language_description()}
-				options={[
-					{
-						value: '',
-						label: m.interface_language_automatic(),
-						hint: m.interface_language_automatic_hint({
-							language: nameOf(deviceLocale() ?? baseLocale)
-						})
-					},
-					...locales.map((locale) => ({ value: locale, label: nameOf(locale), lang: locale }))
-				]}
-			/>
+			<Panel title={m.display()}>
+				<FieldGrid>
+					<SelectField
+						bind:value={draft.interface_language}
+						id="interface-language"
+						label={m.interface_language_legend()}
+						description={m.interface_language_description()}
+						options={[
+							{
+								value: '',
+								label: m.interface_language_automatic(),
+								hint: m.interface_language_automatic_hint({
+									language: nameOf(deviceLocale() ?? baseLocale)
+								})
+							},
+							...locales.map((locale) => ({ value: locale, label: nameOf(locale), lang: locale }))
+						]}
+					/>
 
-			<h2 class="border-t pt-6 text-lg font-medium">{m.display()}</h2>
-			<ChoiceField
-				bind:value={draft.color_scheme}
-				name="color-scheme"
-				legend={m.color_scheme()}
-				description={m.color_scheme_description()}
-				options={[
-					{ value: 'system', label: m.color_scheme_system(), hint: m.color_scheme_system_hint() },
-					{ value: 'light', label: m.color_scheme_light() },
-					{ value: 'dark', label: m.color_scheme_dark() }
-				]}
-			/>
-			<ChoiceField
-				bind:value={draft.theme}
-				name="theme"
-				legend={m.theme()}
-				description={m.theme_description()}
-				options={[
-					{ value: 'paper', label: m.theme_paper(), hint: m.theme_paper_hint() },
-					{ value: 'desk', label: m.theme_desk(), hint: m.theme_desk_hint() },
-					{ value: 'cabinet', label: m.theme_cabinet(), hint: m.theme_cabinet_hint() },
-					{ value: 'plain', label: m.theme_plain(), hint: m.theme_plain_hint() }
-				]}
-			/>
-			<ChoiceField
-				bind:value={draft.motion}
-				name="motion"
-				legend={m.motion()}
-				description={m.motion_description()}
-				options={[
-					{ value: 'system', label: m.motion_system(), hint: m.motion_system_hint() },
-					{ value: 'reduce', label: m.motion_reduce(), hint: m.motion_reduce_hint() },
-					{ value: 'full', label: m.motion_full(), hint: m.motion_full_hint() }
-				]}
-			/>
+					<SelectField
+						bind:value={draft.color_scheme}
+						id="color-scheme"
+						label={m.color_scheme()}
+						description={m.color_scheme_description()}
+						options={[
+							{
+								value: 'system',
+								label: m.color_scheme_system(),
+								hint: m.color_scheme_system_hint()
+							},
+							{ value: 'light', label: m.color_scheme_light() },
+							{ value: 'dark', label: m.color_scheme_dark() }
+						]}
+					/>
+					<SelectField
+						bind:value={draft.theme}
+						id="theme"
+						label={m.theme()}
+						description={m.theme_description()}
+						options={[
+							{ value: 'paper', label: m.theme_paper(), hint: m.theme_paper_hint() },
+							{ value: 'desk', label: m.theme_desk(), hint: m.theme_desk_hint() },
+							{ value: 'cabinet', label: m.theme_cabinet(), hint: m.theme_cabinet_hint() },
+							{ value: 'plain', label: m.theme_plain(), hint: m.theme_plain_hint() }
+						]}
+					/>
+					<SelectField
+						bind:value={draft.motion}
+						id="motion"
+						label={m.motion()}
+						description={m.motion_description()}
+						options={[
+							{ value: 'system', label: m.motion_system(), hint: m.motion_system_hint() },
+							{ value: 'reduce', label: m.motion_reduce(), hint: m.motion_reduce_hint() },
+							{ value: 'full', label: m.motion_full(), hint: m.motion_full_hint() }
+						]}
+					/>
+				</FieldGrid>
+			</Panel>
 
-			<h2 class="border-t pt-6 text-lg font-medium">{m.new_documents()}</h2>
-			<ChoiceField
-				bind:value={draft.default_document_visibility}
-				name="default-document-visibility"
-				legend={m.new_documents_visibility()}
-				options={[
-					{
-						value: 'private',
-						label: m.visibility_private(),
-						hint: m.visibility_private_hint()
-					},
-					{
-						value: 'public',
-						label: m.visibility_public(),
-						hint: m.visibility_public_hint({ instance })
-					}
-				]}
-			/>
-			{#if publicSettings.data?.documents.download === 'owner_choice'}
-				<SwitchField
-					bind:checked={draft.default_document_downloadable}
-					id="default-document-downloadable"
-					label={m.downloadable()}
-					hint={m.new_documents_downloadable_hint()}
-				/>
-			{/if}
+			<Panel title={m.sharing()} description={m.sharing_description({ instance })}>
+				<FieldGrid>
+					<SelectField
+						bind:value={draft.default_document_visibility}
+						id="default-document-visibility"
+						label={m.new_documents_visibility()}
+						options={[
+							{
+								value: 'private',
+								label: m.visibility_private(),
+								hint: m.visibility_private_hint()
+							},
+							{
+								value: 'public',
+								label: m.visibility_public(),
+								hint: m.visibility_public_hint({ instance })
+							}
+						]}
+					/>
+					{#if publicSettings.data?.documents.download === 'owner_choice'}
+						<SwitchField
+							bind:checked={draft.default_document_downloadable}
+							id="default-document-downloadable"
+							label={m.downloadable()}
+							hint={m.new_documents_downloadable_hint()}
+						/>
+					{/if}
 
-			{#if publicSettings.data?.auth.user_visibility === 'user_choice'}
-				<h2 class="border-t pt-6 text-lg font-medium">{m.profile()}</h2>
-				<ChoiceField
-					bind:value={draft.profile_visibility}
-					name="profile-visibility"
-					legend={m.profile_visibility()}
-					options={[
-						{
-							value: 'private',
-							label: m.visibility_private(),
-							hint: m.profile_private_hint({ instance })
-						},
-						{
-							value: 'public',
-							label: m.visibility_public(),
-							hint: m.visibility_public_hint({ instance })
-						}
-					]}
-				/>
-			{/if}
+					<SelectField
+						bind:value={draft.default_shelf_visibility}
+						id="default-shelf-visibility"
+						label={m.new_shelves_visibility()}
+						options={[
+							{ value: 'private', label: m.visibility_private(), hint: m.shelf_private_hint() },
+							{
+								value: 'public',
+								label: m.visibility_public(),
+								hint: m.shelf_public_hint({ instance })
+							}
+						]}
+					/>
 
-			<h2 class="border-t pt-6 text-lg font-medium">{m.shelves()}</h2>
-			<ChoiceField
-				bind:value={draft.default_shelf_visibility}
-				name="default-shelf-visibility"
-				legend={m.new_shelves_visibility()}
-				options={[
-					{ value: 'private', label: m.visibility_private(), hint: m.shelf_private_hint() },
-					{
-						value: 'public',
-						label: m.visibility_public(),
-						hint: m.shelf_public_hint({ instance })
-					}
-				]}
-			/>
+					{#if publicSettings.data?.reading.visibility === 'user_choice'}
+						<SelectField
+							bind:value={draft.default_reading_visibility}
+							id="default-reading-visibility"
+							label={m.new_readings_visibility()}
+							description={m.new_readings_visibility_hint()}
+							options={[
+								{ value: 'private', label: m.reading_visibility_private_option() },
+								{ value: 'public', label: m.reading_visibility_public_option() }
+							]}
+						/>
+					{/if}
+					{#if publicSettings.data?.annotations.visibility === 'user_choice'}
+						<SelectField
+							bind:value={draft.default_annotation_visibility}
+							id="default-annotation-visibility"
+							label={m.new_annotations_visibility()}
+							description={m.new_annotations_visibility_hint()}
+							options={[
+								{ value: 'private', label: m.reading_visibility_private_option() },
+								{ value: 'public', label: m.annotation_visibility_public_option() }
+							]}
+						/>
+					{/if}
+					{#if publicSettings.data?.auth.user_visibility === 'user_choice'}
+						<SelectField
+							bind:value={draft.profile_visibility}
+							id="profile-visibility"
+							label={m.profile_visibility()}
+							options={[
+								{
+									value: 'private',
+									label: m.visibility_private(),
+									hint: m.profile_private_hint({ instance })
+								},
+								{
+									value: 'public',
+									label: m.visibility_public(),
+									hint: m.visibility_public_hint({ instance })
+								}
+							]}
+						/>
+					{/if}
+				</FieldGrid>
+			</Panel>
 
 			{#if publicSettings.data}
 				{@const limit = publicSettings.data.reader}
-				<h2 class="border-t pt-6 text-lg font-medium">{m.reading()}</h2>
-				<PagesField
-					bind:value={draft.reader_fetch_ahead}
-					id="reader-fetch-ahead"
-					label={m.reader_fetch_ahead()}
-					hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
-					max={limit.fetch_ahead}
-				/>
-				<PagesField
-					bind:value={draft.reader_fetch_behind}
-					id="reader-fetch-behind"
-					label={m.reader_fetch_behind()}
-					hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
-					max={limit.fetch_behind}
-				/>
-				{#if publicSettings.data.reading.visibility === 'user_choice'}
-					<ChoiceField
-						bind:value={draft.default_reading_visibility}
-						name="default-reading-visibility"
-						legend={m.new_readings_visibility()}
-						description={m.new_readings_visibility_hint()}
-						options={[
-							{ value: 'private', label: m.reading_visibility_private_option() },
-							{ value: 'public', label: m.reading_visibility_public_option() }
-						]}
-					/>
-				{/if}
-				{#if publicSettings.data.annotations.visibility === 'user_choice'}
-					<ChoiceField
-						bind:value={draft.default_annotation_visibility}
-						name="default-annotation-visibility"
-						legend={m.new_annotations_visibility()}
-						description={m.new_annotations_visibility_hint()}
-						options={[
-							{ value: 'private', label: m.reading_visibility_private_option() },
-							{ value: 'public', label: m.annotation_visibility_public_option() }
-						]}
-					/>
-				{/if}
-				<SwitchField
-					bind:checked={draft.resume_abandoned_readings}
-					id="resume-abandoned-readings"
-					label={m.resume_abandoned()}
-					hint={m.resume_abandoned_hint()}
-				/>
-				<SwitchField
-					bind:checked={draft.new_collections_of_book}
-					id="new-collections-of-book"
-					label={m.new_collections_of_book()}
-					hint={m.new_collections_of_book_hint()}
-				/>
+				<Panel title={m.reading()}>
+					<FieldGrid>
+						<PagesField
+							bind:value={draft.reader_fetch_ahead}
+							id="reader-fetch-ahead"
+							label={m.reader_fetch_ahead()}
+							hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
+							max={limit.fetch_ahead}
+						/>
+						<PagesField
+							bind:value={draft.reader_fetch_behind}
+							id="reader-fetch-behind"
+							label={m.reader_fetch_behind()}
+							hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
+							max={limit.fetch_behind}
+						/>
+						<SwitchField
+							bind:checked={draft.resume_abandoned_readings}
+							id="resume-abandoned-readings"
+							label={m.resume_abandoned()}
+							hint={m.resume_abandoned_hint()}
+						/>
+						<SwitchField
+							bind:checked={draft.new_collections_of_book}
+							id="new-collections-of-book"
+							label={m.new_collections_of_book()}
+							hint={m.new_collections_of_book_hint()}
+						/>
+					</FieldGrid>
+				</Panel>
 			{/if}
-
-			{#if save.error}
-				<Alert.Root variant="destructive">
-					<Alert.Description class="whitespace-pre-line">
-						{describe(save.error, instance)}
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-
-			<div class="flex items-center gap-3">
-				<Button type="submit" disabled={!changed || save.isPending}>{m.save()}</Button>
-				{#if changed}
-					<Button
-						variant="ghost"
-						onclick={() => settings.data && (draft = draftFrom(settings.data))}
-						disabled={save.isPending}
-					>
-						{m.discard_changes()}
-					</Button>
-				{:else if save.isSuccess}
-					<span class="text-sm text-muted-foreground" {@attach announced()}>{m.saved()}</span>
-				{/if}
-			</div>
 		</form>
 	{/if}
 
 	<ShortcutSettings />
 
 	<ProfileList />
+	{#if draft}
+		<SaveBar
+			form="settings-form"
+			{changed}
+			pending={save.isPending}
+			saved={save.isSuccess}
+			error={save.error ? describe(save.error, instance) : undefined}
+			ondiscard={() => settings.data && (draft = draftFrom(settings.data))}
+		/>
+	{/if}
 </div>

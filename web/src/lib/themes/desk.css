@@ -145,11 +145,24 @@
 	box-shadow: var(--elevation-1);
 }
 
+/* A screen's text is typed on a large card of the same stock, laid in the folder. */
+[data-theme='desk'] [data-slot='panel'] {
+	--background: color-mix(in srgb, var(--card), white 40%);
+	border: 0;
+	border-top: 3px solid var(--card-edge);
+	border-radius: 2px;
+	box-shadow: var(--elevation-1);
+}
+
+:root[data-theme='desk'].dark [data-slot='panel'] {
+	--background: color-mix(in srgb, var(--card), white 9%);
+}
+
 [data-theme='desk'] [data-slot='alert'] {
 	box-shadow: var(--elevation-1);
 }
 
-[data-theme='desk'] :is([data-slot='input'], [data-slot='textarea']) {
+[data-theme='desk'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
 	background: var(--card);
 	box-shadow: var(--inset);
 }
