@@ -3813,10 +3813,11 @@
             "type": "boolean"
           },
           "theme": {
-            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes",
             "enum": [
               "paper",
               "desk",
+              "cabinet",
               "plain"
             ],
             "type": "string"
@@ -4796,10 +4797,11 @@
             "type": "boolean"
           },
           "theme": {
-            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes",
             "enum": [
               "paper",
               "desk",
+              "cabinet",
               "plain"
             ],
             "type": "string"

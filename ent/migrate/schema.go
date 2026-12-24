@@ -1063,7 +1063,7 @@ var (
 		{Name: "single_key_shortcuts", Type: field.TypeBool, Default: true},
 		{Name: "shortcut_keys", Type: field.TypeJSON, Nullable: true},
 		{Name: "motion", Type: field.TypeEnum, Enums: []string{"system", "reduce", "full"}, Default: "system"},
-		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "plain"}, Default: "paper"},
+		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "cabinet", "plain"}, Default: "paper"},
 		{Name: "color_scheme", Type: field.TypeEnum, Enums: []string{"system", "light", "dark"}, Default: "system"},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},

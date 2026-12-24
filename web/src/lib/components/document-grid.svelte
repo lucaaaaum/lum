@@ -35,7 +35,7 @@
 	{#each documents as document (document.id)}
 		{@const authors = authorListOf(document)}
 		<li class="group relative grid gap-2">
-			<div class="relative">
+			<div data-slot="cover-stand" class="relative">
 				<DocumentCover
 					{document}
 					class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
@@ -56,7 +56,7 @@
 					{/if}
 				</div>
 			</div>
-			<div class="grid gap-0.5">
+			<div data-slot="document-label" class="grid gap-0.5">
 				<!-- The title's link stretches over the whole card, so the cover opens the
 				document too, while the authors' links sit above it. -->
 				<a

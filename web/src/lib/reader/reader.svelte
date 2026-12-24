@@ -135,8 +135,9 @@
 
 	/**
 	 * How the theme marks highlights in the book (DESIGN.md R22): the plain
-	 * theme's fill, the soft highlighter of paper and light, or the colored
-	 * pencil of the card-catalog desk, a little lighter on a dark page.
+	 * theme's fill, the soft highlighter of paper and light and of the reading
+	 * cabinet, or the colored pencil of the card-catalog desk, a little lighter
+	 * on a dark page.
 	 */
 	const marker = $derived.by(() => {
 		switch (display.theme) {
@@ -146,6 +147,13 @@
 					own: darkPage ? '#d6b03c' : '#f0cd5a',
 					alpha: darkPage ? '4d' : '61',
 					fill: darkPage ? 'rgb(214 176 60 / 0.3)' : 'rgb(240 205 90 / 0.38)'
+				};
+			case 'cabinet':
+				return {
+					style: 'fill',
+					own: darkPage ? '#d0a840' : '#ecc44f',
+					alpha: darkPage ? '4d' : '61',
+					fill: darkPage ? 'rgb(208 168 64 / 0.3)' : 'rgb(236 196 79 / 0.4)'
 				};
 			case 'desk':
 				return {
@@ -512,7 +520,9 @@ ${layout}
 	// The bookmark hangs from the top of the page beside the text, in the
 	// margin, never over it (R22, R29); a fixed layout's pages have no margin
 	// of the reader's to hang it in.
-	const bookmarkWidth = $derived(display.theme === 'desk' ? 34 : 12);
+	const bookmarkWidth = $derived(
+		display.theme === 'desk' ? 34 : display.theme === 'cabinet' ? 16 : 12
+	);
 	const bookmarkLeft = $derived.by(() => {
 		if (book.fixed || bookmarks.length === 0 || display.theme === 'plain') {
 			return undefined;

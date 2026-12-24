@@ -21,7 +21,7 @@ const pairs: [string, string, number][] = [
 	['--action', '--background', 3]
 ];
 
-/** What a theme draws beyond the shared colors: the paper's grooves, the desk's tabs and felt, and both themes' icon buttons. */
+/** What a theme draws beyond the shared colors: the paper's grooves, the desk's tabs and felt, the cabinet's leather band, and the themes' icon buttons. */
 const ownPairs: Record<string, [string, string, number][]> = {
 	paper: [
 		['--muted-foreground', '--track', 4.5],
@@ -41,10 +41,18 @@ const ownPairs: Record<string, [string, string, number][]> = {
 		['--foreground', '--key-hover', 4.5],
 		['--foreground', '--key-pressed', 4.5]
 	],
+	cabinet: [
+		['--leather-foreground', '--leather', 4.5],
+		['--leather-muted', '--leather', 4.5],
+		['--gilt', '--leather', 4.5],
+		['--key-foreground', '--key', 4.5],
+		['--key-foreground', '--key-hover', 4.5],
+		['--key-foreground', '--key-pressed', 4.5]
+	],
 	plain: []
 };
 
-for (const theme of ['paper', 'desk', 'plain']) {
+for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`the ${theme} theme's ${scheme} colors contrast as WCAG asks`, async ({ page }) => {
 			await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
@@ -89,7 +97,7 @@ test.describe('theme', () => {
 test.describe('color scheme', () => {
 	test.use({ storageState: library.readerState });
 
-	for (const theme of ['paper', 'desk', 'plain']) {
+	for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 		test(`the choice holds in the ${theme} theme`, async ({ page }) => {
 			await page.addInitScript((theme) => {
 				localStorage.setItem('lum.theme', theme);

@@ -3,10 +3,10 @@
  * light or dark scheme they asked for, else the device's motion and scheme.
  */
 export type Motion = 'system' | 'reduce' | 'full';
-export type Theme = 'paper' | 'desk' | 'plain';
+export type Theme = 'paper' | 'desk' | 'cabinet' | 'plain';
 export type ColorScheme = 'system' | 'light' | 'dark';
 
-const themes: Theme[] = ['paper', 'desk', 'plain'];
+const themes: Theme[] = ['paper', 'desk', 'cabinet', 'plain'];
 // The account's theme kept on the device, so the next load opens in it
 // instead of flashing the default while the settings arrive.
 const storedTheme = 'lum.theme';

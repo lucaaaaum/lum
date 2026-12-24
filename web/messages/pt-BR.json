@@ -605,6 +605,8 @@
 	"theme_paper_hint": "Folhas de papel iluminadas de cima, com vidro fosco na barra do topo.",
 	"theme_desk": "Escrivaninha de fichário",
 	"theme_desk_hint": "Uma mesa de biblioteca dos anos 50: feltro, abas de pasta e fichas catalográficas.",
+	"theme_cabinet": "Gabinete de leitura",
+	"theme_cabinet_hint": "Um gabinete de leitura do século XIX: carvalho de dia e nogueira à noite, couro costurado, etiquetas de papel.",
 	"theme_plain": "Simples",
 	"theme_plain_hint": "O visual plano que o lum tinha antes dos temas.",
 	"reader_screen_readers": "Leitores de tela",

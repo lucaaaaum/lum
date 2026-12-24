@@ -605,6 +605,8 @@
 	"theme_paper_hint": "Sheets of paper lit from above, with frosted glass on the top bar.",
 	"theme_desk": "Card-catalog desk",
 	"theme_desk_hint": "A library desk of the 1950s: felt, folder tabs and catalog cards.",
+	"theme_cabinet": "Reading cabinet",
+	"theme_cabinet_hint": "A 19th-century reading room: oak by day and walnut at night, stitched leather, paper labels.",
 	"theme_plain": "Plain",
 	"theme_plain_hint": "The flat look lum had before its themes.",
 	"reader_screen_readers": "Screen readers",
