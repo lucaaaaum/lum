@@ -6262,6 +6262,17 @@
             }
           },
           {
+            "description": "Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it",
+            "explode": false,
+            "in": "query",
+            "name": "sha256",
+            "schema": {
+              "description": "Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          {
             "description": "Only the documents of a work by one of these authors",
             "explode": true,
             "in": "query",

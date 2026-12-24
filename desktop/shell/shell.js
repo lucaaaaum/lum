@@ -12,8 +12,10 @@ async function start() {
 	});
 
 	const { last, servers } = await invoke('saved_libraries');
-	const choosing = new URLSearchParams(location.search).has('choose');
-	if (choosing || !last) {
+	const asked = new URLSearchParams(location.search);
+	if (asked.has('books')) {
+		await openWaitingBooks();
+	} else if (asked.has('choose') || !last) {
 		await showChoices();
 		element('choices').querySelector('h1').focus();
 	} else if (last === 'local') {
@@ -28,8 +30,17 @@ async function openLocalLibrary() {
 	showProgress(m.opening);
 	try {
 		open(await invoke('open_local_library'));
-	} catch (reason) {
-		await showFailure(m.failed, reason, element('local'));
+	} catch ({ message, detail }) {
+		await showFailure(m[message], detail, element('local'));
+	}
+}
+
+async function openWaitingBooks() {
+	showProgress(m.addingBook);
+	try {
+		open(await invoke('open_waiting_books'));
+	} catch ({ message, detail }) {
+		await showFailure(m[message], detail, element('local'));
 	}
 }
 

@@ -71,6 +71,8 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 	const session = (method, path, body) => send(method, `/session/${sessionId}${path}`, body);
 
 	const app = {
+		resize: (width, height) =>
+			promisify(execFile)('xdotool', ['getactivewindow', 'windowsize', width, height].map(String)),
 		/** Presses keys as the keyboard does, reaching the menu bar, which the driver cannot. */
 		pressKeys: (keys) => promisify(execFile)('xdotool', ['key', keys]),
 		/** Starts the app once more, as its icon does, and waits for that one to end. */

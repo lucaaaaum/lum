@@ -14,14 +14,31 @@ export GDK_BACKEND=x11 GTK_USE_PORTAL=0 NO_AT_BRIDGE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 
 cargo build
-# A screen for each file, with a window manager of its own, so no window takes the keyboard from another's. At
-# any other density the driver's clicks miss their targets.
-display=90
+# Runs one file on a screen of its own, with a window manager, so no window
+# takes the keyboard from another's. The X server picks a free display, and at
+# any density but 96 the driver's clicks miss their targets.
+on_a_screen() {
+	local chosen xvfb wm status=0
+	chosen=$(mktemp)
+	Xvfb -displayfd 3 -screen 0 1400x1000x24 -dpi 96 -nolisten tcp 3>"$chosen" 2>/dev/null &
+	xvfb=$!
+	until [ -s "$chosen" ]; do
+		kill -0 "$xvfb"
+		sleep 0.05
+	done
+	DISPLAY=:$(<"$chosen")
+	export DISPLAY
+	rm "$chosen"
+	openbox 2>/dev/null &
+	wm=$!
+	node --test "$1" || status=$?
+	kill "$wm" "$xvfb"
+	return "$status"
+}
+
 runs=()
 for tests in ${*:-e2e/*.test.mjs}; do
-	xvfb-run --auto-servernum --server-num=$((display += 10)) \
-		--server-args='-screen 0 1400x1000x24 -dpi 96' \
-		sh -c 'openbox & exec node --test "$1"' sh "$tests" &
+	on_a_screen "$tests" &
 	runs+=($!)
 done
 status=0

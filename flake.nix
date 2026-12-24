@@ -75,7 +75,7 @@
               rustfmt
               wrapGAppsHook3
               xdotool
-              xvfb-run
+              xvfb
               go
               nodejs
               openbox
