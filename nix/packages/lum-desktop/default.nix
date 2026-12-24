@@ -14,7 +14,7 @@
 }:
 rustPlatform.buildRustPackage {
   pname = "lum-desktop";
-  version = "dev";
+  version = "0.5.0";
   src = src + "/desktop";
   cargoLock.lockFile = src + "/desktop/Cargo.lock";
   nativeBuildInputs = [
