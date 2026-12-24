@@ -333,6 +333,9 @@
 - [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [x] One shelf under each row of books, from wall to wall of the case, in every theme (DESIGN.md R95, R107).
+- [x] The book laid on a bench in the reader, with room around the page and the bench in the theme's material, following the reader's palette (DESIGN.md R22, R108).
+- [x] Portraits drawn as objects, as covers are, with the author's initials when there is no picture (DESIGN.md R29, R42).
 - [x] Reader profile settings in two levels: colors, typeface and size up front, every setting in an advanced mode (DESIGN.md R12).
 - [ ] Ready-made suggestions beside the simple level's settings (DESIGN.md R12).
 - [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
@@ -345,6 +348,7 @@
 - [x] Documents screen as a grid of covers.
 - [x] Author screen (portrait, biography, quote, identifiers, works) and a card that previews an author when their link is pointed at or focused.
 - [x] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
+- [x] Author screen laid out as a document's: the portrait in the cover's place, sections between rules, and the author's books on shelves as in the list, a page at a time (DESIGN.md R21, R102).
 - [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
@@ -518,7 +522,7 @@
 
 ### 3. Themes and motion
 
-Items marked *with the theme* wait for lum's own theme and its design guide.
+Items marked _with the theme_ wait for lum's own theme and its design guide.
 
 - [x] Motion as a user setting: follow the system (default), reduce, or full.
 - [x] Reduced motion: instant page turns, and no transition or animation anywhere in the interface.

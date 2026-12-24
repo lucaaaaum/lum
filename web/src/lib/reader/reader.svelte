@@ -181,6 +181,10 @@
 	let bookWidth = $state(0);
 	let areaWidth = $state(0);
 	let areaHeight = $state(0);
+	// The bench around the book, which the theme sizes; the book fits inside it.
+	let inset = $state(0);
+	const roomWidth = $derived(Math.max(0, areaWidth - 2 * inset));
+	const roomHeight = $derived(Math.max(0, areaHeight - 2 * inset));
 	let narrowest = $state(0);
 	const typicalPage = $derived(book.typicalPage);
 	const columns = $derived.by(() => {
@@ -190,10 +194,10 @@
 		return book.fixed
 			? pagesThatFit(
 					Math.min(columnCount, Math.max(book.readingOrder.length, 1)),
-					{ width: areaWidth, height: areaHeight },
+					{ width: roomWidth, height: roomHeight },
 					typicalPage
 				)
-			: columnsThatFit(columnCount, areaWidth, narrowest);
+			: columnsThatFit(columnCount, roomWidth, narrowest);
 	});
 	let ready = $state(false);
 	let current = -1;
@@ -539,7 +543,7 @@ ${layout}
 				.filter((mark) => mark.annotation.motivation !== 'bookmarking' && mark.column === column)
 				.map(({ annotation, top, left, right }): PlacedNote => ({
 					annotation,
-					top,
+					top: inset + top,
 					edge: frameLeft + edgeOf(sideOf(column), left, right)
 				}))
 		}))
@@ -985,8 +989,11 @@ ${layout}
 	bind:clientWidth={areaWidth}
 	bind:clientHeight={areaHeight}
 >
+	<div class="invisible absolute h-0 w-(--book-inset)" bind:clientWidth={inset}></div>
 	<div
-		class="relative mx-auto h-full w-full"
+		data-slot="book"
+		data-columns={columns}
+		class="absolute inset-x-(--book-inset) inset-y-(--book-inset) mx-auto"
 		bind:clientWidth={bookWidth}
 		style:translate="{-bookShift}px"
 		style:max-width={book.fixed

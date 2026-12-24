@@ -198,7 +198,33 @@
  * marker (reader.svelte). Shadows take the page's light or dark, which the
  * reader's palette sets, not the system's.
  */
+/*
+ * The book lies on a plain table a shade darker than its paper, lifted off it
+ * by its shadow, falling straight down from the light above (R32, R33).
+ */
+:root[data-theme='paper'] {
+	--shelf-board: 0.375rem;
+}
+
+[data-theme='paper'] [data-slot='shelf-board'] {
+	background: linear-gradient(180deg, #fdfcf9, #e9e6df);
+	box-shadow:
+		0 1px 1px rgb(80 74 64 / 0.16),
+		0 4px 8px -2px rgb(80 74 64 / 0.18);
+}
+
+:root[data-theme='paper'].dark [data-slot='shelf-board'] {
+	background: linear-gradient(180deg, #4a4741, #393631);
+	box-shadow:
+		0 1px 1px rgb(0 0 0 / 0.4),
+		0 4px 8px -2px rgb(0 0 0 / 0.45);
+}
+
 [data-theme='paper'] [data-slot='reader'] {
+	--bench: color-mix(in srgb, var(--reader-background), var(--reader-text) 9%);
+	--page-shadow:
+		0 1px 2px rgb(80 74 64 / 0.16), 0 8px 18px rgb(80 74 64 / 0.14),
+		0 20px 40px rgb(80 74 64 / 0.08);
 	--note-shadow: drop-shadow(0 1px 1px rgb(80 74 64 / 0.18))
 		drop-shadow(0 6px 10px rgb(80 74 64 / 0.14));
 	--key: var(--reader-panel);
@@ -209,6 +235,9 @@
 }
 
 [data-theme='paper'] [data-slot='reader'].dark {
+	--bench: color-mix(in srgb, var(--reader-background), black 30%);
+	--page-shadow:
+		0 1px 2px rgb(0 0 0 / 0.5), 0 8px 18px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 240 220 / 0.06);
 	--note-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
 	--key: color-mix(in srgb, var(--reader-background), white 9%);
 	--key-hover: color-mix(in srgb, var(--reader-background), white 13%);

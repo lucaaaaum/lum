@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
-	import { UserRound } from '@lucide/svelte';
 	import { agentPortraitQuery } from '#lib/api/queries.js';
+	import { initialsOf } from '#lib/agents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
@@ -34,7 +34,14 @@
 	let broken = $state(false);
 </script>
 
-<div class={cn('relative aspect-[4/5] shrink-0 overflow-hidden rounded-md bg-muted', className)}>
+<!-- A portrait is an object like a cover: a print in a mount, which the
+themes with depth lift off the page as they lift covers; without a picture,
+the mount carries the author's initials, as a drawn cover carries its title. -->
+<div
+	data-slot="portrait"
+	data-drawn={url && !broken ? undefined : ''}
+	class={cn('relative grid aspect-[4/5] shrink-0 overflow-hidden rounded-md bg-muted', className)}
+>
 	{#if url && !broken}
 		<img
 			src={url}
@@ -43,11 +50,21 @@
 			onerror={() => (broken = true)}
 		/>
 	{:else}
-		<div
-			class="flex size-full items-center justify-center bg-gradient-to-br from-muted to-muted-foreground/20"
+		<svg
+			viewBox="0 0 40 50"
+			class="size-full bg-gradient-to-br from-muted to-muted-foreground/15 font-serif text-muted-foreground"
 			aria-hidden="true"
 		>
-			<UserRound class="size-1/2 text-muted-foreground/60" />
-		</div>
+			<text
+				x="20"
+				y="25"
+				text-anchor="middle"
+				dominant-baseline="central"
+				font-size="15"
+				fill="currentColor"
+			>
+				{initialsOf(name)}
+			</text>
+		</svg>
 	{/if}
 </div>

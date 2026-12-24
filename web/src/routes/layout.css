@@ -164,6 +164,62 @@ a user who chose otherwise. */
 }
 
 /*
+ * The layout, which every theme shares: a theme changes the materials, never
+ * where things are or what they are (R21). Its sizes are defaults a theme may
+ * change, as it changes any other value.
+ *
+ * A row of books stands on one shelf that crosses the whole case, from wall
+ * to wall, however few books the row holds (R95). Where a theme draws no
+ * walls, the window's edges are the case's; a theme whose content sits in a
+ * case or a folder clips the boards at its sides. The board is the height of
+ * `--shelf-board`; with no theme drawing it, it is a baseline.
+ *
+ * In the reader the book is taken off the shelf and laid on a bench: the page
+ * is an object with room around it, and the bench (`--bench`) fills the
+ * screen behind it, so the page keeps its calm (R22) and the bench carries
+ * the theme. Bars and margin notes lie on the bench, in `--bench-foreground`.
+ */
+:root {
+	--shelf-board: 1px;
+	--book-inset: 1.5rem;
+}
+
+@media (width < 40rem) {
+	:root {
+		--book-inset: 0.5rem;
+	}
+}
+
+[data-slot='app-frame'] {
+	overflow-x: clip;
+}
+
+[data-slot='cover-stand'] {
+	margin-bottom: var(--shelf-board);
+}
+
+[data-slot='shelf-board'] {
+	height: var(--shelf-board);
+	background: var(--border);
+}
+
+[data-slot='reader'] {
+	--bench: color-mix(in srgb, var(--reader-background), var(--reader-text) 7%);
+	--bench-foreground: var(--reader-text);
+	--page-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+[data-slot='reader'] :is(header, footer) {
+	color: var(--bench-foreground);
+	--focus-ring: var(--bench-foreground);
+}
+
+[data-slot='book'] {
+	background: var(--reader-background);
+	box-shadow: var(--page-shadow);
+}
+
+/*
  * Outside every layer, so it wins over a component's outline-none: focus is
  * always shown by a solid outline 2 CSS pixels thick, off the control, in a
  * color contrasting at least 3:1 with the background (WCAG 2.4.7, 2.4.13).
@@ -248,6 +304,13 @@ a user who chose otherwise. */
 		forced-color-adjust: none;
 		background-color: Highlight;
 		border-color: Highlight;
+	}
+	[data-slot='shelf-board'] {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+	[data-slot='book'] {
+		outline: 1px solid CanvasText;
 	}
 	[aria-pressed='true'],
 	[aria-current='page'],

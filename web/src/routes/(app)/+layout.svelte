@@ -110,7 +110,7 @@
 {#if session.token && immersive}
 	{@render children()}
 {:else if session.token}
-	<div class="flex min-h-svh flex-col">
+	<div data-slot="app-frame" class="flex min-h-svh flex-col">
 		<header data-slot="app-bar" class="border-b">
 			<div
 				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-14 sm:flex-nowrap"

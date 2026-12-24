@@ -2,7 +2,7 @@
 
 These rules say how lum should look, move and behave, for every screen and every theme. Read them before changing the interface, and cite in the pull request the rules a change applies (`R22`, `R80`…).
 
-- The numbers are stable. A rule that changes keeps its number; a rule that is dropped stays as *Withdrawn*, so older pull requests still point to the right rule.
+- The numbers are stable. A rule that changes keeps its number; a rule that is dropped stays as _Withdrawn_, so older pull requests still point to the right rule.
 - The rules hold no values. Sizes, durations, colors and scales belong to each theme, which chooses them within the rules.
 - Where a rule describes something lum does not do yet, [ROADMAP.md](ROADMAP.md) lists it with the rule's number.
 - The accessibility target and the concrete rules each component is built against are in the Accessibility section of [ARCHITECTURE.md](ARCHITECTURE.md). The rules here never lower them.
@@ -99,6 +99,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R73.** Touching a word offers a dictionary, Wikipedia, AI and a translator.
 - **R74.** Reading aloud highlights the word or sentence being read.
 - **R75.** Evaluate foliate-js as the base of the renderer.
+- **R108.** To read, the book is taken off the shelf and laid on a bench: the page is an object with room around it, on a surface other than the shelves', and the bench, not the page, carries the theme.
 
 ## Interaction and feedback
 
@@ -139,6 +140,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R104.** A search result is a comparison page, with synopsis, rating and series.
 - **R105.** A book's record shows only the fields that apply to it, and the advanced ones appear on demand.
 - **R106.** lum stays a light Go binary, with no external database.
+- **R107.** Each row of books stands on one shelf that runs the whole width of the case, from wall to wall, however few books the row holds.
 
 ## Open questions
 

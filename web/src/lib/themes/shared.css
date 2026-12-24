@@ -7,6 +7,35 @@
 	box-shadow: var(--elevation-2);
 }
 
+/*
+ * An open book lies as a spread: where two pages meet, the paper curves down
+ * into the binding, a soft shade in the gap between the columns that never
+ * reaches the text (R22, R29).
+ */
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+	[data-slot='book'][data-columns='2']::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	left: calc(50% - 1.25rem);
+	width: 2.5rem;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgb(0 0 0 / 0.035) 35%,
+		rgb(0 0 0 / 0.09) 50%,
+		rgb(0 0 0 / 0.035) 65%,
+		transparent
+	);
+	pointer-events: none;
+}
+
+/* A portrait is lifted off the page as a cover is (R33, R42). */
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet']) [data-slot='portrait'] {
+	border-radius: 2px;
+	box-shadow: var(--elevation-2);
+}
+
 /* Each theme with depth shows its own bookmark, and only its own. */
 [data-slot='bookmark'] > span {
 	display: none;

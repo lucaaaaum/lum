@@ -819,7 +819,7 @@
 <div
 	data-slot="reader"
 	class={[
-		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
+		'flex h-svh flex-col bg-(--bench) text-(--reader-text)',
 		isDark(colors.background) && 'dark'
 	]}
 	style:--reader-background={colors.background}
@@ -841,6 +841,7 @@
 		</Button>
 	{/if}
 	<header
+		data-slot="reader-bar"
 		class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
@@ -855,7 +856,7 @@
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
 			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
-			{#if authors.length > 0}<span class="text-current/70">
+			{#if authors.length > 0}<span class="text-current/80">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
 		</div>
@@ -1213,8 +1214,8 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div class="absolute inset-0 grid place-items-center bg-(--reader-background)">
-					<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
+				<div class="absolute inset-0 grid place-items-center bg-(--bench)">
+					<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -1266,7 +1267,7 @@
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center">
-				<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
+				<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -1282,6 +1283,7 @@
 	</main>
 
 	<footer
+		data-slot="reader-bar"
 		class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
@@ -1293,7 +1295,7 @@
 		>
 			<ChevronLeft />
 		</Button>
-		<span class="min-w-0 flex-1 truncate text-sm text-current/70">{heading?.title ?? ''}</span>
+		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
 			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
 			role="progressbar"
@@ -1304,7 +1306,7 @@
 		>
 			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-current/70 tabular-nums">{percent}</span>
+		<span class="w-10 text-right text-sm text-current/80 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
 			size="icon"

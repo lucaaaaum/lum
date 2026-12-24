@@ -109,6 +109,52 @@ def panel(length, widths, rings, tones, porous, **species):
     return np.concatenate(boards, axis=0)
 
 
+def flat_sawn_board(length, width, rings, seed_tone, porous, arches):
+    """A plain-sawn board, grain along x: rings open into wide arches (cathedrals) along its length."""
+    y = (np.arange(width)[:, None] + 0.5) / width - 0.5
+    x = np.arange(length)[None, :] / length
+    bend = periodic_noise(width, length, width * 1.5, length * 0.35, smooth=True)
+    crown = np.cos(2 * np.pi * arches * x + rng.uniform(0, 2 * np.pi))
+    ring = rings * (2.2 * y**2 + 0.16 * (1 + crown) * (0.6 + 0.4 * np.abs(y) * 2)) + 0.55 * bend
+    phase = ring - np.floor(ring)
+    latewood = smoothstep(0.6, 0.85, phase) * (1 - smoothstep(0.92, 1.0, phase))
+    fibers = periodic_noise(width, length, 1.0, 70, slope=2.0)
+    fine = periodic_noise(width, length, 0.8, 10, slope=2.0)
+    mottle = periodic_noise(width, length, width * 0.8, length * 0.25, smooth=True)
+    tone = -0.05 * latewood + 0.012 * fibers + 0.008 * fine + 0.025 * mottle + seed_tone
+    pores = np.zeros_like(tone)
+    stamp_pores(pores, int(length * width / porous), 4.0, 0.6, mask=0.3 + 0.7 * (1 - latewood))
+    tone += 0.07 * pores
+    return tone
+
+
+def bench(length, widths, tones):
+    """A workbench top: plain-sawn boards of unequal widths running its whole
+    length, edge-glued with their seams showing, and worn paler, with fine
+    scratches, where books and hands rest."""
+    boards = []
+    for width, tone in zip(widths, tones):
+        rings = rng.uniform(4.5, 7.5)
+        arches = int(rng.integers(1, 3))
+        b = flat_sawn_board(length, width, rings, tone, porous=95, arches=arches)
+        b[0, :] -= 0.1
+        b[1, :] -= 0.035
+        b[-1, :] += 0.015
+        boards.append(b)
+    top = np.concatenate(boards, axis=0)
+    h, w = top.shape
+    scratches = np.zeros_like(top)
+    for _ in range(70):
+        y, x = rng.integers(0, h), rng.integers(0, w)
+        span = int(rng.uniform(20, 120))
+        slope = rng.uniform(-0.25, 0.25)
+        xs = (x + np.arange(span)) % w
+        ys = (y + (slope * np.arange(span)).astype(int)) % h
+        scratches[ys, xs] += rng.uniform(0.4, 1.0)
+    wear = periodic_noise(h, w, h * 0.4, w * 0.25, smooth=True)
+    return top + 0.012 * scratches + 0.02 * np.tanh(wear)
+
+
 def leather(size):
     """Goat (morocco) grain: pebbles parted by fine creases, lit from above."""
     a = periodic_noise(size, size, 9, 9, slope=3)
@@ -147,6 +193,8 @@ def main(out):
     save(shelf, f"{out}/shelf.webp", 75)
     save(leather(320), f"{out}/leather.webp", 70)
     save(paper(256), f"{out}/paper.webp", 70)
+    workbench = bench(1400, [150, 110, 170, 130, 140], [0.0, 0.03, -0.02, 0.02, -0.03])
+    save(workbench, f"{out}/bench.webp", 72)
 
 
 if __name__ == "__main__":
