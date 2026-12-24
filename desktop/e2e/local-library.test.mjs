@@ -8,8 +8,12 @@ import { openApp, until } from './webdriver.mjs';
 let home;
 let window;
 
-const open = async (env = {}) =>
-	(window = await openApp(app, { env: { ...home.env, ...env }, port: await freePort() }));
+const open = async () => {
+	await window?.close();
+	window = await openApp(app, { env: home.env, port: await freePort() });
+};
+/** Chooses this computer, once the page shows the choice. */
+const choose = async () => window.click(await window.find('#choices:not([hidden]) #local'));
 const inLibrary = () =>
 	until('the library', async () => new URL(await window.url()).pathname === '/documents');
 const answers = (address) =>
@@ -29,7 +33,7 @@ after(async () => {
 
 test('opens a library of its own with nobody signing up or in', async () => {
 	await open();
-	await window.click(await window.find('#local'));
+	await choose();
 	await inLibrary();
 	assert.equal(new URL(await window.url()).hash, '', 'the secret stays in the address');
 	await window.type(await window.find('input[type=file]'), join(books, 'dom-casmurro.epub'));
@@ -78,6 +82,6 @@ test('says why when lum does not start, and tries again', async () => {
 	assert.match(await window.text(await window.find('#failure')), /could not be opened/);
 
 	writeFileSync(settings, '');
-	await window.click(await window.find('#local'));
+	await choose();
 	await inLibrary();
 });
