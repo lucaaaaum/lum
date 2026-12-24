@@ -87,6 +87,17 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 
 func newTestAPIWithFinder(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error, finder documents.PublicationFinder) humatest.TestAPI {
 	t.Helper()
+	return newTestAPIWithLocalSecret(t, dir, configured, enqueueLookup, enqueueArrangement, enqueueProfileLookup, finder, "")
+}
+
+func newLocalTestAPI(t *testing.T, secret string) humatest.TestAPI {
+	t.Helper()
+	enqueue := func(context.Context, uuid.UUID) error { return nil }
+	return newTestAPIWithLocalSecret(t, t.TempDir(), configuredWith(auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice), enqueue, func(context.Context, documents.LibrarySettings) error { return nil }, enqueue, &fakeFinder{}, secret)
+}
+
+func newTestAPIWithLocalSecret(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error, finder documents.PublicationFinder, localSecret string) humatest.TestAPI {
+	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
 		t.Fatal(err)
@@ -110,7 +121,7 @@ func newTestAPIWithFinder(t *testing.T, dir string, configured system.Configured
 	manager := uow.NewManager(db)
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
-	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
+	NewAuthHandler(manager, hashes, tokens, configured, localSecret).MapEndpoints(api)
 	NewInvitationsHandler(manager, configured).MapEndpoints(api)
 	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, map[documents.MetadataSourceName]documents.PublicationFinder{documents.MetadataSourceOpenLibrary: finder}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager, configured, enqueueProfileLookup).MapEndpoints(api)
@@ -121,7 +132,7 @@ func newTestAPIWithFinder(t *testing.T, dir string, configured system.Configured
 	NewAnnotationCollectionsHandler(manager).MapEndpoints(api)
 	NewAnnotationExportHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, "test", func() time.Time { return exportedAt }).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
-	NewServerHandler(manager, "test", configured).MapEndpoints(api)
+	NewServerHandler(manager, "test", configured, localSecret != "").MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
 
@@ -430,7 +441,7 @@ func TestTheInterfaceLanguageIsSavedAsACanonicalTag(t *testing.T) {
 	}
 }
 
-func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
+func TestOnlyEnteringAndDescribingTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()
 
@@ -439,7 +450,7 @@ func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 			if o == nil {
 				continue
 			}
-			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/invitations/check" || path == "/server"
+			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/local" || path == "/auth/invitations/check" || path == "/server"
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}

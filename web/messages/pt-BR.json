@@ -766,5 +766,7 @@
 	"identification_everyone": "Quem o vê",
 	"identification_everyone_hint": "Todo usuário que vê um documento pode identificá-lo.",
 	"identification_admin": "Só o administrador",
-	"identification_admin_hint": "Só você, e só os documentos que você vê: os privados dos outros usuários ficam como o lum os identificou."
+	"identification_admin_hint": "Só você, e só os documentos que você vê: os privados dos outros usuários ficam como o lum os identificou.",
+	"local_title": "Abra esta biblioteca no aplicativo do lum",
+	"local_description": "Ela pertence ao aplicativo do lum neste computador, que a abre sem senha."
 }

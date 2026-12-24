@@ -30,7 +30,7 @@ func TestRunServesTheAPIUntilItsContextEnds(t *testing.T) {
 
 		ctx, cancel := context.WithCancel(context.Background())
 		stopped := make(chan error, 1)
-		go func() { stopped <- run(ctx, getenv, os.ReadFile) }()
+		go func() { stopped <- run(ctx, getenv, os.ReadFile, strings.NewReader("")) }()
 
 		waitUntilServing(t, "http://"+addr+"/api/v1/openapi.json", stopped)
 		response, err := http.Post("http://"+addr+"/api/v1/auth/register", "application/json", strings.NewReader(`{"username":"machado","password":"memorias postumas de bras cubas"}`))
@@ -62,6 +62,48 @@ func TestRunServesTheAPIUntilItsContextEnds(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, "lum.db")); err != nil {
 			t.Errorf("database beside the configuration file: %v", err)
 		}
+	}
+}
+
+// The desktop app holds the other end of lum's stdin, which closes when the
+// app ends, whatever ended it.
+func TestLocalModeStopsWithTheProgramThatStartedIt(t *testing.T) {
+	addr := freeAddr(t)
+	fromFile := configuredIn(t, t.TempDir(), fmt.Sprintf("[server]\naddr = %q\n[library]\nlayout = \"flat\"\n", addr))
+	getenv := func(name string) string {
+		if name == "LUM_LOCAL_SECRET" {
+			return testSecret
+		}
+		return fromFile(name)
+	}
+	stdin, parent := io.Pipe()
+	stopped := make(chan error, 1)
+	go func() { stopped <- run(context.Background(), getenv, os.ReadFile, stdin) }()
+
+	waitUntilServing(t, "http://"+addr+"/api/v1/server", stopped)
+	post(t, "http://"+addr+"/api/v1/auth/local", `{"secret":"`+testSecret+`"}`)
+	rebound, err := http.NewRequest(http.MethodGet, "http://"+addr+"/api/v1/server", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rebound.Host = "rebound.example"
+	response, err := http.DefaultClient.Do(rebound)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusMisdirectedRequest {
+		t.Errorf("a request for another host = %d, want %d", response.StatusCode, http.StatusMisdirectedRequest)
+	}
+
+	parent.Close()
+	select {
+	case err := <-stopped:
+		if err != nil {
+			t.Errorf("run = %v, want nil once stopped", err)
+		}
+	case <-time.After(shutdownTimeout):
+		t.Fatal("run did not stop with its parent")
 	}
 }
 
@@ -155,7 +197,7 @@ func TestRunStopsOnAnInvalidSetup(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
 			getenv := configuredIn(t, dir, "[metadata]\nsources = []\n"+tt.settings(dir))
-			err := run(context.Background(), getenv, os.ReadFile)
+			err := run(context.Background(), getenv, os.ReadFile, strings.NewReader(""))
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("run = %v, want it to contain %q", err, tt.want)
 			}
@@ -166,7 +208,7 @@ func TestRunStopsOnAnInvalidSetup(t *testing.T) {
 func TestRunFailsWithoutAConfiguredSecret(t *testing.T) {
 	err := run(context.Background(), func(string) string { return "" }, func(path string) ([]byte, error) {
 		return nil, &os.PathError{Op: "open", Path: path, Err: os.ErrNotExist}
-	})
+	}, strings.NewReader(""))
 	if err == nil || !strings.Contains(err.Error(), "LUM_JWT_SECRET") {
 		t.Errorf("run = %v, want the missing secret reported", err)
 	}
@@ -238,7 +280,7 @@ func TestTheAPIShowsWhichSettingsTheFileLocks(t *testing.T) {
 	getenv := configuredIn(t, dir, fmt.Sprintf("[server]\naddr = %q\n[library]\ntemplate = \"{title}\"\n[metadata]\nsources = []\n", addr))
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan error, 1)
-	go func() { stopped <- run(ctx, getenv, os.ReadFile) }()
+	go func() { stopped <- run(ctx, getenv, os.ReadFile, strings.NewReader("")) }()
 	t.Cleanup(func() {
 		cancel()
 		<-stopped

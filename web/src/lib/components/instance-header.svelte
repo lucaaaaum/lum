@@ -4,13 +4,18 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ChevronLeft } from '@lucide/svelte';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { serverQuery } from '#lib/api/queries.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { title }: { title: string } = $props();
 
+	const server = createQuery(serverQuery);
 	const screens = $derived([
 		{ href: resolve('/(app)/settings/system'), label: m.settings_general() },
-		{ href: resolve('/(app)/settings/accounts'), label: m.accounts() }
+		...(server.data?.local
+			? []
+			: [{ href: resolve('/(app)/settings/accounts'), label: m.accounts() }])
 	]);
 </script>
 

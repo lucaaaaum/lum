@@ -12,6 +12,7 @@ type serverBody struct {
 	Version      string
 	Registration string
 	NeedsSetup   bool `json:"needs_setup"`
+	Local        bool
 }
 
 func TestTheServerTellsAClientHowToEnterIt(t *testing.T) {

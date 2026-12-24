@@ -14,13 +14,15 @@ type ServerHandler struct {
 	uow        *uow.Manager
 	version    string
 	configured system.Configured
+	local      bool
 }
 
-func NewServerHandler(uow *uow.Manager, version string, configured system.Configured) *ServerHandler {
+func NewServerHandler(uow *uow.Manager, version string, configured system.Configured, local bool) *ServerHandler {
 	return &ServerHandler{
 		uow:        uow,
 		version:    version,
 		configured: configured,
+		local:      local,
 	}
 }
 
@@ -41,6 +43,7 @@ type ServerResponse struct {
 		Version      string            `json:"version" doc:"Version of lum this server runs"`
 		Registration auth.Registration `json:"registration" enum:"closed,admin_invitations,invitations,open" doc:"Who may create an account: anyone (open), whoever holds an invitation link from any user (invitations) or from the administrator (admin_invitations), or only the administrator, who creates them (closed)"`
 		NeedsSetup   bool              `json:"needs_setup" doc:"Whether no account exists yet, so the next one to register becomes the administrator, whatever the registration setting says"`
+		Local        bool              `json:"local" doc:"Whether this lum serves only the person at its computer, who enters without an account of their own making (POST /auth/local), so a client offers no signing in or out and no accounts"`
 	}
 }
 
@@ -62,5 +65,6 @@ func (h *ServerHandler) GetServer(ctx context.Context, _ *struct{}) (*ServerResp
 	response.Body.Version = h.version
 	response.Body.Registration = settings.Registration
 	response.Body.NeedsSetup = !hasAccounts
+	response.Body.Local = h.local
 	return response, nil
 }

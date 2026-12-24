@@ -52,7 +52,10 @@
 				icon: Highlighter,
 				action: 'go_groups'
 			},
-			...(server.data && me.data && mayInvite(server.data.registration, me.data.role)
+			...(server.data &&
+			!server.data.local &&
+			me.data &&
+			mayInvite(server.data.registration, me.data.role)
 				? [{ href: resolve('/(app)/invitations'), label: m.invitations(), icon: UserPlus }]
 				: []),
 			{
@@ -176,12 +179,14 @@
 						</Button>
 					{/snippet}
 				</ShortcutTooltip>
-				<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
-					<LogOut class="sm:hidden" aria-hidden="true" />
-					<span data-label={m.sign_out()} class="same-width hidden flex-col sm:flex">
-						{m.sign_out()}
-					</span>
-				</Button>
+				{#if server.data && !server.data.local}
+					<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
+						<LogOut class="sm:hidden" aria-hidden="true" />
+						<span data-label={m.sign_out()} class="same-width hidden flex-col sm:flex">
+							{m.sign_out()}
+						</span>
+					</Button>
+				{/if}
 			</div>
 		</header>
 		<main id="content" data-slot="app-main" class="mx-auto w-full max-w-5xl flex-1 p-4">

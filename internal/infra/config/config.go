@@ -29,12 +29,15 @@ type Config struct {
 	// the file or the environment set, which nothing else may change.
 	Given map[string]bool
 	// InstanceName is what clients show for this lum.
-	InstanceName  string
-	Addr          string
-	DBPath        string
-	DataDir       string
-	JWTSecret     string
-	JWTTTL        time.Duration
+	InstanceName string
+	Addr         string
+	DBPath       string
+	DataDir      string
+	JWTSecret    string
+	JWTTTL       time.Duration
+	// LocalSecret puts lum in local mode, for the one person at this
+	// computer, who enters with it instead of a password. Empty otherwise.
+	LocalSecret   string
 	LogLevel      log.Level
 	MaxUploadSize int64
 	// MetadataSources are the external catalogs cataloging may query, in order
@@ -296,6 +299,11 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		errs = append(errs, err)
 	} else {
 		cfg.JWTSecret = secret
+	}
+	if secret, err := localSecret(getenv, cfg.Addr); err != nil {
+		errs = append(errs, err)
+	} else {
+		cfg.LocalSecret = secret
 	}
 
 	if err := errors.Join(errs...); err != nil {
