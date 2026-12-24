@@ -117,6 +117,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R86.** An unavailable action is dimmed, not hidden, unless the administrator turned it off.
 - **R110.** A setting's control touches the text that names it, above it or beside it, on every width of screen; room to spare holds more settings side by side, never a gap between a text and its control.
 - **R111.** A choice among a few options that need explaining is a menu whose list explains each one, and the explanation of the chosen one stays in sight. The way to save a long form follows the user down the screen.
+- **R112.** On a phone the main screens are always in sight, in a bar at the foot of the screen, each with its icon and its name, never behind a menu button; the top holds only the library's name and what is needed everywhere.
 
 ## Accessibility
 

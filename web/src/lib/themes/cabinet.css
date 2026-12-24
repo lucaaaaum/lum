@@ -799,3 +799,18 @@
 		var(--slip-line) calc(1.5rem - 1px) 1.5rem
 	);
 }
+
+/* On a phone the navigation is a second band of the same leather, sewn along its upper edge. */
+@media (width < 40rem) and (height >= 24rem) {
+	[data-theme='cabinet'] [data-slot='app-nav'] {
+		border-top-color: transparent;
+		background:
+			var(--stitch) 0 0.125rem / 7px 6px repeat-x,
+			url('./cabinet/leather.webp') 0 0 / 20rem,
+			var(--leather);
+		background-blend-mode: normal, overlay, normal;
+		box-shadow:
+			inset 0 3px 4px -2px rgb(0 0 0 / 0.45),
+			0 -3px 6px rgb(30 15 5 / 0.45);
+	}
+}

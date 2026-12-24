@@ -380,6 +380,7 @@
 - [x] Book's summary on the document screen, from its file or an external source, with where it came from.
 - [x] Owner's note on a document, shown as a slip of paper on its screen.
 - [x] Controls in the same place in every theme, checked in CI (DESIGN.md R21).
+- [x] Navigation at the foot of the screen on a phone (DESIGN.md R112).
 - [ ] Metadata chooser: which source's summary, and other fields, a document shows.
 - [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
