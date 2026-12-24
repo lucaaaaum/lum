@@ -2,7 +2,7 @@
  * What every theme with depth draws alike. The plain theme keeps the flat
  * look lum had before its themes (R31).
  */
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'] {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet']) [data-slot='cover'] {
 	border-radius: 2px 5px 5px 2px;
 	box-shadow: var(--elevation-2);
 }
@@ -16,17 +16,23 @@
  * A cover lum draws, for a book whose file brings none, is bound in cloth of
  * the book's own color, with its lettering light on it (R42).
  */
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+	[data-slot='cover'][data-drawn]
+	> div {
 	background: var(--cloth);
 	color: #f7f3ea;
 }
 
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div > p + p {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+	[data-slot='cover'][data-drawn]
+	> div
+	> p
+	+ p {
 	color: rgb(247 243 234 / 0.85);
 }
 
 /* The spine on a cover's left edge (R42). */
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet']) [data-slot='cover']::after {
 	content: '';
 	position: absolute;
 	inset-block: 0;
@@ -36,7 +42,7 @@
 	pointer-events: none;
 }
 
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	:is(
 		[data-slot='popover-content'],
 		[data-slot='dialog-content'],
@@ -50,7 +56,8 @@
  * The main action alone takes the theme's accent; every other control stays
  * neutral (R38). The button component names its variant only by its classes.
  */
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+	[data-slot='button'].bg-primary {
 	background: var(--action);
 	color: var(--action-foreground);
 	box-shadow:
@@ -58,12 +65,13 @@
 		var(--elevation-1);
 }
 
-:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary:hover {
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+	[data-slot='button'].bg-primary:hover {
 	background: color-mix(in oklch, var(--action), black 12%);
 }
 
 /* A pressed button sinks into the page instead of only moving (R40). */
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	[data-slot='button']:active:not([aria-haspopup], :disabled) {
 	box-shadow: var(--inset);
 }
@@ -75,7 +83,7 @@
  * The button component names its size only by its classes. Only position
  * and color move; the shadows change at once (R55).
  */
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
 	border-color: var(--key-edge);
 	background: var(--key);
@@ -83,12 +91,12 @@
 	transition-property: translate, background-color, color, opacity;
 }
 
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):hover {
 	background: var(--key-hover);
 }
 
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
 		:active:not(:disabled),
 		[aria-pressed='true'],
@@ -101,22 +109,23 @@
 
 /* Forced colors drop shadows, so what depth drew keeps a border. */
 @media (forced-colors: active) {
-	:is([data-theme='paper'], [data-theme='desk'])
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 		:is([data-slot='card'], [data-slot='app-bar'], [data-slot='app-main'], [data-slot='cover']) {
 		border: 1px solid CanvasText;
 	}
-	:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
+		[data-slot='cover']::after {
 		display: none;
 	}
-	:is([data-theme='paper'], [data-theme='desk'])
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 		:is([data-slot='sheet'], [data-slot='shelf-card']) {
 		border: 1px solid CanvasText;
 	}
-	:is([data-theme='paper'], [data-theme='desk'])
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
 		border-color: ButtonText;
 	}
-	:is([data-theme='paper'], [data-theme='desk'])
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
 			:active:not(:disabled),
 			[aria-pressed='true'],
@@ -128,7 +137,7 @@
 }
 
 /* An unselected tab reads in the muted color, which holds its contrast on the themes' darker tracks. */
-:is([data-theme='paper'], [data-theme='desk'])
+:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet'])
 	[data-slot='tabs-trigger']:not([data-state='active']) {
 	color: var(--muted-foreground);
 }

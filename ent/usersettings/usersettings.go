@@ -205,7 +205,7 @@ const DefaultTheme display.Theme = "paper"
 // ThemeValidator is a validator for the "theme" field enum values. It is called by the builders before save.
 func ThemeValidator(t display.Theme) error {
 	switch t {
-	case "paper", "desk", "plain":
+	case "paper", "desk", "cabinet", "plain":
 		return nil
 	default:
 		return fmt.Errorf("usersettings: invalid enum value for theme field: %q", t)

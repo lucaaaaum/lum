@@ -24,7 +24,7 @@ test.describe('themes', () => {
 	test.use({ storageState: library.storageState });
 
 	// Paper, the default, goes through every screen above.
-	for (const theme of ['desk', 'plain']) {
+	for (const theme of ['desk', 'cabinet', 'plain']) {
 		for (const name of ['documents', 'document', 'shelves', 'settings']) {
 			test(`${name} in the ${theme} theme meets WCAG 2.2 AA @axe`, async ({ page }) => {
 				await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);

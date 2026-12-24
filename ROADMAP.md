@@ -323,8 +323,8 @@
 - [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
 - [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil underlines (DESIGN.md R22, R29).
 - [ ] "Card-catalog desk" in the documents grid: typed catalog cards beside the covers (DESIGN.md R29).
-- [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
-- [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
+- [x] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
+- [x] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
 - [x] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.

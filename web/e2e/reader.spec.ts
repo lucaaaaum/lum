@@ -285,7 +285,7 @@ async function textContrast(page: Page, text: string, paper: string) {
 	);
 }
 
-for (const theme of ['paper', 'desk'] as const) {
+for (const theme of ['paper', 'desk', 'cabinet'] as const) {
 	test(`marks bookmarks, notes and highlights in the ${theme} theme, legible in light and dark`, async ({
 		page
 	}) => {
