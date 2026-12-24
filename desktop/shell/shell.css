@@ -1,0 +1,87 @@
+/* The colors of the interface's default theme (web/src/lib/themes/paper.css),
+   so opening a library does not flash another look. */
+:root {
+	--background: #ebe9e4;
+	--foreground: #24221f;
+	--muted: #5f5b54;
+	--card: #fbfaf7;
+	--border: #7a756c;
+	--error: #a3352a;
+	font-family: system-ui, sans-serif;
+	line-height: 1.5;
+	color: var(--foreground);
+	background: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--background: #1c1a18;
+		--foreground: #ece8e1;
+		--muted: #b3ada3;
+		--card: #282522;
+		--border: #8f887d;
+		--error: #f0958a;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+}
+
+main {
+	width: 100%;
+	max-width: 30rem;
+	display: grid;
+	gap: 1rem;
+}
+
+h1 {
+	margin: 0;
+	font-family: Georgia, serif;
+	font-size: 2rem;
+}
+
+p {
+	margin: 0;
+}
+
+#failure {
+	display: grid;
+	gap: 0.75rem;
+	justify-items: start;
+	color: var(--error);
+}
+
+#reason {
+	font-size: 0.875rem;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+button {
+	font: inherit;
+	min-height: 2.75rem;
+	padding: 0.5rem 1rem;
+	color: var(--foreground);
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 2px solid var(--foreground);
+	outline-offset: 2px;
+}

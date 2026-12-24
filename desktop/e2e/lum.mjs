@@ -21,6 +21,9 @@ export function temporaryHome() {
 			XDG_DATA_HOME: join(path, 'data'),
 			XDG_CONFIG_HOME: join(path, 'config'),
 			XDG_CACHE_HOME: join(path, 'cache'),
+			LUM_BINARY: process.env.LUM_E2E_BINARY,
+			LUM_METADATA_SOURCES: 'none',
+			LUM_METADATA_AGENT_SOURCES: 'none',
 			LANG: 'en_US.UTF-8',
 			LC_ALL: 'en_US.UTF-8'
 		},

@@ -34,12 +34,11 @@ after(async () => {
 
 /** Runs a script inside the book's frame, which the reader may still replace. */
 async function inBook(script) {
-	await window.frame(null);
-	await window.frame(await window.find('#book'));
+	await window.enter(await window.find('#book'));
 	try {
 		return await window.run(script);
 	} finally {
-		await window.frame(null);
+		await window.leaveFrame();
 	}
 }
 
@@ -48,10 +47,8 @@ const heading = () => inBook(`return document.querySelector('h1')?.innerText ?? 
 test('reads an EPUB and turns to its next chapter', async () => {
 	await window.go(`${server.address}/documents/${documents.epub.id}/read`);
 	await until('the first chapter', async () => (await heading()).startsWith('I.'));
-	await until('the second chapter', async () => {
-		await window.click(await window.named('Next page'));
-		return (await heading()).startsWith('II.');
-	});
+	await window.click(await window.named('Next page'));
+	await until('the second chapter', async () => (await heading()).startsWith('II.'));
 });
 
 test('draws the pages of a PDF', async () => {

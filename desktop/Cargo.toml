@@ -8,4 +8,10 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+getrandom = { version = "0.3", features = ["std"] }
 tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+ureq = { version = "3", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

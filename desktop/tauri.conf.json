@@ -3,6 +3,10 @@
   "productName": "lum",
   "identifier": "io.github.lucaaaaum.lum",
   "build": { "frontendDist": "shell" },
-  "app": { "windows": [], "security": { "csp": "default-src 'self'" } },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost" }
+  },
   "bundle": { "active": true, "icon": ["icons/icon.png"] }
 }
