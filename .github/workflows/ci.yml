@@ -159,6 +159,7 @@ jobs:
   # The desktop app in WebKitGTK, against a lum of its own.
   desktop:
     name: Desktop app
+    timeout-minutes: 45
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest

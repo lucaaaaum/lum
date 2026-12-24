@@ -28,6 +28,7 @@ jobs:
           - runner: ubuntu-22.04-arm
             system: aarch64-linux
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     env:
       NAME: lum-desktop-${{ inputs.version || 'dev' }}-${{ matrix.system }}
     steps:
@@ -75,6 +76,7 @@ jobs:
       matrix:
         package: [deb, AppImage]
         system: [x86_64-linux, aarch64-linux]
+    timeout-minutes: 15
     runs-on: ${{ matrix.system == 'x86_64-linux' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     steps:
       - uses: actions/checkout@v7
