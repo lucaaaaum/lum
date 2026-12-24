@@ -63,6 +63,21 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R42.** Covers have a spine drawn on their left edge and a shadow that lifts them off the screen.
 - **R43.** Texture and shadow never make lum slow: the rich form costs about the same as the plain one.
 
+## Objects
+
+- **R113.** One object for each action, the same in every theme: what it is, where it stands, how it opens, how it is taken and its states never change with the theme, which chooses only its material, color, texture and wear.
+- **R114.** An object keeps the gesture of the real one (pulling a ribbon, peeling a sticky note) and drops its limits: the box opens without a latch, the ribbon never runs out, the eraser leaves no smudge.
+- **R115.** Every object is a real control underneath: buttons, radio groups and lists with a name, a state and visible focus; a screen reader hears "Highlighter, group Characters, selected", never "red pencil".
+- **R116.** Every object has a shortcut and a direct way: nobody has to open a box to change tools, and the object shows the result.
+- **R117.** What is on shows by place and shape, never by color alone: the chosen tool rises out of its box, the current bookmark hangs longer, the chosen group has its name written (R88).
+- **R118.** Pressed sinks, chosen stands out: pressing follows R40, while the piece chosen leaves its place, as a pencil taken from its tin, and goes back when another is chosen.
+- **R119.** Objects follow the one light from above (R32): what hangs (ribbon, string) casts its shadow down, what lies flat (a pencil) a short wide one, what stands up (an open lid) a long one.
+- **R120.** No object lies over the text being read (R22, R56): boxes and trays stay in the margin or the bar, and only the marks the reader made (highlight, note, margin line) go on the page.
+- **R121.** With reduced motion an object changes state without moving: the lid shows open, the pencil shows out (R58); frequent actions have no animation by default (R53).
+- **R122.** Wear tells of use, never decorates: where a theme has wear, it shows where the hand goes most, and never changes once the user turns it off (R16).
+- **R123.** In the plain theme each object is its minimal form, flat and without material: the box a panel, the pencil a button with an icon; its place and behavior stay the same.
+- **R124.** An object costs what its plain form costs (R43): textures come from gradients and light filters made once, never from large images or heavy filters redrawn every frame.
+
 ## Motion
 
 - **R44.** Describe animations as springs, by damping and response rather than duration, with no bounce by default.

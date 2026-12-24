@@ -35,6 +35,7 @@
 	import {
 		coverQuery,
 		documentQuery,
+		annotationsQuery,
 		meQuery,
 		mySettingsQuery,
 		othersAnnotationsInQuery,
@@ -232,6 +233,11 @@
 	const othersNearby = createQuery(() =>
 		othersAnnotationsInQuery(documentId, unitIds, showsOthers)
 	);
+	// The user's bookmarks of the whole book, each a ribbon at the book's head:
+	// as many as a head holds, never every one (DESIGN.md R113).
+	const bookmarksOfBook = createQuery(() =>
+		annotationsQuery(documentId, { owner: 'me', motivation: 'bookmarking' }, 0, 50)
+	);
 	const annotations = $derived([
 		...(ownAnnotations.data ?? []),
 		...(showsOthers ? (othersNearby.data ?? []) : [])
@@ -398,6 +404,51 @@
 		onError: (error: unknown) => (bookmarkFailure = error)
 	}));
 	let bookmarkFailure = $state<unknown>();
+
+	// A bookmark taken off by pulling its ribbon back up can be put back
+	// (DESIGN.md R80, R114).
+	let unbookmarked = $state<Annotation[]>([]);
+	let unbookmarkTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function removeBookmarks(removed: Annotation[]) {
+		bookmarkFailure = undefined;
+		try {
+			await Promise.all(removed.map(({ id }) => deleteAnnotation(documentId, id)));
+		} catch (error) {
+			bookmarkFailure = error;
+			return;
+		}
+		unbookmarked = removed;
+		announce(m.bookmark_removed());
+		clearTimeout(unbookmarkTimer);
+		unbookmarkTimer = setTimeout(() => (unbookmarked = []), 10_000);
+	}
+
+	async function undoUnbookmark() {
+		const restored = unbookmarked;
+		unbookmarked = [];
+		clearTimeout(unbookmarkTimer);
+		try {
+			await Promise.all(
+				restored.map(({ target, body, visibility }) =>
+					createAnnotation(documentId, {
+						motivation: 'bookmarking',
+						body: body || undefined,
+						visibility,
+						target: {
+							unit_id: target.unit_id,
+							cfi: target.cfi || undefined,
+							exact: target.exact || undefined,
+							progression: target.progression,
+							total_progression: target.total_progression
+						}
+					})
+				)
+			);
+		} catch (error) {
+			bookmarkFailure = error;
+		}
+	}
 
 	function placed(reached: Place) {
 		// Opening a phone's keyboard moves the page too, which must not close the
@@ -1141,6 +1192,9 @@
 				onannotations={openAnnotations}
 				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
+				bookmarksOfBook={bookmarksOfBook.data?.items ?? []}
+				onbookmarkopen={openAnnotation}
+				onbookmarkremove={removeBookmarks}
 				onadjust={saveAdjusted}
 				onadjusting={(dragging) => (draggingEnd = dragging)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
@@ -1205,6 +1259,15 @@
 								: m.annotation_passage_not_saved({ reason: describe(adjustFailure, instance) })}
 						</Alert.Description>
 					</Alert.Root>
+				</div>
+			{/if}
+			{#if unbookmarked.length > 0}
+				<div
+					data-slot="undo-bar"
+					class="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit items-center gap-3 rounded-md bg-(--reader-panel) px-4 py-2 text-sm text-(--reader-text) shadow-md"
+				>
+					<span>{m.bookmark_removed()}</span>
+					<Button variant="outline" size="sm" onclick={undoUnbookmark}>{m.undo()}</Button>
 				</div>
 			{/if}
 			{#if bookmarkFailure}

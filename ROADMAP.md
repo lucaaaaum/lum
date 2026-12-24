@@ -324,9 +324,9 @@
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
 - [x] "Paper and light" theme for the library, menus and bars, the default look: light skeuomorphism with paper sheets on one scale of elevation, a single light from above, frosted glass only on the top bar, covers with a spine, and the accent only on the main action (DESIGN.md R21, R24, R32–R38, R42).
-- [x] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
+- [x] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as raised paper, and a soft highlighter (DESIGN.md R22, R29, R36).
 - [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
-- [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil underlines (DESIGN.md R22, R29).
+- [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil highlights (DESIGN.md R22, R29).
 - [ ] "Card-catalog desk" in the documents grid: typed catalog cards beside the covers (DESIGN.md R29).
 - [x] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
 - [x] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
@@ -396,6 +396,24 @@
 - [x] Settings as menus and switches beside their text, side by side where there is room (DESIGN.md R110, R111).
 - [x] Settings saved from a bar that follows the user and with `Ctrl+S` (DESIGN.md R111).
 - [ ] Warning before leaving a settings screen with unsaved changes.
+
+### Physical objects
+
+The same object for each action in every theme, which changes only its material (DESIGN.md R113–R124).
+
+- [x] The rules for objects in DESIGN.md (R113–R124).
+- [x] One mark on the page in every theme: ink under the letters in the first group's color and a line under it for each group more, with the theme changing only the ink's tone (R113).
+- [x] One bookmark in every theme, the plain one included: a ribbon whose page's ribbon hangs long in the right margin with its name near the tip, the others short tips at the book's head where they are in the book, followed by a click and removed by pulling the long one back up, with undo (R113, R114, R117).
+- [x] One note in every theme: a sticky note with no point, stuck in the margin with its top at the passage's first line, beside a line drawn in the margin along the passage in the group's color; pointing at either brings out the other, and a note moved down names the start of its passage (R113, R120).
+- [ ] Annotation case: a shallow tin at the reader's foot with the highlighter, pencil, pen, eraser and note pad, and the groups' color pans with their names; a tool taken marks the text straight away, Esc puts it back, `e` opens the case (R113–R118).
+- [ ] Group palette under a selected passage: the case's color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [ ] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
+- [ ] A shelf keeps each book's place: opening a book leaves its gap, closing puts it back (R95, R113).
+- [ ] Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113).
+- [ ] Reader profile with type specimen cards showing the open book's text, and a printer's ruler for the line length, the values still typed by those who want to (R12, R13).
+- [ ] Uploads through an inbox tray, each file a sheet with its state written (R79, R97).
+- [ ] Progress as the edges of the leaves at each side of the reader, the bookmarks' tips on the same scale (R70).
+- [ ] Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94).
 
 ### MCP
 

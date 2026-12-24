@@ -49,6 +49,7 @@
 		type Typography
 	} from './typography.js';
 	import { loadTypeface } from './typefaces.js';
+	import BookmarkRibbons from './bookmark-ribbons.svelte';
 	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 	import { display } from '#lib/display.svelte.js';
@@ -72,6 +73,9 @@
 		onannotations,
 		onreach,
 		onbookmarks,
+		bookmarksOfBook,
+		onbookmarkopen,
+		onbookmarkremove,
 		onadjust,
 		onadjusting,
 		onplace,
@@ -115,6 +119,12 @@
 		onreach: (annotation: Annotation, anchor?: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
+		/** The user's bookmarks of the whole book, or as many as the head holds. */
+		bookmarksOfBook: Annotation[];
+		/** Called when the reader follows the ribbon of a bookmark elsewhere in the book. */
+		onbookmarkopen: (bookmark: Annotation) => void;
+		/** Called when the reader pulls back up the ribbon of the page on screen. */
+		onbookmarkremove: (bookmarks: Annotation[]) => void;
 		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
 		onadjust: (annotationId: string, target: AnnotationTarget, anchor?: Anchor) => void;
 		/** Called when the user starts dragging an end of a highlight, and when they let it go. */
@@ -134,36 +144,34 @@
 	const darkPage = $derived(isDark(colors.background));
 
 	/**
-	 * How the theme marks highlights in the book (DESIGN.md R22): the plain
-	 * theme's fill, the soft highlighter of paper and light and of the reading
-	 * cabinet, or the colored pencil of the card-catalog desk, a little lighter
-	 * on a dark page.
+	 * The ink of a highlight, the same mark in every theme (DESIGN.md R113):
+	 * ink under the letters, and a line under them for each group more. The
+	 * theme chooses only the ink's tone: the plain fill, the soft highlighter of
+	 * paper and light and of the reading cabinet, or the paler colored pencil of
+	 * the card-catalog desk, a little lighter on a dark page.
 	 */
 	const marker = $derived.by(() => {
 		switch (display.theme) {
 			case 'paper':
 				return {
-					style: 'fill',
 					own: darkPage ? '#d6b03c' : '#f0cd5a',
 					alpha: darkPage ? '4d' : '61',
 					fill: darkPage ? 'rgb(214 176 60 / 0.3)' : 'rgb(240 205 90 / 0.38)'
 				};
 			case 'cabinet':
 				return {
-					style: 'fill',
 					own: darkPage ? '#d0a840' : '#ecc44f',
 					alpha: darkPage ? '4d' : '61',
 					fill: darkPage ? 'rgb(208 168 64 / 0.3)' : 'rgb(236 196 79 / 0.4)'
 				};
 			case 'desk':
 				return {
-					style: 'pencil',
-					own: darkPage ? '#c9a23a' : '#c9971a',
-					alpha: '59',
-					fill: 'transparent'
+					own: darkPage ? '#c9a23a' : '#d4a52a',
+					alpha: darkPage ? '40' : '4a',
+					fill: darkPage ? 'rgb(201 162 58 / 0.25)' : 'rgb(212 165 42 / 0.29)'
 				};
 			default:
-				return { style: 'fill', own: '#d9a400', alpha: '59', fill: 'rgb(255 200 0 / 0.35)' };
+				return { own: '#d9a400', alpha: '59', fill: 'rgb(255 200 0 / 0.35)' };
 		}
 	});
 
@@ -314,8 +322,8 @@ ${layout}
 
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
-		const { style, own, alpha } = marker;
-		return { flow, wheelPaging, columns, ahead, behind, css, marker: { style, own, alpha } };
+		const { own, alpha } = marker;
+		return { flow, wheelPaging, columns, ahead, behind, css, marker: { own, alpha } };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -500,8 +508,17 @@ ${layout}
 		}
 	});
 
-	type Mark = { id: string; top: number; column: number; left: number; right: number };
+	type Mark = {
+		id: string;
+		top: number;
+		bottom: number;
+		column: number;
+		left: number;
+		right: number;
+	};
 	let marks = $state.raw<Mark[]>([]);
+	/** The note whose passage the pointer is on, which stands out in the margin. */
+	let pointedNote = $state<string | null>(null);
 
 	const marked = $derived(
 		marks.flatMap((mark) => {
@@ -515,6 +532,10 @@ ${layout}
 		)
 	);
 	$effect(() => onbookmarks(bookmarks));
+	/** The user's bookmarks of other pages, each a short ribbon at the book's head. */
+	const bookmarksElsewhere = $derived(
+		bookmarksOfBook.filter((annotation) => !bookmarks.some(({ id }) => id === annotation.id))
+	);
 
 	// The frame measures from its own edge, which moves as the area around it
 	// changes width.
@@ -529,14 +550,14 @@ ${layout}
 	// The bookmark hangs from the top of the page beside the text, in the
 	// margin, never over it (R22, R29); a fixed layout's pages have no margin
 	// of the reader's to hang it in.
-	const bookmarkWidth = $derived(
-		display.theme === 'desk' ? 34 : display.theme === 'cabinet' ? 16 : 12
-	);
+	const bookmarkWidth = 28;
+	/** The page's margin beside its text, in pixels. */
+	const pageMargin = $derived(Math.min(typography.margin_inline, (0.3 * bookWidth) / columns));
 	const bookmarkLeft = $derived.by(() => {
-		if (book.fixed || bookmarks.length === 0 || display.theme === 'plain') {
+		if (book.fixed || bookmarks.length === 0) {
 			return undefined;
 		}
-		const side = Math.min(typography.margin_inline, (0.3 * bookWidth) / columns);
+		const side = pageMargin;
 		const room = side + besideBook + bookShift;
 		const gap = Math.min(18, (room - bookmarkWidth) / 2);
 		return gap >= 4 ? bookWidth - side + gap : undefined;
@@ -546,9 +567,10 @@ ${layout}
 			side: sideOf(column),
 			notes: marked
 				.filter((mark) => mark.annotation.motivation !== 'bookmarking' && mark.column === column)
-				.map(({ annotation, top, left, right }): PlacedNote => ({
+				.map(({ annotation, top, bottom, left, right }): PlacedNote => ({
 					annotation,
 					top: inset + top,
+					bottom: inset + Math.max(top, bottom),
 					edge: frameLeft + edgeOf(sideOf(column), left, right)
 				}))
 		}))
@@ -574,6 +596,7 @@ ${layout}
 			(mark) =>
 				typeof mark?.id === 'string' &&
 				typeof mark.top === 'number' &&
+				typeof mark.bottom === 'number' &&
 				typeof mark.column === 'number' &&
 				typeof mark.left === 'number' &&
 				typeof mark.right === 'number'
@@ -646,6 +669,9 @@ ${layout}
 				break;
 			case 'marks':
 				marks = marksOf(message.marks);
+				break;
+			case 'note-pointed':
+				pointedNote = typeof message.id === 'string' ? message.id : null;
 				break;
 			case 'selected': {
 				const target = targetOf(message);
@@ -1013,22 +1039,16 @@ ${layout}
 			style:width={narrowestColumnOf(typography)}
 			bind:clientWidth={narrowest}
 		></div>
-		{#if bookmarkLeft !== undefined}
-			<div
-				data-slot="bookmark"
-				aria-hidden="true"
-				class="pointer-events-none absolute top-0"
-				style:left="{bookmarkLeft}px"
-				style:--ribbon={ribbon}
-			>
-				<span data-ribbon></span>
-				<span data-tag>
-					<svg width="34" height="30" viewBox="0 0 34 30" fill="none">
-						<path d="M17 26 C 10 18, 24 12, 14 2" stroke-width="2" stroke-linecap="round" />
-					</svg>
-					<span data-card><span data-hole></span></span>
-				</span>
-			</div>
+		{#if !book.fixed}
+			<BookmarkRibbons
+				here={bookmarks}
+				elsewhere={bookmarksElsewhere}
+				left={bookmarkLeft}
+				width={bookWidth}
+				{ribbon}
+				onopen={onbookmarkopen}
+				onremove={onbookmarkremove}
+			/>
 		{/if}
 		<iframe
 			bind:this={frame}
@@ -1046,8 +1066,10 @@ ${layout}
 			{notes}
 			width={areaWidth}
 			height={areaHeight}
+			margin={pageMargin}
 			{userId}
 			onopen={(annotation, anchor) => onannotations([annotation], anchor)}
+			pointed={pointedNote}
 			onemphasize={emphasize}
 		/>
 	{/each}

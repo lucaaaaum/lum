@@ -589,7 +589,7 @@
 [data-theme='cabinet'] [data-slot='bookmark'] [data-ribbon] {
 	display: block;
 	width: 16px;
-	height: 76px;
+	height: 100%;
 	background:
 		linear-gradient(
 			90deg,
@@ -624,6 +624,13 @@
 
 [data-theme='cabinet'] [data-slot='margin-note'][data-side='left'] {
 	rotate: 1deg;
+}
+
+/* The line in the margin is a fountain pen's, broader where the nib first touched. */
+[data-theme='cabinet'] [data-slot='margin-line'] {
+	--line-head: 3px;
+	--line-weight: 1.75px;
+	border-radius: 1px;
 }
 
 [data-theme='cabinet'] [data-slot='margin-note-paper'] {
