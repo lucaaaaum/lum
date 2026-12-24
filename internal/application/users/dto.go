@@ -46,6 +46,7 @@ type SettingsDto struct {
 	Motion                           display.Motion      `json:"motion" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
 	Theme                            display.Theme       `json:"theme" enum:"paper,desk,cabinet,plain" doc:"The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes"`
 	ColorScheme                      display.ColorScheme `json:"color_scheme" enum:"system,light,dark" doc:"Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says"`
+	BookView                         display.BookView    `json:"book_view" enum:"front,above,above_turned,side,side_perspective" doc:"The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective"`
 	InterfaceLanguage                string              `json:"interface_language,omitempty" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's"`
 }
 
@@ -70,6 +71,7 @@ func SettingsFromEntity(s *ent.UserSettings, limit documents.ReaderFetch) *Setti
 		Motion:                           s.Motion,
 		Theme:                            s.Theme,
 		ColorScheme:                      s.ColorScheme,
+		BookView:                         s.BookView,
 		InterfaceLanguage:                valueOrEmpty(s.InterfaceLanguage),
 	}
 }

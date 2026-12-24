@@ -618,6 +618,7 @@ var (
 		{Name: "sha256", Type: field.TypeString, Unique: true, Size: 64},
 		{Name: "size", Type: field.TypeInt64},
 		{Name: "media_type", Type: field.TypeString, Size: 255},
+		{Name: "pages", Type: field.TypeInt, Nullable: true},
 	}
 	// FilesTable holds the schema information for the "files" table.
 	FilesTable = &schema.Table{
@@ -1069,6 +1070,7 @@ var (
 		{Name: "motion", Type: field.TypeEnum, Enums: []string{"system", "reduce", "full"}, Default: "system"},
 		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "cabinet", "plain"}, Default: "paper"},
 		{Name: "color_scheme", Type: field.TypeEnum, Enums: []string{"system", "light", "dark"}, Default: "system"},
+		{Name: "book_view", Type: field.TypeEnum, Enums: []string{"front", "above", "above_turned", "side", "side_perspective"}, Default: "front"},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -1080,7 +1082,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[20]},
+				Columns:    []*schema.Column{UserSettingsColumns[21]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

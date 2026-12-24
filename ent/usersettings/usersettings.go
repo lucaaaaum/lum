@@ -56,6 +56,8 @@ const (
 	FieldTheme = "theme"
 	// FieldColorScheme holds the string denoting the color_scheme field in the database.
 	FieldColorScheme = "color_scheme"
+	// FieldBookView holds the string denoting the book_view field in the database.
+	FieldBookView = "book_view"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -93,6 +95,7 @@ var Columns = []string{
 	FieldMotion,
 	FieldTheme,
 	FieldColorScheme,
+	FieldBookView,
 	FieldInterfaceLanguage,
 }
 
@@ -229,6 +232,18 @@ func ColorSchemeValidator(cs display.ColorScheme) error {
 	}
 }
 
+const DefaultBookView display.BookView = "front"
+
+// BookViewValidator is a validator for the "book_view" field enum values. It is called by the builders before save.
+func BookViewValidator(bv display.BookView) error {
+	switch bv {
+	case "front", "above", "above_turned", "side", "side_perspective":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for book_view field: %q", bv)
+	}
+}
+
 // OrderOption defines the ordering options for the UserSettings queries.
 type OrderOption func(*sql.Selector)
 
@@ -325,6 +340,11 @@ func ByTheme(opts ...sql.OrderTermOption) OrderOption {
 // ByColorScheme orders the results by the color_scheme field.
 func ByColorScheme(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldColorScheme, opts...).ToFunc()
+}
+
+// ByBookView orders the results by the book_view field.
+func ByBookView(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBookView, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

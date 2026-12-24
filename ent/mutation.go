@@ -15398,6 +15398,8 @@ type FileMutation struct {
 	size             *int64
 	addsize          *int64
 	media_type       *string
+	pages            *int
+	addpages         *int
 	clearedFields    map[string]struct{}
 	documents        map[uuid.UUID]struct{}
 	removeddocuments map[uuid.UUID]struct{}
@@ -15747,6 +15749,76 @@ func (m *FileMutation) ResetMediaType() {
 	m.media_type = nil
 }
 
+// SetPages sets the "pages" field.
+func (m *FileMutation) SetPages(i int) {
+	m.pages = &i
+	m.addpages = nil
+}
+
+// Pages returns the value of the "pages" field in the mutation.
+func (m *FileMutation) Pages() (r int, exists bool) {
+	v := m.pages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPages returns the old "pages" field's value of the File entity.
+// If the File object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileMutation) OldPages(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPages is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPages requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPages: %w", err)
+	}
+	return oldValue.Pages, nil
+}
+
+// AddPages adds i to the "pages" field.
+func (m *FileMutation) AddPages(i int) {
+	if m.addpages != nil {
+		*m.addpages += i
+	} else {
+		m.addpages = &i
+	}
+}
+
+// AddedPages returns the value that was added to the "pages" field in this mutation.
+func (m *FileMutation) AddedPages() (r int, exists bool) {
+	v := m.addpages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearPages clears the value of the "pages" field.
+func (m *FileMutation) ClearPages() {
+	m.pages = nil
+	m.addpages = nil
+	m.clearedFields[file.FieldPages] = struct{}{}
+}
+
+// PagesCleared returns if the "pages" field was cleared in this mutation.
+func (m *FileMutation) PagesCleared() bool {
+	_, ok := m.clearedFields[file.FieldPages]
+	return ok
+}
+
+// ResetPages resets all changes to the "pages" field.
+func (m *FileMutation) ResetPages() {
+	m.pages = nil
+	m.addpages = nil
+	delete(m.clearedFields, file.FieldPages)
+}
+
 // AddDocumentIDs adds the "documents" edge to the Document entity by ids.
 func (m *FileMutation) AddDocumentIDs(ids ...uuid.UUID) {
 	if m.documents == nil {
@@ -15835,7 +15907,7 @@ func (m *FileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *FileMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, file.FieldCreatedAt)
 	}
@@ -15853,6 +15925,9 @@ func (m *FileMutation) Fields() []string {
 	}
 	if m.media_type != nil {
 		fields = append(fields, file.FieldMediaType)
+	}
+	if m.pages != nil {
+		fields = append(fields, file.FieldPages)
 	}
 	return fields
 }
@@ -15874,6 +15949,8 @@ func (m *FileMutation) Field(name string) (ent.Value, bool) {
 		return m.Size()
 	case file.FieldMediaType:
 		return m.MediaType()
+	case file.FieldPages:
+		return m.Pages()
 	}
 	return nil, false
 }
@@ -15895,6 +15972,8 @@ func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSize(ctx)
 	case file.FieldMediaType:
 		return m.OldMediaType(ctx)
+	case file.FieldPages:
+		return m.OldPages(ctx)
 	}
 	return nil, fmt.Errorf("unknown File field %s", name)
 }
@@ -15946,6 +16025,13 @@ func (m *FileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMediaType(v)
 		return nil
+	case file.FieldPages:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPages(v)
+		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
 }
@@ -15957,6 +16043,9 @@ func (m *FileMutation) AddedFields() []string {
 	if m.addsize != nil {
 		fields = append(fields, file.FieldSize)
 	}
+	if m.addpages != nil {
+		fields = append(fields, file.FieldPages)
+	}
 	return fields
 }
 
@@ -15967,6 +16056,8 @@ func (m *FileMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case file.FieldSize:
 		return m.AddedSize()
+	case file.FieldPages:
+		return m.AddedPages()
 	}
 	return nil, false
 }
@@ -15983,6 +16074,13 @@ func (m *FileMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSize(v)
 		return nil
+	case file.FieldPages:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPages(v)
+		return nil
 	}
 	return fmt.Errorf("unknown File numeric field %s", name)
 }
@@ -15990,7 +16088,11 @@ func (m *FileMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *FileMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(file.FieldPages) {
+		fields = append(fields, file.FieldPages)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -16003,6 +16105,11 @@ func (m *FileMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *FileMutation) ClearField(name string) error {
+	switch name {
+	case file.FieldPages:
+		m.ClearPages()
+		return nil
+	}
 	return fmt.Errorf("unknown File nullable field %s", name)
 }
 
@@ -16027,6 +16134,9 @@ func (m *FileMutation) ResetField(name string) error {
 		return nil
 	case file.FieldMediaType:
 		m.ResetMediaType()
+		return nil
+	case file.FieldPages:
+		m.ResetPages()
 		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
@@ -30469,6 +30579,7 @@ type UserSettingsMutation struct {
 	motion                               *display.Motion
 	theme                                *display.Theme
 	color_scheme                         *display.ColorScheme
+	book_view                            *display.BookView
 	interface_language                   *string
 	clearedFields                        map[string]struct{}
 	user                                 *uuid.UUID
@@ -31347,6 +31458,42 @@ func (m *UserSettingsMutation) ResetColorScheme() {
 	m.color_scheme = nil
 }
 
+// SetBookView sets the "book_view" field.
+func (m *UserSettingsMutation) SetBookView(dv display.BookView) {
+	m.book_view = &dv
+}
+
+// BookView returns the value of the "book_view" field in the mutation.
+func (m *UserSettingsMutation) BookView() (r display.BookView, exists bool) {
+	v := m.book_view
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBookView returns the old "book_view" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldBookView(ctx context.Context) (v display.BookView, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBookView is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBookView requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBookView: %w", err)
+	}
+	return oldValue.BookView, nil
+}
+
+// ResetBookView resets all changes to the "book_view" field.
+func (m *UserSettingsMutation) ResetBookView() {
+	m.book_view = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -31457,7 +31604,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -31515,6 +31662,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.color_scheme != nil {
 		fields = append(fields, usersettings.FieldColorScheme)
 	}
+	if m.book_view != nil {
+		fields = append(fields, usersettings.FieldBookView)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -31564,6 +31714,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.Theme()
 	case usersettings.FieldColorScheme:
 		return m.ColorScheme()
+	case usersettings.FieldBookView:
+		return m.BookView()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -31613,6 +31765,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldTheme(ctx)
 	case usersettings.FieldColorScheme:
 		return m.OldColorScheme(ctx)
+	case usersettings.FieldBookView:
+		return m.OldBookView(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -31756,6 +31910,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetColorScheme(v)
+		return nil
+	case usersettings.FieldBookView:
+		v, ok := value.(display.BookView)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBookView(v)
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
@@ -31923,6 +32084,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldColorScheme:
 		m.ResetColorScheme()
+		return nil
+	case usersettings.FieldBookView:
+		m.ResetBookView()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()

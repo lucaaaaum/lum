@@ -74,6 +74,20 @@ func (_c *FileCreate) SetMediaType(v string) *FileCreate {
 	return _c
 }
 
+// SetPages sets the "pages" field.
+func (_c *FileCreate) SetPages(v int) *FileCreate {
+	_c.mutation.SetPages(v)
+	return _c
+}
+
+// SetNillablePages sets the "pages" field if the given value is not nil.
+func (_c *FileCreate) SetNillablePages(v *int) *FileCreate {
+	if v != nil {
+		_c.SetPages(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *FileCreate) SetID(v uuid.UUID) *FileCreate {
 	_c.mutation.SetID(v)
@@ -192,6 +206,11 @@ func (_c *FileCreate) check() error {
 			return &ValidationError{Name: "media_type", err: fmt.Errorf(`ent: validator failed for field "File.media_type": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Pages(); ok {
+		if err := file.PagesValidator(v); err != nil {
+			return &ValidationError{Name: "pages", err: fmt.Errorf(`ent: validator failed for field "File.pages": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -250,6 +269,10 @@ func (_c *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MediaType(); ok {
 		_spec.SetField(file.FieldMediaType, field.TypeString, value)
 		_node.MediaType = value
+	}
+	if value, ok := _c.mutation.Pages(); ok {
+		_spec.SetField(file.FieldPages, field.TypeInt, value)
+		_node.Pages = &value
 	}
 	if nodes := _c.mutation.DocumentsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

@@ -293,6 +293,11 @@
 /* A row of cards stands on a strip of folder board, the tabs' own stock, folded up under it. */
 :root[data-theme='desk'] {
 	--shelf-board: 0.375rem;
+	--shelf-top: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--tab), black 28%),
+		color-mix(in srgb, var(--tab), black 6%)
+	);
 }
 
 [data-theme='desk'] [data-slot='shelf-board'] {

@@ -28,6 +28,23 @@ type Publication struct {
 	Resources       []Resource
 }
 
+// charactersPerPage is about what a page of a printed novel holds.
+const charactersPerPage = 1800
+
+// Pages is how many pages the publication would have in print, so a book can
+// be drawn as thick as it is: the pages themselves of a fixed layout, and an
+// estimate from the text of a reflowable one, whose every unit starts a page.
+func (p *Publication) Pages() int {
+	if p.Layout == LayoutFixed {
+		return len(p.ReadingOrder)
+	}
+	pages := 0
+	for _, unit := range p.ReadingOrder {
+		pages += max(1, (unit.Characters+charactersPerPage-1)/charactersPerPage)
+	}
+	return pages
+}
+
 // Layout tells whether the units reflow to the reader's settings or keep the
 // page their author laid out (EPUB's rendition:layout).
 type Layout string

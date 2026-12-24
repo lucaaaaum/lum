@@ -1728,6 +1728,11 @@
             "description": "IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip",
             "type": "string"
           },
+          "pages": {
+            "description": "How many pages the contents would have in print: those of a PDF or another fixed layout, or an estimate from the text; absent until lum counts them, soon after the upload, or when it cannot",
+            "format": "int64",
+            "type": "integer"
+          },
           "size": {
             "description": "Size of the file in bytes",
             "format": "int64",
@@ -3980,6 +3985,17 @@
             "readOnly": true,
             "type": "string"
           },
+          "book_view": {
+            "description": "The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective",
+            "enum": [
+              "front",
+              "above",
+              "above_turned",
+              "side",
+              "side_perspective"
+            ],
+            "type": "string"
+          },
           "color_scheme": {
             "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
             "enum": [
@@ -4108,7 +4124,8 @@
           "shortcut_keys",
           "motion",
           "theme",
-          "color_scheme"
+          "color_scheme",
+          "book_view"
         ],
         "type": "object"
       },
@@ -4980,6 +4997,17 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "book_view": {
+            "description": "The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective",
+            "enum": [
+              "front",
+              "above",
+              "above_turned",
+              "side",
+              "side_perspective"
+            ],
             "type": "string"
           },
           "color_scheme": {

@@ -338,6 +338,11 @@
 - [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [x] The angle the books on a shelf are seen from, as a user setting: from the front, from above, from above and turned, and from the side with or without perspective, with the shelf at the same angle (DESIGN.md R125).
+- [x] Books as thick as their pages make them (DESIGN.md R125).
+- [ ] The page count of the printed edition from the external catalogs, before the one counted from the file.
+- [ ] Default angle of the books, as an instance setting.
+- [ ] Books bound on the right, for scripts read from right to left, turned the other way (DESIGN.md R125).
 - [x] One shelf under each row of books, from wall to wall of the case, in every theme (DESIGN.md R95, R107).
 - [x] Text on a panel or label of the theme's material, never straight on its background (DESIGN.md R109).
 - [x] The page of the reader in its profile's color whatever the book paints itself.

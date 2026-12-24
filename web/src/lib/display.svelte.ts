@@ -1,10 +1,11 @@
 /**
- * How the interface draws itself for the user: the theme, the motion and the
- * light or dark scheme they asked for, else the device's motion and scheme.
+ * How the interface draws itself for the user: the theme, the angle of the
+ * books, the motion and the light or dark scheme they asked for, else the device's motion and scheme.
  */
 export type Motion = 'system' | 'reduce' | 'full';
 export type Theme = 'paper' | 'desk' | 'cabinet' | 'plain';
 export type ColorScheme = 'system' | 'light' | 'dark';
+export type BookView = 'front' | 'above' | 'above_turned' | 'side' | 'side_perspective';
 
 const themes: Theme[] = ['paper', 'desk', 'cabinet', 'plain'];
 // The account's theme kept on the device, so the next load opens in it
@@ -25,10 +26,25 @@ function rememberedScheme(): ColorScheme {
 	return scheme && schemes.includes(scheme) ? scheme : 'system';
 }
 
-export const display = $state<{ motion: Motion; theme: Theme; colorScheme: ColorScheme }>({
+const bookViews: BookView[] = ['front', 'above', 'above_turned', 'side', 'side_perspective'];
+// The account's view of the books kept on the device, for the same reason as its theme.
+const storedBookView = 'lum.book-view';
+
+function rememberedBookView(): BookView {
+	const view = localStorage.getItem(storedBookView) as BookView | null;
+	return view && bookViews.includes(view) ? view : 'front';
+}
+
+export const display = $state<{
+	motion: Motion;
+	theme: Theme;
+	colorScheme: ColorScheme;
+	bookView: BookView;
+}>({
 	motion: 'system',
 	theme: rememberedTheme(),
-	colorScheme: rememberedScheme()
+	colorScheme: rememberedScheme(),
+	bookView: rememberedBookView()
 });
 
 /** Draws the interface in the account's theme, now and on the next load. */
@@ -43,6 +59,12 @@ export function showColorScheme(scheme: ColorScheme) {
 	localStorage.setItem(storedScheme, scheme);
 }
 
+/** Shows the books on the shelves from where the account asks, now and on the next load. */
+export function showBookView(view: BookView) {
+	display.bookView = view;
+	localStorage.setItem(storedBookView, view);
+}
+
 function matches(query: string, onchange: () => void): () => boolean {
 	const media = window.matchMedia(query);
 	media.addEventListener('change', onchange);
@@ -50,7 +72,7 @@ function matches(query: string, onchange: () => void): () => boolean {
 }
 
 /**
- * Keeps the root's `data-theme`, its `data-motion` (`reduce` or `full`) and
+ * Keeps the root's `data-theme`, its `data-book-view`, its `data-motion` (`reduce` or `full`) and
  * its `dark` class in step with the user's choices and the device's
  * settings, for the root layout to call once. The `motion-reduce:` and
  * `motion-safe:` variants follow `data-motion`, and `dark:` the class, not
@@ -63,6 +85,7 @@ export function followDisplay(): () => void {
 		const reduce = display.motion === 'reduce' || (display.motion === 'system' && reduced());
 		root.dataset.motion = reduce ? 'reduce' : 'full';
 		root.dataset.theme = display.theme;
+		root.dataset.bookView = display.bookView;
 		const isDark = display.colorScheme === 'dark' || (display.colorScheme === 'system' && dark());
 		root.classList.toggle('dark', isDark);
 		root.style.colorScheme = isDark ? 'dark' : 'light';

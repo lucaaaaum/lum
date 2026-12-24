@@ -1,0 +1,192 @@
+/*
+ * The angle the books on a shelf are seen from (R125), set on the root as
+ * `data-book-view`. The book is a box of real faces turned as a whole, and the
+ * shelf shows the same faces as the books on it: its top when they are seen
+ * from above, its front alone when they are seen level. The layout is the same in every
+ * theme (R21), which only colors the paper and the shelf.
+ */
+:root {
+	--book-paper: #f1e8d6;
+	--book-paper-line: #cfc2a6;
+	--book-board: #8b8375;
+	--shelf-top: color-mix(in srgb, var(--border), transparent 55%);
+}
+
+:root.dark {
+	--book-paper: #c6bdab;
+	--book-paper-line: #a2977f;
+	--book-board: #5d574d;
+}
+
+[data-book-view='above'] {
+	--book-turn: rotateX(-18deg);
+	--shelf-front: 0.5rem;
+	--shelf-depth: 2rem;
+}
+
+[data-book-view='above_turned'] {
+	--book-turn: rotateX(-18deg) rotateY(-24deg);
+	--shelf-front: 1.125rem;
+	--shelf-depth: 2.75rem;
+}
+
+:is([data-book-view='side'], [data-book-view='side_perspective']) {
+	--book-turn: rotateY(-24deg);
+}
+
+/* Close to the eye, a little of the shelf's top shows even from the height of the books. */
+[data-book-view='side_perspective'] {
+	--shelf-front: 0.5rem;
+	--shelf-depth: 0.875rem;
+}
+
+/* The pages a turned book shows on its right are made room for on its left. */
+:is([data-book-view='above_turned'], [data-book-view='side'], [data-book-view='side_perspective']) {
+	--book-shift: -0.2;
+}
+
+[data-slot='standing-book'] {
+	container-type: inline-size;
+}
+
+:is(
+	[data-slot='book-shadow'],
+	[data-slot='book-back'],
+	[data-slot='book-fore-edge'],
+	[data-slot='book-head']
+) {
+	display: none;
+	position: absolute;
+	pointer-events: none;
+}
+
+:is([data-book-view='above'], [data-book-view='above_turned']) [data-slot='standing-book'] {
+	perspective: 2200px;
+	perspective-origin: 50% 40%;
+}
+
+[data-book-view='side_perspective'] [data-slot='standing-book'] {
+	perspective: 1100px;
+}
+
+:root:not([data-book-view='front']) {
+	[data-slot='book-body'] {
+		--depth: calc(var(--thickness) * 100cqi);
+		transform-style: preserve-3d;
+		transform-origin: 50% 100%;
+		transform: translateX(calc(var(--depth) * var(--book-shift, 0))) var(--book-turn);
+	}
+
+	/* The shadow falls on the shelf, not on the pages behind the cover. */
+	[data-slot='book-body'] > [data-slot='cover'] {
+		border-radius: 2px 4px 4px 2px;
+		box-shadow: none;
+		/* Smooths the slanted edges, which browsers otherwise draw in steps. */
+		outline: 1px solid transparent;
+	}
+
+	:is([data-slot='book-back'], [data-slot='book-fore-edge']) {
+		display: block;
+	}
+
+	[data-slot='book-back'] {
+		inset: 0;
+		border-radius: 2px;
+		background: var(--book-board);
+		transform: translateZ(calc(var(--depth) * -1));
+	}
+
+	/* The cloth goes on around the book, but in the plain theme, whose covers have none. */
+	&:not([data-theme='plain'])
+		[data-slot='book-body']:has(> [data-slot='cover'][data-drawn])
+		> [data-slot='book-back'] {
+		background: var(--cloth);
+	}
+
+	/* The pages stand a little inside the boards that cover them. */
+	[data-slot='book-fore-edge'] {
+		inset-block: 1px;
+		left: calc(100% - 2px);
+		width: var(--depth);
+		transform-origin: 0 0;
+		transform: translateZ(-1.5px) rotateY(90deg);
+		background:
+			linear-gradient(90deg, rgb(0 0 0 / 0.27), transparent 12% 88%, rgb(0 0 0 / 0.2)),
+			repeating-linear-gradient(90deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+	}
+}
+
+:is([data-book-view='above'], [data-book-view='above_turned']) {
+	[data-slot='book-head'] {
+		display: block;
+		inset-inline: 2px;
+		top: 1px;
+		height: var(--depth);
+		transform-origin: 0 0;
+		transform: translateZ(-1.5px) rotateX(-90deg);
+		background:
+			linear-gradient(0deg, rgb(0 0 0 / 0.2), transparent 14%),
+			repeating-linear-gradient(0deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+	}
+
+	[data-slot='book-shadow'] {
+		display: block;
+		inset-inline: 2px;
+		top: 100%;
+		height: var(--depth);
+		transform-origin: 0 0;
+		transform: rotateX(-90deg);
+		background: rgb(0 0 0 / 0.4);
+		box-shadow: 0 0 12px 6px rgb(0 0 0 / 0.4);
+	}
+}
+
+/* The books stand on the top of the shelf, back from its front, so none hangs over it. */
+:is(
+	[data-book-view='above'],
+	[data-book-view='above_turned'],
+	[data-book-view='side_perspective']
+) {
+	[data-slot='cover-stand'] {
+		margin-bottom: calc(1rem + var(--shelf-front));
+	}
+
+	[data-slot='shelf-board'] {
+		margin-top: var(--shelf-front);
+	}
+
+	[data-slot='shelf-board']::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		bottom: 100%;
+		height: var(--shelf-depth);
+		background: var(--shelf-top);
+	}
+}
+
+:is([data-book-view='side'], [data-book-view='side_perspective'])
+	[data-slot='standing-book']::before {
+	content: '';
+	position: absolute;
+	inset: auto -6px -3px 4%;
+	height: 8px;
+	background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent);
+}
+
+/* The plain theme draws the pages flat, without their lines (R123). */
+[data-theme='plain'] {
+	--book-paper-line: var(--book-paper);
+}
+
+@media (forced-colors: active) {
+	:is([data-slot='book-back'], [data-slot='book-fore-edge'], [data-slot='book-head']) {
+		border: 1px solid CanvasText;
+		background: Canvas !important;
+	}
+	[data-slot='book-shadow'],
+	[data-slot='standing-book']::before,
+	[data-slot='shelf-board']::before {
+		display: none !important;
+	}
+}

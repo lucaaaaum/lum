@@ -245,6 +245,11 @@
  */
 :root[data-theme='paper'] {
 	--shelf-board: 0.375rem;
+	--shelf-top: linear-gradient(180deg, #d9d5cb, #f4f1ea);
+}
+
+:root[data-theme='paper'].dark {
+	--shelf-top: linear-gradient(180deg, #2b2925, #3d3a34);
 }
 
 /* The page's content is the case, and its shelves end where the bar above them does (R107). */

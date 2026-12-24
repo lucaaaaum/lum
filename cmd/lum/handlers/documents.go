@@ -47,17 +47,20 @@ type DocumentsHandler struct {
 	// enqueueLookup schedules the lookup of a Manifestation in the external
 	// sources.
 	enqueueLookup func(context.Context, uuid.UUID) error
+	// enqueuePageCount schedules the count of a File's pages.
+	enqueuePageCount func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
-		uow:            uow,
-		storageService: storageService,
-		formats:        formats,
-		finders:        finders,
-		maxUploadSize:  maxUploadSize,
-		configured:     configured,
-		enqueueLookup:  enqueueLookup,
+		uow:              uow,
+		storageService:   storageService,
+		formats:          formats,
+		finders:          finders,
+		maxUploadSize:    maxUploadSize,
+		configured:       configured,
+		enqueueLookup:    enqueueLookup,
+		enqueuePageCount: enqueuePageCount,
 	}
 }
 
@@ -265,6 +268,9 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 			Save(ctx)
 		if err != nil {
 			return nil, err
+		}
+		if err := h.enqueuePageCount(ctx, file.ID); err != nil {
+			return nil, fmt.Errorf("scheduling the page count: %w", err)
 		}
 	}
 

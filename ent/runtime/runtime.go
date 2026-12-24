@@ -979,6 +979,10 @@ func init() {
 			return nil
 		}
 	}()
+	// fileDescPages is the schema descriptor for pages field.
+	fileDescPages := fileFields[4].Descriptor()
+	// file.PagesValidator is a validator for the "pages" field. It is called by the builders before save.
+	file.PagesValidator = fileDescPages.Validators[0].(func(int) error)
 	// fileDescID is the schema descriptor for id field.
 	fileDescID := fileMixinFields0[0].Descriptor()
 	// file.DefaultID holds the default value on creation for the id field.
@@ -1729,7 +1733,7 @@ func init() {
 	// usersettings.DefaultSingleKeyShortcuts holds the default value on creation for the single_key_shortcuts field.
 	usersettings.DefaultSingleKeyShortcuts = usersettingsDescSingleKeyShortcuts.Default.(bool)
 	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
-	usersettingsDescInterfaceLanguage := usersettingsFields[17].Descriptor()
+	usersettingsDescInterfaceLanguage := usersettingsFields[18].Descriptor()
 	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	usersettings.InterfaceLanguageValidator = func() func(string) error {
 		validators := usersettingsDescInterfaceLanguage.Validators
