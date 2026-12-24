@@ -5,6 +5,8 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+
+	"lum/internal/domain/documents"
 )
 
 // Work holds the schema definition for the Work entity.
@@ -35,6 +37,8 @@ func (Work) Fields() []ent.Field {
 		// ("Hobbit, The"); the role of MARC nonfiling characters. Falls back to title.
 		field.String("sort_title").MaxLen(titleMaxLen).Optional(),
 		field.String("description").MaxLen(4000).Optional(),
+		// Where the description came from; unset when lum did not record it.
+		field.String("description_source").GoType(documents.DescriptionSource("")).Optional(),
 		field.String("origin_country_id").MaxLen(2).Optional().Nillable(),
 		field.String("original_language").
 			MaxLen(languageTagMaxLen).

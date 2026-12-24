@@ -48,6 +48,16 @@ func (MetadataSourceName) Values() []string {
 	return []string{string(MetadataSourceOpenLibrary)}
 }
 
+// DescriptionSource is where the text that tells what a book is about came
+// from: its own file, or an external catalog.
+type DescriptionSource string
+
+const DescriptionFromFile DescriptionSource = "file"
+
+func (DescriptionSource) Values() []string {
+	return append([]string{string(DescriptionFromFile)}, MetadataSourceName("").Values()...)
+}
+
 // MetadataSource looks a publication up in an external catalog, such as Open
 // Library, to fill in what a file leaves out. It returns ErrNotFound when the
 // catalog has no such publication, which no retry will change.
@@ -75,11 +85,15 @@ type Metadata struct {
 	Date         string
 	Identifiers  []Identifier
 	Description  string
+	// DescriptionSource and WorkDescriptionSource say where each text came
+	// from, so the interface can name it.
+	DescriptionSource DescriptionSource
 	// OriginDate is when the Work was created or first published, and
 	// WorkDescription describes the Work rather than this edition. Files
 	// carry neither; external sources do.
-	OriginDate      string
-	WorkDescription string
+	OriginDate            string
+	WorkDescription       string
+	WorkDescriptionSource DescriptionSource
 	// Accessibility is what the file says about how it can be read; external
 	// sources say nothing of it.
 	Accessibility Accessibility
@@ -146,12 +160,14 @@ func (m *Metadata) FillMissingProperties(other Metadata) {
 	}
 	if m.Description == "" {
 		m.Description = other.Description
+		m.DescriptionSource = other.DescriptionSource
 	}
 	if m.OriginDate == "" {
 		m.OriginDate = other.OriginDate
 	}
 	if m.WorkDescription == "" {
 		m.WorkDescription = other.WorkDescription
+		m.WorkDescriptionSource = other.WorkDescriptionSource
 	}
 }
 
@@ -176,9 +192,9 @@ func (m *Metadata) CleanAndFormat() {
 	m.Publisher = cleanText(m.Publisher)
 	m.Date = cleanDate(m.Date)
 	m.Identifiers = cleanIdentifiers(m.Identifiers)
-	m.Description = strings.TrimSpace(m.Description)
+	m.Description = PlainText(m.Description)
 	m.OriginDate = cleanDate(m.OriginDate)
-	m.WorkDescription = strings.TrimSpace(m.WorkDescription)
+	m.WorkDescription = PlainText(m.WorkDescription)
 	m.Accessibility.Clean()
 }
 

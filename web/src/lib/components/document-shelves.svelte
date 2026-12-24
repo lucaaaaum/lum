@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { Plus } from '@lucide/svelte';
@@ -101,7 +102,7 @@
 		</p>
 	{/if}
 	<Button variant="outline" size="sm" class="justify-self-start" onclick={() => (creating = true)}>
-		<Plus />{m.shelf_new()}
+		<Plus /><SteadyLabel label={m.shelf_new()} />
 	</Button>
 	{#if change.error}
 		<Alert.Root variant="destructive">

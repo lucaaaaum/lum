@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { Highlighter, Merge, NotebookPen } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
@@ -262,7 +263,7 @@
 								disabled={regroup.isPending || merge.isPending}
 								onclick={() => merge.mutate()}
 							>
-								<Merge />{m.annotation_merge()}
+								<Merge /><SteadyLabel label={m.annotation_merge()} />
 							</Button>
 						{:else}
 							<ul class="-mx-1.5 grid gap-1">
@@ -285,10 +286,10 @@
 					disabled={highlight.isPending}
 					onclick={() => highlight.mutate({ target })}
 				>
-					<Highlighter />{m.annotation_highlight()}
+					<Highlighter /><SteadyLabel label={m.annotation_highlight()} />
 				</Button>
 				<Button size="sm" variant="ghost" disabled={highlight.isPending} onclick={onwrite}>
-					<NotebookPen />{m.annotation_write_note()}
+					<NotebookPen /><SteadyLabel label={m.annotation_write_note()} />
 				</Button>
 			</div>
 			<div class="mt-3 w-[min(22rem,calc(100vw-3rem))] border-t pt-3">

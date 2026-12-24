@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { ariaKeys } from '#lib/shortcuts.svelte.js';
 	import { createQueries, createQuery } from '@tanstack/svelte-query';
 	import { ListFilter, Search, X } from '@lucide/svelte';
@@ -103,7 +104,7 @@
 			/>
 		</div>
 		<Button variant="outline" onclick={() => (open = true)}>
-			<ListFilter />{m.filters()}
+			<ListFilter /><SteadyLabel label={m.filters()} />
 			{#if chips.length > 0}
 				<Badge class="ml-0.5 h-5 min-w-5 px-1 tabular-nums">{chips.length}</Badge>
 			{/if}
@@ -129,7 +130,7 @@
 			{/each}
 			<li>
 				<Button variant="ghost" size="sm" onclick={() => onchange({ q: filters.q })}>
-					{m.filters_clear()}
+					<SteadyLabel label={m.filters_clear()} />
 				</Button>
 			</li>
 		</ul>
@@ -144,7 +145,7 @@
 		{onclick}
 		class="font-normal"
 	>
-		{label}
+		<SteadyLabel {label} />
 	</Button>
 {/snippet}
 
@@ -177,7 +178,7 @@
 					/>
 					{#if filters.min_rating}
 						<Button variant="ghost" size="sm" onclick={() => set({ min_rating: undefined })}>
-							{m.filter_any()}
+							<SteadyLabel label={m.filter_any()} />
 						</Button>
 					{/if}
 				</div>

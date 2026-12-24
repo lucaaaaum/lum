@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { X } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { describe } from '#lib/api/errors.js';
@@ -55,7 +56,7 @@
 							aria-pressed={reading.status === status}
 							onclick={() => chose(status)}
 						>
-							{statusLabel(status)}
+							<SteadyLabel label={statusLabel(status)} />
 						</Button>
 					{/each}
 				</div>

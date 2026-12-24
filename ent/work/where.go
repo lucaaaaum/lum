@@ -4,6 +4,7 @@ package work
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/documents"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -99,6 +100,12 @@ func SortTitle(v string) predicate.Work {
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.Work {
 	return predicate.Work(sql.FieldEQ(FieldDescription, v))
+}
+
+// DescriptionSource applies equality check predicate on the "description_source" field. It's identical to DescriptionSourceEQ.
+func DescriptionSource(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldEQ(FieldDescriptionSource, vc))
 }
 
 // OriginCountryID applies equality check predicate on the "origin_country_id" field. It's identical to OriginCountryIDEQ.
@@ -679,6 +686,100 @@ func DescriptionEqualFold(v string) predicate.Work {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Work {
 	return predicate.Work(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// DescriptionSourceEQ applies the EQ predicate on the "description_source" field.
+func DescriptionSourceEQ(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldEQ(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceNEQ applies the NEQ predicate on the "description_source" field.
+func DescriptionSourceNEQ(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldNEQ(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceIn applies the In predicate on the "description_source" field.
+func DescriptionSourceIn(vs ...documents.DescriptionSource) predicate.Work {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = string(vs[i])
+	}
+	return predicate.Work(sql.FieldIn(FieldDescriptionSource, v...))
+}
+
+// DescriptionSourceNotIn applies the NotIn predicate on the "description_source" field.
+func DescriptionSourceNotIn(vs ...documents.DescriptionSource) predicate.Work {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = string(vs[i])
+	}
+	return predicate.Work(sql.FieldNotIn(FieldDescriptionSource, v...))
+}
+
+// DescriptionSourceGT applies the GT predicate on the "description_source" field.
+func DescriptionSourceGT(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldGT(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceGTE applies the GTE predicate on the "description_source" field.
+func DescriptionSourceGTE(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldGTE(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceLT applies the LT predicate on the "description_source" field.
+func DescriptionSourceLT(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldLT(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceLTE applies the LTE predicate on the "description_source" field.
+func DescriptionSourceLTE(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldLTE(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceContains applies the Contains predicate on the "description_source" field.
+func DescriptionSourceContains(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldContains(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceHasPrefix applies the HasPrefix predicate on the "description_source" field.
+func DescriptionSourceHasPrefix(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldHasPrefix(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceHasSuffix applies the HasSuffix predicate on the "description_source" field.
+func DescriptionSourceHasSuffix(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldHasSuffix(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceIsNil applies the IsNil predicate on the "description_source" field.
+func DescriptionSourceIsNil() predicate.Work {
+	return predicate.Work(sql.FieldIsNull(FieldDescriptionSource))
+}
+
+// DescriptionSourceNotNil applies the NotNil predicate on the "description_source" field.
+func DescriptionSourceNotNil() predicate.Work {
+	return predicate.Work(sql.FieldNotNull(FieldDescriptionSource))
+}
+
+// DescriptionSourceEqualFold applies the EqualFold predicate on the "description_source" field.
+func DescriptionSourceEqualFold(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldEqualFold(FieldDescriptionSource, vc))
+}
+
+// DescriptionSourceContainsFold applies the ContainsFold predicate on the "description_source" field.
+func DescriptionSourceContainsFold(v documents.DescriptionSource) predicate.Work {
+	vc := string(v)
+	return predicate.Work(sql.FieldContainsFold(FieldDescriptionSource, vc))
 }
 
 // OriginCountryIDEQ applies the EQ predicate on the "origin_country_id" field.

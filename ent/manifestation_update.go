@@ -261,6 +261,26 @@ func (_u *ManifestationUpdate) ClearDescription() *ManifestationUpdate {
 	return _u
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (_u *ManifestationUpdate) SetDescriptionSource(v documents.DescriptionSource) *ManifestationUpdate {
+	_u.mutation.SetDescriptionSource(v)
+	return _u
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_u *ManifestationUpdate) SetNillableDescriptionSource(v *documents.DescriptionSource) *ManifestationUpdate {
+	if v != nil {
+		_u.SetDescriptionSource(*v)
+	}
+	return _u
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (_u *ManifestationUpdate) ClearDescriptionSource() *ManifestationUpdate {
+	_u.mutation.ClearDescriptionSource()
+	return _u
+}
+
 // SetFormat sets the "format" field.
 func (_u *ManifestationUpdate) SetFormat(v string) *ManifestationUpdate {
 	_u.mutation.SetFormat(v)
@@ -674,6 +694,12 @@ func (_u *ManifestationUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(manifestation.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.DescriptionSource(); ok {
+		_spec.SetField(manifestation.FieldDescriptionSource, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionSourceCleared() {
+		_spec.ClearField(manifestation.FieldDescriptionSource, field.TypeString)
 	}
 	if value, ok := _u.mutation.Format(); ok {
 		_spec.SetField(manifestation.FieldFormat, field.TypeString, value)
@@ -1123,6 +1149,26 @@ func (_u *ManifestationUpdateOne) ClearDescription() *ManifestationUpdateOne {
 	return _u
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (_u *ManifestationUpdateOne) SetDescriptionSource(v documents.DescriptionSource) *ManifestationUpdateOne {
+	_u.mutation.SetDescriptionSource(v)
+	return _u
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_u *ManifestationUpdateOne) SetNillableDescriptionSource(v *documents.DescriptionSource) *ManifestationUpdateOne {
+	if v != nil {
+		_u.SetDescriptionSource(*v)
+	}
+	return _u
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (_u *ManifestationUpdateOne) ClearDescriptionSource() *ManifestationUpdateOne {
+	_u.mutation.ClearDescriptionSource()
+	return _u
+}
+
 // SetFormat sets the "format" field.
 func (_u *ManifestationUpdateOne) SetFormat(v string) *ManifestationUpdateOne {
 	_u.mutation.SetFormat(v)
@@ -1566,6 +1612,12 @@ func (_u *ManifestationUpdateOne) sqlSave(ctx context.Context) (_node *Manifesta
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(manifestation.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.DescriptionSource(); ok {
+		_spec.SetField(manifestation.FieldDescriptionSource, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionSourceCleared() {
+		_spec.ClearField(manifestation.FieldDescriptionSource, field.TypeString)
 	}
 	if value, ok := _u.mutation.Format(); ok {
 		_spec.SetField(manifestation.FieldFormat, field.TypeString, value)

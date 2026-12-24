@@ -1,6 +1,8 @@
 <!-- @component What others see of a document and of how the user reads it, and its removal. Each change is saved at once. -->
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
+	import { StickyNote } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import { publicSettingsQuery } from '#lib/api/queries.js';
 	import DocumentRemoval from '#lib/components/document-removal.svelte';
@@ -8,7 +10,9 @@
 	import ReadingVisibility from '#lib/components/reading-visibility.svelte';
 	import SelectField from '#lib/components/select-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
+	import OwnerNoteDialog from '#lib/components/owner-note-dialog.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { type Document, type DocumentChanges, updateDocument } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Reading } from '#lib/readings.js';
@@ -25,6 +29,8 @@
 		reading?: Reading;
 		instance: string;
 	} = $props();
+
+	let noting = $state(false);
 
 	const publicSettings = createQuery(publicSettingsQuery);
 	const update = createMutation(() => ({
@@ -71,6 +77,16 @@
 			{describe(update.error, instance)}
 		</Alert.Description>
 	</Alert.Root>
+{/if}
+{#if owned && !document.owner_note}
+	<div class="grid max-w-md justify-items-start gap-2">
+		<h3 class="text-sm font-medium">{m.owner_note()}</h3>
+		<p class="text-sm text-muted-foreground">{m.owner_note_hint()}</p>
+		<Button variant="outline" onclick={() => (noting = true)}>
+			<StickyNote aria-hidden="true" /><SteadyLabel label={m.owner_note_add()} />
+		</Button>
+	</div>
+	<OwnerNoteDialog bind:open={noting} {document} {instance} />
 {/if}
 {#if owned}
 	<DocumentRemoval {document} {instance} />

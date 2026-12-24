@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SteadyText from '#lib/components/steady-text.svelte';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -162,15 +164,15 @@
 					{#if shown.description || biography}
 						<section class="grid gap-3" aria-labelledby="biography">
 							<h2 id="biography" class="text-lg font-medium">{m.agent_biography()}</h2>
-							<div class="grid max-w-prose gap-2">
+							<div class="grid max-w-[40rem] gap-2">
 								{#if shown.description}
 									{#each paragraphsOf(shown.description) as paragraph, index (index)}
-										<p class="leading-relaxed">{paragraph}</p>
+										<p class="leading-relaxed"><SteadyText text={paragraph} /></p>
 									{/each}
 								{:else if biography}
 									<div class="grid gap-2" lang={biography.language}>
 										{#each paragraphsOf(biography.text) as paragraph, index (index)}
-											<p class="leading-relaxed">{paragraph}</p>
+											<p class="leading-relaxed"><SteadyText text={paragraph} /></p>
 										{/each}
 									</div>
 									<p class="text-xs text-muted-foreground">{@render credit(biography.credit)}</p>
@@ -182,12 +184,12 @@
 					{#if quote}
 						<section class="grid gap-3 border-t pt-6" aria-labelledby="quote">
 							<h2 id="quote" class="text-lg font-medium">{m.agent_quote()}</h2>
-							<figure class="grid max-w-prose gap-2">
+							<figure class="grid max-w-[40rem] gap-2">
 								<blockquote
 									class="border-l-2 border-current/30 pl-4 font-serif text-lg leading-relaxed italic"
 									lang={quote.language}
 								>
-									<p>{quote.text}</p>
+									<p><SteadyText text={quote.text} /></p>
 								</blockquote>
 								<figcaption class="text-xs text-muted-foreground">
 									— {shown.name} · {@render credit(quote.credit)}
@@ -204,7 +206,7 @@
 				<h2 id="works" data-slot="plate" class="text-lg font-medium">{m.agent_works()}</h2>
 				{#if total > 0}
 					<Button variant="outline" size="sm" href={documentsHref({ author_id: [shown.id] })}>
-						<LibraryBig />{m.agent_documents()}
+						<LibraryBig /><SteadyLabel label={m.agent_documents()} />
 					</Button>
 				{/if}
 			</div>

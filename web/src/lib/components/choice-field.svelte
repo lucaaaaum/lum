@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 
@@ -26,7 +27,9 @@
 >
 	<legend class={['text-sm font-medium', description ? 'mb-1' : 'mb-3']}>{legend}</legend>
 	{#if description}
-		<p id="{name}-description" class="text-sm text-muted-foreground">{description}</p>
+		<p id="{name}-description" class="text-sm text-muted-foreground">
+			<SteadyText text={description} />
+		</p>
 	{/if}
 	<RadioGroup.Root
 		bind:value={() => value, (chosen) => (value = chosen as T)}
@@ -39,7 +42,7 @@
 				<div class="grid gap-1">
 					<Label for="{name}-{option.value}" lang={option.lang}>{option.label}</Label>
 					{#if option.hint}
-						<p class="text-sm text-muted-foreground">{option.hint}</p>
+						<p class="text-sm text-muted-foreground"><SteadyText text={option.hint} /></p>
 					{/if}
 				</div>
 			</div>

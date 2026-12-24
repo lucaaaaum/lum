@@ -41,7 +41,7 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 	dom := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt-BR")).Id
 	iracema := uploadEPUB(t, api, machado, bookEPUB(t, "Iracema", "José de Alencar", "pt")).Id
 	sketch := uploadEPUB(t, api, machado, bookEPUB(t, "Sketch of the Analytical Engine", "Ada Lovelace", "en")).Id
-	pdf := upload(t, api, machado, map[string]string{"description": "Notas"}).Id
+	pdf := upload(t, api, machado, map[string]string{"owner_note": "Notas"}).Id
 	memorias := uploadEPUB(t, api, capitu, bookEPUB(t, "Memórias Póstumas de Brás Cubas", "Machado de Assis", "pt-BR")).Id
 	expectStatus(t, api.Patch("/documents/"+memorias, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
 	uploadEPUB(t, api, capitu, bookEPUB(t, "Diário", "Capitu", "pt-BR"))

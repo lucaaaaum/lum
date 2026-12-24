@@ -104,7 +104,7 @@ func TestAnAllowingInstanceLetsEveryoneWhoSeesTheDocumentDownload(t *testing.T) 
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public", "downloadable": "false"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public", "downloadable": "false"})
 	if doc.Downloadable {
 		t.Error("downloadable = true, want the upload's choice kept for a later owner_choice")
 	}

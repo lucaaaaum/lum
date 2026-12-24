@@ -10,6 +10,7 @@ import (
 	"lum/ent/expression"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/documents"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -138,6 +139,20 @@ func (_c *WorkCreate) SetDescription(v string) *WorkCreate {
 func (_c *WorkCreate) SetNillableDescription(v *string) *WorkCreate {
 	if v != nil {
 		_c.SetDescription(*v)
+	}
+	return _c
+}
+
+// SetDescriptionSource sets the "description_source" field.
+func (_c *WorkCreate) SetDescriptionSource(v documents.DescriptionSource) *WorkCreate {
+	_c.mutation.SetDescriptionSource(v)
+	return _c
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_c *WorkCreate) SetNillableDescriptionSource(v *documents.DescriptionSource) *WorkCreate {
+	if v != nil {
+		_c.SetDescriptionSource(*v)
 	}
 	return _c
 }
@@ -401,6 +416,10 @@ func (_c *WorkCreate) createSpec() (*Work, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(work.FieldDescription, field.TypeString, value)
 		_node.Description = value
+	}
+	if value, ok := _c.mutation.DescriptionSource(); ok {
+		_spec.SetField(work.FieldDescriptionSource, field.TypeString, value)
+		_node.DescriptionSource = value
 	}
 	if value, ok := _c.mutation.OriginalLanguage(); ok {
 		_spec.SetField(work.FieldOriginalLanguage, field.TypeString, value)

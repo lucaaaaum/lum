@@ -1,6 +1,7 @@
 <!-- @component What a screen's text is written on: a sheet of the theme's own material, so nothing is read straight off its background. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import SteadyText from '#lib/components/steady-text.svelte';
 
 	let {
 		title,
@@ -29,7 +30,7 @@
 		<div class="grid gap-1">
 			<h2 {id} class="text-lg font-medium">{title}</h2>
 			{#if description}
-				<p class="text-sm text-muted-foreground">{description}</p>
+				<p class="text-sm text-muted-foreground"><SteadyText text={description} /></p>
 			{/if}
 		</div>
 	{/if}

@@ -161,11 +161,16 @@ type userBody struct {
 
 type documentBody struct {
 	Id           string
-	Description  string
+	OwnerNote    string `json:"owner_note"`
+	Summaries    []summaryTextBody
 	OwnerId      string `json:"owner_id"`
 	Visibility   string
 	Downloadable bool
 	CanDownload  bool `json:"can_download"`
+}
+
+type summaryTextBody struct {
+	Text, About, Source string
 }
 
 type page[T any] struct {
@@ -323,7 +328,7 @@ func upload(t *testing.T, api humatest.TestAPI, header string, fields map[string
 	if err != nil {
 		t.Fatal(err)
 	}
-	part.Write([]byte("%PDF-1.4\n" + fields["description"] + "\n%%EOF\n"))
+	part.Write([]byte("%PDF-1.4\n" + fields["owner_note"] + "\n%%EOF\n"))
 	form.Close()
 
 	response := api.Post("/documents", header, "Content-Type: "+form.FormDataContentType(), &body)
@@ -337,7 +342,7 @@ func TestAPrivateDocumentIsSeenByItsOwnerAlone(t *testing.T) {
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
 
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 	if doc.Visibility != "private" {
 		t.Errorf("visibility = %q, want private by default", doc.Visibility)
 	}
@@ -360,11 +365,11 @@ func TestAPublicDocumentIsSeenByEveryUserButChangedByItsOwner(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 
-	updated := api.Patch("/documents/"+doc.Id, capitu, map[string]any{"visibility": "public", "description": ""})
+	updated := api.Patch("/documents/"+doc.Id, capitu, map[string]any{"visibility": "public", "owner_note": ""})
 	expectStatus(t, updated, http.StatusOK)
-	if got := decode[documentBody](t, updated); got.Visibility != "public" || got.Description != "" {
+	if got := decode[documentBody](t, updated); got.Visibility != "public" || got.OwnerNote != "" {
 		t.Errorf("updated to %+v, want public with no description", got)
 	}
 
@@ -385,10 +390,10 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 		t.Errorf("settings = %v, want public documents and a private profile", got)
 	}
 
-	if doc := upload(t, api, machado, map[string]string{"description": "default"}); doc.Visibility != "public" {
+	if doc := upload(t, api, machado, map[string]string{"owner_note": "default"}); doc.Visibility != "public" {
 		t.Errorf("visibility = %q, want the default, public", doc.Visibility)
 	}
-	if doc := upload(t, api, machado, map[string]string{"description": "chosen", "visibility": "private"}); doc.Visibility != "private" {
+	if doc := upload(t, api, machado, map[string]string{"owner_note": "chosen", "visibility": "private"}); doc.Visibility != "private" {
 		t.Errorf("visibility = %q, want the chosen one, private", doc.Visibility)
 	}
 }
@@ -438,7 +443,7 @@ func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 func TestTheOwnerDownloadsTheFile(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	machado := registerAndLogin(t, api, "machado", nil)
-	doc := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	doc := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
 
 	response := api.Get("/documents/"+doc.Id+"/file/download", machado)
 	expectStatus(t, response, http.StatusOK)
@@ -468,7 +473,7 @@ func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	if !doc.Downloadable {
 		t.Fatal("downloadable = false, want true by default")
 	}
@@ -486,10 +491,10 @@ func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
 	}
 
 	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"default_document_downloadable": false}), http.StatusOK)
-	if later := upload(t, api, capitu, map[string]string{"description": "later"}); later.Downloadable {
+	if later := upload(t, api, capitu, map[string]string{"owner_note": "later"}); later.Downloadable {
 		t.Error("downloadable = true, want the owner's default, false")
 	}
-	if chosen := upload(t, api, capitu, map[string]string{"description": "chosen", "downloadable": "true"}); !chosen.Downloadable {
+	if chosen := upload(t, api, capitu, map[string]string{"owner_note": "chosen", "downloadable": "true"}); !chosen.Downloadable {
 		t.Error("downloadable = false, want the upload's choice, true")
 	}
 }
@@ -498,7 +503,7 @@ func TestAForbiddingInstanceBlocksEveryoneButTheOwner(t *testing.T) {
 	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadForbidden)
 	admin := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	download := "/documents/" + doc.Id + "/file/download"
 
 	expectStatus(t, api.Get(download, admin), http.StatusForbidden)
@@ -510,7 +515,7 @@ func TestAHiddenDocumentCannotBeDownloaded(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/file/download", bentinho), http.StatusNotFound)
 }

@@ -21,6 +21,8 @@ export default async function setup(config: FullConfig) {
 	);
 	const headers = { Authorization: `Bearer ${token}` };
 
+	const ownerNote =
+		'Falta a página 35 desta cópia. Quem souber de uma edição melhor, fale comigo. '.repeat(3);
 	const document = await json<{ id: string; manifestation?: { id: string } }>(
 		api.post('documents', {
 			headers,
@@ -30,7 +32,8 @@ export default async function setup(config: FullConfig) {
 					mimeType: 'application/epub+zip',
 					buffer: await readFile(new URL('fixtures/dom-casmurro.epub', import.meta.url))
 				},
-				visibility: 'public'
+				visibility: 'public',
+				owner_note: ownerNote
 			}
 		})
 	);

@@ -59,7 +59,7 @@ func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageServi
 
 type CreateDocumentForm struct {
 	File         huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
-	Description  string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
+	OwnerNote    string        `form:"owner_note" required:"false" maxLength:"4000" doc:"What the owner says of this copy, such as a missing page, to everyone who sees the document"`
 	Visibility   string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
 	Downloadable bool          `form:"downloadable" required:"false" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting"`
 }
@@ -83,7 +83,7 @@ type GetDocumentRequest struct {
 type UpdateDocumentRequest struct {
 	DocumentPath
 	Body struct {
-		Description  *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
+		OwnerNote    *string             `json:"owner_note,omitempty" maxLength:"4000" doc:"What the owner says of this copy, such as a missing page, to everyone who sees the document; an empty string removes it"`
 		Visibility   *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
 		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
 	}
@@ -261,8 +261,8 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		SetOwner(owner).
 		SetVisibility(visibility).
 		SetDownloadable(downloadable)
-	if form.Description != "" {
-		documentCreate.SetDescription(form.Description)
+	if form.OwnerNote != "" {
+		documentCreate.SetOwnerNote(form.OwnerNote)
 	}
 	if formFile.Filename != "" {
 		documentCreate.SetOriginalFilename(formFile.Filename)
@@ -298,7 +298,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(instance.DocumentDownload, owner, created)}, nil
+	return &DocumentResponse{Body: h.detail(instance.DocumentDownload, owner, created)}, nil
 }
 
 // sent tells whether a form carries a value for a field, since Huma leaves an
@@ -350,7 +350,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, doc)}, nil
+	return &DocumentResponse{Body: h.detail(settings.DocumentDownload, viewer, doc)}, nil
 }
 
 func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
@@ -378,6 +378,10 @@ func (h *DocumentsHandler) settings(ctx context.Context) (system.Settings, error
 
 func (h *DocumentsHandler) dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
 	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc), h.formats[doc.Edges.File.MediaType] != nil)
+}
+
+func (h *DocumentsHandler) detail(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.DetailFromEntity(doc, canDownload(policy, viewer, doc), h.formats[doc.Edges.File.MediaType] != nil)
 }
 
 func canDownload(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) bool {
@@ -587,11 +591,11 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	update := doc.Update().
 		SetNillableVisibility(request.Body.Visibility).
 		SetNillableDownloadable(request.Body.Downloadable)
-	if description := request.Body.Description; description != nil {
-		if *description == "" {
-			update.ClearDescription()
+	if note := request.Body.OwnerNote; note != nil {
+		if *note == "" {
+			update.ClearOwnerNote()
 		} else {
-			update.SetDescription(*description)
+			update.SetOwnerNote(*note)
 		}
 	}
 	if err := update.Exec(ctx); err != nil {
@@ -605,7 +609,7 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
+	return &DocumentResponse{Body: h.detail(settings.DocumentDownload, viewer, updated)}, nil
 }
 
 func (h *DocumentsHandler) RemoveDocument(ctx context.Context, request *DocumentPath) (*struct{}, error) {

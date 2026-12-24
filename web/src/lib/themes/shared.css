@@ -171,3 +171,22 @@
 	[data-slot='tabs-trigger']:not([data-state='active']) {
 	color: var(--muted-foreground);
 }
+
+/* What is on the note is drawn on its paper, not a key of the desk under it. */
+[data-theme] main [data-slot='owner-note'] [data-slot='owner-note-edit'] {
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+}
+
+[data-theme] main [data-slot='owner-note'] [data-slot='owner-note-edit']:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* The owner's note was stuck on by hand: a little askew where it hangs over the corner. */
+@media (width >= 56rem) {
+	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet']) [data-slot='owner-note'] {
+		rotate: 1.3deg;
+	}
+}

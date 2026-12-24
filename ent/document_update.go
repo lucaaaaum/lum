@@ -97,23 +97,23 @@ func (_u *DocumentUpdate) ClearOwnerID() *DocumentUpdate {
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *DocumentUpdate) SetDescription(v string) *DocumentUpdate {
-	_u.mutation.SetDescription(v)
+// SetOwnerNote sets the "owner_note" field.
+func (_u *DocumentUpdate) SetOwnerNote(v string) *DocumentUpdate {
+	_u.mutation.SetOwnerNote(v)
 	return _u
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DocumentUpdate) SetNillableDescription(v *string) *DocumentUpdate {
+// SetNillableOwnerNote sets the "owner_note" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableOwnerNote(v *string) *DocumentUpdate {
 	if v != nil {
-		_u.SetDescription(*v)
+		_u.SetOwnerNote(*v)
 	}
 	return _u
 }
 
-// ClearDescription clears the value of the "description" field.
-func (_u *DocumentUpdate) ClearDescription() *DocumentUpdate {
-	_u.mutation.ClearDescription()
+// ClearOwnerNote clears the value of the "owner_note" field.
+func (_u *DocumentUpdate) ClearOwnerNote() *DocumentUpdate {
+	_u.mutation.ClearOwnerNote()
 	return _u
 }
 
@@ -365,9 +365,9 @@ func (_u *DocumentUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *DocumentUpdate) check() error {
-	if v, ok := _u.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+	if v, ok := _u.mutation.OwnerNote(); ok {
+		if err := document.OwnerNoteValidator(v); err != nil {
+			return &ValidationError{Name: "owner_note", err: fmt.Errorf(`ent: validator failed for field "Document.owner_note": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Visibility(); ok {
@@ -396,11 +396,11 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	if value, ok := _u.mutation.OwnerNote(); ok {
+		_spec.SetField(document.FieldOwnerNote, field.TypeString, value)
 	}
-	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(document.FieldDescription, field.TypeString)
+	if _u.mutation.OwnerNoteCleared() {
+		_spec.ClearField(document.FieldOwnerNote, field.TypeString)
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)
@@ -758,23 +758,23 @@ func (_u *DocumentUpdateOne) ClearOwnerID() *DocumentUpdateOne {
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *DocumentUpdateOne) SetDescription(v string) *DocumentUpdateOne {
-	_u.mutation.SetDescription(v)
+// SetOwnerNote sets the "owner_note" field.
+func (_u *DocumentUpdateOne) SetOwnerNote(v string) *DocumentUpdateOne {
+	_u.mutation.SetOwnerNote(v)
 	return _u
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DocumentUpdateOne) SetNillableDescription(v *string) *DocumentUpdateOne {
+// SetNillableOwnerNote sets the "owner_note" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableOwnerNote(v *string) *DocumentUpdateOne {
 	if v != nil {
-		_u.SetDescription(*v)
+		_u.SetOwnerNote(*v)
 	}
 	return _u
 }
 
-// ClearDescription clears the value of the "description" field.
-func (_u *DocumentUpdateOne) ClearDescription() *DocumentUpdateOne {
-	_u.mutation.ClearDescription()
+// ClearOwnerNote clears the value of the "owner_note" field.
+func (_u *DocumentUpdateOne) ClearOwnerNote() *DocumentUpdateOne {
+	_u.mutation.ClearOwnerNote()
 	return _u
 }
 
@@ -1039,9 +1039,9 @@ func (_u *DocumentUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *DocumentUpdateOne) check() error {
-	if v, ok := _u.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+	if v, ok := _u.mutation.OwnerNote(); ok {
+		if err := document.OwnerNoteValidator(v); err != nil {
+			return &ValidationError{Name: "owner_note", err: fmt.Errorf(`ent: validator failed for field "Document.owner_note": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Visibility(); ok {
@@ -1087,11 +1087,11 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
+	if value, ok := _u.mutation.OwnerNote(); ok {
+		_spec.SetField(document.FieldOwnerNote, field.TypeString, value)
 	}
-	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(document.FieldDescription, field.TypeString)
+	if _u.mutation.OwnerNoteCleared() {
+		_spec.ClearField(document.FieldOwnerNote, field.TypeString)
 	}
 	if _u.mutation.OriginalFilenameCleared() {
 		_spec.ClearField(document.FieldOriginalFilename, field.TypeString)

@@ -1005,6 +1005,7 @@ ${layout}
 			? 'none'
 			: `calc(${columns} * (${longestLineOf(typography)} + ${columnGapOf(typography)}))`}
 		style:font-family={fontFamily}
+		style:font-size-adjust="none"
 		style:font-size={textSize}
 	>
 		<div

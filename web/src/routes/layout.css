@@ -65,6 +65,13 @@ a user who chose otherwise. */
 	--action: var(--primary);
 	--action-foreground: var(--primary-foreground);
 	--font-interface: 'Inter Variable', sans-serif;
+	--font-measure: 'Inter Variable', sans-serif;
+	/*
+	 * The x-height that makes a theme's typefaces run as wide as the plain
+	 * theme's, so a text breaks its lines in the same places (R21).
+	 */
+	--interface-adjust: none;
+	--catalog-adjust: none;
 	--font-title: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 	--font-catalog: ui-monospace, monospace;
 }
@@ -184,7 +191,7 @@ a user who chose otherwise. */
 	--book-inset: 1.5rem;
 	/* The library's bar and the reader's, whose buttons are the same size. */
 	--bar-height: 3.5rem;
-	--footer-height: 3rem;
+	--footer-height: 3.25rem;
 }
 
 @media (width < 40rem) {
@@ -215,12 +222,160 @@ html:has([data-slot='save-bar']) {
 }
 
 [data-slot='cover-stand'] {
-	margin-bottom: var(--shelf-board);
+	/* Room for the thickest board, so no theme moves the books under it (R21). */
+	margin-bottom: 1rem;
 }
 
 [data-slot='shelf-board'] {
 	height: var(--shelf-board);
 	background: var(--border);
+}
+
+/* On a touch screen the bars clear a fingertip's button, in every theme. */
+@media (pointer: coarse) {
+	:root {
+		--bar-height: 4rem;
+		--footer-height: 4rem;
+	}
+}
+
+/*
+ * A label as wide as its bold self in one typeface, whatever the theme's, so
+ * neither the theme nor the screen shown moves the controls beside it (R21).
+ */
+@layer components {
+	.same-width {
+		display: inline-flex;
+		flex-direction: column;
+		text-align: center;
+	}
+
+	.same-width::after {
+		content: attr(data-label) / '';
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+		font-family: var(--font-measure);
+		font-size: inherit;
+		font-size-adjust: none;
+		font-weight: 700;
+		/* Slack for the themes' bold faces, a little wider still. */
+		letter-spacing: 0.04em;
+	}
+
+	.same-height {
+		display: grid;
+	}
+
+	/* A label under or beside others of its kind starts where they do. */
+	[data-slot='record-summary'] .same-width {
+		text-align: start;
+	}
+
+	.same-height > span,
+	.same-height::after {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	.same-height::after {
+		content: attr(data-text) / '';
+		visibility: hidden;
+		font-family: var(--font-measure);
+		font-size-adjust: none;
+		font-style: normal;
+	}
+}
+
+html {
+	font-size-adjust: var(--interface-adjust);
+}
+
+/* Typefaces with a voice of their own keep their own size. */
+:is(.font-serif, .font-mono, code, kbd, [data-slot='margin-note'], [data-slot='app-name']) {
+	font-size-adjust: none;
+}
+
+/*
+ * A document's record: the cover, then what names the book, what to do with
+ * it and what it is about. The owner's note is stuck to the corner, a little
+ * over the edge, and takes a place of its own so it never covers anything.
+ */
+[data-slot='record'] {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 1.5rem 1rem;
+}
+
+[data-slot='record'] > :is([data-slot='owner-note'], [data-slot^='record-']) {
+	grid-column: 1 / -1;
+}
+
+@media (width >= 40rem) {
+	[data-slot='record'] {
+		grid-template-rows: auto auto 1fr;
+		gap: 1.25rem 1.5rem;
+	}
+
+	[data-slot='record'] > [data-slot='cover'] {
+		grid-row: 1 / span 3;
+	}
+
+	[data-slot='record'] > :is(header, [data-slot='record-actions'], [data-slot='record-summary']) {
+		grid-column: 2;
+	}
+
+	[data-slot='record'] > [data-slot='owner-note'] {
+		grid-column: 2;
+	}
+}
+
+@media (40rem <= width < 56rem) {
+	[data-slot='record'][data-noted] {
+		grid-template-rows: auto auto auto 1fr;
+	}
+
+	[data-slot='record'][data-noted] > [data-slot='cover'] {
+		grid-row: 1 / span 4;
+	}
+}
+
+@media (width >= 56rem) {
+	[data-slot='record'][data-noted] {
+		/* With what hangs over the edge, the note is 15.5rem wide. */
+		grid-template-columns: auto minmax(0, 1fr) 13.4rem;
+	}
+
+	[data-slot='record'] > [data-slot='owner-note'] {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+		align-self: start;
+		margin: -3rem -2.1rem 0 0;
+	}
+
+	[data-slot='record'] > [data-slot='record-summary'] {
+		grid-column: 2 / -1;
+	}
+}
+
+[data-slot='owner-note-head'] {
+	margin-inline: -1rem;
+	border-bottom: 2px solid transparent;
+	padding: 0 1rem 0.25rem;
+}
+
+[data-slot='owner-note-text'] {
+	line-height: 1.5rem;
+}
+
+[data-slot='owner-note-paper'] {
+	display: grid;
+	gap: 0.25rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--muted);
+	padding: 0.625rem 1rem 1.25rem;
+	color: var(--foreground);
 }
 
 [data-slot='reader'] {

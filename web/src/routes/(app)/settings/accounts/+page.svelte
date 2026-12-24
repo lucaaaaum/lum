@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -104,7 +105,9 @@
 				</p>
 			{/if}
 			<div>
-				<Button type="submit" disabled={create.isPending}>{m.account_create()}</Button>
+				<Button type="submit" disabled={create.isPending}>
+					<SteadyLabel label={m.account_create()} />
+				</Button>
 			</div>
 		</form>
 	</Panel>

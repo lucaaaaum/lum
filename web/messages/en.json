@@ -693,8 +693,6 @@
 	"a11y_tts_markup": "Text-to-speech pronunciation hints",
 	"a11y_summary": "Accessibility summary",
 	"document_details": "Details",
-	"description_add": "Add a description",
-	"description_edit": "Edit description",
 	"sharing": "Sharing",
 	"sharing_description": "What the others who use {instance} see of yours. Each choice holds for what you add from now on, but for your account.",
 	"instance_sharing_description": "What users may show one another.",
@@ -703,5 +701,16 @@
 	"changes_unsaved": "Unsaved changes",
 	"changes_none": "Nothing to save",
 	"shortcut_save": "Save the settings",
-	"shortcuts_customize": "Customize shortcuts"
+	"shortcuts_customize": "Customize shortcuts",
+	"summary": "Summary",
+	"summary_source_file": "Summary from the file",
+	"summary_source_openlibrary": "Summary from Open Library",
+	"read_more": "Read more",
+	"read_less": "Read less",
+	"read_whole_note": "Read it all",
+	"owner_note": "Owner’s note",
+	"owner_note_hint": "About this copy of the book, such as a missing page. Everyone who sees the document reads it.",
+	"owner_note_text": "Note",
+	"owner_note_add": "Add a note",
+	"owner_note_edit": "Edit the owner’s note"
 }

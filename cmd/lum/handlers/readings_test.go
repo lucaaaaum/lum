@@ -61,7 +61,7 @@ func position(unitId string, progression, total float64) map[string]any {
 func TestAReadingFollowsWhereTheUserStopped(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
 	machado := registerAndLogin(t, api, "machado", nil)
-	doc := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	doc := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
 
 	unread := decode[readingBody](t, api.Get(readingOf(doc.Id), machado))
 	if unread.Status != "" || unread.Rating != 0 || unread.Visibility != "private" || unread.Position != nil || unread.LastReadAt != nil {
@@ -135,8 +135,8 @@ func TestTheUserChoosesTheStatusRatingAndVisibility(t *testing.T) {
 func TestNewReadingsTakeTheUsersDefaultVisibility(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
 	machado := registerAndLogin(t, api, "machado", nil)
-	first := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
-	second := upload(t, api, machado, map[string]string{"description": "Quincas Borba"})
+	first := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
+	second := upload(t, api, machado, map[string]string{"owner_note": "Quincas Borba"})
 
 	settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"default_reading_visibility": "public"}))
 	if settings["default_reading_visibility"] != "public" {
@@ -159,7 +159,7 @@ func TestReadingsOfADocumentTheUserCannotSeeAreNotFound(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 
 	expectStatus(t, api.Get(readingOf(doc.Id), bentinho), http.StatusNotFound)
 	expectStatus(t, api.Put(readingOf(doc.Id)+"/position", bentinho, position("chapter-1", 0, 0.1)), http.StatusNotFound)

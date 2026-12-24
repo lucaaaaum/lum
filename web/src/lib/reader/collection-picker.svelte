@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { BookOpen, Plus } from '@lucide/svelte';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -139,9 +140,11 @@
 				disabled={create.isPending || name.trim() === ''}
 				onclick={() => create.mutate()}
 			>
-				{m.collection_create()}
+				<SteadyLabel label={m.collection_create()} />
 			</Button>
-			<Button size="sm" variant="ghost" onclick={() => (creating = false)}>{m.cancel()}</Button>
+			<Button size="sm" variant="ghost" onclick={() => (creating = false)}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 		</div>
 	</div>
 {:else}

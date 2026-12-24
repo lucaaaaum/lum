@@ -46,6 +46,8 @@ type Manifestation struct {
 	EditionStatement string `json:"edition_statement,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
+	// DescriptionSource holds the value of the "description_source" field.
+	DescriptionSource documents.DescriptionSource `json:"description_source,omitempty"`
 	// Format holds the value of the "format" field.
 	Format string `json:"format,omitempty"`
 	// Accessibility holds the value of the "accessibility" field.
@@ -124,7 +126,7 @@ func (*Manifestation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case manifestation.FieldPublicationDateSort:
 			values[i] = new(sql.NullInt64)
-		case manifestation.FieldPublicationDate, manifestation.FieldTitleKey, manifestation.FieldSortKey, manifestation.FieldTitle, manifestation.FieldSubtitle, manifestation.FieldPartNumber, manifestation.FieldPartName, manifestation.FieldSortTitle, manifestation.FieldEditionStatement, manifestation.FieldDescription, manifestation.FieldFormat:
+		case manifestation.FieldPublicationDate, manifestation.FieldTitleKey, manifestation.FieldSortKey, manifestation.FieldTitle, manifestation.FieldSubtitle, manifestation.FieldPartNumber, manifestation.FieldPartName, manifestation.FieldSortTitle, manifestation.FieldEditionStatement, manifestation.FieldDescription, manifestation.FieldDescriptionSource, manifestation.FieldFormat:
 			values[i] = new(sql.NullString)
 		case manifestation.FieldCreatedAt, manifestation.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -229,6 +231,12 @@ func (_m *Manifestation) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field description", values[i])
 			} else if value.Valid {
 				_m.Description = value.String
+			}
+		case manifestation.FieldDescriptionSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description_source", values[i])
+			} else if value.Valid {
+				_m.DescriptionSource = documents.DescriptionSource(value.String)
 			}
 		case manifestation.FieldFormat:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -358,6 +366,9 @@ func (_m *Manifestation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	builder.WriteString("description_source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DescriptionSource))
 	builder.WriteString(", ")
 	builder.WriteString("format=")
 	builder.WriteString(_m.Format)

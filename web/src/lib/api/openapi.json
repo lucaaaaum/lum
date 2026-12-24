@@ -627,6 +627,36 @@
         ],
         "type": "object"
       },
+      "BookSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "Whether it tells of this edition or of the work in general",
+            "enum": [
+              "edition",
+              "work"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "Where it came from: the document's own file or an external catalog; absent when lum did not record it",
+            "enum": [
+              "file",
+              "openlibrary"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Plain text, its paragraphs apart by a blank line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "about"
+        ],
+        "type": "object"
+      },
       "CheckInvitationRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -1245,10 +1275,6 @@
             "format": "date-time",
             "type": "string"
           },
-          "description": {
-            "description": "Free-text description of the document",
-            "type": "string"
-          },
           "downloadable": {
             "description": "Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)",
             "type": "boolean"
@@ -1273,6 +1299,10 @@
             "description": "User who owns the document; absent when it has no owner",
             "type": "string"
           },
+          "owner_note": {
+            "description": "What the document's owner says of this copy, such as a missing page, to everyone who sees it",
+            "type": "string"
+          },
           "readable": {
             "description": "Whether lum's reader can show the document, part by part through its publication; independent of can_download",
             "type": "boolean"
@@ -1280,6 +1310,16 @@
           "reading": {
             "$ref": "#/components/schemas/ReadingSummaryDto",
             "description": "The status, rating and progress of the user making the request; absent until they read the document or choose a status or rating"
+          },
+          "summaries": {
+            "description": "What the book is about (MARC 520), as each source tells it, the edition's own first; only when a document is asked for by itself, never in a list",
+            "items": {
+              "$ref": "#/components/schemas/BookSummaryDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "updated_at": {
             "description": "When the document was last changed (RFC 3339, UTC)",
@@ -4406,14 +4446,14 @@
             "readOnly": true,
             "type": "string"
           },
-          "description": {
-            "description": "Free-text description of the document; an empty string removes it",
-            "maxLength": 4000,
-            "type": "string"
-          },
           "downloadable": {
             "description": "Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)",
             "type": "boolean"
+          },
+          "owner_note": {
+            "description": "What the owner says of this copy, such as a missing page, to everyone who sees the document; an empty string removes it",
+            "maxLength": 4000,
+            "type": "string"
           },
           "visibility": {
             "description": "Who besides the owner sees the document: private (no one) or public (every user of the instance)",
@@ -6131,14 +6171,14 @@
           "content": {
             "multipart/form-data": {
               "encoding": {
-                "description": {
-                  "contentType": "text/plain"
-                },
                 "downloadable": {
                   "contentType": "text/plain"
                 },
                 "file": {
                   "contentType": "application/octet-stream"
+                },
+                "owner_note": {
+                  "contentType": "text/plain"
                 },
                 "visibility": {
                   "contentType": "text/plain"
@@ -6146,11 +6186,6 @@
               },
               "schema": {
                 "properties": {
-                  "description": {
-                    "description": "Free-text description of the document",
-                    "maxLength": 4000,
-                    "type": "string"
-                  },
                   "downloadable": {
                     "description": "Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting",
                     "type": "boolean"
@@ -6160,6 +6195,11 @@
                     "contentMediaType": "application/octet-stream",
                     "description": "Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type",
                     "format": "binary",
+                    "type": "string"
+                  },
+                  "owner_note": {
+                    "description": "What the owner says of this copy, such as a missing page, to everyone who sees the document",
+                    "maxLength": 4000,
                     "type": "string"
                   },
                   "visibility": {

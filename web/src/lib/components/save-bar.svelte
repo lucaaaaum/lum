@@ -1,5 +1,6 @@
 <!-- @component The way to save a long form, which stays on screen however far the user scrolls. -->
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -54,7 +55,9 @@
 			{/if}
 		</p>
 		{#if changed}
-			<Button variant="ghost" onclick={ondiscard} disabled={pending}>{m.discard_changes()}</Button>
+			<Button variant="ghost" onclick={ondiscard} disabled={pending}>
+				<SteadyLabel label={m.discard_changes()} />
+			</Button>
 		{/if}
 		<ShortcutTooltip action="save" label={m.save()}>
 			{#snippet trigger(hint)}
@@ -65,7 +68,7 @@
 					disabled={!changed || pending}
 					aria-keyshortcuts={ariaKeys('save')}
 				>
-					{m.save()}
+					<SteadyLabel label={m.save()} />
 				</Button>
 			{/snippet}
 		</ShortcutTooltip>

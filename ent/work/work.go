@@ -34,6 +34,8 @@ const (
 	FieldSortTitle = "sort_title"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldDescriptionSource holds the string denoting the description_source field in the database.
+	FieldDescriptionSource = "description_source"
 	// FieldOriginCountryID holds the string denoting the origin_country_id field in the database.
 	FieldOriginCountryID = "origin_country_id"
 	// FieldOriginalLanguage holds the string denoting the original_language field in the database.
@@ -81,6 +83,7 @@ var Columns = []string{
 	FieldTitle,
 	FieldSortTitle,
 	FieldDescription,
+	FieldDescriptionSource,
 	FieldOriginCountryID,
 	FieldOriginalLanguage,
 }
@@ -179,6 +182,11 @@ func BySortTitle(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByDescriptionSource orders the results by the description_source field.
+func ByDescriptionSource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDescriptionSource, opts...).ToFunc()
 }
 
 // ByOriginCountryID orders the results by the origin_country_id field.

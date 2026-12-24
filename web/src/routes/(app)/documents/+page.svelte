@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { goto } from '$app/navigation';
 	import { page as currentPage } from '$app/state';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -74,7 +75,9 @@
 			class="flex flex-col items-center gap-3 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 		>
 			<p class="font-medium text-foreground">{m.filters_nothing()}</p>
-			<Button variant="outline" size="sm" onclick={() => filter({})}>{m.filters_clear()}</Button>
+			<Button variant="outline" size="sm" onclick={() => filter({})}>
+				<SteadyLabel label={m.filters_clear()} />
+			</Button>
 		</div>
 	{:else if documents.data && total === 0}
 		<div

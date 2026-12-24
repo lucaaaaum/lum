@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { ariaKeys, shortcut, shownKeys } from '#lib/shortcuts.svelte.js';
 	import { announce, announced } from '#lib/announcer.svelte.js';
@@ -14,7 +15,7 @@
 		Check,
 		ChevronLeft,
 		ChevronRight,
-		Download,
+		FileOutput,
 		Highlighter,
 		List,
 		LoaderCircle,
@@ -837,7 +838,7 @@
 			aria-keyshortcuts={ariaKeys('interface')}
 			onclick={showInterface}
 		>
-			{m.reader_show_interface()}
+			<SteadyLabel label={m.reader_show_interface()} />
 		</Button>
 	{/if}
 	<header
@@ -975,7 +976,7 @@
 					</Tabs.Root>
 					<div class="border-t px-4 py-3">
 						<Button variant="ghost" size="sm" onclick={() => (exporting = true)}>
-							<Download />{m.annotations_export_book()}
+							<FileOutput /><SteadyLabel label={m.annotations_export_book()} />
 						</Button>
 					</div>
 				{/if}
@@ -1087,7 +1088,7 @@
 									choosing = true;
 								}}
 							>
-								{m.reader_change_profile()}
+								<SteadyLabel label={m.reader_change_profile()} />
 							</Button>
 						</div>
 						{#key profile.id}
@@ -1230,9 +1231,11 @@
 							: m.reading_elsewhere(elsewhere)}
 					</p>
 					<div class="flex gap-2">
-						<Button size="sm" onclick={goElsewhere}>{m.reading_elsewhere_go()}</Button>
+						<Button size="sm" onclick={goElsewhere}>
+							<SteadyLabel label={m.reading_elsewhere_go()} />
+						</Button>
 						<Button size="sm" variant="ghost" onclick={() => tracker?.stay()}>
-							{m.reading_elsewhere_stay()}
+							<SteadyLabel label={m.reading_elsewhere_stay()} />
 						</Button>
 					</div>
 				</div>
@@ -1261,7 +1264,7 @@
 						/>
 					</span>
 					<Button size="sm" variant="ghost" onclick={() => tracker?.undoFinished()}>
-						{m.undo()}
+						<SteadyLabel label={m.undo()} />
 					</Button>
 				</div>
 			{/if}

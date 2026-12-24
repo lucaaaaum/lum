@@ -316,6 +316,9 @@ func createManifestation(ctx context.Context, client *ent.Client, meta documents
 		SetNillableDescription(nonEmpty(truncate(meta.Description, maxDescriptionLength))).
 		SetNillablePublicationDate(nonEmpty(meta.Date)).
 		AddExpressions(e)
+	if meta.Description != "" {
+		create.SetDescriptionSource(documentsdomain.DescriptionFromFile)
+	}
 	if !meta.Accessibility.Empty() {
 		create = withAccessibility(create, meta.Accessibility)
 	}

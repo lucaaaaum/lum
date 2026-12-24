@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { describe } from '#lib/api/errors.js';
 	import ChoiceField from '#lib/components/choice-field.svelte';
@@ -74,8 +75,12 @@
 				</Alert.Root>
 			{/if}
 			<Dialog.Footer>
-				<Button variant="ghost" onclick={() => (open = false)}>{m.cancel()}</Button>
-				<Button type="submit" disabled={save.isPending}>{m.annotations_export_download()}</Button>
+				<Button variant="ghost" onclick={() => (open = false)}>
+					<SteadyLabel label={m.cancel()} />
+				</Button>
+				<Button type="submit" disabled={save.isPending}>
+					<SteadyLabel label={m.annotations_export_download()} />
+				</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

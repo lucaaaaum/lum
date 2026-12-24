@@ -1,7 +1,8 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { resolve } from '$app/paths';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { BookOpen, Download, Highlighter, Plus, Search } from '@lucide/svelte';
+	import { BookOpen, FileOutput, Highlighter, Plus, Search } from '@lucide/svelte';
 	import { type CollectionScope, annotationCountOf, bookOf } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
 	import { annotationCollectionsQuery, serverQuery } from '#lib/api/queries.js';
@@ -50,11 +51,13 @@
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
 		<h1 data-slot="plate" class="text-2xl font-semibold">{m.collections()}</h1>
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-wrap items-center justify-end gap-2">
 			<Button variant="outline" onclick={() => (exporting = true)}>
-				<Download />{m.annotations_export()}
+				<FileOutput /><SteadyLabel label={m.annotations_export()} />
 			</Button>
-			<Button onclick={() => (creating = true)}><Plus />{m.collection_new()}</Button>
+			<Button onclick={() => (creating = true)}>
+				<Plus /><SteadyLabel label={m.collection_new()} />
+			</Button>
 		</div>
 	</div>
 
@@ -66,7 +69,7 @@
 				aria-pressed={scope === choice.value}
 				onclick={() => (scope = choice.value)}
 			>
-				{choice.label()}
+				<SteadyLabel label={choice.label()} />
 			</button>
 		{/each}
 	</div>

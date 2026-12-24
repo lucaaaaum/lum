@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -46,7 +47,7 @@
 						</span>
 					</div>
 					<Button variant="outline" size="sm" onclick={() => (editing = profile)}>
-						{m.edit()}
+						<SteadyLabel label={m.edit()} />
 					</Button>
 					<Button
 						variant="ghost"
@@ -54,7 +55,7 @@
 						disabled={remove.isPending}
 						onclick={() => remove.mutate(profile)}
 					>
-						{m.delete()}
+						<SteadyLabel label={m.delete()} />
 					</Button>
 				</li>
 			{/each}
