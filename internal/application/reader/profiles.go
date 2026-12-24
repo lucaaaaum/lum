@@ -41,6 +41,8 @@ const (
 	SettingNotePopups         Setting = "note_popups"
 	SettingLinkPopups         Setting = "link_popups"
 	SettingExternalLinkPopups Setting = "external_link_popups"
+	SettingAnnouncePages      Setting = "announce_pages"
+	SettingHideInterface      Setting = "hide_interface"
 )
 
 func (Setting) Values() []string {
@@ -51,6 +53,7 @@ func (Setting) Values() []string {
 		string(SettingHyphenation), string(SettingPalette), string(SettingTextColor), string(SettingBackgroundColor),
 		string(SettingFetchAhead), string(SettingFetchBehind),
 		string(SettingNotePopups), string(SettingLinkPopups), string(SettingExternalLinkPopups),
+		string(SettingAnnouncePages), string(SettingHideInterface),
 	}
 }
 
@@ -81,6 +84,8 @@ type ProfileChanges struct {
 	NotePopups         *bool
 	LinkPopups         *bool
 	ExternalLinkPopups *bool
+	AnnouncePages      *bool
+	HideInterface      *bool
 	Restore            []Setting
 }
 
@@ -140,6 +145,8 @@ func CreateProfile(ctx context.Context, client *ent.Client, userId uuid.UUID, ch
 		SetNillableNotePopups(changes.NotePopups).
 		SetNillableLinkPopups(changes.LinkPopups).
 		SetNillableExternalLinkPopups(changes.ExternalLinkPopups).
+		SetNillableAnnouncePages(changes.AnnouncePages).
+		SetNillableHideInterface(changes.HideInterface).
 		Save(ctx)
 }
 
@@ -172,6 +179,8 @@ func check(changes ProfileChanges, limit documents.ReaderFetch) error {
 		SettingNotePopups:         changes.NotePopups != nil,
 		SettingLinkPopups:         changes.LinkPopups != nil,
 		SettingExternalLinkPopups: changes.ExternalLinkPopups != nil,
+		SettingAnnouncePages:      changes.AnnouncePages != nil,
+		SettingHideInterface:      changes.HideInterface != nil,
 	}
 	if slices.ContainsFunc(changes.Restore, func(setting Setting) bool { return set[setting] }) {
 		return ErrSetAndRestored
@@ -222,7 +231,9 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 		SetNillableFetchBehind(changes.FetchBehind).
 		SetNillableNotePopups(changes.NotePopups).
 		SetNillableLinkPopups(changes.LinkPopups).
-		SetNillableExternalLinkPopups(changes.ExternalLinkPopups)
+		SetNillableExternalLinkPopups(changes.ExternalLinkPopups).
+		SetNillableAnnouncePages(changes.AnnouncePages).
+		SetNillableHideInterface(changes.HideInterface)
 	if changes.Name != nil {
 		update.SetName(nameOf(changes.Name))
 	}
@@ -272,6 +283,10 @@ func UpdateProfile(ctx context.Context, profile *ent.ReaderProfile, changes Prof
 			update.ClearLinkPopups()
 		case SettingExternalLinkPopups:
 			update.ClearExternalLinkPopups()
+		case SettingAnnouncePages:
+			update.ClearAnnouncePages()
+		case SettingHideInterface:
+			update.ClearHideInterface()
 		}
 	}
 	return update.Save(ctx)

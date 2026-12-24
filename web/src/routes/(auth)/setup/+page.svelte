@@ -18,12 +18,12 @@
 </script>
 
 <svelte:head>
-	<title>{m.setup_title()}</title>
+	<title>{m.setup_title()} · {instance}</title>
 </svelte:head>
 
 <Card.Root>
 	<Card.Header>
-		<Card.Title class="text-xl">{m.setup_title()}</Card.Title>
+		<h1 class="text-xl leading-normal font-medium">{m.setup_title()}</h1>
 		<Card.Description>{m.setup_description({ instance })}</Card.Description>
 	</Card.Header>
 	<Card.Content>

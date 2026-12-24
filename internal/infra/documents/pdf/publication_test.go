@@ -117,6 +117,46 @@ func TestPublicationReadsTheDirectionOfPages(t *testing.T) {
 	}
 }
 
+func TestPublicationTellsWhetherAnyPageHoldsText(t *testing.T) {
+	tests := []struct {
+		name      string
+		resources string
+		extra     string
+		want      bool
+	}{
+		{"a scanned page", `<< /XObject << /Im1 4 0 R >> >>`, `<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>
+stream
+x
+endstream`, true},
+		{"text in a form", `<< /XObject << /Fm1 4 0 R >> >>`, `<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /F1 5 0 R >> >> /Length 0 >>
+stream
+
+endstream`, false},
+		{"text on the page", `<< /Font << /F1 5 0 R >> >>`, `<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length 0 >>
+stream
+
+endstream`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			file := buildPDF(
+				`<< /Type /Catalog /Pages 2 0 R >>`,
+				`<< /Type /Pages /Kids [3 0 R] /Count 1 >>`,
+				`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources `+tt.resources+` >>`,
+				tt.extra,
+				`<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>`,
+			)
+			publication, err := NewFormat().Publication(context.Background(), bytes.NewReader(file), int64(len(file)))
+			if err != nil {
+				t.Fatalf("Publication: %v", err)
+			}
+			if publication.Textless != tt.want {
+				t.Errorf("Textless = %v, want %v", publication.Textless, tt.want)
+			}
+		})
+	}
+}
+
 func TestUnitIsAPDFOfThePageAlone(t *testing.T) {
 	file := memoirs()
 	content, err := NewFormat().Unit(context.Background(), bytes.NewReader(file), int64(len(file)), "1")

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { roving } from '#lib/roving.js';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { describe } from '#lib/api/errors.js';
 	import { type ShelfFilters, shelvesQuery } from '#lib/api/queries.js';
@@ -44,7 +45,7 @@
 {:else if total > 0}
 	<section class="grid gap-3">
 		<h2 class="text-lg font-medium">{title}</h2>
-		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" {@attach roving('a[data-shelf]')}>
 			{#each shelves.data?.items ?? [] as shelf (shelf.id)}
 				<li><ShelfCard {shelf} /></li>
 			{/each}

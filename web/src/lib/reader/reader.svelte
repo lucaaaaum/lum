@@ -21,6 +21,9 @@
 		/** How far into the first unit the screen starts, and into the last it ends, from 0 to 1. */
 		at: number;
 		end: number;
+		/** The page shown and how many there are, in the unit or, for a fixed layout, in the book; absent while scrolling. */
+		page?: number;
+		pages?: number;
 	} & TextAnchor;
 </script>
 
@@ -48,6 +51,7 @@
 	import { loadTypeface } from './typefaces.js';
 	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
+	import { display } from '#lib/display.svelte.js';
 
 	let {
 		book,
@@ -59,16 +63,20 @@
 		behind,
 		popups,
 		annotations,
+		marginNotes,
+		ribbon,
 		userId,
 		start,
 		title,
 		onselect,
 		onannotations,
+		onreach,
 		onbookmarks,
 		onadjust,
 		onadjusting,
 		onplace,
 		onjump,
+		onmiddle,
 		onerror
 	}: {
 		book: Book;
@@ -86,6 +94,10 @@
 		popups: { notes: boolean; links: boolean; externalLinks: boolean };
 		/** The annotations of the units near the one shown. */
 		annotations: Annotation[];
+		/** Whether notes show beside the page, or only in their highlights' popups. */
+		marginNotes: boolean;
+		/** The color of the ribbon that marks a bookmarked page, the cover's. */
+		ribbon: string;
 		userId: string | undefined;
 		start: { unitId?: string; at?: number } & TextAnchor;
 		title: string;
@@ -99,6 +111,8 @@
 		 * click on the text falls on, the one on top first.
 		 */
 		onannotations: (annotations: Annotation[], anchor: Anchor) => void;
+		/** Called once the reader went to an annotation it was asked to reach, with where its passage is on screen. */
+		onreach: (annotation: Annotation, anchor?: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
 		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
@@ -108,6 +122,8 @@
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
+		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights. */
+		onmiddle: () => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
@@ -115,16 +131,44 @@
 	const fontFamily = $derived(fontFamilyOf(typography.typeface));
 	const textSize = $derived(`${textSizeOf(typography.font_size)}rem`);
 
+	const darkPage = $derived(isDark(colors.background));
+
+	/**
+	 * How the theme marks highlights in the book (DESIGN.md R22): the plain
+	 * theme's fill, the soft highlighter of paper and light, or the colored
+	 * pencil of the card-catalog desk, a little lighter on a dark page.
+	 */
+	const marker = $derived.by(() => {
+		switch (display.theme) {
+			case 'paper':
+				return {
+					style: 'fill',
+					own: darkPage ? '#d6b03c' : '#f0cd5a',
+					alpha: darkPage ? '4d' : '61',
+					fill: darkPage ? 'rgb(214 176 60 / 0.3)' : 'rgb(240 205 90 / 0.38)'
+				};
+			case 'desk':
+				return {
+					style: 'pencil',
+					own: darkPage ? '#c9a23a' : '#c9971a',
+					alpha: '59',
+					fill: 'transparent'
+				};
+			default:
+				return { style: 'fill', own: '#d9a400', alpha: '59', fill: 'rgb(255 200 0 / 0.35)' };
+		}
+	});
+
 	// Translucent, so a PDF's page shows through its text layer.
-	const highlightColors = `::highlight(lum-own) { background-color: rgb(255 200 0 / 0.35); }
+	const highlightColors = $derived(`::highlight(lum-own) { background-color: ${marker.fill}; }
 ::highlight(lum-others) { background-color: rgb(74 144 194 / 0.25); }
-::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`;
+::highlight(lum-emphasized) { background-color: rgb(255 160 0 / 0.55); }`);
 
 	let frame: HTMLIFrameElement | undefined = $state();
 	/** The space beside a page that holds a note comfortably, in pixels. */
 	const noteRoom = 200;
 	const hasNotes = $derived(
-		annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
+		marginNotes && annotations.some(({ motivation, body }) => motivation === 'highlighting' && body)
 	);
 	let bookWidth = $state(0);
 	let areaWidth = $state(0);
@@ -253,7 +297,8 @@ ${layout}
 
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
-		return { flow, wheelPaging, columns, ahead, behind, css };
+		const { style, own, alpha } = marker;
+		return { flow, wheelPaging, columns, ahead, behind, css, marker: { style, own, alpha } };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -278,7 +323,15 @@ ${layout}
 			await sendTypeface();
 			current = index;
 			whenReady(() =>
-				post({ type: 'unit', id: unit.id, ...prepared, settings: settings(), target })
+				post({
+					type: 'unit',
+					id: unit.id,
+					...prepared,
+					settings: settings(),
+					target,
+					language: book.publication.language,
+					direction: book.publication.direction
+				})
 			);
 		} catch (error) {
 			onerror(error);
@@ -354,6 +407,57 @@ ${layout}
 		post({ type: 'adjust-step', edge, direction });
 	}
 
+	/** Goes to an annotation's passage and makes it stand out; onreach tells when it is there. */
+	export function reach({ id, target }: Annotation) {
+		const unit = book.indexOf(target.unit_id);
+		if (unit < 0) {
+			return;
+		}
+		const place = {
+			unit: target.unit_id,
+			at: target.progression,
+			cfi: target.cfi,
+			text: target.exact
+		};
+		if (book.fixed || unit === current) {
+			whenReady(() => post({ type: 'reveal', id, target: place }));
+		} else {
+			revealing = { id, target: place };
+			open(target.unit_id, place);
+		}
+	}
+
+	let revealing: { id: string; target: Record<string, unknown> } | undefined;
+
+	/** Closes the previews of links, as Escape does, and says whether one was open. */
+	export function closePreviews(): boolean {
+		const open = previews.entries.length > 0;
+		previews.close();
+		return open;
+	}
+
+	/**
+	 * Keeps the preview of the link that has focus open and moves focus into
+	 * it, so its own links can be followed from the keyboard.
+	 */
+	export function enterPreview(): boolean {
+		const level = previews.entries.length - 1;
+		const popup = previewElements[level];
+		if (level < 0 || !popup) {
+			return false;
+		}
+		previews.lockAll();
+		previews.point({ on: 'popup', level });
+		const target =
+			popup.querySelector<HTMLElement>('[role="link"]') ??
+			popup.querySelector<HTMLElement>('[role="tooltip"]');
+		target?.setAttribute('tabindex', target.getAttribute('tabindex') ?? '-1');
+		target?.focus();
+		return true;
+	}
+
+	const previewElements = $state<HTMLElement[]>([]);
+
 	/** Makes an annotation's passage stand out, or none with null. */
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
@@ -404,6 +508,20 @@ ${layout}
 			: 0
 	);
 	const frameLeft = $derived(besideBook - bookShift);
+
+	// The bookmark hangs from the top of the page beside the text, in the
+	// margin, never over it (R22, R29); a fixed layout's pages have no margin
+	// of the reader's to hang it in.
+	const bookmarkWidth = $derived(display.theme === 'desk' ? 34 : 12);
+	const bookmarkLeft = $derived.by(() => {
+		if (book.fixed || bookmarks.length === 0 || display.theme === 'plain') {
+			return undefined;
+		}
+		const side = Math.min(typography.margin_inline, (0.3 * bookWidth) / columns);
+		const room = side + besideBook + bookShift;
+		const gap = Math.min(18, (room - bookmarkWidth) / 2);
+		return gap >= 4 ? bookWidth - side + gap : undefined;
+	});
 	const notesByColumn = $derived(
 		Array.from({ length: columns }, (_, column) => ({
 			side: sideOf(column),
@@ -492,8 +610,18 @@ ${layout}
 				break;
 			}
 			case 'unpoint':
-				previews.point({ on: 'nothing' });
+				// Leaving the link for its preview, from the keyboard, keeps it open.
+				if (!globalThis.document.activeElement?.closest('[data-preview]')) {
+					previews.point({ on: 'nothing' });
+				}
 				break;
+			case 'revealed': {
+				const annotation = annotations.find(({ id }) => id === message.id);
+				if (annotation) {
+					onreach(annotation, anchorOf(message.rect));
+				}
+				break;
+			}
 			case 'summary':
 				summarized(message);
 				break;
@@ -533,6 +661,9 @@ ${layout}
 				}
 				break;
 			}
+			case 'middle':
+				onmiddle();
+				break;
 			case 'ready':
 				ready = true;
 				markReady();
@@ -554,9 +685,15 @@ ${layout}
 					lastIndex: book.fixed ? book.indexOf(message.last) : current,
 					at: message.at,
 					end: message.end,
+					page: typeof message.page === 'number' ? message.page : undefined,
+					pages: typeof message.pages === 'number' ? message.pages : undefined,
 					cfi: message.cfi,
 					text: message.text
 				});
+				if (revealing) {
+					post({ type: 'reveal', ...revealing });
+					revealing = undefined;
+				}
 				if (book.fixed) {
 					break;
 				}
@@ -605,6 +742,17 @@ ${layout}
 				previews.close();
 				onjump();
 				goTo(message.unit ?? book.readingOrder[current]?.id ?? '', message.fragment);
+				break;
+			case 'key':
+				window.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: String(message.key),
+						ctrlKey: Boolean(message.ctrlKey),
+						altKey: Boolean(message.altKey),
+						metaKey: Boolean(message.metaKey),
+						shiftKey: Boolean(message.shiftKey)
+					})
+				);
 				break;
 			case 'open':
 				previews.close();
@@ -806,7 +954,7 @@ ${layout}
 	let applied: string | undefined;
 	$effect(() => {
 		const look = book.fixed ? [hasNotes, colors] : typography;
-		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look]);
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -842,8 +990,26 @@ ${layout}
 			style:width={narrowestColumnOf(typography)}
 			bind:clientWidth={narrowest}
 		></div>
+		{#if bookmarkLeft !== undefined}
+			<div
+				data-slot="bookmark"
+				aria-hidden="true"
+				class="pointer-events-none absolute top-0"
+				style:left="{bookmarkLeft}px"
+				style:--ribbon={ribbon}
+			>
+				<span data-ribbon></span>
+				<span data-tag>
+					<svg width="34" height="30" viewBox="0 0 34 30" fill="none">
+						<path d="M17 26 C 10 18, 24 12, 14 2" stroke-width="2" stroke-linecap="round" />
+					</svg>
+					<span data-card><span data-hole></span></span>
+				</span>
+			</div>
+		{/if}
 		<iframe
 			bind:this={frame}
+			id="book"
 			{title}
 			sandbox="allow-scripts"
 			srcdoc={document}
@@ -851,7 +1017,7 @@ ${layout}
 			style:background={colors.background}
 		></iframe>
 	</div>
-	{#each notesByColumn as { side, notes }, column (column)}
+	{#each marginNotes ? notesByColumn : [] as { side, notes }, column (column)}
 		<MarginNotes
 			{side}
 			{notes}
@@ -865,15 +1031,26 @@ ${layout}
 </div>
 
 {#each previews.entries as entry, level (entry.key)}
-	<LinkPreview
-		preview={entry.content}
-		anchor={entry.anchor}
-		locked={entry.locked}
-		{lockDelay}
-		onpointerenter={() => previews.point({ on: 'popup', level })}
-		onpointerleave={() => previews.point({ on: 'nothing' })}
-		onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
-		onlinkleave={() => leftLink(level)}
-		onlinkclick={(node) => followed(node, unitOf(entry.content))}
-	/>
+	<div
+		data-preview
+		bind:this={previewElements[level]}
+		onfocusin={() => previews.point({ on: 'popup', level })}
+		onfocusout={(event) => {
+			if (!(event.relatedTarget as Element | null)?.closest('[data-preview]')) {
+				previews.point({ on: 'nothing' });
+			}
+		}}
+	>
+		<LinkPreview
+			preview={entry.content}
+			anchor={entry.anchor}
+			locked={entry.locked}
+			{lockDelay}
+			onpointerenter={() => previews.point({ on: 'popup', level })}
+			onpointerleave={() => previews.point({ on: 'nothing' })}
+			onlinkenter={(node, element) => enteredLink(level, node, element, unitOf(entry.content))}
+			onlinkleave={() => leftLink(level)}
+			onlinkclick={(node) => followed(node, unitOf(entry.content))}
+		/>
+	</div>
 {/each}

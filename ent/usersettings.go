@@ -3,9 +3,12 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"lum/ent/user"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"strings"
 	"time"
@@ -46,6 +49,16 @@ type UserSettings struct {
 	ReaderFetchAhead *int `json:"reader_fetch_ahead,omitempty"`
 	// ReaderFetchBehind holds the value of the "reader_fetch_behind" field.
 	ReaderFetchBehind *int `json:"reader_fetch_behind,omitempty"`
+	// SingleKeyShortcuts holds the value of the "single_key_shortcuts" field.
+	SingleKeyShortcuts bool `json:"single_key_shortcuts,omitempty"`
+	// ShortcutKeys holds the value of the "shortcut_keys" field.
+	ShortcutKeys keyboard.Keys `json:"shortcut_keys,omitempty"`
+	// Motion holds the value of the "motion" field.
+	Motion display.Motion `json:"motion,omitempty"`
+	// Theme holds the value of the "theme" field.
+	Theme display.Theme `json:"theme,omitempty"`
+	// ColorScheme holds the value of the "color_scheme" field.
+	ColorScheme display.ColorScheme `json:"color_scheme,omitempty"`
 	// InterfaceLanguage holds the value of the "interface_language" field.
 	InterfaceLanguage *string `json:"interface_language,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -79,11 +92,13 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings, usersettings.FieldNewCollectionsOfBook:
+		case usersettings.FieldShortcutKeys:
+			values[i] = new([]byte)
+		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings, usersettings.FieldNewCollectionsOfBook, usersettings.FieldSingleKeyShortcuts:
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldInterfaceLanguage:
+		case usersettings.FieldDefaultDocumentVisibility, usersettings.FieldProfileVisibility, usersettings.FieldDefaultReadingVisibility, usersettings.FieldDefaultAnnotationVisibility, usersettings.FieldDefaultShelfVisibility, usersettings.FieldMotion, usersettings.FieldTheme, usersettings.FieldColorScheme, usersettings.FieldInterfaceLanguage:
 			values[i] = new(sql.NullString)
 		case usersettings.FieldCreatedAt, usersettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -190,6 +205,38 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 				_m.ReaderFetchBehind = new(int)
 				*_m.ReaderFetchBehind = int(value.Int64)
 			}
+		case usersettings.FieldSingleKeyShortcuts:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field single_key_shortcuts", values[i])
+			} else if value.Valid {
+				_m.SingleKeyShortcuts = value.Bool
+			}
+		case usersettings.FieldShortcutKeys:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field shortcut_keys", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ShortcutKeys); err != nil {
+					return fmt.Errorf("unmarshal field shortcut_keys: %w", err)
+				}
+			}
+		case usersettings.FieldMotion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field motion", values[i])
+			} else if value.Valid {
+				_m.Motion = display.Motion(value.String)
+			}
+		case usersettings.FieldTheme:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field theme", values[i])
+			} else if value.Valid {
+				_m.Theme = display.Theme(value.String)
+			}
+		case usersettings.FieldColorScheme:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field color_scheme", values[i])
+			} else if value.Valid {
+				_m.ColorScheme = display.ColorScheme(value.String)
+			}
 		case usersettings.FieldInterfaceLanguage:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field interface_language", values[i])
@@ -280,6 +327,21 @@ func (_m *UserSettings) String() string {
 		builder.WriteString("reader_fetch_behind=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("single_key_shortcuts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SingleKeyShortcuts))
+	builder.WriteString(", ")
+	builder.WriteString("shortcut_keys=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShortcutKeys))
+	builder.WriteString(", ")
+	builder.WriteString("motion=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Motion))
+	builder.WriteString(", ")
+	builder.WriteString("theme=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Theme))
+	builder.WriteString(", ")
+	builder.WriteString("color_scheme=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ColorScheme))
 	builder.WriteString(", ")
 	if v := _m.InterfaceLanguage; v != nil {
 		builder.WriteString("interface_language=")

@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import type { components, operations } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -7,6 +8,7 @@ type ListQuery = NonNullable<operations['get-documents']['parameters']['query']>
 
 export type StatusFilter = NonNullable<ListQuery['status']>[number];
 export type FormatFilter = NonNullable<ListQuery['format']>[number];
+export type ReadingFilter = NonNullable<ListQuery['reading']>[number];
 
 /** The filters of the document listing, as the API takes them. */
 export type DocumentFilters = {
@@ -19,9 +21,11 @@ export type DocumentFilters = {
 	format?: FormatFilter[];
 	owner?: 'me' | 'others';
 	cataloged?: 'true' | 'false';
+	reading?: ReadingFilter[];
+	hazards?: 'none';
 };
 
-const lists = ['author_id', 'language', 'status', 'shelf_id', 'format'] as const;
+const lists = ['author_id', 'language', 'status', 'shelf_id', 'format', 'reading'] as const;
 
 /** Reads the filters kept in the address, so they survive going back and can be shared. */
 export function filtersFrom(params: Pick<URLSearchParams, 'get' | 'getAll'>): DocumentFilters {
@@ -48,10 +52,21 @@ export function filtersFrom(params: Pick<URLSearchParams, 'get' | 'getAll'>): Do
 	if (cataloged === 'true' || cataloged === 'false') {
 		filters.cataloged = cataloged;
 	}
+	if (params.get('hazards') === 'none') {
+		filters.hazards = 'none';
+	}
 	return filters;
 }
 
-export function searchOf(filters: DocumentFilters): string {
+/**
+ * The address of the documents screen showing the filters, whole, so a link
+ * or a navigation never adds a second `?` of its own.
+ */
+export function documentsHref(filters: DocumentFilters): string {
+	return resolve('/(app)/documents') + searchOf(filters);
+}
+
+function searchOf(filters: DocumentFilters): string {
 	const params = new URLSearchParams();
 	for (const [key, value] of Object.entries(filters)) {
 		for (const one of Array.isArray(value) ? value : [value]) {
@@ -109,6 +124,14 @@ export function chipsOf(
 	listChips('author_id', (id) => names.authors.get(id) ?? m.author_unknown());
 	listChips('language', languageName);
 	listChips('format', (format) => format.toUpperCase());
+	listChips('reading', (way) => readingLabel(way as ReadingFilter));
+	if (filters.hazards) {
+		chips.push({
+			key: 'hazards',
+			label: m.filter_no_hazards(),
+			without: { ...filters, hazards: undefined }
+		});
+	}
 	if (filters.owner) {
 		chips.push({
 			key: 'owner',
@@ -124,6 +147,11 @@ export function chipsOf(
 		});
 	}
 	return chips;
+}
+
+/** A way of reading as the filters name it, after the W3C's Accessibility Metadata Display Guide. */
+export function readingLabel(way: ReadingFilter): string {
+	return way === 'without_sight' ? m.filter_reading_without_sight() : m.filter_reading_audio();
 }
 
 export function formatStars(halfStars: number): string {

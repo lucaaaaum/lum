@@ -10,6 +10,8 @@ Every behavior a user could reasonably want another way is configurable, but shi
 
 Design every feature for the largest library in the world: millions of Documents, thousands of users, authors and shelves, a shelf holding a hundred thousand books. Every list the API answers is paged and filtered in the database, never gathered whole, and every count, sort and search happens there too. The interface never loads a whole collection to choose from it, check something against it or show it: it pages, searches on the server as the user types, and asks lum only about what is on the screen (which of these twenty documents are on this shelf, not every document the shelf holds). A choice among a set that grows with the library (documents, authors, shelves, users) is a search, never a list of every option. Check each change against that library before calling it done.
 
+[DESIGN.md](DESIGN.md) holds the design rules, numbered `R1`, `R2`…, that every screen and theme follows. Read it before changing anything the user sees, and name in the pull request the rules the change applies. When a decision adds or changes a rule, change DESIGN.md in the same pull request, keeping every number, and add to the roadmap what the rule asks for that is not built yet, citing the rule.
+
 [ROADMAP.md](ROADMAP.md) lists what will be done, one line per item, with no explanations. [ARCHITECTURE.md](ARCHITECTURE.md) describes only what is implemented, with two exceptions: its Reader section also records the reader's decisions and the reading research behind them, ahead of the implementation, because that research guides every layout decision; and its Accessibility section records the accessibility target and the rules every screen and component is built against, ahead of the implementation, for the same reason.
 
 After every code change, reread ARCHITECTURE.md and ROADMAP.md and bring them in line with the code:
@@ -34,6 +36,7 @@ This file holds what applies to every change. The rest lives in an `AGENTS.md` i
 | `nix/AGENTS.md` | The flake's shells and packages, the NixOS module and its VM test. |
 | `.agents/skills/change-schema/SKILL.md` | The steps after changing `ent/schema/` or `go.mod`: generate, vendor, migrate. |
 | `.agents/skills/release/SKILL.md` | Branches, versions, CI and the release workflow. |
+| `DESIGN.md` | The design rules every screen and theme follows, numbered to be cited in pull requests. |
 
 The skills follow the open [Agent Skills](https://agentskills.io) format. `.claude/skills/` only links to them, for Claude Code, which does not read `.agents/skills/`; `.gemini/settings.json` only tells Gemini CLI to read `AGENTS.md`. Keep every instruction in the neutral files.
 
@@ -72,12 +75,13 @@ go run -mod=mod entgo.io/ent/cmd/ent new <Name>   # scaffold a new schema
 nix build .#lum                    # build the static lum binary, interface included, into result/
 cd web && npm run dev              # serve the interface with live reload, sending /api to LUM_DEV_API (http://localhost:8080)
 cd web && npm run check            # check the interface's types (npm run lint the formatting, npm run format fixes it)
+cd web && npm test                 # run the interface's unit tests (Vitest)
 cd web && npm run build            # write the interface to web/build/site, where go build embeds it
 ```
 
 ### Tests
 
-Tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions are tested directly. Run them with `go test ./...`, or `go test ./path/to/pkg -run TestName` for a single test.
+Go tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions are tested directly. Run them with `go test ./...`, or `go test ./path/to/pkg -run TestName` for a single test. The interface's tests run on Vitest, as `web/AGENTS.md` describes.
 
 - Every program's `main` only calls `run` with what it takes from the process (`os.Getenv`, `os.ReadFile`, `os.Args`, a context) and exits with its error, so the tests call `run` and the whole program is covered. `run` returns errors instead of calling `log.Fatal`, and stops when its context ends.
 - `.github/scripts/coverage.sh` measures the coverage of the hand-written code (every package under `cmd/` and `internal/`, not what Ent generates) across all the tests. The minimum is 90%, held by that script: CI fails every PR below it, and the release workflow checks the merged commit again before tagging. Cover a new behavior with tests in the same PR, error paths included.

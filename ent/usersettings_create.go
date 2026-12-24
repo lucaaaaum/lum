@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"lum/ent/user"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -197,6 +199,68 @@ func (_c *UserSettingsCreate) SetNillableReaderFetchBehind(v *int) *UserSettings
 	return _c
 }
 
+// SetSingleKeyShortcuts sets the "single_key_shortcuts" field.
+func (_c *UserSettingsCreate) SetSingleKeyShortcuts(v bool) *UserSettingsCreate {
+	_c.mutation.SetSingleKeyShortcuts(v)
+	return _c
+}
+
+// SetNillableSingleKeyShortcuts sets the "single_key_shortcuts" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableSingleKeyShortcuts(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetSingleKeyShortcuts(*v)
+	}
+	return _c
+}
+
+// SetShortcutKeys sets the "shortcut_keys" field.
+func (_c *UserSettingsCreate) SetShortcutKeys(v keyboard.Keys) *UserSettingsCreate {
+	_c.mutation.SetShortcutKeys(v)
+	return _c
+}
+
+// SetMotion sets the "motion" field.
+func (_c *UserSettingsCreate) SetMotion(v display.Motion) *UserSettingsCreate {
+	_c.mutation.SetMotion(v)
+	return _c
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableMotion(v *display.Motion) *UserSettingsCreate {
+	if v != nil {
+		_c.SetMotion(*v)
+	}
+	return _c
+}
+
+// SetTheme sets the "theme" field.
+func (_c *UserSettingsCreate) SetTheme(v display.Theme) *UserSettingsCreate {
+	_c.mutation.SetTheme(v)
+	return _c
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableTheme(v *display.Theme) *UserSettingsCreate {
+	if v != nil {
+		_c.SetTheme(*v)
+	}
+	return _c
+}
+
+// SetColorScheme sets the "color_scheme" field.
+func (_c *UserSettingsCreate) SetColorScheme(v display.ColorScheme) *UserSettingsCreate {
+	_c.mutation.SetColorScheme(v)
+	return _c
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsCreate {
+	if v != nil {
+		_c.SetColorScheme(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -305,6 +369,22 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultNewCollectionsOfBook
 		_c.mutation.SetNewCollectionsOfBook(v)
 	}
+	if _, ok := _c.mutation.SingleKeyShortcuts(); !ok {
+		v := usersettings.DefaultSingleKeyShortcuts
+		_c.mutation.SetSingleKeyShortcuts(v)
+	}
+	if _, ok := _c.mutation.Motion(); !ok {
+		v := usersettings.DefaultMotion
+		_c.mutation.SetMotion(v)
+	}
+	if _, ok := _c.mutation.Theme(); !ok {
+		v := usersettings.DefaultTheme
+		_c.mutation.SetTheme(v)
+	}
+	if _, ok := _c.mutation.ColorScheme(); !ok {
+		v := usersettings.DefaultColorScheme
+		_c.mutation.SetColorScheme(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -379,6 +459,38 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.ReaderFetchBehind(); ok {
 		if err := usersettings.ReaderFetchBehindValidator(v); err != nil {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SingleKeyShortcuts(); !ok {
+		return &ValidationError{Name: "single_key_shortcuts", err: errors.New(`ent: missing required field "UserSettings.single_key_shortcuts"`)}
+	}
+	if v, ok := _c.mutation.ShortcutKeys(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Motion(); !ok {
+		return &ValidationError{Name: "motion", err: errors.New(`ent: missing required field "UserSettings.motion"`)}
+	}
+	if v, ok := _c.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Theme(); !ok {
+		return &ValidationError{Name: "theme", err: errors.New(`ent: missing required field "UserSettings.theme"`)}
+	}
+	if v, ok := _c.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ColorScheme(); !ok {
+		return &ValidationError{Name: "color_scheme", err: errors.New(`ent: missing required field "UserSettings.color_scheme"`)}
+	}
+	if v, ok := _c.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
@@ -471,6 +583,26 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ReaderFetchBehind(); ok {
 		_spec.SetField(usersettings.FieldReaderFetchBehind, field.TypeInt, value)
 		_node.ReaderFetchBehind = &value
+	}
+	if value, ok := _c.mutation.SingleKeyShortcuts(); ok {
+		_spec.SetField(usersettings.FieldSingleKeyShortcuts, field.TypeBool, value)
+		_node.SingleKeyShortcuts = value
+	}
+	if value, ok := _c.mutation.ShortcutKeys(); ok {
+		_spec.SetField(usersettings.FieldShortcutKeys, field.TypeJSON, value)
+		_node.ShortcutKeys = value
+	}
+	if value, ok := _c.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+		_node.Motion = value
+	}
+	if value, ok := _c.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+		_node.Theme = value
+	}
+	if value, ok := _c.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+		_node.ColorScheme = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

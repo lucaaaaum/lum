@@ -1,0 +1,299 @@
+/*
+ * Paper and light, the default theme: sheets of paper on one scale of
+ * elevation, lit from straight above, with frosted glass only on the bar that
+ * floats over the page (DESIGN.md R24, R32–R38). The values are this theme's
+ * own; the design rules hold none.
+ */
+:root[data-theme='paper'] {
+	--background: #ebe9e4;
+	--foreground: #24221f;
+	--card: #fbfaf7;
+	--card-foreground: #24221f;
+	--popover: #fbfaf7;
+	--popover-foreground: #24221f;
+	--primary: #36332e;
+	--primary-foreground: #fbfaf7;
+	--secondary: #e1ded7;
+	--secondary-foreground: #24221f;
+	--muted: #e1ded7;
+	--muted-foreground: #5f5b54;
+	--accent: #e1ded7;
+	--accent-foreground: #24221f;
+	--destructive: #a3352a;
+	--border: #d6d2ca;
+	--input: #7a756c;
+	--ring: #7a756c;
+	--focus-ring: #24221f;
+	--radius: 0.75rem;
+	--action: #2b5482;
+	--action-foreground: #ffffff;
+	--font-interface: 'Atkinson Hyperlegible', system-ui, sans-serif;
+	--font-title: 'Source Serif 4 Variable', Georgia, serif;
+	/* Shadows take the warm gray of the page, never black (R35). */
+	--elevation-1: 0 1px 1px rgb(80 74 64 / 0.12), 0 2px 5px rgb(80 74 64 / 0.1);
+	--elevation-2:
+		0 1px 2px rgb(80 74 64 / 0.18), 0 6px 12px rgb(80 74 64 / 0.14), 0 14px 28px rgb(80 74 64 / 0.1);
+	--elevation-3:
+		0 2px 4px rgb(80 74 64 / 0.16), 0 12px 24px rgb(80 74 64 / 0.16),
+		0 28px 56px rgb(80 74 64 / 0.12);
+	--inset: inset 0 1px 2px rgb(80 74 64 / 0.22);
+	--raised:
+		inset 0 1px 0 rgb(255 255 255 / 0.8), 0 1px 1px rgb(80 74 64 / 0.16),
+		0 2px 4px rgb(80 74 64 / 0.1);
+	--raised-fill: linear-gradient(180deg, #ffffff, #f2f0eb);
+	--glass: rgb(255 255 255 / 0.58);
+	--glass-edge: rgb(255 255 255 / 0.85);
+	/* The groove the navigation and progress sit in, pressed into the page. */
+	--track: #e1ded7;
+	--progress: #4f4b45;
+	--spine: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.14) 70%, rgb(0 0 0 / 0.1));
+	/* An icon button is a small piece of paper lifted off the page, its shadow falling below it. */
+	--key: #fdfcf9;
+	--key-hover: #f7f5f1;
+	--key-edge: transparent;
+	--key-shadow: 0 1px 1px rgb(80 74 64 / 0.14), 0 3px 6px rgb(80 74 64 / 0.16);
+	--key-pressed: #e3e0d9;
+	--key-pressed-shadow: inset 0 1px 3px rgb(80 74 64 / 0.28);
+	--key-depth: 1px;
+}
+
+:root[data-theme='paper'].dark {
+	--background: #1b1c1e;
+	--foreground: #e6e4df;
+	--card: #26272a;
+	--card-foreground: #e6e4df;
+	--popover: #26272a;
+	--popover-foreground: #e6e4df;
+	--primary: #d6d3cc;
+	--primary-foreground: #1b1c1e;
+	--secondary: #303135;
+	--secondary-foreground: #e6e4df;
+	--muted: #303135;
+	--muted-foreground: #aaa7a0;
+	--accent: #303135;
+	--accent-foreground: #e6e4df;
+	--destructive: #f59a85;
+	--border: #36373b;
+	--input: #88857e;
+	--ring: #88857e;
+	--focus-ring: #e6e4df;
+	--action: #3f6ea6;
+	--action-foreground: #ffffff;
+	--elevation-1: 0 1px 1px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.3);
+	--elevation-2:
+		0 1px 2px rgb(0 0 0 / 0.5), 0 6px 12px rgb(0 0 0 / 0.4), 0 14px 28px rgb(0 0 0 / 0.3);
+	--elevation-3:
+		0 2px 4px rgb(0 0 0 / 0.5), 0 12px 24px rgb(0 0 0 / 0.4), 0 28px 56px rgb(0 0 0 / 0.3);
+	--inset: inset 0 1px 2px rgb(0 0 0 / 0.6);
+	--raised:
+		inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 1px rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.3);
+	--raised-fill: linear-gradient(180deg, #3a3b3f, #303135);
+	--glass: rgb(48 50 54 / 0.62);
+	--glass-edge: rgb(255 255 255 / 0.08);
+	--track: #1c1d20;
+	--progress: #d6d3cc;
+	/* No light line along its top edge: the light from above only shows in the shadow below. */
+	--key: #303135;
+	--key-hover: #37383d;
+	--key-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 8px rgb(0 0 0 / 0.35);
+	--key-pressed: #222326;
+	--key-pressed-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+/* The bar floats over the page as frosted glass, the one material of the navigation layer (R37). */
+[data-theme='paper'] [data-slot='app-bar'] {
+	margin: 0.75rem 0.75rem 0;
+	border: 1px solid var(--glass-edge);
+	border-radius: calc(var(--radius) + 0.25rem);
+	background: var(--glass);
+	backdrop-filter: blur(18px) saturate(1.2);
+	box-shadow: var(--elevation-2);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	[data-theme='paper'] [data-slot='app-bar'] {
+		background: var(--card);
+	}
+}
+
+[data-theme='paper'] [data-slot='app-name'] {
+	font-size: 1.5rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+/* The navigation sits in a groove of the bar, and the screen shown is raised out of it. */
+[data-theme='paper'] [data-slot='app-bar'] nav {
+	gap: 2px;
+	padding: 3px;
+	border-radius: 0.625rem;
+	background: var(--track);
+	box-shadow: var(--inset);
+}
+
+[data-theme='paper'] [data-slot='app-bar'] nav a {
+	padding: 0.375rem 0.875rem;
+	border-radius: 0.5rem;
+}
+
+[data-theme='paper'] [data-slot='app-bar'] nav a[aria-current='page'] {
+	background: var(--raised-fill);
+	box-shadow: var(--raised);
+	font-weight: 700;
+}
+
+[data-theme='paper'] main h2 {
+	font-weight: 700;
+}
+
+[data-theme='paper'] [data-slot='button'].bg-primary {
+	font-weight: 700;
+}
+
+/* Every other button is raised from the page, and sinks when pressed (R40). */
+[data-theme='paper'] [data-slot='button'].border-border {
+	border-color: transparent;
+	background: var(--raised-fill);
+	box-shadow: var(--raised);
+}
+
+/* Sheets of paper: no outline, only their height above the page (R33). */
+[data-theme='paper'] :is([data-slot='card'], [data-slot='alert']) {
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='paper'] :is([data-slot='card'], [data-slot='sheet'], [data-slot='shelf-card']) {
+	border-color: transparent;
+	border-radius: var(--radius);
+	background: var(--card);
+	box-shadow: var(--elevation-1);
+}
+
+[data-theme='paper'] :is([data-slot='sheet'], [data-slot='shelf-card']):is(a:hover, :has(a:hover)) {
+	background: var(--card);
+	box-shadow: var(--elevation-2);
+}
+
+[data-theme='paper'] [data-slot='progress'] {
+	height: 0.5rem;
+	border-radius: 0.25rem;
+	background: var(--track);
+	box-shadow: var(--inset);
+}
+
+[data-theme='paper'] [data-slot='progress-fill'] {
+	border-radius: 0.25rem;
+	background: var(--progress);
+}
+
+[data-theme='paper'] :is([data-slot='input'], [data-slot='textarea']) {
+	box-shadow: var(--inset);
+}
+
+/*
+ * The reader keeps its page calm (R22): the text stays flat, and only what a
+ * reader adds to it takes the theme. A bookmark is a thin ribbon in the
+ * cover's color hanging in the margin, a note a paper bubble pointing at its
+ * passage, whose shadow follows its point (R29, R36), and a highlight a soft
+ * marker (reader.svelte). Shadows take the page's light or dark, which the
+ * reader's palette sets, not the system's.
+ */
+[data-theme='paper'] [data-slot='reader'] {
+	--note-shadow: drop-shadow(0 1px 1px rgb(80 74 64 / 0.18))
+		drop-shadow(0 6px 10px rgb(80 74 64 / 0.14));
+	--key: var(--reader-panel);
+	--key-hover: color-mix(in srgb, var(--reader-panel), var(--reader-text) 3%);
+	--key-shadow: 0 1px 1px rgb(80 74 64 / 0.14), 0 3px 6px rgb(80 74 64 / 0.16);
+	--key-pressed: color-mix(in srgb, var(--reader-background), var(--reader-text) 9%);
+	--key-pressed-shadow: inset 0 1px 3px rgb(80 74 64 / 0.28);
+}
+
+[data-theme='paper'] [data-slot='reader'].dark {
+	--note-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
+	--key: color-mix(in srgb, var(--reader-background), white 9%);
+	--key-hover: color-mix(in srgb, var(--reader-background), white 13%);
+	--key-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 8px rgb(0 0 0 / 0.35);
+	--key-pressed: color-mix(in srgb, var(--reader-background), white 4%);
+	--key-pressed-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+[data-theme='paper'] [data-slot='bookmark'] {
+	filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25));
+}
+
+[data-theme='paper'] [data-slot='bookmark'] [data-ribbon] {
+	display: block;
+	width: 12px;
+	height: 64px;
+	background: var(--ribbon);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+/* On a dark page the ribbon catches a little more light. */
+[data-theme='paper'] [data-slot='reader'].dark [data-slot='bookmark'] [data-ribbon] {
+	background: color-mix(in srgb, var(--ribbon), white 18%);
+}
+
+[data-theme='paper'] [data-slot='margin-note'] {
+	filter: var(--note-shadow);
+}
+
+[data-theme='paper'] [data-slot='margin-note-paper'] {
+	border: 0;
+	border-radius: 10px;
+	padding: 0.75rem 0.875rem 0.875rem;
+	box-shadow: none;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+/* The bubble's point, toward the column its passage is in. */
+[data-theme='paper'] [data-slot='margin-note']::before {
+	content: '';
+	position: absolute;
+	top: 22px;
+	border-block: 9px solid transparent;
+}
+
+[data-theme='paper'] [data-slot='margin-note'][data-side='right']::before {
+	left: -9px;
+	border-right: 10px solid var(--reader-panel);
+}
+
+[data-theme='paper'] [data-slot='margin-note'][data-side='left']::before {
+	right: -9px;
+	border-left: 10px solid var(--reader-panel);
+}
+
+[data-theme='paper'] [data-slot='margin-note-group'] {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	margin-bottom: 0.375rem;
+	font-size: 0.8125rem;
+	color: color-mix(in srgb, var(--reader-text) 80%, var(--reader-panel));
+}
+
+[data-theme='paper'] [data-slot='margin-note-group']::before {
+	content: '';
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--group);
+}
+
+[data-theme='paper'] [data-slot='margin-note-icon'] {
+	border-color: transparent;
+	box-shadow: none;
+	filter: var(--note-shadow);
+}
+
+@media (forced-colors: active) {
+	[data-theme='paper'] [data-slot='margin-note-paper'] {
+		border: 1px solid CanvasText;
+	}
+	[data-theme='paper'] [data-slot='margin-note']::before {
+		display: none;
+	}
+}

@@ -371,6 +371,34 @@ func (_c *ReaderProfileCreate) SetNillableExternalLinkPopups(v *bool) *ReaderPro
 	return _c
 }
 
+// SetAnnouncePages sets the "announce_pages" field.
+func (_c *ReaderProfileCreate) SetAnnouncePages(v bool) *ReaderProfileCreate {
+	_c.mutation.SetAnnouncePages(v)
+	return _c
+}
+
+// SetNillableAnnouncePages sets the "announce_pages" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableAnnouncePages(v *bool) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetAnnouncePages(*v)
+	}
+	return _c
+}
+
+// SetHideInterface sets the "hide_interface" field.
+func (_c *ReaderProfileCreate) SetHideInterface(v bool) *ReaderProfileCreate {
+	_c.mutation.SetHideInterface(v)
+	return _c
+}
+
+// SetNillableHideInterface sets the "hide_interface" field if the given value is not nil.
+func (_c *ReaderProfileCreate) SetNillableHideInterface(v *bool) *ReaderProfileCreate {
+	if v != nil {
+		_c.SetHideInterface(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReaderProfileCreate) SetID(v uuid.UUID) *ReaderProfileCreate {
 	_c.mutation.SetID(v)
@@ -685,6 +713,14 @@ func (_c *ReaderProfileCreate) createSpec() (*ReaderProfile, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.ExternalLinkPopups(); ok {
 		_spec.SetField(readerprofile.FieldExternalLinkPopups, field.TypeBool, value)
 		_node.ExternalLinkPopups = &value
+	}
+	if value, ok := _c.mutation.AnnouncePages(); ok {
+		_spec.SetField(readerprofile.FieldAnnouncePages, field.TypeBool, value)
+		_node.AnnouncePages = &value
+	}
+	if value, ok := _c.mutation.HideInterface(); ok {
+		_spec.SetField(readerprofile.FieldHideInterface, field.TypeBool, value)
+		_node.HideInterface = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

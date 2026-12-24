@@ -4,6 +4,7 @@ package usersettings
 
 import (
 	"lum/ent/predicate"
+	"lum/internal/domain/display"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -95,6 +96,11 @@ func ReaderFetchAhead(v int) predicate.UserSettings {
 // ReaderFetchBehind applies equality check predicate on the "reader_fetch_behind" field. It's identical to ReaderFetchBehindEQ.
 func ReaderFetchBehind(v int) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldReaderFetchBehind, v))
+}
+
+// SingleKeyShortcuts applies equality check predicate on the "single_key_shortcuts" field. It's identical to SingleKeyShortcutsEQ.
+func SingleKeyShortcuts(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldSingleKeyShortcuts, v))
 }
 
 // InterfaceLanguage applies equality check predicate on the "interface_language" field. It's identical to InterfaceLanguageEQ.
@@ -480,6 +486,116 @@ func ReaderFetchBehindIsNil() predicate.UserSettings {
 // ReaderFetchBehindNotNil applies the NotNil predicate on the "reader_fetch_behind" field.
 func ReaderFetchBehindNotNil() predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotNull(FieldReaderFetchBehind))
+}
+
+// SingleKeyShortcutsEQ applies the EQ predicate on the "single_key_shortcuts" field.
+func SingleKeyShortcutsEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldSingleKeyShortcuts, v))
+}
+
+// SingleKeyShortcutsNEQ applies the NEQ predicate on the "single_key_shortcuts" field.
+func SingleKeyShortcutsNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldSingleKeyShortcuts, v))
+}
+
+// ShortcutKeysIsNil applies the IsNil predicate on the "shortcut_keys" field.
+func ShortcutKeysIsNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldIsNull(FieldShortcutKeys))
+}
+
+// ShortcutKeysNotNil applies the NotNil predicate on the "shortcut_keys" field.
+func ShortcutKeysNotNil() predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNotNull(FieldShortcutKeys))
+}
+
+// MotionEQ applies the EQ predicate on the "motion" field.
+func MotionEQ(v display.Motion) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldMotion, vc))
+}
+
+// MotionNEQ applies the NEQ predicate on the "motion" field.
+func MotionNEQ(v display.Motion) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldMotion, vc))
+}
+
+// MotionIn applies the In predicate on the "motion" field.
+func MotionIn(vs ...display.Motion) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldMotion, v...))
+}
+
+// MotionNotIn applies the NotIn predicate on the "motion" field.
+func MotionNotIn(vs ...display.Motion) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldMotion, v...))
+}
+
+// ThemeEQ applies the EQ predicate on the "theme" field.
+func ThemeEQ(v display.Theme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldTheme, vc))
+}
+
+// ThemeNEQ applies the NEQ predicate on the "theme" field.
+func ThemeNEQ(v display.Theme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldTheme, vc))
+}
+
+// ThemeIn applies the In predicate on the "theme" field.
+func ThemeIn(vs ...display.Theme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldTheme, v...))
+}
+
+// ThemeNotIn applies the NotIn predicate on the "theme" field.
+func ThemeNotIn(vs ...display.Theme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldTheme, v...))
+}
+
+// ColorSchemeEQ applies the EQ predicate on the "color_scheme" field.
+func ColorSchemeEQ(v display.ColorScheme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldColorScheme, vc))
+}
+
+// ColorSchemeNEQ applies the NEQ predicate on the "color_scheme" field.
+func ColorSchemeNEQ(v display.ColorScheme) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldColorScheme, vc))
+}
+
+// ColorSchemeIn applies the In predicate on the "color_scheme" field.
+func ColorSchemeIn(vs ...display.ColorScheme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldColorScheme, v...))
+}
+
+// ColorSchemeNotIn applies the NotIn predicate on the "color_scheme" field.
+func ColorSchemeNotIn(vs ...display.ColorScheme) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldColorScheme, v...))
 }
 
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.

@@ -92,7 +92,9 @@
 		background_color: '#f8f2e6',
 		note_popups: true,
 		link_popups: true,
-		external_link_popups: true
+		external_link_popups: true,
+		announce_pages: true,
+		hide_interface: false
 	} as const;
 	type Name = keyof typeof systemDefault;
 	type Values = { [Each in Name]: Profile[Each]['value'] };
@@ -295,7 +297,10 @@
 	</p>
 {/snippet}
 
-{#snippet essentials()}
+<!-- The simple level holds what R12 puts up front, the colors, the typeface
+and the size, after the name and the flow that make a profile; the advanced
+level holds every setting, those included, so nothing is hidden there. -->
+{#snippet essentials(advanced: boolean)}
 	<div class="grid gap-2">
 		<Label for="profile-name">{m.reader_profile_name()}</Label>
 		<Input
@@ -313,7 +318,7 @@
 		<FlowField bind:value={draft.flow} name="profile-flow" />
 		{@render restoreButton('flow')}
 	</div>
-	{#if draft.flow === 'paged'}
+	{#if advanced && draft.flow === 'paged'}
 		<div class="grid gap-2">
 			<ColumnsField bind:value={draft.column_count} name="profile-columns" typography={draft} />
 			{#if profile?.column_count.customized}{@render restoreButton('column_count')}{/if}
@@ -334,16 +339,18 @@
 				/>
 				{#if profile?.font_size.customized}{@render restoreButton('font_size')}{/if}
 			</div>
-			<div class="grid content-start gap-2">
-				<StepperField
-					bind:value={draft.line_height}
-					id="profile-line-height"
-					label={m.reader_line_height()}
-					min={1}
-					step={0.1}
-				/>
-				{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
-			</div>
+			{#if advanced}
+				<div class="grid content-start gap-2">
+					<StepperField
+						bind:value={draft.line_height}
+						id="profile-line-height"
+						label={m.reader_line_height()}
+						min={1}
+						step={0.1}
+					/>
+					{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
+				</div>
+			{/if}
 		</div>
 		<div class="grid gap-2">
 			<ChoiceField
@@ -380,10 +387,10 @@
 			<Tabs.Trigger value="advanced">{m.reader_profile_advanced()}</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="simple" class="grid gap-6 pt-4">
-			{@render essentials()}
+			{@render essentials(false)}
 		</Tabs.Content>
 		<Tabs.Content value="advanced" class="grid gap-6 pt-4">
-			{@render essentials()}
+			{@render essentials(true)}
 			<fieldset class="grid gap-4">
 				<legend class="mb-1 text-sm font-medium">{m.reader_spacing()}</legend>
 				<p class="text-sm text-muted-foreground">{m.reader_spacing_hint()}</p>
@@ -453,6 +460,15 @@
 					{@render restoreButton('wheel_paging')}
 				</div>
 			{/if}
+			<div class="grid gap-2">
+				<SwitchField
+					bind:checked={draft.hide_interface}
+					id="profile-hide_interface"
+					label={m.reader_open_without_interface()}
+					hint={m.reader_open_without_interface_hint()}
+				/>
+				{@render restoreButton('hide_interface')}
+			</div>
 			{#if publicSettings.data && draft.fetch_ahead !== undefined && draft.fetch_behind !== undefined}
 				{@const limit = publicSettings.data.reader}
 				<div class="grid gap-2">
@@ -489,6 +505,18 @@
 						{@render restoreButton(field.setting)}
 					</div>
 				{/each}
+			</fieldset>
+			<fieldset class="grid gap-4">
+				<legend class="mb-2 text-sm font-medium">{m.reader_screen_readers()}</legend>
+				<div class="grid gap-2">
+					<SwitchField
+						bind:checked={draft.announce_pages}
+						id="profile-announce_pages"
+						label={m.reader_announce_pages()}
+						hint={m.reader_announce_pages_hint()}
+					/>
+					{@render restoreButton('announce_pages')}
+				</div>
 			</fieldset>
 		</Tabs.Content>
 	</Tabs.Root>

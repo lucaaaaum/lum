@@ -1,9 +1,13 @@
 <script lang="ts">
+	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
+	import { ariaKeys, shortcut, shownKeys } from '#lib/shortcuts.svelte.js';
+	import { announce, announced } from '#lib/announcer.svelte.js';
+	import SkipLink from '#lib/components/skip-link.svelte';
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import {
 		BookOpenCheck,
 		Bookmark,
@@ -14,6 +18,7 @@
 		Highlighter,
 		List,
 		LoaderCircle,
+		Maximize,
 		Type
 	} from '@lucide/svelte';
 	import {
@@ -25,7 +30,9 @@
 		updateAnnotation
 	} from '#lib/annotations.js';
 	import { describe } from '#lib/api/errors.js';
+	import { clothOf, ribbonOfCover } from '#lib/covers.js';
 	import {
+		coverQuery,
 		documentQuery,
 		meQuery,
 		mySettingsQuery,
@@ -48,7 +55,7 @@
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import AuthorLinks from '#lib/components/author-links.svelte';
-	import { authorListOf, titleOf } from '#lib/documents.js';
+	import { authorListOf, namesOf, titleOf } from '#lib/documents.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
@@ -56,7 +63,7 @@
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
-	import { Book, type Heading } from '#lib/reader/book.js';
+	import { Book, flatten, type Heading } from '#lib/reader/book.js';
 	import {
 		deviceProfile,
 		othersAnnotations,
@@ -80,6 +87,21 @@
 	const profiles = createQuery(readerProfilesQuery);
 	const book = $derived(publication.data ? new Book(documentId, publication.data) : undefined);
 	const title = $derived(document.data ? titleOf(document.data) : '');
+
+	// A bookmark's ribbon is dyed in the cover's color, or in the cloth of the
+	// cover lum draws for a book without one.
+	const cover = createQuery(() => ({
+		...coverQuery(documentId),
+		enabled: document.data?.readable === true
+	}));
+	let ribbon = $state<string>();
+	$effect(() => {
+		const image = cover.data;
+		ribbon = undefined;
+		if (image) {
+			ribbonOfCover(image).then((color) => (ribbon = color));
+		}
+	});
 	const authors = $derived(document.data ? authorListOf(document.data) : []);
 
 	const publicSettings = createQuery(publicSettingsQuery);
@@ -235,6 +257,7 @@
 			return;
 		}
 		if (target && anchor) {
+			hintSelection(focus);
 			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
 			const overlapping = over?.overlapping ?? [];
 			focus = {
@@ -251,9 +274,22 @@
 		}
 	}
 
+	// A screen reader user does not see the popup a selection opens, so they
+	// hear once, as a selection starts, which keys act on it.
+	function hintSelection(before: Focus | undefined) {
+		const keys = { highlight: shownKeys('highlight'), note: shownKeys('note') };
+		if (before?.kind !== 'passage' && keys.highlight && keys.note) {
+			announce(m.reader_selected_hint({ highlight: keys.highlight, note: keys.note }));
+		}
+	}
+
 	function unfocus() {
 		if (focus?.kind === 'passage') {
 			reader?.unselect();
+		}
+		// What had focus in the popup is gone; the book takes it back.
+		if (focus && globalThis.document.activeElement === globalThis.document.body) {
+			globalThis.document.getElementById('book')?.focus();
 		}
 		focus = undefined;
 		unsaved = false;
@@ -369,6 +405,7 @@
 			focus = undefined;
 		}
 		bookmarkFailure = undefined;
+		announcePage(place, reached);
 		place = reached;
 		const url = new URL(page.url.href);
 		url.searchParams.set('unit', reached.unitId);
@@ -385,6 +422,23 @@
 			tracker?.compare(position, pagesOf(reached), false);
 		}
 		tracker?.placed(position);
+	}
+
+	// A screen reader hears the page it turned to, as a printed book shows
+	// its number, though not the one the book opens at, which it reads anyway.
+	function announcePage(from: Place | undefined, to: Place) {
+		if (!from || !profile?.announce_pages.value || !book || !to.page || !to.pages) {
+			return;
+		}
+		if (from.unitId === to.unitId && from.page === to.page) {
+			return;
+		}
+		const pages = { page: to.page, pages: to.pages };
+		announce(
+			book.fixed
+				? m.reader_page_of(pages)
+				: m.reader_page_in_chapter({ ...pages, chapter: book.headingAt(to.index)?.title ?? title })
+		);
 	}
 
 	// The end of the book is the end of its last unit in reading order:
@@ -477,6 +531,63 @@
 	let settingsOpen = $state(false);
 	const asking = $derived(profiles.data !== undefined && (!profile || choosing));
 
+	// The interface hides to leave only the book, and every way back stays at
+	// hand: its key, Escape, a click in the middle of the page, and a button
+	// the Tab key reaches first, so no keyboard or screen reader user is
+	// left without it (R1, R22, R89).
+	let bare = $state(false);
+	let bareHint = $state(false);
+	let openedWith: string | undefined;
+	const HINT_SHOWN = 6000;
+	let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		if (profile && profile.id !== openedWith) {
+			openedWith = profile.id;
+			if (profile.hide_interface.value) {
+				hideInterface(false);
+			} else {
+				bare = false;
+			}
+		}
+	});
+
+	/** Hides the interface and says how to bring it back, moving focus to the book when it was on the button pressed. */
+	async function hideInterface(moveFocus = true) {
+		bare = true;
+		bareHint = true;
+		clearTimeout(hintTimer);
+		hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		await tick();
+		if (moveFocus) {
+			globalThis.document.getElementById('book')?.focus();
+		}
+	}
+
+	async function showInterface() {
+		if (!bare) {
+			return;
+		}
+		const focused = globalThis.document.activeElement;
+		bare = false;
+		bareHint = false;
+		announce(m.reader_interface_shown());
+		await tick();
+		if (!focused || focused === globalThis.document.body || !focused.isConnected) {
+			globalThis.document.getElementById('reader-interface')?.focus();
+		}
+	}
+
+	// A panel opened by its key while the interface is hidden brings it back,
+	// so focus has the panel's button to return to.
+	$effect(() => {
+		if (contentsOpen || annotationsOpen || settingsOpen) {
+			bare = false;
+		}
+	});
+
+	onDestroy(() => clearTimeout(hintTimer));
+
 	function chosen(chosenProfile: Profile) {
 		queryClient.setQueryData(readerProfilesQuery().queryKey, (listed: typeof profiles.data) =>
 			listed && !(listed.items ?? []).some(({ id }) => id === chosenProfile.id)
@@ -499,12 +610,168 @@
 		}
 	}
 
+	function chapter(step: 1 | -1) {
+		if (!book || !place) {
+			return;
+		}
+		const entries = flatten(publication.data?.table_of_contents ?? []).filter(
+			(entry) => entry.unit_id && book!.indexOf(entry.unit_id) >= 0
+		);
+		const current = heading ? entries.indexOf(heading) : -1;
+		const to =
+			step > 0
+				? (entries
+						.slice(current + 1)
+						.find((entry) => book!.indexOf(entry.unit_id!) > place!.index) ?? entries[current + 1])
+				: entries[current - 1];
+		if (to) {
+			open(to);
+		}
+	}
+
+	// The user's own highlights and notes, and others' when shown, in the
+	// order of their passages, which the keyboard moves through.
+	const ordered = $derived(
+		annotations
+			.filter(({ motivation }) => motivation === 'highlighting')
+			.map((annotation) => ({
+				annotation,
+				key: [book?.indexOf(annotation.target.unit_id) ?? 0, annotation.target.progression ?? 0]
+			}))
+			.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
+	);
+	let reached = $state.raw<{ annotation: Annotation; anchor?: Anchor }>();
+
+	function reachAnnotation(step: 1 | -1) {
+		if (!place) {
+			return;
+		}
+		const index = ordered.findIndex(({ annotation }) => annotation.id === reached?.annotation.id);
+		const here = [place.index, place.at];
+		const before = (key: number[]) =>
+			key[0] < here[0] || (key[0] === here[0] && key[1] < here[1] - 1e-4);
+		const next =
+			index >= 0
+				? ordered[index + step]
+				: step > 0
+					? ordered.find(({ key }) => !before(key))
+					: ordered.findLast(({ key }) => before(key));
+		if (!next) {
+			announce(step > 0 ? m.reader_no_annotation_after() : m.reader_no_annotation_before());
+			return;
+		}
+		reached = { annotation: next.annotation };
+		reader?.reach(next.annotation);
+	}
+
+	function reachedAnnotation(annotation: Annotation, anchor?: Anchor) {
+		reached = { annotation, anchor };
+		const passage = sentence(shortened(annotation.target.exact ?? '', 200));
+		const own = annotation.user.id === me.data?.id;
+		const groups = own ? (annotation.collections ?? []).map(({ name }) => name) : [];
+		const parts = [
+			groups.length > 0
+				? m.reader_reached_highlight_in({ groups: namesOf(groups), passage })
+				: m.reader_reached_highlight({ passage }),
+			own ? '' : m.reader_reached_by({ who: annotation.user.name || annotation.user.username }),
+			annotation.body
+				? m.reader_reached_note({ note: sentence(shortened(annotation.body, 300)) })
+				: '',
+			shownKeys('open_annotation')
+				? m.reader_reached_open({ keys: shownKeys('open_annotation')! })
+				: ''
+		];
+		announce(parts.filter(Boolean).join(' '));
+	}
+
+	// Each part ends a sentence, so a screen reader pauses before the next.
+	function sentence(text: string): string {
+		return /[.!?…]$/.test(text) ? text : `${text}.`;
+	}
+
+	function shortened(text: string, length: number): string {
+		const flat = text.replace(/\s+/g, ' ').trim();
+		return flat.length > length ? `${flat.slice(0, length - 1)}…` : flat;
+	}
+
+	const highlightSelected = createMutation(() => ({
+		mutationFn: (target: AnnotationTarget) =>
+			createAnnotation(documentId, { motivation: 'highlighting', target }),
+		onSuccess: () => {
+			unfocus();
+			announce(m.reader_highlighted());
+		},
+		onError: (error: unknown) => announce(describe(error, instance), 'assertive')
+	}));
+
+	$effect(() => shortcut('next_annotation', () => reachAnnotation(1)));
+	$effect(() => shortcut('previous_annotation', () => reachAnnotation(-1)));
+	$effect(() =>
+		shortcut('open_annotation', () => {
+			const anchor = reached?.anchor ?? bookAnchor();
+			if (reached && anchor) {
+				openAnnotations([reached.annotation], anchor);
+			}
+		})
+	);
+	$effect(() =>
+		shortcut('highlight', () => {
+			if (
+				focus?.kind === 'passage' &&
+				!focus.writing &&
+				focus.same.length === 0 &&
+				(focus.target.exact?.length ?? 0) <= maxPassageLength &&
+				!highlightSelected.isPending
+			) {
+				highlightSelected.mutate(focus.target);
+			}
+		})
+	);
+	$effect(() =>
+		shortcut('note', () => {
+			if (focus?.kind === 'passage' && !focus.writing) {
+				focus = { ...focus, writing: true };
+			}
+		})
+	);
+	$effect(() => shortcut('preview', () => reader?.enterPreview()));
+	$effect(() => shortcut('interface', () => (bare ? showInterface() : hideInterface())));
+
+	/** The top of the book, where a popup goes when its passage is not on screen. */
+	function bookAnchor(): Anchor | undefined {
+		const box = globalThis.document.getElementById('book')?.getBoundingClientRect();
+		return (
+			box && { left: box.left + 16, top: box.top + 16, right: box.left + 16, bottom: box.top + 16 }
+		);
+	}
+
+	$effect(() => shortcut('next_chapter', () => chapter(1)));
+	$effect(() => shortcut('previous_chapter', () => chapter(-1)));
+	$effect(() => shortcut('contents', () => (contentsOpen = true)));
+	$effect(() => shortcut('annotations', () => (annotationsOpen = true)));
+	$effect(() => shortcut('profiles', () => profile && (settingsOpen = true)));
+	$effect(() =>
+		shortcut('bookmark', () => {
+			if (place && ownAnnotations.data && !toggleBookmark.isPending) {
+				toggleBookmark.mutate();
+			}
+		})
+	);
+
 	function pressed(event: KeyboardEvent) {
-		const target = event.target as HTMLElement | null;
+		// A key handed on by the book's frame comes from the window itself.
+		const target = event.target instanceof Element ? event.target : null;
 		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
 			return;
 		}
 		if (event.key === 'Escape') {
+			const closed = reader?.closePreviews() ?? false;
+			if (target?.closest('[data-preview]')) {
+				globalThis.document.getElementById('book')?.focus();
+			}
+			if (!closed && !focus) {
+				showInterface();
+			}
 			unfocus();
 		} else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
 			event.preventDefault();
@@ -550,16 +817,33 @@
 {/snippet}
 
 <div
+	data-slot="reader"
 	class={[
 		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
 		isDark(colors.background) && 'dark'
 	]}
 	style:--reader-background={colors.background}
 	style:--reader-text={colors.text}
+	style:--focus-ring={colors.text}
 	style:--reader-panel="color-mix(in srgb, {colors.background}
 	{isDark(colors.background) ? 90 : 35}%, white)"
 >
-	<header class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4">
+	<SkipLink target="book" label={m.skip_to_book()} />
+	{#if bare}
+		<h1 class="sr-only">{title}</h1>
+		<Button
+			variant="outline"
+			class="sr-only z-50 bg-(--reader-panel) shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
+			aria-keyshortcuts={ariaKeys('interface')}
+			onclick={showInterface}
+		>
+			{m.reader_show_interface()}
+		</Button>
+	{/if}
+	<header
+		class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
+		hidden={bare}
+	>
 		<Button
 			variant="ghost"
 			size="icon"
@@ -570,31 +854,50 @@
 			<ChevronLeft />
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
-			<span class="font-medium">{title}</span>
+			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
 			{#if authors.length > 0}<span class="text-current/70">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
 		</div>
 
-		<Button
-			variant="ghost"
-			size="icon"
-			aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
-			aria-pressed={bookmarksShown.length > 0}
-			disabled={!place || !ownAnnotations.data || toggleBookmark.isPending}
-			onclick={() => toggleBookmark.mutate()}
+		<ShortcutTooltip
+			action="bookmark"
+			label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
 		>
-			<Bookmark class={[bookmarksShown.length > 0 && 'fill-current']} />
-		</Button>
+			{#snippet trigger(hint)}
+				<Button
+					{...hint}
+					variant="ghost"
+					size="icon"
+					aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
+					aria-pressed={bookmarksShown.length > 0}
+					aria-keyshortcuts={ariaKeys('bookmark')}
+					disabled={!place || !ownAnnotations.data || toggleBookmark.isPending}
+					onclick={() => toggleBookmark.mutate()}
+				>
+					<Bookmark class={[bookmarksShown.length > 0 && 'fill-current']} />
+				</Button>
+			{/snippet}
+		</ShortcutTooltip>
 
 		<Sheet.Root bind:open={annotationsOpen}>
-			<Sheet.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.annotations()}>
-						<Highlighter />
-					</Button>
+			<ShortcutTooltip action="annotations" label={m.annotations()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.annotations()}
+								aria-keyshortcuts={ariaKeys('annotations')}
+							>
+								<Highlighter />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="left" class="overflow-y-auto sm:max-w-md">
 				<Sheet.Header>
 					<Sheet.Title>{m.annotations()}</Sheet.Title>
@@ -699,13 +1002,23 @@
 		</Popover.Root>
 
 		<Sheet.Root bind:open={contentsOpen}>
-			<Sheet.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.reader_contents()}>
-						<List />
-					</Button>
+			<ShortcutTooltip action="contents" label={m.reader_contents()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.reader_contents()}
+								aria-keyshortcuts={ariaKeys('contents')}
+							>
+								<List />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="left" class="overflow-y-auto">
 				<Sheet.Header>
 					<Sheet.Title>{m.reader_contents()}</Sheet.Title>
@@ -720,14 +1033,40 @@
 			</Sheet.Content>
 		</Sheet.Root>
 
+		<ShortcutTooltip action="interface" label={m.reader_hide_interface()}>
+			{#snippet trigger(hint)}
+				<Button
+					{...hint}
+					id="reader-interface"
+					variant="ghost"
+					size="icon"
+					aria-label={m.reader_hide_interface()}
+					aria-keyshortcuts={ariaKeys('interface')}
+					onclick={() => hideInterface()}
+				>
+					<Maximize />
+				</Button>
+			{/snippet}
+		</ShortcutTooltip>
+
 		<Sheet.Root bind:open={settingsOpen}>
-			<Sheet.Trigger disabled={!profile}>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.reader_settings()}>
-						<Type />
-					</Button>
+			<ShortcutTooltip action="profiles" label={m.reader_settings()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint} disabled={!profile}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m.reader_settings()}
+								aria-keyshortcuts={ariaKeys('profiles')}
+							>
+								<Type />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
 				{/snippet}
-			</Sheet.Trigger>
+			</ShortcutTooltip>
 			<Sheet.Content side="right" class="overflow-y-auto">
 				<Sheet.Header>
 					<Sheet.Title>{m.reader_settings()}</Sheet.Title>
@@ -759,7 +1098,7 @@
 		</Sheet.Root>
 	</header>
 
-	<main class="relative min-h-0 flex-1">
+	<main id="content" class="relative min-h-0 flex-1">
 		{#if publication.error || document.error}
 			<div class="mx-auto max-w-xl p-4">
 				<Alert.Root variant="destructive">
@@ -793,9 +1132,12 @@
 					externalLinks: profile.external_link_popups.value
 				}}
 				{annotations}
+				marginNotes={!bare}
+				ribbon={ribbon ?? clothOf(documentId)}
 				userId={me.data?.id}
 				onselect={selected}
 				onannotations={openAnnotations}
+				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
 				onadjust={saveAdjusted}
 				onadjusting={(dragging) => (draggingEnd = dragging)}
@@ -803,8 +1145,25 @@
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
+				onmiddle={() => {
+					if (focus) {
+						unfocus();
+					} else {
+						showInterface();
+					}
+				}}
 				onerror={(error) => (failure = error)}
 			/>
+			{#if bareHint}
+				<p
+					class="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-lg"
+					{@attach announced()}
+				>
+					{shownKeys('interface')
+						? m.reader_interface_hidden({ keys: shownKeys('interface')! })
+						: m.reader_interface_hidden_no_key()}
+				</p>
+			{/if}
 			{#if focus}
 				{#key focus}
 					<AnnotationPopup
@@ -854,11 +1213,8 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div
-					class="absolute inset-0 grid place-items-center bg-(--reader-background)"
-					role="status"
-				>
-					<span class="flex items-center gap-2 text-sm text-current/70">
+				<div class="absolute inset-0 grid place-items-center bg-(--reader-background)">
+					<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -866,9 +1222,8 @@
 			{#if elsewhere}
 				<div
 					class="absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-sm"
-					role="status"
 				>
-					<p class="min-w-0 flex-1">
+					<p class="min-w-0 flex-1" {@attach announced()}>
 						{tracker?.openedElsewhere
 							? m.reading_stopped_at(elsewhere)
 							: m.reading_elsewhere(elsewhere)}
@@ -884,11 +1239,14 @@
 			{#if tracker?.finished}
 				<div
 					class="absolute inset-x-0 bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-3 text-sm shadow-lg"
-					role="status"
+					role="group"
+					aria-label={m.reading_finished()}
 					onpointerenter={() => clearTimeout(finishedTimer)}
 					onpointerleave={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
+					onfocusin={() => clearTimeout(finishedTimer)}
+					onfocusout={() => (finishedTimer = setTimeout(dismissFinished, FINISHED_NOTICE))}
 				>
-					<span class="flex items-center gap-2 font-medium">
+					<span class="flex items-center gap-2 font-medium" {@attach announced()}>
 						<Check class="size-4" aria-hidden="true" />{m.reading_finished()}
 					</span>
 					<span class="flex items-center gap-2">
@@ -907,8 +1265,8 @@
 				</div>
 			{/if}
 		{:else if !asking}
-			<div class="grid h-full place-items-center" role="status">
-				<span class="flex items-center gap-2 text-sm text-current/70">
+			<div class="grid h-full place-items-center">
+				<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -919,10 +1277,14 @@
 			current={profile?.id}
 			onchosen={chosen}
 			oncancel={profile ? () => (choosing = false) : undefined}
+			back={documentPage}
 		/>
 	</main>
 
-	<footer class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4">
+	<footer
+		class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		hidden={bare}
+	>
 		<Button
 			variant="ghost"
 			size="icon"

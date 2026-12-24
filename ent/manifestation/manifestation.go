@@ -44,6 +44,14 @@ const (
 	FieldDescription = "description"
 	// FieldFormat holds the string denoting the format field in the database.
 	FieldFormat = "format"
+	// FieldAccessibility holds the string denoting the accessibility field in the database.
+	FieldAccessibility = "accessibility"
+	// FieldReadableWithoutSight holds the string denoting the readable_without_sight field in the database.
+	FieldReadableWithoutSight = "readable_without_sight"
+	// FieldPrerecordedAudio holds the string denoting the prerecorded_audio field in the database.
+	FieldPrerecordedAudio = "prerecorded_audio"
+	// FieldHazardFree holds the string denoting the hazard_free field in the database.
+	FieldHazardFree = "hazard_free"
 	// EdgeExpressions holds the string denoting the expressions edge name in mutations.
 	EdgeExpressions = "expressions"
 	// EdgeContributions holds the string denoting the contributions edge name in mutations.
@@ -99,6 +107,10 @@ var Columns = []string{
 	FieldEditionStatement,
 	FieldDescription,
 	FieldFormat,
+	FieldAccessibility,
+	FieldReadableWithoutSight,
+	FieldPrerecordedAudio,
+	FieldHazardFree,
 }
 
 var (
@@ -152,6 +164,12 @@ var (
 	DescriptionValidator func(string) error
 	// FormatValidator is a validator for the "format" field. It is called by the builders before save.
 	FormatValidator func(string) error
+	// DefaultReadableWithoutSight holds the default value on creation for the "readable_without_sight" field.
+	DefaultReadableWithoutSight bool
+	// DefaultPrerecordedAudio holds the default value on creation for the "prerecorded_audio" field.
+	DefaultPrerecordedAudio bool
+	// DefaultHazardFree holds the default value on creation for the "hazard_free" field.
+	DefaultHazardFree bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -232,6 +250,21 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByFormat orders the results by the format field.
 func ByFormat(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFormat, opts...).ToFunc()
+}
+
+// ByReadableWithoutSight orders the results by the readable_without_sight field.
+func ByReadableWithoutSight(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReadableWithoutSight, opts...).ToFunc()
+}
+
+// ByPrerecordedAudio orders the results by the prerecorded_audio field.
+func ByPrerecordedAudio(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPrerecordedAudio, opts...).ToFunc()
+}
+
+// ByHazardFree orders the results by the hazard_free field.
+func ByHazardFree(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHazardFree, opts...).ToFunc()
 }
 
 // ByExpressionsCount orders the results by expressions count.

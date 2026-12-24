@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"lum/ent/predicate"
 	"lum/ent/usersettings"
+	"lum/internal/domain/display"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 	"time"
 
@@ -201,6 +203,74 @@ func (_u *UserSettingsUpdate) ClearReaderFetchBehind() *UserSettingsUpdate {
 	return _u
 }
 
+// SetSingleKeyShortcuts sets the "single_key_shortcuts" field.
+func (_u *UserSettingsUpdate) SetSingleKeyShortcuts(v bool) *UserSettingsUpdate {
+	_u.mutation.SetSingleKeyShortcuts(v)
+	return _u
+}
+
+// SetNillableSingleKeyShortcuts sets the "single_key_shortcuts" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableSingleKeyShortcuts(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetSingleKeyShortcuts(*v)
+	}
+	return _u
+}
+
+// SetShortcutKeys sets the "shortcut_keys" field.
+func (_u *UserSettingsUpdate) SetShortcutKeys(v keyboard.Keys) *UserSettingsUpdate {
+	_u.mutation.SetShortcutKeys(v)
+	return _u
+}
+
+// ClearShortcutKeys clears the value of the "shortcut_keys" field.
+func (_u *UserSettingsUpdate) ClearShortcutKeys() *UserSettingsUpdate {
+	_u.mutation.ClearShortcutKeys()
+	return _u
+}
+
+// SetMotion sets the "motion" field.
+func (_u *UserSettingsUpdate) SetMotion(v display.Motion) *UserSettingsUpdate {
+	_u.mutation.SetMotion(v)
+	return _u
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableMotion(v *display.Motion) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetMotion(*v)
+	}
+	return _u
+}
+
+// SetTheme sets the "theme" field.
+func (_u *UserSettingsUpdate) SetTheme(v display.Theme) *UserSettingsUpdate {
+	_u.mutation.SetTheme(v)
+	return _u
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableTheme(v *display.Theme) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetTheme(*v)
+	}
+	return _u
+}
+
+// SetColorScheme sets the "color_scheme" field.
+func (_u *UserSettingsUpdate) SetColorScheme(v display.ColorScheme) *UserSettingsUpdate {
+	_u.mutation.SetColorScheme(v)
+	return _u
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetColorScheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -299,6 +369,26 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ShortcutKeys(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -366,6 +456,24 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SingleKeyShortcuts(); ok {
+		_spec.SetField(usersettings.FieldSingleKeyShortcuts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShortcutKeys(); ok {
+		_spec.SetField(usersettings.FieldShortcutKeys, field.TypeJSON, value)
+	}
+	if _u.mutation.ShortcutKeysCleared() {
+		_spec.ClearField(usersettings.FieldShortcutKeys, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -565,6 +673,74 @@ func (_u *UserSettingsUpdateOne) ClearReaderFetchBehind() *UserSettingsUpdateOne
 	return _u
 }
 
+// SetSingleKeyShortcuts sets the "single_key_shortcuts" field.
+func (_u *UserSettingsUpdateOne) SetSingleKeyShortcuts(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetSingleKeyShortcuts(v)
+	return _u
+}
+
+// SetNillableSingleKeyShortcuts sets the "single_key_shortcuts" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableSingleKeyShortcuts(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetSingleKeyShortcuts(*v)
+	}
+	return _u
+}
+
+// SetShortcutKeys sets the "shortcut_keys" field.
+func (_u *UserSettingsUpdateOne) SetShortcutKeys(v keyboard.Keys) *UserSettingsUpdateOne {
+	_u.mutation.SetShortcutKeys(v)
+	return _u
+}
+
+// ClearShortcutKeys clears the value of the "shortcut_keys" field.
+func (_u *UserSettingsUpdateOne) ClearShortcutKeys() *UserSettingsUpdateOne {
+	_u.mutation.ClearShortcutKeys()
+	return _u
+}
+
+// SetMotion sets the "motion" field.
+func (_u *UserSettingsUpdateOne) SetMotion(v display.Motion) *UserSettingsUpdateOne {
+	_u.mutation.SetMotion(v)
+	return _u
+}
+
+// SetNillableMotion sets the "motion" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableMotion(v *display.Motion) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetMotion(*v)
+	}
+	return _u
+}
+
+// SetTheme sets the "theme" field.
+func (_u *UserSettingsUpdateOne) SetTheme(v display.Theme) *UserSettingsUpdateOne {
+	_u.mutation.SetTheme(v)
+	return _u
+}
+
+// SetNillableTheme sets the "theme" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableTheme(v *display.Theme) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetTheme(*v)
+	}
+	return _u
+}
+
+// SetColorScheme sets the "color_scheme" field.
+func (_u *UserSettingsUpdateOne) SetColorScheme(v display.ColorScheme) *UserSettingsUpdateOne {
+	_u.mutation.SetColorScheme(v)
+	return _u
+}
+
+// SetNillableColorScheme sets the "color_scheme" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableColorScheme(v *display.ColorScheme) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetColorScheme(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -676,6 +852,26 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "reader_fetch_behind", err: fmt.Errorf(`ent: validator failed for field "UserSettings.reader_fetch_behind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ShortcutKeys(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "shortcut_keys", err: fmt.Errorf(`ent: validator failed for field "UserSettings.shortcut_keys": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Motion(); ok {
+		if err := usersettings.MotionValidator(v); err != nil {
+			return &ValidationError{Name: "motion", err: fmt.Errorf(`ent: validator failed for field "UserSettings.motion": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Theme(); ok {
+		if err := usersettings.ThemeValidator(v); err != nil {
+			return &ValidationError{Name: "theme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.theme": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ColorScheme(); ok {
+		if err := usersettings.ColorSchemeValidator(v); err != nil {
+			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -760,6 +956,24 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if _u.mutation.ReaderFetchBehindCleared() {
 		_spec.ClearField(usersettings.FieldReaderFetchBehind, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SingleKeyShortcuts(); ok {
+		_spec.SetField(usersettings.FieldSingleKeyShortcuts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShortcutKeys(); ok {
+		_spec.SetField(usersettings.FieldShortcutKeys, field.TypeJSON, value)
+	}
+	if _u.mutation.ShortcutKeysCleared() {
+		_spec.ClearField(usersettings.FieldShortcutKeys, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Motion(); ok {
+		_spec.SetField(usersettings.FieldMotion, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.Theme(); ok {
+		_spec.SetField(usersettings.FieldTheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ColorScheme(); ok {
+		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

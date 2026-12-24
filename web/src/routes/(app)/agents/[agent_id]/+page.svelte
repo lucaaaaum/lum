@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -9,7 +10,7 @@
 	import AgentPortrait from '#lib/components/agent-portrait.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { searchOf } from '#lib/document-filters.js';
+	import { documentsHref } from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const server = createQuery(serverQuery);
@@ -123,7 +124,7 @@
 			</div>
 		</header>
 
-		<p class="text-sm text-muted-foreground" aria-live="polite">
+		<p class="text-sm text-muted-foreground" {@attach announced()}>
 			{#if profile.data?.status === 'pending'}
 				{m.agent_profile_pending()}
 			{:else if profile.data?.status === 'not_found' && !shown.description}
@@ -180,10 +181,7 @@
 				<p class="text-sm text-muted-foreground">{m.agent_no_works()}</p>
 			{/if}
 			<div>
-				<Button
-					variant="outline"
-					href="{resolve('/(app)/documents')}?{searchOf({ author_id: [shown.id] })}"
-				>
+				<Button variant="outline" href={documentsHref({ author_id: [shown.id] })}>
 					<LibraryBig />{m.agent_documents()}
 				</Button>
 			</div>

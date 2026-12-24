@@ -1,5 +1,6 @@
 <!-- @component The colors of the page, each choice drawn in its own; custom ones are picked, with a warning when they are hard to read. -->
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { RadioGroup } from 'bits-ui';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -74,7 +75,7 @@
 			</div>
 		</div>
 	{/if}
-	<p class="text-sm" role="status">
+	<p class="text-sm" {@attach announced()}>
 		{#if value === 'custom' && contrast < enoughContrast}
 			{m.reader_low_contrast({ contrast: shownContrast })}
 		{/if}

@@ -72,6 +72,10 @@ type ReaderProfile struct {
 	LinkPopups *bool `json:"link_popups,omitempty"`
 	// ExternalLinkPopups holds the value of the "external_link_popups" field.
 	ExternalLinkPopups *bool `json:"external_link_popups,omitempty"`
+	// AnnouncePages holds the value of the "announce_pages" field.
+	AnnouncePages *bool `json:"announce_pages,omitempty"`
+	// HideInterface holds the value of the "hide_interface" field.
+	HideInterface *bool `json:"hide_interface,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReaderProfileQuery when eager-loading is set.
 	Edges        ReaderProfileEdges `json:"edges"`
@@ -103,7 +107,7 @@ func (*ReaderProfile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case readerprofile.FieldHyphenation, readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups:
+		case readerprofile.FieldHyphenation, readerprofile.FieldNotePopups, readerprofile.FieldLinkPopups, readerprofile.FieldExternalLinkPopups, readerprofile.FieldAnnouncePages, readerprofile.FieldHideInterface:
 			values[i] = new(sql.NullBool)
 		case readerprofile.FieldLineHeight, readerprofile.FieldLetterSpacing, readerprofile.FieldWordSpacing, readerprofile.FieldParagraphSpacing:
 			values[i] = new(sql.NullFloat64)
@@ -314,6 +318,20 @@ func (_m *ReaderProfile) assignValues(columns []string, values []any) error {
 				_m.ExternalLinkPopups = new(bool)
 				*_m.ExternalLinkPopups = value.Bool
 			}
+		case readerprofile.FieldAnnouncePages:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field announce_pages", values[i])
+			} else if value.Valid {
+				_m.AnnouncePages = new(bool)
+				*_m.AnnouncePages = value.Bool
+			}
+		case readerprofile.FieldHideInterface:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field hide_interface", values[i])
+			} else if value.Valid {
+				_m.HideInterface = new(bool)
+				*_m.HideInterface = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -474,6 +492,16 @@ func (_m *ReaderProfile) String() string {
 	builder.WriteString(", ")
 	if v := _m.ExternalLinkPopups; v != nil {
 		builder.WriteString("external_link_popups=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.AnnouncePages; v != nil {
+		builder.WriteString("announce_pages=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.HideInterface; v != nil {
+		builder.WriteString("hide_interface=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

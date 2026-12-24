@@ -19,6 +19,7 @@
 	{#if showsProgress}
 		<span class="inline-flex items-center gap-1.5">
 			<span
+				data-slot="progress"
 				class="h-1 w-16 overflow-hidden rounded-full bg-muted"
 				role="progressbar"
 				aria-label={m.reader_progress()}
@@ -26,7 +27,10 @@
 				aria-valuemax={100}
 				aria-valuenow={Math.round(reading.total_progression * 100)}
 			>
-				<span class="block h-full bg-foreground/60" style:width="{reading.total_progression * 100}%"
+				<span
+					data-slot="progress-fill"
+					class="block h-full bg-foreground/60"
+					style:width="{reading.total_progression * 100}%"
 				></span>
 			</span>
 			<span class="tabular-nums">{formatProgress(reading.total_progression)}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { Globe, Pencil } from '@lucide/svelte';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import type { Annotation } from '#lib/annotations.js';
@@ -63,7 +64,9 @@
 </script>
 
 {#if listed.error}
-	<p class="text-destructive" role="alert">{describe(listed.error, instance)}</p>
+	<p class="text-destructive" {@attach announced('assertive')}>
+		{describe(listed.error, instance)}
+	</p>
 {:else if listed.data?.total_count === 0}
 	<p class="text-muted-foreground">{empty}</p>
 {:else}

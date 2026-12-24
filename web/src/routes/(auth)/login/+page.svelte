@@ -2,7 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { api, bodyOf } from '#lib/api/client.js';
+	import { ApiError, api, bodyOf } from '#lib/api/client.js';
+	import { focusFirstInvalid } from '#lib/field-errors.js';
 	import { describe } from '#lib/api/errors.js';
 	import { serverQuery } from '#lib/api/queries.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -18,6 +19,7 @@
 
 	let username = $state('');
 	let password = $state('');
+	let form = $state<HTMLFormElement>();
 
 	$effect(() => {
 		if (server.data?.needs_setup) {
@@ -32,6 +34,16 @@
 			goto(resolve('/(app)'));
 		}
 	}));
+
+	// A refused sign-in cannot say which of the two was wrong, so both fields
+	// are in error and both are described by the message.
+	const refused = $derived(login.error instanceof ApiError && login.error.status === 401);
+
+	$effect(() => {
+		if (login.error) {
+			focusFirstInvalid(form);
+		}
+	});
 </script>
 
 <svelte:head>
@@ -40,11 +52,12 @@
 
 <Card.Root>
 	<Card.Header>
-		<Card.Title class="text-xl">{instance}</Card.Title>
+		<h1 class="text-xl leading-normal font-medium">{m.sign_in()}</h1>
 		<Card.Description>{m.sign_in_description()}</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<form
+			bind:this={form}
 			class="grid gap-4"
 			onsubmit={(event) => {
 				event.preventDefault();
@@ -60,6 +73,8 @@
 					autocapitalize="none"
 					spellcheck={false}
 					required
+					aria-invalid={refused ? true : undefined}
+					aria-describedby={refused ? 'sign-in-error' : undefined}
 				/>
 			</div>
 			<div class="grid gap-2">
@@ -70,11 +85,13 @@
 					bind:value={password}
 					autocomplete="current-password"
 					required
+					aria-invalid={refused ? true : undefined}
+					aria-describedby={refused ? 'sign-in-error' : undefined}
 				/>
 			</div>
 			{#if login.error}
 				<Alert.Root variant="destructive">
-					<Alert.Description>
+					<Alert.Description id="sign-in-error">
 						{describe(login.error, instance, { 401: m.sign_in_failed() })}
 					</Alert.Description>
 				</Alert.Root>

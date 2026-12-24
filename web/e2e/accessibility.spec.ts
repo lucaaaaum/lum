@@ -1,0 +1,102 @@
+import { axeViolations, created, en, expect, library, open, screens, test } from './library.js';
+
+test.describe('signed out', () => {
+	for (const screen of screens.signedOut) {
+		test(`${screen.name} meets WCAG 2.2 AA @axe`, async ({ page }) => {
+			await open(page, screen);
+			expect(await axeViolations(page)).toEqual([]);
+		});
+	}
+});
+
+test.describe('signed in', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const screen of screens.signedIn) {
+		test(`${screen.name} meets WCAG 2.2 AA @axe`, async ({ page }) => {
+			await open(page, screen);
+			expect(await axeViolations(page)).toEqual([]);
+		});
+	}
+});
+
+test.describe('themes', () => {
+	test.use({ storageState: library.storageState });
+
+	// Paper, the default, goes through every screen above.
+	for (const theme of ['desk', 'plain']) {
+		for (const name of ['documents', 'document', 'shelves', 'settings']) {
+			test(`${name} in the ${theme} theme meets WCAG 2.2 AA @axe`, async ({ page }) => {
+				await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
+				await page.route('**/api/v1/users/me/settings', async (route) => {
+					const response = await route.fetch();
+					if (route.request().method() !== 'GET') {
+						return route.fulfill({ response });
+					}
+					route.fulfill({ response, json: { ...(await response.json()), theme } });
+				});
+				await open(
+					page,
+					screens.signedIn.find((screen) => screen.name === name)!
+				);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				expect(await axeViolations(page)).toEqual([]);
+			});
+		}
+	}
+});
+
+test.describe('reader', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const palette of ['paper', 'white', 'sepia', 'night']) {
+		test(`the ${palette} palette meets WCAG 2.2 AA @axe`, async ({ page }) => {
+			await page.addInitScript((profile) => {
+				localStorage.setItem('lum.reader.profile', profile);
+			}, created().palettes[palette]);
+			await open(page, screens.reader);
+			await expect(page.frameLocator('#book').locator('h1')).toBeVisible();
+			expect(await axeViolations(page)).toEqual([]);
+		});
+	}
+
+	for (const panel of ['annotations', 'your_reading', 'reader_contents', 'reader_settings']) {
+		test(`the ${panel} panel meets WCAG 2.2 AA @axe`, async ({ page }) => {
+			await open(page, screens.reader);
+			await page.getByRole('banner').getByRole('button', { name: en[panel], exact: true }).click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			expect(await axeViolations(page)).toEqual([]);
+		});
+	}
+
+	test('the profile chooser meets WCAG 2.2 AA @axe', async ({ page }) => {
+		await page.addInitScript(() => localStorage.removeItem('lum.reader.profile'));
+		await page.goto(screens.reader.path(created())!);
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+});
+
+test.describe('dialogs', () => {
+	test.use({ storageState: library.storageState });
+
+	test('the new shelf dialog meets WCAG 2.2 AA @axe', async ({ page }) => {
+		await open(
+			page,
+			screens.signedIn.find((screen) => screen.name === 'shelves')!
+		);
+		await page.getByRole('main').getByRole('button').first().click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+
+	test('the new group dialog meets WCAG 2.2 AA @axe', async ({ page }) => {
+		await open(
+			page,
+			screens.signedIn.find((screen) => screen.name === 'groups')!
+		);
+		await page.getByRole('main').getByRole('button').first().click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+});

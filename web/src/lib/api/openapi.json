@@ -1,6 +1,85 @@
 {
   "components": {
     "schemas": {
+      "AccessibilityDto": {
+        "additionalProperties": false,
+        "properties": {
+          "access_modes": {
+            "description": "Senses the content needs (schema:accessMode): auditory, chartOnVisual, chemOnVisual, colorDependent, diagramOnVisual, mathOnVisual, musicOnVisual, tactile, textOnVisual, textual or visual",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "access_modes_sufficient": {
+            "description": "Sets of senses each enough to take in the whole content (schema:accessModeSufficient), each of auditory, tactile, textual or visual",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "certified_by": {
+            "description": "Who checked the claim (a11y:certifiedBy)",
+            "type": "string"
+          },
+          "certifier_credential": {
+            "description": "The certifier's credential (a11y:certifierCredential)",
+            "type": "string"
+          },
+          "certifier_report": {
+            "description": "Address of the certifier's report (a11y:certifierReport)",
+            "format": "uri",
+            "type": "string"
+          },
+          "conforms_to": {
+            "description": "Standards the edition claims to meet (dcterms:conformsTo), such as EPUB Accessibility 1.1 - WCAG 2.2 Level AA",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "features": {
+            "description": "What helps reading (schema:accessibilityFeature), such as alternativeText, MathML, structuralNavigation or tableOfContents",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hazards": {
+            "description": "What may harm some readers, or that nothing does (schema:accessibilityHazard): flashing, motionSimulation, sound, their no…Hazard and unknown…Hazard forms, none or unknown",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "summary": {
+            "description": "The publisher's own account of the edition's accessibility (schema:accessibilitySummary), in the edition's language",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AccountBody": {
         "additionalProperties": false,
         "properties": {
@@ -869,6 +948,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "description": "Whether each page turned to is announced to screen readers; left out, the profile takes the default, on",
+            "type": "boolean"
+          },
           "background_color": {
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6; left out, the profile takes the default, #f8f2e6",
             "pattern": "^#[0-9a-fA-F]{6}$",
@@ -910,6 +993,10 @@
             "format": "int64",
             "minimum": 1,
             "type": "integer"
+          },
+          "hide_interface": {
+            "description": "Whether the reader opens with its interface hidden, showing only the book; left out, the profile takes the default, off",
+            "type": "boolean"
           },
           "hyphenation": {
             "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are; left out, the profile takes the default, off",
@@ -1779,6 +1866,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "accessibility": {
+            "$ref": "#/components/schemas/AccessibilityDto",
+            "description": "How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"
+          },
           "contributions": {
             "description": "Who produced the edition (publisher, preface writer…), in credit order",
             "items": {
@@ -1874,6 +1965,10 @@
       "ManifestationSummaryDto": {
         "additionalProperties": false,
         "properties": {
+          "accessibility": {
+            "$ref": "#/components/schemas/AccessibilityDto",
+            "description": "How the edition can be read, as its file says (EPUB Accessibility 1.1); absent when it says nothing"
+          },
           "authors": {
             "description": "Authors of the works the edition embodies, in credit order",
             "items": {
@@ -2603,6 +2698,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether each page turned to is announced to screen readers, with where in the chapter it is"
+          },
           "background_color": {
             "$ref": "#/components/schemas/ProfileColorDto",
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6"
@@ -2630,6 +2729,10 @@
           "font_size": {
             "$ref": "#/components/schemas/ProfileFontSizeDto",
             "description": "Size of the text, as a percentage of the default size, which follows the browser's; a fixed layout, such as a PDF, ignores it"
+          },
+          "hide_interface": {
+            "$ref": "#/components/schemas/ProfileSwitchDto",
+            "description": "Whether the reader opens with its interface hidden, showing only the book until the user brings the interface back"
           },
           "hyphenation": {
             "$ref": "#/components/schemas/ProfileSwitchDto",
@@ -2724,7 +2827,9 @@
           "fetch_behind",
           "note_popups",
           "link_popups",
-          "external_link_popups"
+          "external_link_popups",
+          "announce_pages",
+          "hide_interface"
         ],
         "type": "object"
       },
@@ -3145,6 +3250,10 @@
             ],
             "type": "string"
           },
+          "language": {
+            "description": "Main language of the publication, as a BCP 47 tag (RFC 5646), which a unit naming none of its own is in; absent when the file does not tell",
+            "type": "string"
+          },
           "layout": {
             "description": "Whether the units reflow to the reader's settings (reflowable) or keep the pages their author laid out (fixed)",
             "enum": [
@@ -3182,6 +3291,10 @@
               "array",
               "null"
             ]
+          },
+          "textless": {
+            "description": "Whether no unit holds text, as in a scanned PDF never put through OCR, so a screen reader finds nothing to read in it",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3602,6 +3715,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "color_scheme": {
+            "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          },
           "default_annotation_visibility": {
             "description": "Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)",
             "enum": [
@@ -3642,6 +3764,15 @@
             "description": "The language the interface speaks to the user, as a BCP 47 tag such as pt-BR; absent when the user left it to each device, which follows the language chosen on it before signing in, else the browser's",
             "type": "string"
           },
+          "motion": {
+            "description": "How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates",
+            "enum": [
+              "system",
+              "reduce",
+              "full"
+            ],
+            "type": "string"
+          },
           "new_collections_of_book": {
             "description": "Whether a highlight group created while reading belongs to that document alone unless the user says otherwise",
             "type": "boolean"
@@ -3669,6 +3800,26 @@
           "resume_abandoned_readings": {
             "description": "Whether opening a document the user abandoned marks it as being read again",
             "type": "boolean"
+          },
+          "shortcut_keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The keys the user chose for the interface's actions, by action, such as {\"contents\": \"Alt+t\"} or {\"go_documents\": \"g d\"}; an action left out keeps the interface's default",
+            "type": "object"
+          },
+          "single_key_shortcuts": {
+            "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
+            "type": "boolean"
+          },
+          "theme": {
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "enum": [
+              "paper",
+              "desk",
+              "plain"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -3681,7 +3832,12 @@
           "resume_abandoned_readings",
           "new_collections_of_book",
           "reader_fetch_ahead",
-          "reader_fetch_behind"
+          "reader_fetch_behind",
+          "single_key_shortcuts",
+          "shortcut_keys",
+          "motion",
+          "theme",
+          "color_scheme"
         ],
         "type": "object"
       },
@@ -4281,6 +4437,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "announce_pages": {
+            "description": "Whether each page turned to is announced to screen readers",
+            "type": "boolean"
+          },
           "background_color": {
             "description": "Color of the page in the custom palette, an sRGB color in CSS hexadecimal notation, such as #f8f2e6",
             "pattern": "^#[0-9a-fA-F]{6}$",
@@ -4322,6 +4482,10 @@
             "format": "int64",
             "minimum": 1,
             "type": "integer"
+          },
+          "hide_interface": {
+            "description": "Whether the reader opens with its interface hidden, showing only the book",
+            "type": "boolean"
           },
           "hyphenation": {
             "description": "Whether words are hyphenated at the end of lines aligned at their start; justified lines always are",
@@ -4413,7 +4577,9 @@
                 "fetch_behind",
                 "note_popups",
                 "link_popups",
-                "external_link_popups"
+                "external_link_popups",
+                "announce_pages",
+                "hide_interface"
               ],
               "type": "string"
             },
@@ -4531,6 +4697,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "color_scheme": {
+            "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "type": "string"
+          },
           "default_annotation_visibility": {
             "description": "Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)",
             "enum": [
@@ -4572,6 +4747,15 @@
             "maxLength": 35,
             "type": "string"
           },
+          "motion": {
+            "description": "How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates",
+            "enum": [
+              "system",
+              "reduce",
+              "full"
+            ],
+            "type": "string"
+          },
           "new_collections_of_book": {
             "description": "Whether a highlight group created while reading belongs to that document alone unless the user says otherwise",
             "type": "boolean"
@@ -4599,6 +4783,26 @@
           "resume_abandoned_readings": {
             "description": "Whether opening a document the user abandoned marks it as being read again",
             "type": "boolean"
+          },
+          "shortcut_keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default",
+            "type": "object"
+          },
+          "single_key_shortcuts": {
+            "description": "Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)",
+            "type": "boolean"
+          },
+          "theme": {
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "enum": [
+              "paper",
+              "desk",
+              "plain"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -5829,6 +6033,39 @@
               "enum": [
                 "true",
                 "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide",
+            "explode": true,
+            "in": "query",
+            "name": "reading",
+            "schema": {
+              "description": "Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide",
+              "items": {
+                "enum": [
+                  "without_sight",
+                  "audio"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader",
+            "explode": false,
+            "in": "query",
+            "name": "hazards",
+            "schema": {
+              "description": "Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader",
+              "enum": [
+                "none"
               ],
               "type": "string"
             }

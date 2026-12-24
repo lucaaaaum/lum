@@ -1,0 +1,134 @@
+/*
+ * What every theme with depth draws alike. The plain theme keeps the flat
+ * look lum had before its themes (R31).
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'] {
+	border-radius: 2px 5px 5px 2px;
+	box-shadow: var(--elevation-2);
+}
+
+/* Each theme with depth shows its own bookmark, and only its own. */
+[data-slot='bookmark'] > span {
+	display: none;
+}
+
+/*
+ * A cover lum draws, for a book whose file brings none, is bound in cloth of
+ * the book's own color, with its lettering light on it (R42).
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div {
+	background: var(--cloth);
+	color: #f7f3ea;
+}
+
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover'][data-drawn] > div > p + p {
+	color: rgb(247 243 234 / 0.85);
+}
+
+/* The spine on a cover's left edge (R42). */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	left: 0;
+	width: 6%;
+	background: var(--spine);
+	pointer-events: none;
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	:is(
+		[data-slot='popover-content'],
+		[data-slot='dialog-content'],
+		[data-slot='sheet-content'],
+		[data-slot='popup']
+	) {
+	box-shadow: var(--elevation-3);
+}
+
+/*
+ * The main action alone takes the theme's accent; every other control stays
+ * neutral (R38). The button component names its variant only by its classes.
+ */
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary {
+	background: var(--action);
+	color: var(--action-foreground);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.2),
+		var(--elevation-1);
+}
+
+:is([data-theme='paper'], [data-theme='desk']) [data-slot='button'].bg-primary:hover {
+	background: color-mix(in oklch, var(--action), black 12%);
+}
+
+/* A pressed button sinks into the page instead of only moving (R40). */
+:is([data-theme='paper'], [data-theme='desk'])
+	[data-slot='button']:active:not([aria-haspopup], :disabled) {
+	box-shadow: var(--inset);
+}
+
+/*
+ * An icon button stands off the page as the theme's piece of material, and a
+ * press pushes it down, darker and lower, so the press shows without its
+ * shadow (R40, R41). A toggle that is on, or a menu that is open, stays down.
+ * The button component names its size only by its classes. Only position
+ * and color move; the shadows change at once (R55).
+ */
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
+	border-color: var(--key-edge);
+	background: var(--key);
+	box-shadow: var(--key-shadow);
+	transition-property: translate, background-color, color, opacity;
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):hover {
+	background: var(--key-hover);
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
+		:active:not(:disabled),
+		[aria-pressed='true'],
+		[aria-expanded='true']
+	) {
+	background: var(--key-pressed);
+	box-shadow: var(--key-pressed-shadow);
+	translate: 0 var(--key-depth);
+}
+
+/* Forced colors drop shadows, so what depth drew keeps a border. */
+@media (forced-colors: active) {
+	:is([data-theme='paper'], [data-theme='desk'])
+		:is([data-slot='card'], [data-slot='app-bar'], [data-slot='app-main'], [data-slot='cover']) {
+		border: 1px solid CanvasText;
+	}
+	:is([data-theme='paper'], [data-theme='desk']) [data-slot='cover']::after {
+		display: none;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		:is([data-slot='sheet'], [data-slot='shelf-card']) {
+		border: 1px solid CanvasText;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
+		border-color: ButtonText;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
+			:active:not(:disabled),
+			[aria-pressed='true'],
+			[aria-expanded='true']
+		) {
+		background: Highlight;
+		color: HighlightText;
+	}
+}
+
+/* An unselected tab reads in the muted color, which holds its contrast on the themes' darker tracks. */
+:is([data-theme='paper'], [data-theme='desk'])
+	[data-slot='tabs-trigger']:not([data-state='active']) {
+	color: var(--muted-foreground);
+}

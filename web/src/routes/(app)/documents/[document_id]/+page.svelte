@@ -1,20 +1,23 @@
 <script lang="ts">
+	import { announced } from '#lib/announcer.svelte.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { BookOpen, ChevronLeft, Download, LoaderCircle } from '@lucide/svelte';
+	import { BookOpen, ChevronLeft, Download, FileScan, LoaderCircle } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
 	import {
 		documentQuery,
 		meQuery,
 		publicSettingsQuery,
+		publicationQuery,
 		queryClient,
 		readingQuery,
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
+	import DocumentAccessibility from '#lib/components/document-accessibility.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import DocumentRemoval from '#lib/components/document-removal.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
@@ -52,6 +55,12 @@
 	const document = createQuery(() => documentQuery(documentId));
 	const owned = $derived(me.data !== undefined && document.data?.owner_id === me.data.id);
 	const reading = createQuery(() => readingQuery(documentId));
+	// Only a PDF can be pages of images with no text, which a screen reader
+	// cannot read; the reader would open it all the same.
+	const pdf = $derived(
+		document.data?.readable && document.data.file.media_type === 'application/pdf'
+	);
+	const publication = createQuery(() => ({ ...publicationQuery(documentId), enabled: !!pdf }));
 	const readings = createQuery(() => readingsQuery(documentId));
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
@@ -166,12 +175,22 @@
 			<span class="text-sm text-muted-foreground">{formatSize(shown.file.size)}</span>
 		</div>
 
+		{#if pdf && publication.data?.textless}
+			<Alert.Root>
+				<FileScan />
+				<Alert.Title>{m.document_textless()}</Alert.Title>
+				<Alert.Description>{m.document_textless_hint()}</Alert.Description>
+			</Alert.Root>
+		{/if}
 		{#if fetchFile.error}
 			<Alert.Root variant="destructive">
 				<Alert.Description>
 					{describe(fetchFile.error, instance, { 403: m.download_refused() })}
 				</Alert.Description>
 			</Alert.Root>
+		{/if}
+		{#if shown.manifestation}
+			<DocumentAccessibility accessibility={shown.manifestation.accessibility} />
 		{/if}
 		{#if reading.data}
 			<section class="grid gap-4 border-t pt-6" aria-labelledby="your-reading">
@@ -290,7 +309,7 @@
 							{m.discard_changes()}
 						</Button>
 					{:else if save.isSuccess}
-						<span class="text-sm text-muted-foreground" role="status">{m.saved()}</span>
+						<span class="text-sm text-muted-foreground" {@attach announced()}>{m.saved()}</span>
 					{/if}
 				</div>
 			</form>

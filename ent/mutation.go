@@ -40,8 +40,10 @@ import (
 	"lum/internal/domain/annotations"
 	"lum/internal/domain/auth"
 	"lum/internal/domain/catalog"
+	"lum/internal/domain/display"
 	"lum/internal/domain/documents"
 	"lum/internal/domain/identifiers"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/reader"
 	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
@@ -17133,6 +17135,10 @@ type ManifestationMutation struct {
 	edition_statement        *string
 	description              *string
 	format                   *string
+	accessibility            *documents.Accessibility
+	readable_without_sight   *bool
+	prerecorded_audio        *bool
+	hazard_free              *bool
 	clearedFields            map[string]struct{}
 	expressions              map[uuid.UUID]struct{}
 	removedexpressions       map[uuid.UUID]struct{}
@@ -17923,6 +17929,163 @@ func (m *ManifestationMutation) ResetFormat() {
 	delete(m.clearedFields, manifestation.FieldFormat)
 }
 
+// SetAccessibility sets the "accessibility" field.
+func (m *ManifestationMutation) SetAccessibility(d documents.Accessibility) {
+	m.accessibility = &d
+}
+
+// Accessibility returns the value of the "accessibility" field in the mutation.
+func (m *ManifestationMutation) Accessibility() (r documents.Accessibility, exists bool) {
+	v := m.accessibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccessibility returns the old "accessibility" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldAccessibility(ctx context.Context) (v documents.Accessibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccessibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccessibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccessibility: %w", err)
+	}
+	return oldValue.Accessibility, nil
+}
+
+// ClearAccessibility clears the value of the "accessibility" field.
+func (m *ManifestationMutation) ClearAccessibility() {
+	m.accessibility = nil
+	m.clearedFields[manifestation.FieldAccessibility] = struct{}{}
+}
+
+// AccessibilityCleared returns if the "accessibility" field was cleared in this mutation.
+func (m *ManifestationMutation) AccessibilityCleared() bool {
+	_, ok := m.clearedFields[manifestation.FieldAccessibility]
+	return ok
+}
+
+// ResetAccessibility resets all changes to the "accessibility" field.
+func (m *ManifestationMutation) ResetAccessibility() {
+	m.accessibility = nil
+	delete(m.clearedFields, manifestation.FieldAccessibility)
+}
+
+// SetReadableWithoutSight sets the "readable_without_sight" field.
+func (m *ManifestationMutation) SetReadableWithoutSight(b bool) {
+	m.readable_without_sight = &b
+}
+
+// ReadableWithoutSight returns the value of the "readable_without_sight" field in the mutation.
+func (m *ManifestationMutation) ReadableWithoutSight() (r bool, exists bool) {
+	v := m.readable_without_sight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadableWithoutSight returns the old "readable_without_sight" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldReadableWithoutSight(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadableWithoutSight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadableWithoutSight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadableWithoutSight: %w", err)
+	}
+	return oldValue.ReadableWithoutSight, nil
+}
+
+// ResetReadableWithoutSight resets all changes to the "readable_without_sight" field.
+func (m *ManifestationMutation) ResetReadableWithoutSight() {
+	m.readable_without_sight = nil
+}
+
+// SetPrerecordedAudio sets the "prerecorded_audio" field.
+func (m *ManifestationMutation) SetPrerecordedAudio(b bool) {
+	m.prerecorded_audio = &b
+}
+
+// PrerecordedAudio returns the value of the "prerecorded_audio" field in the mutation.
+func (m *ManifestationMutation) PrerecordedAudio() (r bool, exists bool) {
+	v := m.prerecorded_audio
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrerecordedAudio returns the old "prerecorded_audio" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldPrerecordedAudio(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrerecordedAudio is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrerecordedAudio requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrerecordedAudio: %w", err)
+	}
+	return oldValue.PrerecordedAudio, nil
+}
+
+// ResetPrerecordedAudio resets all changes to the "prerecorded_audio" field.
+func (m *ManifestationMutation) ResetPrerecordedAudio() {
+	m.prerecorded_audio = nil
+}
+
+// SetHazardFree sets the "hazard_free" field.
+func (m *ManifestationMutation) SetHazardFree(b bool) {
+	m.hazard_free = &b
+}
+
+// HazardFree returns the value of the "hazard_free" field in the mutation.
+func (m *ManifestationMutation) HazardFree() (r bool, exists bool) {
+	v := m.hazard_free
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHazardFree returns the old "hazard_free" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldHazardFree(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHazardFree is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHazardFree requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHazardFree: %w", err)
+	}
+	return oldValue.HazardFree, nil
+}
+
+// ResetHazardFree resets all changes to the "hazard_free" field.
+func (m *ManifestationMutation) ResetHazardFree() {
+	m.hazard_free = nil
+}
+
 // AddExpressionIDs adds the "expressions" edge to the Expression entity by ids.
 func (m *ManifestationMutation) AddExpressionIDs(ids ...uuid.UUID) {
 	if m.expressions == nil {
@@ -18173,7 +18336,7 @@ func (m *ManifestationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, manifestation.FieldCreatedAt)
 	}
@@ -18216,6 +18379,18 @@ func (m *ManifestationMutation) Fields() []string {
 	if m.format != nil {
 		fields = append(fields, manifestation.FieldFormat)
 	}
+	if m.accessibility != nil {
+		fields = append(fields, manifestation.FieldAccessibility)
+	}
+	if m.readable_without_sight != nil {
+		fields = append(fields, manifestation.FieldReadableWithoutSight)
+	}
+	if m.prerecorded_audio != nil {
+		fields = append(fields, manifestation.FieldPrerecordedAudio)
+	}
+	if m.hazard_free != nil {
+		fields = append(fields, manifestation.FieldHazardFree)
+	}
 	return fields
 }
 
@@ -18252,6 +18427,14 @@ func (m *ManifestationMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case manifestation.FieldFormat:
 		return m.Format()
+	case manifestation.FieldAccessibility:
+		return m.Accessibility()
+	case manifestation.FieldReadableWithoutSight:
+		return m.ReadableWithoutSight()
+	case manifestation.FieldPrerecordedAudio:
+		return m.PrerecordedAudio()
+	case manifestation.FieldHazardFree:
+		return m.HazardFree()
 	}
 	return nil, false
 }
@@ -18289,6 +18472,14 @@ func (m *ManifestationMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldDescription(ctx)
 	case manifestation.FieldFormat:
 		return m.OldFormat(ctx)
+	case manifestation.FieldAccessibility:
+		return m.OldAccessibility(ctx)
+	case manifestation.FieldReadableWithoutSight:
+		return m.OldReadableWithoutSight(ctx)
+	case manifestation.FieldPrerecordedAudio:
+		return m.OldPrerecordedAudio(ctx)
+	case manifestation.FieldHazardFree:
+		return m.OldHazardFree(ctx)
 	}
 	return nil, fmt.Errorf("unknown Manifestation field %s", name)
 }
@@ -18396,6 +18587,34 @@ func (m *ManifestationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetFormat(v)
 		return nil
+	case manifestation.FieldAccessibility:
+		v, ok := value.(documents.Accessibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccessibility(v)
+		return nil
+	case manifestation.FieldReadableWithoutSight:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadableWithoutSight(v)
+		return nil
+	case manifestation.FieldPrerecordedAudio:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrerecordedAudio(v)
+		return nil
+	case manifestation.FieldHazardFree:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHazardFree(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Manifestation field %s", name)
 }
@@ -18474,6 +18693,9 @@ func (m *ManifestationMutation) ClearedFields() []string {
 	if m.FieldCleared(manifestation.FieldFormat) {
 		fields = append(fields, manifestation.FieldFormat)
 	}
+	if m.FieldCleared(manifestation.FieldAccessibility) {
+		fields = append(fields, manifestation.FieldAccessibility)
+	}
 	return fields
 }
 
@@ -18520,6 +18742,9 @@ func (m *ManifestationMutation) ClearField(name string) error {
 		return nil
 	case manifestation.FieldFormat:
 		m.ClearFormat()
+		return nil
+	case manifestation.FieldAccessibility:
+		m.ClearAccessibility()
 		return nil
 	}
 	return fmt.Errorf("unknown Manifestation nullable field %s", name)
@@ -18570,6 +18795,18 @@ func (m *ManifestationMutation) ResetField(name string) error {
 		return nil
 	case manifestation.FieldFormat:
 		m.ResetFormat()
+		return nil
+	case manifestation.FieldAccessibility:
+		m.ResetAccessibility()
+		return nil
+	case manifestation.FieldReadableWithoutSight:
+		m.ResetReadableWithoutSight()
+		return nil
+	case manifestation.FieldPrerecordedAudio:
+		m.ResetPrerecordedAudio()
+		return nil
+	case manifestation.FieldHazardFree:
+		m.ResetHazardFree()
 		return nil
 	}
 	return fmt.Errorf("unknown Manifestation field %s", name)
@@ -20408,6 +20645,8 @@ type ReaderProfileMutation struct {
 	note_popups          *bool
 	link_popups          *bool
 	external_link_popups *bool
+	announce_pages       *bool
+	hide_interface       *bool
 	clearedFields        map[string]struct{}
 	user                 *uuid.UUID
 	cleareduser          bool
@@ -21973,6 +22212,104 @@ func (m *ReaderProfileMutation) ResetExternalLinkPopups() {
 	delete(m.clearedFields, readerprofile.FieldExternalLinkPopups)
 }
 
+// SetAnnouncePages sets the "announce_pages" field.
+func (m *ReaderProfileMutation) SetAnnouncePages(b bool) {
+	m.announce_pages = &b
+}
+
+// AnnouncePages returns the value of the "announce_pages" field in the mutation.
+func (m *ReaderProfileMutation) AnnouncePages() (r bool, exists bool) {
+	v := m.announce_pages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnnouncePages returns the old "announce_pages" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldAnnouncePages(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnnouncePages is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnnouncePages requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnnouncePages: %w", err)
+	}
+	return oldValue.AnnouncePages, nil
+}
+
+// ClearAnnouncePages clears the value of the "announce_pages" field.
+func (m *ReaderProfileMutation) ClearAnnouncePages() {
+	m.announce_pages = nil
+	m.clearedFields[readerprofile.FieldAnnouncePages] = struct{}{}
+}
+
+// AnnouncePagesCleared returns if the "announce_pages" field was cleared in this mutation.
+func (m *ReaderProfileMutation) AnnouncePagesCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldAnnouncePages]
+	return ok
+}
+
+// ResetAnnouncePages resets all changes to the "announce_pages" field.
+func (m *ReaderProfileMutation) ResetAnnouncePages() {
+	m.announce_pages = nil
+	delete(m.clearedFields, readerprofile.FieldAnnouncePages)
+}
+
+// SetHideInterface sets the "hide_interface" field.
+func (m *ReaderProfileMutation) SetHideInterface(b bool) {
+	m.hide_interface = &b
+}
+
+// HideInterface returns the value of the "hide_interface" field in the mutation.
+func (m *ReaderProfileMutation) HideInterface() (r bool, exists bool) {
+	v := m.hide_interface
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHideInterface returns the old "hide_interface" field's value of the ReaderProfile entity.
+// If the ReaderProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderProfileMutation) OldHideInterface(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHideInterface is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHideInterface requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHideInterface: %w", err)
+	}
+	return oldValue.HideInterface, nil
+}
+
+// ClearHideInterface clears the value of the "hide_interface" field.
+func (m *ReaderProfileMutation) ClearHideInterface() {
+	m.hide_interface = nil
+	m.clearedFields[readerprofile.FieldHideInterface] = struct{}{}
+}
+
+// HideInterfaceCleared returns if the "hide_interface" field was cleared in this mutation.
+func (m *ReaderProfileMutation) HideInterfaceCleared() bool {
+	_, ok := m.clearedFields[readerprofile.FieldHideInterface]
+	return ok
+}
+
+// ResetHideInterface resets all changes to the "hide_interface" field.
+func (m *ReaderProfileMutation) ResetHideInterface() {
+	m.hide_interface = nil
+	delete(m.clearedFields, readerprofile.FieldHideInterface)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *ReaderProfileMutation) ClearUser() {
 	m.cleareduser = true
@@ -22034,7 +22371,7 @@ func (m *ReaderProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReaderProfileMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 28)
 	if m.created_at != nil {
 		fields = append(fields, readerprofile.FieldCreatedAt)
 	}
@@ -22113,6 +22450,12 @@ func (m *ReaderProfileMutation) Fields() []string {
 	if m.external_link_popups != nil {
 		fields = append(fields, readerprofile.FieldExternalLinkPopups)
 	}
+	if m.announce_pages != nil {
+		fields = append(fields, readerprofile.FieldAnnouncePages)
+	}
+	if m.hide_interface != nil {
+		fields = append(fields, readerprofile.FieldHideInterface)
+	}
 	return fields
 }
 
@@ -22173,6 +22516,10 @@ func (m *ReaderProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.LinkPopups()
 	case readerprofile.FieldExternalLinkPopups:
 		return m.ExternalLinkPopups()
+	case readerprofile.FieldAnnouncePages:
+		return m.AnnouncePages()
+	case readerprofile.FieldHideInterface:
+		return m.HideInterface()
 	}
 	return nil, false
 }
@@ -22234,6 +22581,10 @@ func (m *ReaderProfileMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldLinkPopups(ctx)
 	case readerprofile.FieldExternalLinkPopups:
 		return m.OldExternalLinkPopups(ctx)
+	case readerprofile.FieldAnnouncePages:
+		return m.OldAnnouncePages(ctx)
+	case readerprofile.FieldHideInterface:
+		return m.OldHideInterface(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReaderProfile field %s", name)
 }
@@ -22424,6 +22775,20 @@ func (m *ReaderProfileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExternalLinkPopups(v)
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnnouncePages(v)
+		return nil
+	case readerprofile.FieldHideInterface:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHideInterface(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
@@ -22656,6 +23021,12 @@ func (m *ReaderProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(readerprofile.FieldExternalLinkPopups) {
 		fields = append(fields, readerprofile.FieldExternalLinkPopups)
 	}
+	if m.FieldCleared(readerprofile.FieldAnnouncePages) {
+		fields = append(fields, readerprofile.FieldAnnouncePages)
+	}
+	if m.FieldCleared(readerprofile.FieldHideInterface) {
+		fields = append(fields, readerprofile.FieldHideInterface)
+	}
 	return fields
 }
 
@@ -22735,6 +23106,12 @@ func (m *ReaderProfileMutation) ClearField(name string) error {
 		return nil
 	case readerprofile.FieldExternalLinkPopups:
 		m.ClearExternalLinkPopups()
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		m.ClearAnnouncePages()
+		return nil
+	case readerprofile.FieldHideInterface:
+		m.ClearHideInterface()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile nullable field %s", name)
@@ -22821,6 +23198,12 @@ func (m *ReaderProfileMutation) ResetField(name string) error {
 		return nil
 	case readerprofile.FieldExternalLinkPopups:
 		m.ResetExternalLinkPopups()
+		return nil
+	case readerprofile.FieldAnnouncePages:
+		m.ResetAnnouncePages()
+		return nil
+	case readerprofile.FieldHideInterface:
+		m.ResetHideInterface()
 		return nil
 	}
 	return fmt.Errorf("unknown ReaderProfile field %s", name)
@@ -29880,6 +30263,11 @@ type UserSettingsMutation struct {
 	addreader_fetch_ahead         *int
 	reader_fetch_behind           *int
 	addreader_fetch_behind        *int
+	single_key_shortcuts          *bool
+	shortcut_keys                 *keyboard.Keys
+	motion                        *display.Motion
+	theme                         *display.Theme
+	color_scheme                  *display.ColorScheme
 	interface_language            *string
 	clearedFields                 map[string]struct{}
 	user                          *uuid.UUID
@@ -30529,6 +30917,199 @@ func (m *UserSettingsMutation) ResetReaderFetchBehind() {
 	delete(m.clearedFields, usersettings.FieldReaderFetchBehind)
 }
 
+// SetSingleKeyShortcuts sets the "single_key_shortcuts" field.
+func (m *UserSettingsMutation) SetSingleKeyShortcuts(b bool) {
+	m.single_key_shortcuts = &b
+}
+
+// SingleKeyShortcuts returns the value of the "single_key_shortcuts" field in the mutation.
+func (m *UserSettingsMutation) SingleKeyShortcuts() (r bool, exists bool) {
+	v := m.single_key_shortcuts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSingleKeyShortcuts returns the old "single_key_shortcuts" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldSingleKeyShortcuts(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSingleKeyShortcuts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSingleKeyShortcuts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSingleKeyShortcuts: %w", err)
+	}
+	return oldValue.SingleKeyShortcuts, nil
+}
+
+// ResetSingleKeyShortcuts resets all changes to the "single_key_shortcuts" field.
+func (m *UserSettingsMutation) ResetSingleKeyShortcuts() {
+	m.single_key_shortcuts = nil
+}
+
+// SetShortcutKeys sets the "shortcut_keys" field.
+func (m *UserSettingsMutation) SetShortcutKeys(k keyboard.Keys) {
+	m.shortcut_keys = &k
+}
+
+// ShortcutKeys returns the value of the "shortcut_keys" field in the mutation.
+func (m *UserSettingsMutation) ShortcutKeys() (r keyboard.Keys, exists bool) {
+	v := m.shortcut_keys
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShortcutKeys returns the old "shortcut_keys" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldShortcutKeys(ctx context.Context) (v keyboard.Keys, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShortcutKeys is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShortcutKeys requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShortcutKeys: %w", err)
+	}
+	return oldValue.ShortcutKeys, nil
+}
+
+// ClearShortcutKeys clears the value of the "shortcut_keys" field.
+func (m *UserSettingsMutation) ClearShortcutKeys() {
+	m.shortcut_keys = nil
+	m.clearedFields[usersettings.FieldShortcutKeys] = struct{}{}
+}
+
+// ShortcutKeysCleared returns if the "shortcut_keys" field was cleared in this mutation.
+func (m *UserSettingsMutation) ShortcutKeysCleared() bool {
+	_, ok := m.clearedFields[usersettings.FieldShortcutKeys]
+	return ok
+}
+
+// ResetShortcutKeys resets all changes to the "shortcut_keys" field.
+func (m *UserSettingsMutation) ResetShortcutKeys() {
+	m.shortcut_keys = nil
+	delete(m.clearedFields, usersettings.FieldShortcutKeys)
+}
+
+// SetMotion sets the "motion" field.
+func (m *UserSettingsMutation) SetMotion(d display.Motion) {
+	m.motion = &d
+}
+
+// Motion returns the value of the "motion" field in the mutation.
+func (m *UserSettingsMutation) Motion() (r display.Motion, exists bool) {
+	v := m.motion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMotion returns the old "motion" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldMotion(ctx context.Context) (v display.Motion, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMotion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMotion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMotion: %w", err)
+	}
+	return oldValue.Motion, nil
+}
+
+// ResetMotion resets all changes to the "motion" field.
+func (m *UserSettingsMutation) ResetMotion() {
+	m.motion = nil
+}
+
+// SetTheme sets the "theme" field.
+func (m *UserSettingsMutation) SetTheme(d display.Theme) {
+	m.theme = &d
+}
+
+// Theme returns the value of the "theme" field in the mutation.
+func (m *UserSettingsMutation) Theme() (r display.Theme, exists bool) {
+	v := m.theme
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTheme returns the old "theme" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldTheme(ctx context.Context) (v display.Theme, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTheme is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTheme requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTheme: %w", err)
+	}
+	return oldValue.Theme, nil
+}
+
+// ResetTheme resets all changes to the "theme" field.
+func (m *UserSettingsMutation) ResetTheme() {
+	m.theme = nil
+}
+
+// SetColorScheme sets the "color_scheme" field.
+func (m *UserSettingsMutation) SetColorScheme(ds display.ColorScheme) {
+	m.color_scheme = &ds
+}
+
+// ColorScheme returns the value of the "color_scheme" field in the mutation.
+func (m *UserSettingsMutation) ColorScheme() (r display.ColorScheme, exists bool) {
+	v := m.color_scheme
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColorScheme returns the old "color_scheme" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldColorScheme(ctx context.Context) (v display.ColorScheme, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColorScheme is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColorScheme requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColorScheme: %w", err)
+	}
+	return oldValue.ColorScheme, nil
+}
+
+// ResetColorScheme resets all changes to the "color_scheme" field.
+func (m *UserSettingsMutation) ResetColorScheme() {
+	m.color_scheme = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -30639,7 +31220,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -30679,6 +31260,21 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.reader_fetch_behind != nil {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.single_key_shortcuts != nil {
+		fields = append(fields, usersettings.FieldSingleKeyShortcuts)
+	}
+	if m.shortcut_keys != nil {
+		fields = append(fields, usersettings.FieldShortcutKeys)
+	}
+	if m.motion != nil {
+		fields = append(fields, usersettings.FieldMotion)
+	}
+	if m.theme != nil {
+		fields = append(fields, usersettings.FieldTheme)
+	}
+	if m.color_scheme != nil {
+		fields = append(fields, usersettings.FieldColorScheme)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -30716,6 +31312,16 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.ReaderFetchAhead()
 	case usersettings.FieldReaderFetchBehind:
 		return m.ReaderFetchBehind()
+	case usersettings.FieldSingleKeyShortcuts:
+		return m.SingleKeyShortcuts()
+	case usersettings.FieldShortcutKeys:
+		return m.ShortcutKeys()
+	case usersettings.FieldMotion:
+		return m.Motion()
+	case usersettings.FieldTheme:
+		return m.Theme()
+	case usersettings.FieldColorScheme:
+		return m.ColorScheme()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -30753,6 +31359,16 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldReaderFetchAhead(ctx)
 	case usersettings.FieldReaderFetchBehind:
 		return m.OldReaderFetchBehind(ctx)
+	case usersettings.FieldSingleKeyShortcuts:
+		return m.OldSingleKeyShortcuts(ctx)
+	case usersettings.FieldShortcutKeys:
+		return m.OldShortcutKeys(ctx)
+	case usersettings.FieldMotion:
+		return m.OldMotion(ctx)
+	case usersettings.FieldTheme:
+		return m.OldTheme(ctx)
+	case usersettings.FieldColorScheme:
+		return m.OldColorScheme(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -30855,6 +31471,41 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReaderFetchBehind(v)
 		return nil
+	case usersettings.FieldSingleKeyShortcuts:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSingleKeyShortcuts(v)
+		return nil
+	case usersettings.FieldShortcutKeys:
+		v, ok := value.(keyboard.Keys)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShortcutKeys(v)
+		return nil
+	case usersettings.FieldMotion:
+		v, ok := value.(display.Motion)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMotion(v)
+		return nil
+	case usersettings.FieldTheme:
+		v, ok := value.(display.Theme)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTheme(v)
+		return nil
+	case usersettings.FieldColorScheme:
+		v, ok := value.(display.ColorScheme)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColorScheme(v)
+		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
 		if !ok {
@@ -30925,6 +31576,9 @@ func (m *UserSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(usersettings.FieldReaderFetchBehind) {
 		fields = append(fields, usersettings.FieldReaderFetchBehind)
 	}
+	if m.FieldCleared(usersettings.FieldShortcutKeys) {
+		fields = append(fields, usersettings.FieldShortcutKeys)
+	}
 	if m.FieldCleared(usersettings.FieldInterfaceLanguage) {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -30947,6 +31601,9 @@ func (m *UserSettingsMutation) ClearField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ClearReaderFetchBehind()
+		return nil
+	case usersettings.FieldShortcutKeys:
+		m.ClearShortcutKeys()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ClearInterfaceLanguage()
@@ -30997,6 +31654,21 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldReaderFetchBehind:
 		m.ResetReaderFetchBehind()
+		return nil
+	case usersettings.FieldSingleKeyShortcuts:
+		m.ResetSingleKeyShortcuts()
+		return nil
+	case usersettings.FieldShortcutKeys:
+		m.ResetShortcutKeys()
+		return nil
+	case usersettings.FieldMotion:
+		m.ResetMotion()
+		return nil
+	case usersettings.FieldTheme:
+		m.ResetTheme()
+		return nil
+	case usersettings.FieldColorScheme:
+		m.ResetColorScheme()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()

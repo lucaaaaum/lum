@@ -6,6 +6,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 
+	"lum/internal/domain/display"
+	"lum/internal/domain/keyboard"
 	"lum/internal/domain/sharing"
 )
 
@@ -66,6 +68,25 @@ func (UserSettings) Fields() []ent.Field {
 			NonNegative().
 			Optional().
 			Nillable(),
+		// Whether shortcuts of a single character (a letter, a digit or a
+		// punctuation mark, with no modifier) work, as WCAG 2.1.4 asks a user
+		// to be able to turn them off.
+		field.Bool("single_key_shortcuts").Default(true),
+		// The keys the user chose for the interface's actions, in place of
+		// its defaults; an action left out keeps its default.
+		field.JSON("shortcut_keys", keyboard.Keys{}).Optional(),
+		// How much the interface moves: as the device says, reduced or full.
+		field.Enum("motion").
+			GoType(display.Motion("")).
+			Default(string(display.MotionSystem)),
+		// The look of the interface, which never changes its layout.
+		field.Enum("theme").
+			GoType(display.Theme("")).
+			Default(string(display.ThemePaper)),
+		// Whether the interface is light or dark, following the device by default.
+		field.Enum("color_scheme").
+			GoType(display.ColorScheme("")).
+			Default(string(display.ColorSchemeSystem)),
 		// The language the interface speaks to the user, as a BCP 47 tag;
 		// NULL leaves it to each device.
 		field.String("interface_language").
