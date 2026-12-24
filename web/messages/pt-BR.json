@@ -788,5 +788,6 @@
 	"highlight_erased": "Destaque apagado",
 	"shortcut_case": "Abrir o estojo de anotação",
 	"notebook_tabs": "Grupos do caderno",
-	"notebook_all": "Todas"
+	"notebook_all": "Todas",
+	"notebook_more_groups": "Procurar ou combinar grupos"
 }

@@ -12,11 +12,17 @@
 	 */
 	let {
 		documentId,
-		chosen = $bindable([])
+		chosen = $bindable([]),
+		tabbed = $bindable(true),
+		count = $bindable(0)
 	}: {
 		documentId: string;
 		/** The groups whose highlights the notebook shows, none for all of them. */
 		chosen?: string[];
+		/** Whether a tab stands for what is chosen, which several groups or one without a tab have none for. */
+		tabbed?: boolean;
+		/** How many groups have a tab. */
+		count?: number;
 	} = $props();
 
 	const perPage = 8;
@@ -39,7 +45,17 @@
 			(group, i, all) => all.findIndex(({ id }) => id === group.id) === i
 		)
 	);
-	const current = $derived(chosen.length === 1 ? chosen[0] : chosen.length === 0 ? '' : null);
+	const current = $derived.by(() => {
+		if (chosen.length === 0) {
+			return '';
+		}
+		return chosen.length === 1 && tabs.some(({ id }) => id === chosen[0]) ? chosen[0] : null;
+	});
+
+	$effect(() => {
+		count = tabs.length;
+		tabbed = current !== null || own.isPending || wide.isPending;
+	});
 
 	function choose(id: string) {
 		chosen = id ? [id] : [];
@@ -77,7 +93,10 @@
 		tabindex={current === id || (current === null && id === '') ? 0 : -1}
 		class="flex max-w-40 shrink-0 items-center gap-1.5 rounded-t-md px-3 py-1.5 text-sm"
 		style:--tab-color={color}
-		onclick={() => choose(id)}
+		onclick={(event) => {
+			choose(id);
+			event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		}}
 	>
 		{#if color}<span data-tab-ink aria-hidden="true" class="size-2.5 shrink-0 rounded-sm"
 			></span>{/if}

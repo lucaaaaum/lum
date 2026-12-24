@@ -254,6 +254,9 @@
 	$effect(() => reader?.holdTool(tool));
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
+	let groupTabbed = $state(true);
+	let groupTabs = $state(0);
+	let filteringGroups = $state(false);
 	let annotationsTab = $state('highlights');
 	let exporting = $state(false);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
@@ -986,7 +989,7 @@
 					</Sheet.Trigger>
 				{/snippet}
 			</ShortcutTooltip>
-			<Sheet.Content side="left" class="overflow-y-auto sm:max-w-md">
+			<Sheet.Content side="left" class="overflow-y-auto data-[side=left]:sm:max-w-md">
 				<Sheet.Header>
 					<Sheet.Title>{m.annotations()}</Sheet.Title>
 				</Sheet.Header>
@@ -1011,9 +1014,27 @@
 						</Tabs.List>
 						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
 							<div data-slot="notebook" class="grid gap-0">
-								<NotebookTabs {documentId} bind:chosen={collectionIds} />
+								<NotebookTabs
+									{documentId}
+									bind:chosen={collectionIds}
+									bind:tabbed={groupTabbed}
+									bind:count={groupTabs}
+								/>
 								<div data-slot="notebook-page" class="grid gap-4 rounded-tr-md rounded-b-md p-3">
-									<CollectionFilter {documentId} bind:chosen={collectionIds} />
+									{#if groupTabs > 1 || !groupTabbed}
+										<details
+											bind:open={
+												() => filteringGroups || !groupTabbed, (open) => (filteringGroups = open)
+											}
+										>
+											<summary class="w-fit cursor-pointer py-1 text-muted-foreground">
+												{m.notebook_more_groups()}
+											</summary>
+											<div class="pt-2">
+												<CollectionFilter {documentId} bind:chosen={collectionIds} />
+											</div>
+										</details>
+									{/if}
 									<AnnotationList
 										{...list}
 										filters={{
