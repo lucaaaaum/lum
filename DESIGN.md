@@ -160,6 +160,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R105.** A book's record shows only the fields that apply to it, and the advanced ones appear on demand.
 - **R106.** lum stays a light Go binary, with no external database.
 - **R107.** Each row of books stands on one shelf that runs the whole width of the case, from wall to wall, however few books the row holds.
+- **R125.** Books and the shelf they stand on are seen from one place: the angle is the user's choice, the same in every theme, never from below, and the shelf shows its top exactly when the books are seen from above it. A turned book shows its pages, as thick as the real book up to a limit.
 
 ## Open questions
 

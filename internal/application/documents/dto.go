@@ -47,6 +47,7 @@ type BookSummaryDto struct {
 type FileDto struct {
 	MediaType string `json:"media_type" doc:"IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip"`
 	Size      int64  `json:"size" doc:"Size of the file in bytes"`
+	Pages     int    `json:"pages,omitempty" doc:"How many pages the contents would have in print: those of a PDF or another fixed layout, or an estimate from the text; absent until lum counts them, soon after the upload, or when it cannot"`
 }
 
 // FromEntity needs the document's File loaded, its Manifestation as
@@ -76,11 +77,19 @@ func FromEntity(d *ent.Document, access Access) *DocumentDto {
 		File: FileDto{
 			MediaType: d.Edges.File.MediaType,
 			Size:      d.Edges.File.Size,
+			Pages:     pagesOf(d.Edges.File),
 		},
 		Reading:   reading,
 		CreatedAt: d.CreatedAt,
 		UpdatedAt: d.UpdatedAt,
 	}
+}
+
+func pagesOf(f *ent.File) int {
+	if f.Pages == nil {
+		return 0
+	}
+	return *f.Pages
 }
 
 // DetailFromEntity is FromEntity with what is too long for a list. It needs

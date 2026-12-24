@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"lum/internal/domain/auth"
+	"lum/internal/domain/display"
 )
 
 func TestKeyboardShortcutsAreUserSettings(t *testing.T) {
@@ -108,5 +109,24 @@ func TestColorSchemeIsAUserSetting(t *testing.T) {
 	}
 	if response := api.Patch("/users/me/settings", machado, map[string]any{"color_scheme": "sepia"}); response.Code != http.StatusUnprocessableEntity {
 		t.Errorf("status = %d, want 422 for an unknown color scheme", response.Code)
+	}
+}
+
+func TestBookViewIsAUserSetting(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	if settings := decode[map[string]any](t, api.Get("/users/me/settings", machado)); settings["book_view"] != "front" {
+		t.Errorf("book_view = %v, want front by default", settings["book_view"])
+	}
+	for _, view := range display.BookView("").Values() {
+		if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"book_view": view})); settings["book_view"] != view {
+			t.Errorf("book_view = %v, want %s once set", settings["book_view"], view)
+		}
+	}
+	if settings := decode[map[string]any](t, api.Patch("/users/me/settings", machado, map[string]any{"theme": "desk"})); settings["book_view"] != "side_perspective" {
+		t.Errorf("book_view = %v, want it kept by a change that leaves it out", settings["book_view"])
+	}
+	if response := api.Patch("/users/me/settings", machado, map[string]any{"book_view": "below"}); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("status = %d, want 422 for an unknown view", response.Code)
 	}
 }

@@ -17,7 +17,7 @@
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { display, showColorScheme, showTheme } from '#lib/display.svelte.js';
+	import { display, showBookView, showColorScheme, showTheme } from '#lib/display.svelte.js';
 	import { mayInvite } from '#lib/invitations.js';
 	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -83,6 +83,7 @@
 			display.motion = settings.data.motion;
 			showTheme(settings.data.theme);
 			showColorScheme(settings.data.color_scheme);
+			showBookView(settings.data.book_view);
 		}
 	});
 

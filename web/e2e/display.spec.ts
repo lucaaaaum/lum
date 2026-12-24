@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { choose, created, en, expect, library, open, screens, test, tokenIn } from './library.js';
 import { contrastOf } from './contrast.js';
 
@@ -345,4 +346,120 @@ test.describe('a cover', () => {
 			}
 		});
 	}
+});
+
+test.describe('the books on the shelf', () => {
+	test.use({ storageState: library.storageState });
+
+	/** Shows a book of each thickness, whatever the library holds. */
+	async function shelve(page: Page, pages: (number | undefined)[]) {
+		await page.route('**/api/v1/documents?*', async (route) => {
+			const response = await route.fetch();
+			const list = await response.json();
+			const items = pages.map((count, index) => ({
+				...list.items[0],
+				id: `00000000-0000-7000-8000-00000000000${index}`,
+				file: { ...list.items[0].file, pages: count }
+			}));
+			await route.fulfill({ response, json: { ...list, items } });
+		});
+	}
+
+	/** Answers the account's settings with this view, leaving those the other tests share alone. */
+	async function see(page: Page, view: string) {
+		await page.route('**/api/v1/users/me/settings', async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({ response, json: { ...(await response.json()), book_view: view } });
+		});
+	}
+
+	/** Where each part of each book is drawn, and the shelf under them. */
+	async function drawn(page: Page) {
+		return page.evaluate(() => {
+			const boxOf = (element: Element) => {
+				const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+				return { left, right, top, bottom, width, height };
+			};
+			const board = document.querySelector('[data-slot="shelf-board"]')!;
+			return {
+				books: [...document.querySelectorAll('[data-slot="standing-book"]')].map((book) => ({
+					stand: boxOf(book),
+					cover: boxOf(book.querySelector('[data-slot="cover"]')!),
+					back: boxOf(book.querySelector('[data-slot="book-back"]')!),
+					side: boxOf(book.querySelector('[data-slot="book-fore-edge"]')!),
+					head: boxOf(book.querySelector('[data-slot="book-head"]')!)
+				})),
+				board: boxOf(board).top,
+				shelfTop: parseFloat(getComputedStyle(board, '::before').height) || 0
+			};
+		});
+	}
+
+	for (const { view, side, head, top } of [
+		{ view: 'front', side: false, head: false, top: false },
+		{ view: 'above', side: false, head: true, top: true },
+		{ view: 'above_turned', side: true, head: true, top: true },
+		{ view: 'side', side: true, head: false, top: false },
+		{ view: 'side_perspective', side: true, head: false, top: true }
+	]) {
+		test(`show what is seen from ${view}, and so does the shelf`, async ({ page }) => {
+			await see(page, view);
+			await shelve(page, [120, 600, 1400, undefined]);
+			await page.goto('/documents');
+			await expect(page.locator('html')).toHaveAttribute('data-book-view', view);
+			await expect(page.locator('[data-slot="standing-book"]')).toHaveCount(4);
+			const { books, board, shelfTop } = await drawn(page);
+			// The pages show as far as they reach past the cover in front of them.
+			const [thin, thick, thickest] = books.map((book) => ({
+				side: Math.max(0, book.side.right - book.cover.right),
+				head: book.head.height && Math.max(0, book.cover.top - book.head.top)
+			}));
+
+			expect(thin.side > 1.5).toBe(side);
+			expect(thin.head > 1.5).toBe(head);
+			if (side) {
+				expect(thick.side).toBeGreaterThan(thin.side);
+				expect(thickest.side).toBeGreaterThan(thick.side);
+			}
+			if (head) {
+				expect(thick.head).toBeGreaterThan(thin.head);
+			}
+			expect(shelfTop > 0).toBe(top);
+			for (const book of books) {
+				expect(book.cover.bottom).toBeLessThanOrEqual(board + 0.5);
+				expect(Math.max(book.cover.right, book.back.right)).toBeLessThan(book.stand.right + 12);
+				expect(book.cover.left).toBeGreaterThan(book.stand.left - 12);
+			}
+		});
+	}
+
+	test('open into their page from any angle', async ({ page }) => {
+		await see(page, 'above_turned');
+		await page.goto('/documents');
+		await page.locator(`a[data-document="${created().documentId}"]`).click();
+		await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+	});
+});
+
+test.describe('the view of the books', () => {
+	test.use({ storageState: library.readerState });
+
+	test('is chosen in the settings and kept for the next visit', async ({ page }) => {
+		const html = page.locator('html');
+		await page.goto('/settings');
+		await expect(html).toHaveAttribute('data-book-view', 'front');
+		await choose(page, en.book_view, en.book_view_above_turned);
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).toHaveAttribute('data-book-view', 'above_turned');
+
+		await page.route('**/api/v1/users/me/settings', () => {});
+		await page.reload();
+		await expect(html).toHaveAttribute('data-book-view', 'above_turned');
+		await page.unroute('**/api/v1/users/me/settings');
+		await page.reload();
+
+		await choose(page, en.book_view, en.book_view_front);
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).toHaveAttribute('data-book-view', 'front');
+	});
 });

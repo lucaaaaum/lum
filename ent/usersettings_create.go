@@ -275,6 +275,20 @@ func (_c *UserSettingsCreate) SetNillableColorScheme(v *display.ColorScheme) *Us
 	return _c
 }
 
+// SetBookView sets the "book_view" field.
+func (_c *UserSettingsCreate) SetBookView(v display.BookView) *UserSettingsCreate {
+	_c.mutation.SetBookView(v)
+	return _c
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableBookView(v *display.BookView) *UserSettingsCreate {
+	if v != nil {
+		_c.SetBookView(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -403,6 +417,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultColorScheme
 		_c.mutation.SetColorScheme(v)
 	}
+	if _, ok := _c.mutation.BookView(); !ok {
+		v := usersettings.DefaultBookView
+		_c.mutation.SetBookView(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -512,6 +530,14 @@ func (_c *UserSettingsCreate) check() error {
 	if v, ok := _c.mutation.ColorScheme(); ok {
 		if err := usersettings.ColorSchemeValidator(v); err != nil {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.BookView(); !ok {
+		return &ValidationError{Name: "book_view", err: errors.New(`ent: missing required field "UserSettings.book_view"`)}
+	}
+	if v, ok := _c.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
@@ -628,6 +654,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 		_node.ColorScheme = value
+	}
+	if value, ok := _c.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
+		_node.BookView = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

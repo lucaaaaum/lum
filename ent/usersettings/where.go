@@ -613,6 +613,36 @@ func ColorSchemeNotIn(vs ...display.ColorScheme) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNotIn(FieldColorScheme, v...))
 }
 
+// BookViewEQ applies the EQ predicate on the "book_view" field.
+func BookViewEQ(v display.BookView) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldEQ(FieldBookView, vc))
+}
+
+// BookViewNEQ applies the NEQ predicate on the "book_view" field.
+func BookViewNEQ(v display.BookView) predicate.UserSettings {
+	vc := v
+	return predicate.UserSettings(sql.FieldNEQ(FieldBookView, vc))
+}
+
+// BookViewIn applies the In predicate on the "book_view" field.
+func BookViewIn(vs ...display.BookView) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldIn(FieldBookView, v...))
+}
+
+// BookViewNotIn applies the NotIn predicate on the "book_view" field.
+func BookViewNotIn(vs ...display.BookView) predicate.UserSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.UserSettings(sql.FieldNotIn(FieldBookView, v...))
+}
+
 // InterfaceLanguageEQ applies the EQ predicate on the "interface_language" field.
 func InterfaceLanguageEQ(v string) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldInterfaceLanguage, v))

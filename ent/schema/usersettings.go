@@ -89,6 +89,10 @@ func (UserSettings) Fields() []ent.Field {
 		field.Enum("color_scheme").
 			GoType(display.ColorScheme("")).
 			Default(string(display.ColorSchemeSystem)),
+		// The angle the books on a shelf are seen from.
+		field.Enum("book_view").
+			GoType(display.BookView("")).
+			Default(string(display.BookViewFront)),
 		// The language the interface speaks to the user, as a BCP 47 tag;
 		// NULL leaves it to each device.
 		field.String("interface_language").

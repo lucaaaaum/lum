@@ -5,7 +5,7 @@
 	import { roving } from '#lib/roving.js';
 	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
 	import { Lock } from '@lucide/svelte';
-	import DocumentCover from '#lib/components/document-cover.svelte';
+	import StandingBook from '#lib/components/standing-book.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
@@ -56,25 +56,23 @@
 						class="pointer-events-none absolute top-full -left-[100vw] w-[300vw]"
 					></span>
 				{/if}
-				<DocumentCover
-					{document}
-					class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"
-				/>
-				<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-					{#if document.visibility === 'private'}
-						<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm opaque:bg-background">
-							<Lock class="size-3" aria-label={m.visibility_private()} />
-						</span>
-					{/if}
-					{#if !document.readable}
-						<Badge
-							variant="secondary"
-							class="bg-background/80 backdrop-blur-sm opaque:bg-background"
-						>
-							{formatOf(document)}
-						</Badge>
-					{/if}
-				</div>
+				<StandingBook {document}>
+					<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+						{#if document.visibility === 'private'}
+							<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm opaque:bg-background">
+								<Lock class="size-3" aria-label={m.visibility_private()} />
+							</span>
+						{/if}
+						{#if !document.readable}
+							<Badge
+								variant="secondary"
+								class="bg-background/80 backdrop-blur-sm opaque:bg-background"
+							>
+								{formatOf(document)}
+							</Badge>
+						{/if}
+					</div>
+				</StandingBook>
 			</div>
 			<div data-slot="document-label" class="grid gap-0.5">
 				<!-- The title's link stretches over the whole card, so the cover opens the

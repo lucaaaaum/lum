@@ -60,6 +60,7 @@
 		motion,
 		theme,
 		color_scheme,
+		book_view,
 		interface_language
 	}: Settings): Draft {
 		return {
@@ -77,6 +78,7 @@
 			motion,
 			theme,
 			color_scheme,
+			book_view,
 			interface_language: interface_language ?? ''
 		};
 	}
@@ -190,6 +192,27 @@
 							{ value: 'desk', label: m.theme_desk(), hint: m.theme_desk_hint() },
 							{ value: 'cabinet', label: m.theme_cabinet(), hint: m.theme_cabinet_hint() },
 							{ value: 'plain', label: m.theme_plain(), hint: m.theme_plain_hint() }
+						]}
+					/>
+					<SelectField
+						bind:value={draft.book_view}
+						id="book-view"
+						label={m.book_view()}
+						description={m.book_view_description()}
+						options={[
+							{ value: 'front', label: m.book_view_front(), hint: m.book_view_front_hint() },
+							{ value: 'above', label: m.book_view_above(), hint: m.book_view_above_hint() },
+							{
+								value: 'above_turned',
+								label: m.book_view_above_turned(),
+								hint: m.book_view_above_turned_hint()
+							},
+							{ value: 'side', label: m.book_view_side(), hint: m.book_view_side_hint() },
+							{
+								value: 'side_perspective',
+								label: m.book_view_side_perspective(),
+								hint: m.book_view_side_perspective_hint()
+							}
 						]}
 					/>
 					<SelectField

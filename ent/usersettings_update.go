@@ -285,6 +285,20 @@ func (_u *UserSettingsUpdate) SetNillableColorScheme(v *display.ColorScheme) *Us
 	return _u
 }
 
+// SetBookView sets the "book_view" field.
+func (_u *UserSettingsUpdate) SetBookView(v display.BookView) *UserSettingsUpdate {
+	_u.mutation.SetBookView(v)
+	return _u
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableBookView(v *display.BookView) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetBookView(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -403,6 +417,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -491,6 +510,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -772,6 +794,20 @@ func (_u *UserSettingsUpdateOne) SetNillableColorScheme(v *display.ColorScheme) 
 	return _u
 }
 
+// SetBookView sets the "book_view" field.
+func (_u *UserSettingsUpdateOne) SetBookView(v display.BookView) *UserSettingsUpdateOne {
+	_u.mutation.SetBookView(v)
+	return _u
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableBookView(v *display.BookView) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetBookView(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -903,6 +939,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -1008,6 +1049,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

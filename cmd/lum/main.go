@@ -128,7 +128,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		return fmt.Errorf("failed to open the job queue's database connection: %w", err)
 	}
 	defer jobsPool.Close()
-	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), agentSources(), filesystemStorageService, configured)
+	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), agentSources(), filesystemStorageService, publicationFormats(), configured)
 	if err != nil {
 		return err
 	}
@@ -142,11 +142,15 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		}
 	}
 
+	if _, err := jobs.Insert(ctx, workers.PageCountArgs{}, nil); err != nil {
+		return errors.Join(fmt.Errorf("failed to schedule the page count: %w", err), stopJobs(jobs))
+	}
+
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured, cfg.LocalSecret).MapEndpoints(api)
 	handlers.NewInvitationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter), workers.EnqueuePageCount(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
@@ -256,12 +260,12 @@ func userAgent() string {
 // those the interface is translated to.
 var profileLanguages = []string{"en", "pt"}
 
-// startJobs runs the library arrangement and the metadata lookups. River runs
+// startJobs runs the library arrangement, the metadata lookups and the page counts. River runs
 // on a pool of its own with a single connection, as its SQLite driver advises:
 // River's internal work runs in parallel, which SQLite only serializes, and
 // the API's pool keeps serving requests meanwhile. The jobs outlive ctx, so
 // that stopping lum lets the running ones finish instead of cancelling them.
-func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, profiles map[catalog.AgentSourceName]catalog.AgentSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
+func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, profiles map[catalog.AgentSourceName]catalog.AgentSource, storage documents.StorageService, formats map[string]documents.PublicationFormat, configured system.Configured) (*river.Client[*sql.Tx], error) {
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
@@ -274,9 +278,13 @@ func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewAgentProfileLookupWorker(unitOfWorkManager, profiles, configured, profileLanguages)); err != nil {
 		return nil, fmt.Errorf("failed to register the agent profile lookup worker: %w", err)
 	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewPageCountWorker(unitOfWorkManager, storage, formats)); err != nil {
+		return nil, fmt.Errorf("failed to register the page count worker: %w", err)
+	}
 	queues := map[string]river.QueueConfig{
 		workers.QueueLibrary:  {MaxWorkers: 1},
 		workers.QueueMetadata: {MaxWorkers: 1},
+		workers.QueuePages:    {MaxWorkers: 1},
 	}
 	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
 		Queues:          queues,
