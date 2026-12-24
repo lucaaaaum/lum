@@ -10,13 +10,45 @@
 	</head>
 	<body>
 		<main>
-			<h1>lum</h1>
 			<p id="status" role="status"></p>
-			<section id="failure" role="alert" hidden>
-				<p data-message="failed"></p>
-				<p id="reason"></p>
-				<button type="button" id="retry" data-message="retry"></button>
-			</section>
+
+			<div id="choices" hidden>
+				<h1 data-message="title" tabindex="-1"></h1>
+
+				<div id="failure" role="alert">
+					<p id="failure-message"></p>
+					<p id="reason"></p>
+				</div>
+
+				<button type="button" id="local" class="library">
+					<strong data-message="local"></strong>
+					<span data-message="localDescription"></span>
+				</button>
+
+				<section id="servers" aria-labelledby="servers-title" hidden>
+					<h2 id="servers-title" data-message="servers"></h2>
+					<ul id="server-list"></ul>
+				</section>
+
+				<form id="connect" novalidate>
+					<h2 data-message="connectTitle"></h2>
+					<label for="address" data-message="address"></label>
+					<div class="field">
+						<input
+							id="address"
+							type="text"
+							inputmode="url"
+							autocapitalize="none"
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="livros.example"
+							aria-describedby="address-error"
+						/>
+						<button type="submit" data-message="connect"></button>
+					</div>
+					<p id="address-error" role="alert"></p>
+				</form>
+			</div>
 		</main>
 	</body>
 </html>

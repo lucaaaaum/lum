@@ -491,15 +491,16 @@
 
 ### Desktop and mobile apps
 
-- [ ] Desktop app for Linux with Tauri 2, sharing the web interface.
+- [x] Desktop app for Linux with Tauri 2, sharing the web interface.
 - [ ] Desktop app for Windows, with an installer built with kita.
 - [ ] Desktop app for macOS.
 - [x] lum as the desktop app's sidecar: a local library with no server to set up.
 - [x] Local mode for the sidecar: listening only on the computer, with no sign-up.
 - [ ] Settings about other users left out of the interface in local mode.
 - [ ] Android and iOS apps with Tauri 2, as clients.
-- [ ] Choosing among several saved servers in the apps.
-- [ ] CORS for the apps' origins, and further allowed origins as a setting.
+- [x] Choosing among several saved servers in the desktop app.
+- [ ] Choosing among several saved servers in the mobile apps.
+- [ ] CORS for the origin of an app with the interface bundled, and further allowed origins as a setting.
 - [ ] Choosing another server from the browser too.
 - [ ] The interface bundled in the desktop app, so it opens without reaching the server.
 - [ ] Offline mode in the desktop app: books kept on the computer, read and annotated without a connection.

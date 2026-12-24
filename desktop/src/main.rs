@@ -1,11 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod libraries;
 mod local_library;
+mod menu;
 
 use std::{env, error::Error, path::PathBuf, sync::Mutex};
 
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use libraries::{Last, Libraries, Refusal, find_server};
 use local_library::{LocalLibrary, Places};
 
 /// The lum this app runs, once someone opens the local library.
@@ -23,12 +26,28 @@ fn main() -> Result<(), Box<dyn Error>> {
             show_window(app)
         }))
         .manage(RunningLibrary::default())
-        .invoke_handler(tauri::generate_handler![open_local_library])
+        .manage(menu::Zoom::default())
+        .invoke_handler(tauri::generate_handler![
+            saved_libraries,
+            open_local_library,
+            open_server,
+            forget_server
+        ])
+        .on_menu_event(|app, event| menu::act(app, event.id().as_ref()))
+        .on_window_event(|window, event| {
+            if let WindowEvent::Resized(_) = event
+                && let Some(window) = window.get_webview_window(window.label())
+            {
+                menu::follow_full_screen(&window);
+            }
+        })
         .setup(move |app| {
-            WebviewWindowBuilder::new(app, "main", start)
+            app.set_menu(menu::build(app)?)?;
+            let window = WebviewWindowBuilder::new(app, "main", start)
                 .title("lum")
                 .inner_size(1200.0, 800.0)
                 .build()?;
+            menu::keep_keys_while_hidden(&window)?;
             Ok(())
         })
         .build(tauri::generate_context!())?;
@@ -47,10 +66,23 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+#[tauri::command]
+fn saved_libraries(app: AppHandle) -> Result<Libraries, String> {
+    Ok(Libraries::read(&libraries_file(&app)?))
+}
+
+fn libraries_file(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_config_dir()
+        .map(|directory| directory.join("libraries.json"))
+        .map_err(|error| error.to_string())
+}
+
 /// Starts the library on this computer, unless it already runs, and answers
 /// the address that opens it.
 #[tauri::command(async)]
 fn open_local_library(app: AppHandle) -> Result<Url, String> {
+    remember(&app, |libraries| libraries.last = Some(Last::Local));
     let state = app.state::<RunningLibrary>();
     let mut running = state.0.lock().map_err(|error| error.to_string())?;
     if let Some(library) = running.as_mut()
@@ -60,6 +92,18 @@ fn open_local_library(app: AppHandle) -> Result<Url, String> {
     }
     let library = start_local_library(&app).map_err(|error| error.to_string())?;
     Ok(running.insert(library).entrance())
+}
+
+/// A list that cannot be saved is no reason to keep a library closed.
+fn remember(app: &AppHandle, change: impl FnOnce(&mut Libraries)) {
+    let Ok(path) = libraries_file(app) else {
+        return;
+    };
+    let mut libraries = Libraries::read(&path);
+    change(&mut libraries);
+    if let Err(error) = libraries.write(&path) {
+        eprintln!("{}: {error}", path.display());
+    }
 }
 
 fn start_local_library(app: &AppHandle) -> Result<LocalLibrary, Box<dyn Error>> {
@@ -80,6 +124,19 @@ fn lum_binary() -> Result<PathBuf, Box<dyn Error>> {
         return Ok(path.into());
     }
     Ok(env::current_exe()?.with_file_name("lum"))
+}
+
+/// Finds the lum at `address`, remembers it and answers the page to open.
+#[tauri::command(async)]
+fn open_server(app: AppHandle, address: String) -> Result<Url, Refusal> {
+    let (server, page) = find_server(&address)?;
+    remember(&app, |libraries| libraries.open_server(server));
+    Ok(page)
+}
+
+#[tauri::command]
+fn forget_server(app: AppHandle, address: Url) {
+    remember(&app, |libraries| libraries.forget_server(&address));
 }
 
 /// Dropping the library closes lum's stdin, which stops it. It finishes its

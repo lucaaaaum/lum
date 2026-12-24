@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
 
 const elementKey = 'element-6066-11e4-a52e-4f735466cecf';
 
@@ -70,6 +71,8 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 	const session = (method, path, body) => send(method, `/session/${sessionId}${path}`, body);
 
 	const app = {
+		/** Presses keys as the keyboard does, reaching the menu bar, which the driver cannot. */
+		pressKeys: (keys) => promisify(execFile)('xdotool', ['key', keys]),
 		/** Starts the app once more, as its icon does, and waits for that one to end. */
 		startAgain: async (...args) => {
 			const second = spawn(binary, args, { env: surroundings, stdio: 'inherit' });
