@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const elementKey = 'element-6066-11e4-a52e-4f735466cecf';
@@ -22,12 +23,29 @@ export async function until(what, attempt, timeout = 15_000) {
 }
 
 /**
+ * A session bus of its own, since the app finds the one already open through
+ * it, and that could be the user's.
+ */
+async function startBus() {
+	const bus = spawn(
+		'dbus-daemon',
+		[`--config-file=${process.env.DBUS_SESSION_CONFIG}`, '--nofork', '--print-address'],
+		{ stdio: ['ignore', 'pipe', 'ignore'] }
+	);
+	const [address] = await once(bus.stdout, 'data');
+	// It may listen at several addresses, of which the app takes one.
+	return { address: String(address).trim().split(';')[0], stop: () => bus.kill() };
+}
+
+/**
  * Opens the app through WebKitWebDriver (W3C WebDriver), with an environment
  * of its own. Closing it ends the app.
  */
 export async function openApp(binary, { args = [], env = {}, port }) {
+	const bus = await startBus();
+	const surroundings = { ...process.env, ...env, DBUS_SESSION_BUS_ADDRESS: bus.address };
 	const driver = spawn('WebKitWebDriver', [`--port=${port}`], {
-		env: { ...process.env, ...env, TAURI_AUTOMATION: 'true', TAURI_WEBVIEW_AUTOMATION: 'true' },
+		env: { ...surroundings, TAURI_AUTOMATION: 'true', TAURI_WEBVIEW_AUTOMATION: 'true' },
 		stdio: ['ignore', 'inherit', 'inherit']
 	});
 	const base = `http://127.0.0.1:${port}`;
@@ -52,6 +70,12 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 	const session = (method, path, body) => send(method, `/session/${sessionId}${path}`, body);
 
 	const app = {
+		/** Starts the app once more, as its icon does, and waits for that one to end. */
+		startAgain: async (...args) => {
+			const second = spawn(binary, args, { env: surroundings, stdio: 'inherit' });
+			const [code] = await once(second, 'exit');
+			return code;
+		},
 		run: (script, ...args) => session('POST', '/execute/sync', { script, args }),
 		url: () => session('GET', '/url'),
 		refresh: () => session('POST', '/refresh', {}),
@@ -86,12 +110,20 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 					}
 				]
 			}),
-		frame: async (element) =>
-			session('POST', '/frame', { id: element === null ? null : { [elementKey]: element } }),
+		enter: (frame) => session('POST', '/frame', { id: { [elementKey]: frame } }),
+		/**
+		 * Leaves any frame. Switching to the window works even when the page
+		 * has replaced the frame, which strands the driver otherwise.
+		 */
+		leaveFrame: async () => {
+			const [handle] = await session('GET', '/window/handles');
+			await session('POST', '/window', { handle });
+		},
 		screenshot: () => session('GET', '/screenshot'),
 		close: async () => {
 			await session('DELETE', '').catch(() => {});
 			driver.kill();
+			bus.stop();
 		}
 	};
 	return app;
