@@ -68,6 +68,7 @@
             nativeBuildInputs = with pkgs; [
               cargo
               cargo-tauri
+              dbus
               clippy
               pkg-config
               rustc
@@ -84,6 +85,7 @@
               libsoup_3
               webkitgtk_4_1
             ];
+            DBUS_SESSION_CONFIG = "${pkgs.dbus}/share/dbus-1/session.conf";
             GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
           };
         };
