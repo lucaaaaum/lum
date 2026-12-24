@@ -786,5 +786,7 @@
 	"tool_taken": "{tool} na mão. Selecione um trecho para usar; Esc devolve ao estojo.",
 	"tool_put_back": "{tool} de volta no estojo",
 	"highlight_erased": "Destaque apagado",
-	"shortcut_case": "Abrir o estojo de anotação"
+	"shortcut_case": "Abrir o estojo de anotação",
+	"notebook_tabs": "Grupos do caderno",
+	"notebook_all": "Todas"
 }

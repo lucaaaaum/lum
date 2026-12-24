@@ -74,6 +74,7 @@
 		onreach,
 		onbookmarks,
 		bookmarksOfBook,
+		progress = 0,
 		onbookmarkopen,
 		onbookmarkremove,
 		onadjust,
@@ -119,6 +120,8 @@
 		onreach: (annotation: Annotation, anchor?: Anchor) => void;
 		/** Called with the bookmarks on screen. */
 		onbookmarks: (bookmarks: Annotation[]) => void;
+		/** How much of the book is behind the reader, from 0 to 1, shown by the edges of its leaves. */
+		progress?: number;
 		/** The user's bookmarks of the whole book, or as many as the head holds. */
 		bookmarksOfBook: Annotation[];
 		/** Called when the reader follows the ribbon of a bookmark elsewhere in the book. */
@@ -1044,6 +1047,21 @@ ${layout}
 			style:width={narrowestColumnOf(typography)}
 			bind:clientWidth={narrowest}
 		></div>
+		<!-- The edges of the leaves read and still to read, as on an open book's sides (DESIGN.md R113). -->
+		<span
+			data-slot="leaves"
+			data-side="read"
+			aria-hidden="true"
+			class="pointer-events-none absolute inset-y-1 right-full"
+			style:width="{2 + Math.round(8 * progress)}px"
+		></span>
+		<span
+			data-slot="leaves"
+			data-side="unread"
+			aria-hidden="true"
+			class="pointer-events-none absolute inset-y-1 left-full"
+			style:width="{2 + Math.round(8 * (1 - progress))}px"
+		></span>
 		{#if !book.fixed}
 			<BookmarkRibbons
 				here={bookmarks}

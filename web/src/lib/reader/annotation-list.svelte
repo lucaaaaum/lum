@@ -74,7 +74,7 @@
 		{#each listed.data?.items ?? [] as annotation (annotation.id)}
 			{@const own = annotation.user.id === userId}
 			{@const bookmark = annotation.motivation === 'bookmarking'}
-			<li class="grid gap-1.5">
+			<li data-slot="annotation-card" class="grid gap-1.5 rounded-md p-1.5">
 				<div class="flex items-start gap-1">
 					<button
 						class="min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-accent"
