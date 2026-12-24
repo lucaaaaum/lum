@@ -499,6 +499,9 @@
 - [ ] Settings about other users left out of the interface in local mode.
 - [ ] Android and iOS apps with Tauri 2, as clients.
 - [x] Choosing among several saved servers in the desktop app.
+- [x] EPUB and PDF files opened with the desktop app, into the local library.
+- [x] Downloads placed through the system's dialog, and links to other sites in the browser, in the desktop app.
+- [ ] Choosing which library receives the files opened with the desktop app.
 - [ ] Choosing among several saved servers in the mobile apps.
 - [ ] CORS for the origin of an app with the interface bundled, and further allowed origins as a setting.
 - [ ] Choosing another server from the browser too.

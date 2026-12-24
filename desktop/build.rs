@@ -4,6 +4,7 @@ fn main() {
     let commands = tauri_build::AppManifest::new().commands(&[
         "saved_libraries",
         "open_local_library",
+        "open_waiting_books",
         "open_server",
         "forget_server",
     ]);

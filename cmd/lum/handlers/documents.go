@@ -99,6 +99,7 @@ type ListDocumentsRequest struct {
 	PageRequest
 	Q         string   `query:"q" maxLength:"200" doc:"Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation"`
 	Id        []string `query:"id,explode" format:"uuid" maxItems:"100" doc:"Only these documents, so a screen can ask which of those it shows pass the other filters"`
+	Sha256    string   `query:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it"`
 	AuthorId  []string `query:"author_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents of a work by one of these authors"`
 	Language  []string `query:"language,explode" maxLength:"35" maxItems:"100" doc:"Only the documents whose text is in one of these languages (BCP 47 tags)"`
 	Status    []string `query:"status,explode" enum:"want_to_read,reading,read,abandoned,none" doc:"Only the documents the user gave one of these reading statuses; none keeps those they gave no status"`
@@ -537,6 +538,7 @@ func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter
 		Query:      request.Q,
 		Languages:  request.Language,
 		Ids:        ids(request.Id),
+		Sha256:     request.Sha256,
 		AuthorIds:  ids(request.AuthorId),
 		ShelfIds:   ids(request.ShelfId),
 		Owned:      optionalBool(request.Owner, "me"),

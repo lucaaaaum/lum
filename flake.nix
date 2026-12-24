@@ -89,6 +89,11 @@
             ];
             DBUS_SESSION_CONFIG = "${pkgs.dbus}/share/dbus-1/session.conf";
             GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
+            # GTK ends the app when its file dialog finds no settings schemas,
+            # which a system without a desktop does not have.
+            shellHook = ''
+              export XDG_DATA_DIRS=$GSETTINGS_SCHEMAS_PATH''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}
+            '';
           };
         };
       }

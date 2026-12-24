@@ -80,11 +80,20 @@ impl LocalLibrary {
         Ok(())
     }
 
-    /// The address that opens the library, with the secret in its fragment.
-    pub fn entrance(&self) -> Url {
-        let mut entrance = self.address.clone();
+    pub fn address(&self) -> &Url {
+        &self.address
+    }
+
+    pub fn secret(&self) -> &str {
+        &self.secret
+    }
+
+    /// The address that opens a page of the library, with the secret in its
+    /// fragment.
+    pub fn entrance(&self, page: &str) -> Result<Url, Box<dyn Error>> {
+        let mut entrance = self.address.join(page)?;
         entrance.set_fragment(Some(&format!("local={}", self.secret)));
-        entrance
+        Ok(entrance)
     }
 
     pub fn is_running(&mut self) -> bool {

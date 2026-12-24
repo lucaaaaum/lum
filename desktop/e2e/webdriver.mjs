@@ -28,12 +28,18 @@ export async function until(what, attempt, timeout = 15_000) {
  * it, and that could be the user's.
  */
 async function startBus() {
+	const config = process.env.DBUS_SESSION_CONFIG;
 	const bus = spawn(
 		'dbus-daemon',
-		[`--config-file=${process.env.DBUS_SESSION_CONFIG}`, '--nofork', '--print-address'],
+		[config ? `--config-file=${config}` : '--session', '--nofork', '--print-address'],
 		{ stdio: ['ignore', 'pipe', 'ignore'] }
 	);
-	const [address] = await once(bus.stdout, 'data');
+	const [address] = await Promise.race([
+		once(bus.stdout, 'data'),
+		once(bus, 'exit').then(([code]) => {
+			throw new Error(`dbus-daemon ended with ${code}`);
+		})
+	]);
 	// It may listen at several addresses, of which the app takes one.
 	return { address: String(address).trim().split(';')[0], stop: () => bus.kill() };
 }
@@ -64,13 +70,19 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 		return value;
 	}
 
-	await until('the driver', () => send('GET', '/status'));
-	const { sessionId } = await send('POST', '/session', {
-		capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary, args } } }
+	const stop = () => {
+		driver.kill();
+		bus.stop();
+	};
+	const { sessionId } = await start(send, binary, args).catch((error) => {
+		stop();
+		throw error;
 	});
 	const session = (method, path, body) => send(method, `/session/${sessionId}${path}`, body);
 
 	const app = {
+		resize: (width, height) =>
+			promisify(execFile)('xdotool', ['getactivewindow', 'windowsize', width, height].map(String)),
 		/** Presses keys as the keyboard does, reaching the menu bar, which the driver cannot. */
 		pressKeys: (keys) => promisify(execFile)('xdotool', ['key', keys]),
 		/** Starts the app once more, as its icon does, and waits for that one to end. */
@@ -124,10 +136,17 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 		},
 		screenshot: () => session('GET', '/screenshot'),
 		close: async () => {
-			await session('DELETE', '').catch(() => {});
-			driver.kill();
-			bus.stop();
+			// The driver sometimes never answers once the app is gone.
+			await Promise.race([session('DELETE', '').catch(() => {}), sleep(10_000)]);
+			stop();
 		}
 	};
 	return app;
+}
+
+async function start(send, binary, args) {
+	await until('the driver', () => send('GET', '/status'));
+	return send('POST', '/session', {
+		capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary, args } } }
+	});
 }

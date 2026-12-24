@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,10 +14,18 @@ export const books = fileURLToPath(new URL('../../web/e2e/fixtures/', import.met
 export function temporaryHome() {
 	const path = mkdtempSync(join(tmpdir(), 'lum-desktop-'));
 	mkdirSync(join(path, 'Downloads'));
+	mkdirSync(join(path, 'config'));
+	writeFileSync(join(path, 'config/user-dirs.dirs'), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n');
+	mkdirSync(join(path, 'bin'));
+	const browsed = join(path, 'browsed');
+	writeFileSync(join(path, 'bin/xdg-open'), `#!/bin/sh\necho "$1" >> '${browsed}'\n`, { mode: 0o755 });
 	return {
 		path,
+		/** The addresses the app sent to the user's browser. */
+		browsed: () => (existsSync(browsed) ? readFileSync(browsed, 'utf8').trim().split('\n') : []),
 		env: {
 			HOME: path,
+			PATH: `${join(path, 'bin')}:${process.env.PATH}`,
 			XDG_DATA_HOME: join(path, 'data'),
 			XDG_CONFIG_HOME: join(path, 'config'),
 			XDG_CACHE_HOME: join(path, 'cache'),
@@ -27,7 +35,8 @@ export function temporaryHome() {
 			LANG: 'en_US.UTF-8',
 			LC_ALL: 'en_US.UTF-8'
 		},
-		remove: () => rmSync(path, { recursive: true, force: true })
+		// lum may still be finishing its jobs, and writing, as the app closes.
+		remove: () => rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 	};
 }
 

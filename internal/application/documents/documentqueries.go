@@ -46,6 +46,8 @@ type DocumentFilter struct {
 	// Ids keeps only these Documents, so a screen can ask which of those it
 	// shows pass the other filters.
 	Ids []uuid.UUID
+	// Sha256 keeps the Documents of the file with this digest.
+	Sha256 string
 	// Reading keeps the Documents whose edition can be read in one of these
 	// ways: without_sight, by text alone, or audio, as a recording.
 	Reading []string
@@ -82,6 +84,9 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 	}
 	if len(filter.Ids) > 0 {
 		predicates = append(predicates, document.IDIn(filter.Ids...))
+	}
+	if filter.Sha256 != "" {
+		predicates = append(predicates, document.HasFileWith(file.Sha256EQ(filter.Sha256)))
 	}
 	if len(filter.AuthorIds) > 0 {
 		predicates = append(predicates, document.HasManifestationWith(manifestation.HasExpressionsWith(expression.HasWorkWith(

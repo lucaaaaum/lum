@@ -51,6 +51,19 @@ test('reads an EPUB and turns to its next chapter', async () => {
 	await until('the second chapter', async () => (await heading()).startsWith('II.'));
 });
 
+/** What the frame holds, to tell a page never drawn from one drawn blank. */
+const drawing = () =>
+	inBook(`
+		const frame = new Promise((resolve) => requestAnimationFrame(() => resolve(true)));
+		const late = new Promise((resolve) => setTimeout(() => resolve(false), 1000));
+		return Promise.race([frame, late]).then((animates) => ({
+			animates,
+			visibility: document.visibilityState,
+			pages: [...document.querySelectorAll('.lum-page')].map((page) => [page.clientWidth, page.childElementCount]),
+			canvases: [...document.querySelectorAll('canvas')].map((canvas) => [canvas.width, canvas.height])
+		}));
+	`);
+
 test('draws the pages of a PDF', async () => {
 	await window.go(`${server.address}/documents/${documents.pdf.id}/read`);
 	const ink = await until('the page', () =>
@@ -64,7 +77,9 @@ test('draws the pages of a PDF', async () => {
 			}
 			return dark;
 		`)
-	);
+	).catch(async (error) => {
+		throw new Error(`${error.message}: ${JSON.stringify(await drawing())}`);
+	});
 	assert.ok(ink > 100, `only ${ink} dark pixels`);
 });
 

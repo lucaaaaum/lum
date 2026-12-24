@@ -6,6 +6,7 @@
   "permissions": [
     "allow-saved-libraries",
     "allow-open-local-library",
+    "allow-open-waiting-books",
     "allow-open-server",
     "allow-forget-server"
   ]
