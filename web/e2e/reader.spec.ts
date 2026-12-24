@@ -337,7 +337,7 @@ async function textContrast(page: Page, text: string, paper: string) {
 	);
 }
 
-for (const theme of ['paper', 'desk', 'cabinet'] as const) {
+for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 	test(`marks bookmarks, notes and highlights in the ${theme} theme, legible in light and dark`, async ({
 		page
 	}) => {
@@ -364,7 +364,7 @@ for (const theme of ['paper', 'desk', 'cabinet'] as const) {
 		for (const [scheme, profile] of Object.entries(ownPalettes)) {
 			const book = await openBook(page, 'c1', profile);
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-			await expect(page.locator('[data-slot="bookmark"]')).toBeVisible();
+			await expect(page.locator('[data-slot="bookmark"]:not([data-tip])')).toBeVisible();
 			await expect(page.locator('[data-note]').first()).toBeVisible();
 			expect(
 				await textContrast(
@@ -381,7 +381,8 @@ for (const theme of ['paper', 'desk', 'cabinet'] as const) {
 						rule.cssText.includes('underline')
 					)
 				);
-			expect(underlined).toBe(theme === 'desk');
+			// The same mark in every theme: ink, and a line only for a group more (R113).
+			expect(underlined).toBe(false);
 			expect(await axeViolations(page)).toEqual([]);
 		}
 		await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);

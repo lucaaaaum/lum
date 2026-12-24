@@ -36,9 +36,41 @@
 	box-shadow: var(--elevation-2);
 }
 
-/* Each theme with depth shows its own bookmark, and only its own. */
+/*
+ * Each theme draws the bookmark in its own material, and only its own, in
+ * the same place and size (R113): the plain theme a flat bar with a notch.
+ */
 [data-slot='bookmark'] > span {
 	display: none;
+}
+
+[data-theme='plain'] [data-slot='bookmark'] [data-ribbon] {
+	display: block;
+	width: 12px;
+	height: 100%;
+	background: var(--ribbon);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+/* A bookmark elsewhere is a short tip, and its notch is smaller. */
+[data-slot='bookmark'][data-tip] [data-ribbon] {
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+}
+
+/* The bookmark's name is written on a slip of the page's paper, never on the bench (R109). */
+[data-slot='bookmark-name'] {
+	padding: 1px 6px;
+	border-radius: 3px;
+	background: var(--reader-panel);
+	color: var(--reader-text);
+	box-shadow: var(--elevation-1);
+}
+
+@media (forced-colors: active) {
+	[data-slot='bookmark'] [data-ribbon] {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
 }
 
 /*
@@ -189,4 +221,63 @@
 	:is([data-theme='paper'], [data-theme='desk'], [data-theme='cabinet']) [data-slot='owner-note'] {
 		rotate: 1.3deg;
 	}
+}
+
+/*
+ * The line a reader draws in the margin along a note's passage, the same in
+ * every theme, which draws it in its own ink (R113). A note pointed at, here
+ * or through its passage, lifts a little off the page and its line darkens.
+ */
+[data-slot='margin-line'] {
+	--line: var(--line-weight, 2px);
+	border: var(--line) solid var(--group);
+	border-block-start-width: var(--line-head, var(--line));
+	border-inline-start-width: 0;
+	opacity: 0.75;
+}
+
+[data-slot='margin-line'][data-side='left'] {
+	border-inline-start-width: var(--line);
+	border-inline-end-width: 0;
+}
+
+[data-slot='margin-line'][data-side='gutter'] {
+	border-block-width: 0;
+}
+
+[data-slot='margin-line'][data-pointed] {
+	opacity: 1;
+	border-color: var(--group);
+	filter: drop-shadow(0 0 1px var(--group));
+}
+
+[data-slot='margin-note'][data-pointed] {
+	translate: 0 -2px;
+}
+
+@media (forced-colors: active) {
+	[data-slot='margin-line'] {
+		forced-color-adjust: none;
+		border-color: CanvasText;
+	}
+	[data-slot='margin-line'][data-pointed] {
+		border-color: Highlight;
+	}
+}
+
+/* The plain note names its group as every theme does, flat: a square of its color and its name. */
+[data-theme='plain'] [data-slot='margin-note-group'] {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	margin-bottom: 0.25rem;
+	font-size: 0.75rem;
+	opacity: 0.8;
+}
+
+[data-theme='plain'] [data-slot='margin-note-group']::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	background: var(--group);
 }

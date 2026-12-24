@@ -234,8 +234,8 @@
 /*
  * The reader keeps its page calm (R22): the text stays flat, and only what a
  * reader adds to it takes the theme. A bookmark is a thin ribbon in the
- * cover's color hanging in the margin, a note a paper bubble pointing at its
- * passage, whose shadow follows its point (R29, R36), and a highlight a soft
+ * cover's color hanging in the margin, a note a raised slip of paper beside
+ * a fine pen line along its passage (R29, R113), and a highlight a soft
  * marker (reader.svelte). Shadows take the page's light or dark, which the
  * reader's palette sets, not the system's.
  */
@@ -299,7 +299,7 @@
 [data-theme='paper'] [data-slot='bookmark'] [data-ribbon] {
 	display: block;
 	width: 12px;
-	height: 64px;
+	height: 100%;
 	background: var(--ribbon);
 	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
 }
@@ -322,22 +322,9 @@
 	line-height: 1.45;
 }
 
-/* The bubble's point, toward the column its passage is in. */
-[data-theme='paper'] [data-slot='margin-note']::before {
-	content: '';
-	position: absolute;
-	top: 22px;
-	border-block: 9px solid transparent;
-}
-
-[data-theme='paper'] [data-slot='margin-note'][data-side='right']::before {
-	left: -9px;
-	border-right: 10px solid var(--reader-panel);
-}
-
-[data-theme='paper'] [data-slot='margin-note'][data-side='left']::before {
-	right: -9px;
-	border-left: 10px solid var(--reader-panel);
+/* The line in the margin is drawn with a fine pen, in the group's ink. */
+[data-theme='paper'] [data-slot='margin-line'] {
+	--line-weight: 1.5px;
 }
 
 [data-theme='paper'] [data-slot='margin-note-group'] {
@@ -367,9 +354,6 @@
 @media (forced-colors: active) {
 	[data-theme='paper'] [data-slot='margin-note-paper'] {
 		border: 1px solid CanvasText;
-	}
-	[data-theme='paper'] [data-slot='margin-note']::before {
-		display: none;
 	}
 }
 
