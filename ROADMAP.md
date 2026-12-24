@@ -239,6 +239,11 @@
 - [x] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
 - [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [x] Fill missing data from external metadata APIs.
+- [x] Identify a document by hand through the metadata sources, cataloged or not (`LUM_DOCUMENT_IDENTIFICATION`: `admin`, `owner`, `owner_choice` by default, `everyone`, with a per-Document `others_may_identify`).
+- [ ] Undo an identification, or go back to what the file says (DESIGN.md R80).
+- [ ] Edit a document's catalog data by hand, for books no source has (DESIGN.md R98).
+- [ ] Covers in the results of an identification, served through lum.
+- [ ] Identify several documents at once.
 - [ ] Review queue for files that cannot be matched.
 - [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.

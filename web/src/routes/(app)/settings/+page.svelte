@@ -48,6 +48,7 @@
 	function draftFrom({
 		default_document_visibility,
 		default_document_downloadable,
+		default_document_others_may_identify,
 		profile_visibility,
 		default_reading_visibility,
 		default_annotation_visibility,
@@ -64,6 +65,7 @@
 		return {
 			default_document_visibility,
 			default_document_downloadable,
+			default_document_others_may_identify,
 			profile_visibility,
 			default_reading_visibility,
 			default_annotation_visibility,
@@ -229,6 +231,14 @@
 							id="default-document-downloadable"
 							label={m.downloadable()}
 							hint={m.new_documents_downloadable_hint()}
+						/>
+					{/if}
+					{#if publicSettings.data?.documents.identification === 'owner_choice'}
+						<SwitchField
+							bind:checked={draft.default_document_others_may_identify}
+							id="default-document-others-may-identify"
+							label={m.others_may_identify()}
+							hint={m.new_documents_others_may_identify_hint()}
 						/>
 					{/if}
 

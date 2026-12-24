@@ -30,6 +30,8 @@ const (
 	FieldUserVisibility = "user_visibility"
 	// FieldDocumentDownload holds the string denoting the document_download field in the database.
 	FieldDocumentDownload = "document_download"
+	// FieldDocumentIdentification holds the string denoting the document_identification field in the database.
+	FieldDocumentIdentification = "document_identification"
 	// FieldReadingVisibility holds the string denoting the reading_visibility field in the database.
 	FieldReadingVisibility = "reading_visibility"
 	// FieldAnnotationVisibility holds the string denoting the annotation_visibility field in the database.
@@ -59,6 +61,7 @@ var Columns = []string{
 	FieldRegistration,
 	FieldUserVisibility,
 	FieldDocumentDownload,
+	FieldDocumentIdentification,
 	FieldReadingVisibility,
 	FieldAnnotationVisibility,
 	FieldLibraryLayout,
@@ -128,6 +131,16 @@ func DocumentDownloadValidator(dd sharing.DownloadPolicy) error {
 	}
 }
 
+// DocumentIdentificationValidator is a validator for the "document_identification" field enum values. It is called by the builders before save.
+func DocumentIdentificationValidator(di sharing.IdentificationPolicy) error {
+	switch di {
+	case "admin", "owner", "owner_choice", "everyone":
+		return nil
+	default:
+		return fmt.Errorf("systemsettings: invalid enum value for document_identification field: %q", di)
+	}
+}
+
 // ReadingVisibilityValidator is a validator for the "reading_visibility" field enum values. It is called by the builders before save.
 func ReadingVisibilityValidator(rv sharing.ReadingVisibility) error {
 	switch rv {
@@ -194,6 +207,11 @@ func ByUserVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDocumentDownload orders the results by the document_download field.
 func ByDocumentDownload(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDocumentDownload, opts...).ToFunc()
+}
+
+// ByDocumentIdentification orders the results by the document_identification field.
+func ByDocumentIdentification(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDocumentIdentification, opts...).ToFunc()
 }
 
 // ByReadingVisibility orders the results by the reading_visibility field.

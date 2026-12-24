@@ -30,7 +30,8 @@ type AuthSettingsDto struct {
 }
 
 type DocumentsSettingsDto struct {
-	Download DocumentDownloadSettingDto `json:"download" doc:"Whether users who see a Document may download its whole file"`
+	Download       DocumentDownloadSettingDto       `json:"download" doc:"Whether users who see a Document may download its whole file"`
+	Identification DocumentIdentificationSettingDto `json:"identification" doc:"Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)"`
 }
 
 type ReadingSettingsDto struct {
@@ -69,6 +70,11 @@ type UserVisibilitySettingDto struct {
 type DocumentDownloadSettingDto struct {
 	Value  sharing.DownloadPolicy `json:"value" enum:"allowed,forbidden,owner_choice"`
 	Locked bool                   `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
+}
+
+type DocumentIdentificationSettingDto struct {
+	Value  sharing.IdentificationPolicy `json:"value" enum:"admin,owner,owner_choice,everyone"`
+	Locked bool                         `json:"locked" doc:"Whether the configuration file or the environment sets this setting, so it cannot be changed through the API"`
 }
 
 type ReadingVisibilitySettingDto struct {
@@ -125,7 +131,8 @@ func FromSettings(settings Settings, configured Configured) *SystemSettingsDto {
 			UserVisibility: UserVisibilitySettingDto{Value: settings.UserVisibility, Locked: locked[KeyUserVisibility]},
 		},
 		Documents: DocumentsSettingsDto{
-			Download: DocumentDownloadSettingDto{Value: settings.DocumentDownload, Locked: locked[KeyDocumentDownload]},
+			Download:       DocumentDownloadSettingDto{Value: settings.DocumentDownload, Locked: locked[KeyDocumentDownload]},
+			Identification: DocumentIdentificationSettingDto{Value: settings.DocumentIdentification, Locked: locked[KeyDocumentIdentification]},
 		},
 		Reading: ReadingSettingsDto{
 			Visibility: ReadingVisibilitySettingDto{Value: settings.ReadingVisibility, Locked: locked[KeyReadingVisibility]},
@@ -164,7 +171,8 @@ type PublicAuthSettingsDto struct {
 }
 
 type PublicDocumentsSettingsDto struct {
-	Download sharing.DownloadPolicy `json:"download" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+	Download       sharing.DownloadPolicy       `json:"download" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+	Identification sharing.IdentificationPolicy `json:"identification" enum:"admin,owner,owner_choice,everyone" doc:"Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)"`
 }
 
 type PublicReadingSettingsDto struct {
@@ -183,7 +191,7 @@ type PublicReaderSettingsDto struct {
 func PublicFromSettings(settings Settings) *PublicSystemSettingsDto {
 	return &PublicSystemSettingsDto{
 		Auth:        PublicAuthSettingsDto{UserVisibility: settings.UserVisibility},
-		Documents:   PublicDocumentsSettingsDto{Download: settings.DocumentDownload},
+		Documents:   PublicDocumentsSettingsDto{Download: settings.DocumentDownload, Identification: settings.DocumentIdentification},
 		Reading:     PublicReadingSettingsDto{Visibility: settings.ReadingVisibility},
 		Annotations: PublicAnnotationsSettingsDto{Visibility: settings.AnnotationVisibility},
 		Reader:      PublicReaderSettingsDto{FetchAhead: settings.ReaderFetch.Ahead, FetchBehind: settings.ReaderFetch.Behind},
@@ -201,7 +209,8 @@ type SystemSettingsChangesDto struct {
 		UserVisibility *auth.UserVisibility `json:"user_visibility,omitempty" enum:"public,private,user_choice" doc:"Whether users see one another's accounts"`
 	} `json:"auth,omitempty"`
 	Documents *struct {
-		Download *sharing.DownloadPolicy `json:"download,omitempty" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+		Download       *sharing.DownloadPolicy       `json:"download,omitempty" enum:"allowed,forbidden,owner_choice" doc:"Whether users who see a Document may download its whole file"`
+		Identification *sharing.IdentificationPolicy `json:"identification,omitempty" enum:"admin,owner,owner_choice,everyone" doc:"Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)"`
 	} `json:"documents,omitempty"`
 	Reading *struct {
 		Visibility *sharing.ReadingVisibility `json:"visibility,omitempty" enum:"user_choice,private" doc:"Whether users may see one another's readings (status, rating and progress) of the documents they see"`

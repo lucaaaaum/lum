@@ -40,6 +40,8 @@ type Document struct {
 	Visibility sharing.Visibility `json:"visibility,omitempty"`
 	// Downloadable holds the value of the "downloadable" field.
 	Downloadable bool `json:"downloadable,omitempty"`
+	// OthersMayIdentify holds the value of the "others_may_identify" field.
+	OthersMayIdentify bool `json:"others_may_identify,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DocumentQuery when eager-loading is set.
 	Edges        DocumentEdges `json:"edges"`
@@ -143,7 +145,7 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case document.FieldManifestationID, document.FieldOwnerID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case document.FieldDownloadable:
+		case document.FieldDownloadable, document.FieldOthersMayIdentify:
 			values[i] = new(sql.NullBool)
 		case document.FieldOwnerNote, document.FieldOriginalFilename, document.FieldVisibility:
 			values[i] = new(sql.NullString)
@@ -227,6 +229,12 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field downloadable", values[i])
 			} else if value.Valid {
 				_m.Downloadable = value.Bool
+			}
+		case document.FieldOthersMayIdentify:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field others_may_identify", values[i])
+			} else if value.Valid {
+				_m.OthersMayIdentify = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -329,6 +337,9 @@ func (_m *Document) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("downloadable=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Downloadable))
+	builder.WriteString(", ")
+	builder.WriteString("others_may_identify=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OthersMayIdentify))
 	builder.WriteByte(')')
 	return builder.String()
 }

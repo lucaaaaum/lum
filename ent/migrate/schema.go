@@ -499,6 +499,7 @@ var (
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "downloadable", Type: field.TypeBool, Default: true},
+		{Name: "others_may_identify", Type: field.TypeBool, Default: false},
 		{Name: "file_id", Type: field.TypeUUID},
 		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
@@ -511,19 +512,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[7]},
+				Columns:    []*schema.Column{DocumentsColumns[8]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[8]},
+				Columns:    []*schema.Column{DocumentsColumns[9]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[9]},
+				Columns:    []*schema.Column{DocumentsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -977,6 +978,7 @@ var (
 		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "admin_invitations", "invitations", "open"}},
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
+		{Name: "document_identification", Type: field.TypeEnum, Nullable: true, Enums: []string{"admin", "owner", "owner_choice", "everyone"}},
 		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "annotation_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
@@ -1053,6 +1055,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
+		{Name: "default_document_others_may_identify", Type: field.TypeBool, Default: false},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_annotation_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
@@ -1077,7 +1080,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[19]},
+				Columns:    []*schema.Column{UserSettingsColumns[20]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

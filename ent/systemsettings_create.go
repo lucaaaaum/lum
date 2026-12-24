@@ -109,6 +109,20 @@ func (_c *SystemSettingsCreate) SetNillableDocumentDownload(v *sharing.DownloadP
 	return _c
 }
 
+// SetDocumentIdentification sets the "document_identification" field.
+func (_c *SystemSettingsCreate) SetDocumentIdentification(v sharing.IdentificationPolicy) *SystemSettingsCreate {
+	_c.mutation.SetDocumentIdentification(v)
+	return _c
+}
+
+// SetNillableDocumentIdentification sets the "document_identification" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableDocumentIdentification(v *sharing.IdentificationPolicy) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetDocumentIdentification(*v)
+	}
+	return _c
+}
+
 // SetReadingVisibility sets the "reading_visibility" field.
 func (_c *SystemSettingsCreate) SetReadingVisibility(v sharing.ReadingVisibility) *SystemSettingsCreate {
 	_c.mutation.SetReadingVisibility(v)
@@ -296,6 +310,11 @@ func (_c *SystemSettingsCreate) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.DocumentIdentification(); ok {
+		if err := systemsettings.DocumentIdentificationValidator(v); err != nil {
+			return &ValidationError{Name: "document_identification", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_identification": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.ReadingVisibility(); ok {
 		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
@@ -384,6 +403,10 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DocumentDownload(); ok {
 		_spec.SetField(systemsettings.FieldDocumentDownload, field.TypeEnum, value)
 		_node.DocumentDownload = &value
+	}
+	if value, ok := _c.mutation.DocumentIdentification(); ok {
+		_spec.SetField(systemsettings.FieldDocumentIdentification, field.TypeEnum, value)
+		_node.DocumentIdentification = &value
 	}
 	if value, ok := _c.mutation.ReadingVisibility(); ok {
 		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)

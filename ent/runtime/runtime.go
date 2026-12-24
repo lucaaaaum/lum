@@ -768,6 +768,10 @@ func init() {
 	documentDescDownloadable := documentFields[6].Descriptor()
 	// document.DefaultDownloadable holds the default value on creation for the downloadable field.
 	document.DefaultDownloadable = documentDescDownloadable.Default.(bool)
+	// documentDescOthersMayIdentify is the schema descriptor for others_may_identify field.
+	documentDescOthersMayIdentify := documentFields[7].Descriptor()
+	// document.DefaultOthersMayIdentify holds the default value on creation for the others_may_identify field.
+	document.DefaultOthersMayIdentify = documentDescOthersMayIdentify.Default.(bool)
 	// documentDescID is the schema descriptor for id field.
 	documentDescID := documentMixinFields0[0].Descriptor()
 	// document.DefaultID holds the default value on creation for the id field.
@@ -1540,7 +1544,7 @@ func init() {
 		}
 	}()
 	// systemsettingsDescLibraryTemplate is the schema descriptor for library_template field.
-	systemsettingsDescLibraryTemplate := systemsettingsFields[7].Descriptor()
+	systemsettingsDescLibraryTemplate := systemsettingsFields[8].Descriptor()
 	// systemsettings.LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	systemsettings.LibraryTemplateValidator = func() func(string) error {
 		validators := systemsettingsDescLibraryTemplate.Validators
@@ -1558,11 +1562,11 @@ func init() {
 		}
 	}()
 	// systemsettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	systemsettingsDescReaderFetchAhead := systemsettingsFields[10].Descriptor()
+	systemsettingsDescReaderFetchAhead := systemsettingsFields[11].Descriptor()
 	// systemsettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	systemsettings.ReaderFetchAheadValidator = systemsettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// systemsettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	systemsettingsDescReaderFetchBehind := systemsettingsFields[11].Descriptor()
+	systemsettingsDescReaderFetchBehind := systemsettingsFields[12].Descriptor()
 	// systemsettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	systemsettings.ReaderFetchBehindValidator = systemsettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
@@ -1700,28 +1704,32 @@ func init() {
 	usersettingsDescDefaultDocumentDownloadable := usersettingsFields[2].Descriptor()
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
+	// usersettingsDescDefaultDocumentOthersMayIdentify is the schema descriptor for default_document_others_may_identify field.
+	usersettingsDescDefaultDocumentOthersMayIdentify := usersettingsFields[3].Descriptor()
+	// usersettings.DefaultDefaultDocumentOthersMayIdentify holds the default value on creation for the default_document_others_may_identify field.
+	usersettings.DefaultDefaultDocumentOthersMayIdentify = usersettingsDescDefaultDocumentOthersMayIdentify.Default.(bool)
 	// usersettingsDescResumeAbandonedReadings is the schema descriptor for resume_abandoned_readings field.
-	usersettingsDescResumeAbandonedReadings := usersettingsFields[7].Descriptor()
+	usersettingsDescResumeAbandonedReadings := usersettingsFields[8].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
 	// usersettingsDescNewCollectionsOfBook is the schema descriptor for new_collections_of_book field.
-	usersettingsDescNewCollectionsOfBook := usersettingsFields[8].Descriptor()
+	usersettingsDescNewCollectionsOfBook := usersettingsFields[9].Descriptor()
 	// usersettings.DefaultNewCollectionsOfBook holds the default value on creation for the new_collections_of_book field.
 	usersettings.DefaultNewCollectionsOfBook = usersettingsDescNewCollectionsOfBook.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[9].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[10].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[10].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[11].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescSingleKeyShortcuts is the schema descriptor for single_key_shortcuts field.
-	usersettingsDescSingleKeyShortcuts := usersettingsFields[11].Descriptor()
+	usersettingsDescSingleKeyShortcuts := usersettingsFields[12].Descriptor()
 	// usersettings.DefaultSingleKeyShortcuts holds the default value on creation for the single_key_shortcuts field.
 	usersettings.DefaultSingleKeyShortcuts = usersettingsDescSingleKeyShortcuts.Default.(bool)
 	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
-	usersettingsDescInterfaceLanguage := usersettingsFields[16].Descriptor()
+	usersettingsDescInterfaceLanguage := usersettingsFields[17].Descriptor()
 	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	usersettings.InterfaceLanguageValidator = func() func(string) error {
 		validators := usersettingsDescInterfaceLanguage.Validators

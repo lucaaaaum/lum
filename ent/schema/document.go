@@ -39,6 +39,10 @@ func (Document) Fields() []ent.Field {
 		// it applies only when the instance leaves the choice to owners
 		// (LUM_DOCUMENT_DOWNLOAD=owner_choice).
 		field.Bool("downloadable").Default(true),
+		// Whether the others who see the Document may tell lum which
+		// publication it is; it applies only when the instance leaves the
+		// choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice).
+		field.Bool("others_may_identify").Default(false),
 	}
 }
 

@@ -141,6 +141,7 @@ func settingsChanges(body system.SystemSettingsChangesDto) (system.Changes, erro
 	}
 	if body.Documents != nil {
 		changes.DocumentDownload = body.Documents.Download
+		changes.DocumentIdentification = body.Documents.Identification
 	}
 	if body.Reading != nil {
 		changes.ReadingVisibility = body.Reading.Visibility

@@ -35,6 +35,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"registration", valueOf(RegistrationSettingDto{}), auth.Registration("").Values()},
 		{"user visibility", valueOf(UserVisibilitySettingDto{}), auth.UserVisibility("").Values()},
 		{"document download", valueOf(DocumentDownloadSettingDto{}), sharing.DownloadPolicy("").Values()},
+		{"document identification", valueOf(DocumentIdentificationSettingDto{}), sharing.IdentificationPolicy("").Values()},
 		{"reading visibility", valueOf(ReadingVisibilitySettingDto{}), sharing.ReadingVisibility("").Values()},
 		{"annotation visibility", valueOf(AnnotationVisibilitySettingDto{}), sharing.AnnotationVisibility("").Values()},
 		{"library layout", valueOf(LibraryLayoutSettingDto{}), documents.LibraryLayout("").Values()},
@@ -43,6 +44,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"registration change", nested("Auth", "Registration"), auth.Registration("").Values()},
 		{"user visibility change", nested("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"document download change", nested("Documents", "Download"), sharing.DownloadPolicy("").Values()},
+		{"document identification change", nested("Documents", "Identification"), sharing.IdentificationPolicy("").Values()},
 		{"reading visibility change", nested("Reading", "Visibility"), sharing.ReadingVisibility("").Values()},
 		{"annotation visibility change", nested("Annotations", "Visibility"), sharing.AnnotationVisibility("").Values()},
 		{"library layout change", nested("Library", "Layout"), documents.LibraryLayout("").Values()},
@@ -50,6 +52,7 @@ func TestEnumTagsMatchTheDomain(t *testing.T) {
 		{"agent sources change", nested("Metadata", "AgentSources"), catalog.AgentSourceName("").Values()},
 		{"public user visibility", public("Auth", "UserVisibility"), auth.UserVisibility("").Values()},
 		{"public document download", public("Documents", "Download"), sharing.DownloadPolicy("").Values()},
+		{"public document identification", public("Documents", "Identification"), sharing.IdentificationPolicy("").Values()},
 		{"public reading visibility", public("Reading", "Visibility"), sharing.ReadingVisibility("").Values()},
 		{"public annotation visibility", public("Annotations", "Visibility"), sharing.AnnotationVisibility("").Values()},
 	}

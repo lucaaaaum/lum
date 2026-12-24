@@ -65,6 +65,20 @@ func (_u *UserSettingsUpdate) SetNillableDefaultDocumentDownloadable(v *bool) *U
 	return _u
 }
 
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (_u *UserSettingsUpdate) SetDefaultDocumentOthersMayIdentify(v bool) *UserSettingsUpdate {
+	_u.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultDocumentOthersMayIdentify(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultDocumentOthersMayIdentify(*v)
+	}
+	return _u
+}
+
 // SetProfileVisibility sets the "profile_visibility" field.
 func (_u *UserSettingsUpdate) SetProfileVisibility(v sharing.Visibility) *UserSettingsUpdate {
 	_u.mutation.SetProfileVisibility(v)
@@ -421,6 +435,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.DefaultDocumentOthersMayIdentify(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentOthersMayIdentify, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
 	}
@@ -531,6 +548,20 @@ func (_u *UserSettingsUpdateOne) SetDefaultDocumentDownloadable(v bool) *UserSet
 func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentDownloadable(v *bool) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetDefaultDocumentDownloadable(*v)
+	}
+	return _u
+}
+
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (_u *UserSettingsUpdateOne) SetDefaultDocumentOthersMayIdentify(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentOthersMayIdentify(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultDocumentOthersMayIdentify(*v)
 	}
 	return _u
 }
@@ -920,6 +951,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DefaultDocumentOthersMayIdentify(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentOthersMayIdentify, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)

@@ -59,16 +59,17 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 func configuredWith(registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) system.Configured {
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:         "lum",
-			Registration:         registration,
-			UserVisibility:       userVisibility,
-			DocumentDownload:     download,
-			ReadingVisibility:    sharing.ReadingVisibilityUserChoice,
-			AnnotationVisibility: sharing.AnnotationVisibilityUserChoice,
-			Library:              documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
-			MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-			AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
-			ReaderFetch:          documents.DefaultReaderFetch(),
+			InstanceName:           "lum",
+			Registration:           registration,
+			UserVisibility:         userVisibility,
+			DocumentDownload:       download,
+			DocumentIdentification: sharing.IdentificationOwnerChoice,
+			ReadingVisibility:      sharing.ReadingVisibilityUserChoice,
+			AnnotationVisibility:   sharing.AnnotationVisibilityUserChoice,
+			Library:                documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+			MetadataSources:        []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			AgentSources:           []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
+			ReaderFetch:            documents.DefaultReaderFetch(),
 		},
 		Locked: map[system.Key]bool{},
 	}
@@ -80,6 +81,11 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 }
 
 func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error) humatest.TestAPI {
+	t.Helper()
+	return newTestAPIWithFinder(t, dir, configured, enqueueLookup, enqueueArrangement, enqueueProfileLookup, &fakeFinder{})
+}
+
+func newTestAPIWithFinder(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error, finder documents.PublicationFinder) humatest.TestAPI {
 	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
@@ -106,7 +112,7 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
 	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
 	NewInvitationsHandler(manager, configured).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, map[documents.MetadataSourceName]documents.PublicationFinder{documents.MetadataSourceOpenLibrary: finder}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
 	NewCatalogHandler(manager, configured, enqueueProfileLookup).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
 	NewShelvesHandler(manager, configured).MapEndpoints(api)
@@ -160,13 +166,15 @@ type userBody struct {
 }
 
 type documentBody struct {
-	Id           string
-	OwnerNote    string `json:"owner_note"`
-	Summaries    []summaryTextBody
-	OwnerId      string `json:"owner_id"`
-	Visibility   string
-	Downloadable bool
-	CanDownload  bool `json:"can_download"`
+	Id                string
+	OwnerNote         string `json:"owner_note"`
+	Summaries         []summaryTextBody
+	OwnerId           string `json:"owner_id"`
+	Visibility        string
+	Downloadable      bool
+	CanDownload       bool `json:"can_download"`
+	OthersMayIdentify bool `json:"others_may_identify"`
+	CanIdentify       bool `json:"can_identify"`
 }
 
 type summaryTextBody struct {

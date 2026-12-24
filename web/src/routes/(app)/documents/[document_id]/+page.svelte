@@ -2,7 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { BookOpen, ChevronLeft, Download, FileScan, LoaderCircle } from '@lucide/svelte';
+	import {
+		BookOpen,
+		BookSearch,
+		ChevronLeft,
+		Download,
+		FileScan,
+		LoaderCircle
+	} from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
 	import {
 		documentQuery,
@@ -20,6 +27,7 @@
 	import OwnerNote from '#lib/components/owner-note.svelte';
 	import DocumentSettings from '#lib/components/document-settings.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
+	import IdentificationDialog from '#lib/components/identification-dialog.svelte';
 	import Panel from '#lib/components/panel.svelte';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
@@ -56,6 +64,7 @@
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
 	let tab = $state('reading');
+	let identifying = $state(false);
 
 	const fetchFile = createMutation(() => ({
 		mutationFn: (document: Document) => download(document)
@@ -132,6 +141,18 @@
 					<div data-slot="record-summary"><BookSummary {summary} /></div>
 				{/if}
 			</div>
+			{#if shown.can_identify && !shown.manifestation}
+				<Alert.Root>
+					<BookSearch />
+					<Alert.Title>{m.identify_unknown()}</Alert.Title>
+					<Alert.Description class="grid justify-items-start gap-3">
+						{m.identify_unknown_hint()}
+						<Button variant="outline" size="sm" onclick={() => (identifying = true)}>
+							<SteadyLabel label={m.identify()} />
+						</Button>
+					</Alert.Description>
+				</Alert.Root>
+			{/if}
 			{#if pdf && publication.data?.textless}
 				<Alert.Root>
 					<FileScan />
@@ -217,7 +238,7 @@
 				<Tabs.Content value="shelves">
 					<DocumentShelves documentId={shown.id} {instance} />
 				</Tabs.Content>
-				<Tabs.Content value="details">
+				<Tabs.Content value="details" class="grid gap-6">
 					<dl class="grid gap-x-8 gap-y-3 sm:grid-cols-[max-content_1fr]">
 						{#if shown.manifestation?.publication_date}
 							<dt class="text-muted-foreground">{m.published()}</dt>
@@ -238,6 +259,14 @@
 							</dd>
 						{/if}
 					</dl>
+					{#if shown.can_identify && shown.manifestation}
+						<div class="grid justify-items-start gap-2 border-t pt-6">
+							<p class="text-sm text-muted-foreground">{m.identify_section_hint()}</p>
+							<Button variant="outline" onclick={() => (identifying = true)}>
+								<BookSearch aria-hidden="true" /><SteadyLabel label={m.identify()} />
+							</Button>
+						</div>
+					{/if}
 				</Tabs.Content>
 				<Tabs.Content value="settings" class="grid gap-6">
 					<DocumentSettings
@@ -249,5 +278,8 @@
 				</Tabs.Content>
 			</Tabs.Root>
 		</Panel>
+		{#if shown.can_identify}
+			<IdentificationDialog bind:open={identifying} document={shown} {instance} />
+		{/if}
 	{/if}
 </div>

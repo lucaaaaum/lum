@@ -363,6 +363,46 @@ func DocumentDownloadNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldDocumentDownload))
 }
 
+// DocumentIdentificationEQ applies the EQ predicate on the "document_identification" field.
+func DocumentIdentificationEQ(v sharing.IdentificationPolicy) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldEQ(FieldDocumentIdentification, vc))
+}
+
+// DocumentIdentificationNEQ applies the NEQ predicate on the "document_identification" field.
+func DocumentIdentificationNEQ(v sharing.IdentificationPolicy) predicate.SystemSettings {
+	vc := v
+	return predicate.SystemSettings(sql.FieldNEQ(FieldDocumentIdentification, vc))
+}
+
+// DocumentIdentificationIn applies the In predicate on the "document_identification" field.
+func DocumentIdentificationIn(vs ...sharing.IdentificationPolicy) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldIn(FieldDocumentIdentification, v...))
+}
+
+// DocumentIdentificationNotIn applies the NotIn predicate on the "document_identification" field.
+func DocumentIdentificationNotIn(vs ...sharing.IdentificationPolicy) predicate.SystemSettings {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.SystemSettings(sql.FieldNotIn(FieldDocumentIdentification, v...))
+}
+
+// DocumentIdentificationIsNil applies the IsNil predicate on the "document_identification" field.
+func DocumentIdentificationIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldDocumentIdentification))
+}
+
+// DocumentIdentificationNotNil applies the NotNil predicate on the "document_identification" field.
+func DocumentIdentificationNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldDocumentIdentification))
+}
+
 // ReadingVisibilityEQ applies the EQ predicate on the "reading_visibility" field.
 func ReadingVisibilityEQ(v sharing.ReadingVisibility) predicate.SystemSettings {
 	vc := v
