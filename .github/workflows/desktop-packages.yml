@@ -47,6 +47,7 @@ jobs:
             desktop/target/release/deps
             desktop/target/release/.fingerprint
           key: desktop-packages-${{ matrix.system }}-${{ hashFiles('desktop/Cargo.lock') }}
+          restore-keys: desktop-packages-${{ matrix.system }}-
       - name: Install what Tauri builds with
         run: |
           sudo apt-get update
