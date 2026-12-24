@@ -712,5 +712,59 @@
 	"owner_note_hint": "Sobre esta cópia do livro, como uma página que falta. Todos que veem o documento leem o aviso.",
 	"owner_note_text": "Aviso",
 	"owner_note_add": "Escrever um aviso",
-	"owner_note_edit": "Editar o aviso do dono"
+	"owner_note_edit": "Editar o aviso do dono",
+	"search": "Buscar",
+	"identify": "Identificar o livro",
+	"identify_hint": "Encontre-o na Open Library e escolha a edição. O título, os autores e os outros dados dela substituem os que estavam aqui; o arquivo, a sua leitura e as notas de todos ficam como estão.",
+	"identify_section_hint": "O título ou o autor está errado ou faltando? Diga que livro é este.",
+	"identify_unknown": "Este livro não foi identificado",
+	"identify_unknown_hint": "O arquivo não diz o suficiente. Você pode procurá-lo e escolher o certo.",
+	"identify_search": "Título e autor, ISBN ou link da Open Library",
+	"identify_searching": "Buscando…",
+	"identifying": "Salvando os dados do livro…",
+	"identified": "Identificado como {title}.",
+	"identify_results": "Livros encontrados",
+	"identify_found": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} livro encontrado",
+				"countPlural=other": "{count} livros encontrados"
+			}
+		}
+	],
+	"identify_nothing": "Nada encontrado. Tente menos palavras, ou o ISBN impresso no livro.",
+	"identify_back": "Voltar aos livros encontrados",
+	"identify_editions": "Edições de {title}",
+	"identify_any_edition": "Não sei qual é a edição",
+	"identify_see_editions": "Ver as edições",
+	"identify_first_published": "Primeira publicação: {date}",
+	"identify_edition_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} edição",
+				"countPlural=other": "{count} edições"
+			}
+		}
+	],
+	"identify_no_details": "Sem detalhes desta edição",
+	"identify_open_source": "{title}, na Open Library",
+	"identify_refused": "Você não pode identificar este documento.",
+	"identify_no_source": "Os catálogos externos de {instance} estão desligados.",
+	"identify_source_failed": "A Open Library não respondeu. Tente de novo daqui a pouco.",
+	"others_may_identify": "Permitir que outros identifiquem o livro",
+	"others_may_identify_hint": "Quem o vê pode dizer que livro é.",
+	"new_documents_others_may_identify_hint": "Quem vê seus novos documentos pode dizer que livro é cada um. Você pode mudar isso em cada documento.",
+	"document_identification": "Quem pode dizer que livro é um documento",
+	"identification_owner_choice": "O dono e quem ele permitir",
+	"identification_owner_choice_hint": "Em cada documento, por Permitir que outros identifiquem o livro.",
+	"identification_owner": "Só o dono",
+	"identification_owner_hint": "O dono de cada documento, e mais ninguém.",
+	"identification_everyone": "Quem o vê",
+	"identification_everyone_hint": "Todo usuário que vê um documento pode identificá-lo.",
+	"identification_admin": "Só o administrador",
+	"identification_admin_hint": "Só você, e só os documentos que você vê: os privados dos outros usuários ficam como o lum os identificou."
 }

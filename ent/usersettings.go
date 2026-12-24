@@ -33,6 +33,8 @@ type UserSettings struct {
 	DefaultDocumentVisibility sharing.Visibility `json:"default_document_visibility,omitempty"`
 	// DefaultDocumentDownloadable holds the value of the "default_document_downloadable" field.
 	DefaultDocumentDownloadable bool `json:"default_document_downloadable,omitempty"`
+	// DefaultDocumentOthersMayIdentify holds the value of the "default_document_others_may_identify" field.
+	DefaultDocumentOthersMayIdentify bool `json:"default_document_others_may_identify,omitempty"`
 	// ProfileVisibility holds the value of the "profile_visibility" field.
 	ProfileVisibility sharing.Visibility `json:"profile_visibility,omitempty"`
 	// DefaultReadingVisibility holds the value of the "default_reading_visibility" field.
@@ -94,7 +96,7 @@ func (*UserSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case usersettings.FieldShortcutKeys:
 			values[i] = new([]byte)
-		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldResumeAbandonedReadings, usersettings.FieldNewCollectionsOfBook, usersettings.FieldSingleKeyShortcuts:
+		case usersettings.FieldDefaultDocumentDownloadable, usersettings.FieldDefaultDocumentOthersMayIdentify, usersettings.FieldResumeAbandonedReadings, usersettings.FieldNewCollectionsOfBook, usersettings.FieldSingleKeyShortcuts:
 			values[i] = new(sql.NullBool)
 		case usersettings.FieldReaderFetchAhead, usersettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
@@ -154,6 +156,12 @@ func (_m *UserSettings) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field default_document_downloadable", values[i])
 			} else if value.Valid {
 				_m.DefaultDocumentDownloadable = value.Bool
+			}
+		case usersettings.FieldDefaultDocumentOthersMayIdentify:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field default_document_others_may_identify", values[i])
+			} else if value.Valid {
+				_m.DefaultDocumentOthersMayIdentify = value.Bool
 			}
 		case usersettings.FieldProfileVisibility:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -299,6 +307,9 @@ func (_m *UserSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_document_downloadable=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DefaultDocumentDownloadable))
+	builder.WriteString(", ")
+	builder.WriteString("default_document_others_may_identify=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DefaultDocumentOthersMayIdentify))
 	builder.WriteString(", ")
 	builder.WriteString("profile_visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProfileVisibility))

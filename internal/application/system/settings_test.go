@@ -42,14 +42,15 @@ func configured(locked ...Key) Configured {
 	}
 	return Configured{
 		Settings: Settings{
-			InstanceName:     "lum",
-			Registration:     auth.RegistrationClosed,
-			UserVisibility:   auth.UserVisibilityUserChoice,
-			DocumentDownload: sharing.DownloadOwnerChoice,
-			Library:          documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
-			MetadataSources:  []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-			AgentSources:     []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
-			ReaderFetch:      documents.DefaultReaderFetch(),
+			InstanceName:           "lum",
+			Registration:           auth.RegistrationClosed,
+			UserVisibility:         auth.UserVisibilityUserChoice,
+			DocumentDownload:       sharing.DownloadOwnerChoice,
+			DocumentIdentification: sharing.IdentificationOwnerChoice,
+			Library:                documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+			MetadataSources:        []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			AgentSources:           []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
+			ReaderFetch:            documents.DefaultReaderFetch(),
 		},
 		Locked: keys,
 	}
@@ -79,29 +80,31 @@ func TestSavedSettingsApplyWhereTheConfigurationLeavesThemOpen(t *testing.T) {
 	}
 
 	got, err := Update(ctx, client, configured(), Changes{
-		InstanceName:      pointer("Biblioteca de Itaguaí"),
-		Registration:      pointer(auth.RegistrationOpen),
-		UserVisibility:    pointer(auth.UserVisibilityPublic),
-		DocumentDownload:  pointer(sharing.DownloadForbidden),
-		LibraryLayout:     pointer(documents.LibraryFixed),
-		LibraryTemplate:   &template,
-		MetadataSources:   &[]documents.MetadataSourceName{},
-		AgentSources:      &[]catalog.AgentSourceName{},
-		ReaderFetchAhead:  pointer(20),
-		ReaderFetchBehind: pointer(0),
+		InstanceName:           pointer("Biblioteca de Itaguaí"),
+		Registration:           pointer(auth.RegistrationOpen),
+		UserVisibility:         pointer(auth.UserVisibilityPublic),
+		DocumentDownload:       pointer(sharing.DownloadForbidden),
+		DocumentIdentification: pointer(sharing.IdentificationAdmin),
+		LibraryLayout:          pointer(documents.LibraryFixed),
+		LibraryTemplate:        &template,
+		MetadataSources:        &[]documents.MetadataSourceName{},
+		AgentSources:           &[]catalog.AgentSourceName{},
+		ReaderFetchAhead:       pointer(20),
+		ReaderFetchBehind:      pointer(0),
 	})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	want := Settings{
-		InstanceName:     "Biblioteca de Itaguaí",
-		Registration:     auth.RegistrationOpen,
-		UserVisibility:   auth.UserVisibilityPublic,
-		DocumentDownload: sharing.DownloadForbidden,
-		Library:          documents.LibrarySettings{Layout: documents.LibraryFixed, Template: template},
-		MetadataSources:  []documents.MetadataSourceName{},
-		AgentSources:     []catalog.AgentSourceName{},
-		ReaderFetch:      documents.ReaderFetch{Ahead: 20, Behind: 0},
+		InstanceName:           "Biblioteca de Itaguaí",
+		Registration:           auth.RegistrationOpen,
+		UserVisibility:         auth.UserVisibilityPublic,
+		DocumentDownload:       sharing.DownloadForbidden,
+		DocumentIdentification: sharing.IdentificationAdmin,
+		Library:                documents.LibrarySettings{Layout: documents.LibraryFixed, Template: template},
+		MetadataSources:        []documents.MetadataSourceName{},
+		AgentSources:           []catalog.AgentSourceName{},
+		ReaderFetch:            documents.ReaderFetch{Ahead: 20, Behind: 0},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Update = %+v, want %+v", got, want)

@@ -145,6 +145,20 @@ func (_u *DocumentUpdate) SetNillableDownloadable(v *bool) *DocumentUpdate {
 	return _u
 }
 
+// SetOthersMayIdentify sets the "others_may_identify" field.
+func (_u *DocumentUpdate) SetOthersMayIdentify(v bool) *DocumentUpdate {
+	_u.mutation.SetOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableOthersMayIdentify sets the "others_may_identify" field if the given value is not nil.
+func (_u *DocumentUpdate) SetNillableOthersMayIdentify(v *bool) *DocumentUpdate {
+	if v != nil {
+		_u.SetOthersMayIdentify(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdate) SetFile(v *File) *DocumentUpdate {
 	return _u.SetFileID(v.ID)
@@ -410,6 +424,9 @@ func (_u *DocumentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Downloadable(); ok {
 		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OthersMayIdentify(); ok {
+		_spec.SetField(document.FieldOthersMayIdentify, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -806,6 +823,20 @@ func (_u *DocumentUpdateOne) SetNillableDownloadable(v *bool) *DocumentUpdateOne
 	return _u
 }
 
+// SetOthersMayIdentify sets the "others_may_identify" field.
+func (_u *DocumentUpdateOne) SetOthersMayIdentify(v bool) *DocumentUpdateOne {
+	_u.mutation.SetOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableOthersMayIdentify sets the "others_may_identify" field if the given value is not nil.
+func (_u *DocumentUpdateOne) SetNillableOthersMayIdentify(v *bool) *DocumentUpdateOne {
+	if v != nil {
+		_u.SetOthersMayIdentify(*v)
+	}
+	return _u
+}
+
 // SetFile sets the "file" edge to the File entity.
 func (_u *DocumentUpdateOne) SetFile(v *File) *DocumentUpdateOne {
 	return _u.SetFileID(v.ID)
@@ -1101,6 +1132,9 @@ func (_u *DocumentUpdateOne) sqlSave(ctx context.Context) (_node *Document, err 
 	}
 	if value, ok := _u.mutation.Downloadable(); ok {
 		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OthersMayIdentify(); ok {
+		_spec.SetField(document.FieldOthersMayIdentify, field.TypeBool, value)
 	}
 	if _u.mutation.FileCleared() {
 		edge := &sqlgraph.EdgeSpec{

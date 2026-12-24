@@ -97,6 +97,11 @@ func Downloadable(v bool) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
 }
 
+// OthersMayIdentify applies equality check predicate on the "others_may_identify" field. It's identical to OthersMayIdentifyEQ.
+func OthersMayIdentify(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOthersMayIdentify, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldCreatedAt, v))
@@ -445,6 +450,16 @@ func DownloadableEQ(v bool) predicate.Document {
 // DownloadableNEQ applies the NEQ predicate on the "downloadable" field.
 func DownloadableNEQ(v bool) predicate.Document {
 	return predicate.Document(sql.FieldNEQ(FieldDownloadable, v))
+}
+
+// OthersMayIdentifyEQ applies the EQ predicate on the "others_may_identify" field.
+func OthersMayIdentifyEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOthersMayIdentify, v))
+}
+
+// OthersMayIdentifyNEQ applies the NEQ predicate on the "others_may_identify" field.
+func OthersMayIdentifyNEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldOthersMayIdentify, v))
 }
 
 // HasFile applies the HasEdge predicate on the "file" edge.

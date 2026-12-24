@@ -66,6 +66,18 @@
 				saved={saved.downloadable !== undefined}
 			/>
 		{/if}
+		{#if publicSettings.data?.documents.identification === 'owner_choice'}
+			<SwitchField
+				bind:checked={
+					() => document.others_may_identify,
+					(others_may_identify) => update.mutate({ others_may_identify })
+				}
+				id="others-may-identify"
+				label={m.others_may_identify()}
+				hint={m.others_may_identify_hint()}
+				saved={saved.others_may_identify !== undefined}
+			/>
+		{/if}
 	{/if}
 	{#if reading}
 		<ReadingVisibility documentId={document.id} {reading} {instance} />

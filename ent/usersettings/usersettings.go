@@ -28,6 +28,8 @@ const (
 	FieldDefaultDocumentVisibility = "default_document_visibility"
 	// FieldDefaultDocumentDownloadable holds the string denoting the default_document_downloadable field in the database.
 	FieldDefaultDocumentDownloadable = "default_document_downloadable"
+	// FieldDefaultDocumentOthersMayIdentify holds the string denoting the default_document_others_may_identify field in the database.
+	FieldDefaultDocumentOthersMayIdentify = "default_document_others_may_identify"
 	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
 	FieldProfileVisibility = "profile_visibility"
 	// FieldDefaultReadingVisibility holds the string denoting the default_reading_visibility field in the database.
@@ -77,6 +79,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldDefaultDocumentVisibility,
 	FieldDefaultDocumentDownloadable,
+	FieldDefaultDocumentOthersMayIdentify,
 	FieldProfileVisibility,
 	FieldDefaultReadingVisibility,
 	FieldDefaultAnnotationVisibility,
@@ -112,6 +115,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultDefaultDocumentDownloadable holds the default value on creation for the "default_document_downloadable" field.
 	DefaultDefaultDocumentDownloadable bool
+	// DefaultDefaultDocumentOthersMayIdentify holds the default value on creation for the "default_document_others_may_identify" field.
+	DefaultDefaultDocumentOthersMayIdentify bool
 	// DefaultResumeAbandonedReadings holds the default value on creation for the "resume_abandoned_readings" field.
 	DefaultResumeAbandonedReadings bool
 	// DefaultNewCollectionsOfBook holds the default value on creation for the "new_collections_of_book" field.
@@ -255,6 +260,11 @@ func ByDefaultDocumentVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultDocumentDownloadable orders the results by the default_document_downloadable field.
 func ByDefaultDocumentDownloadable(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultDocumentDownloadable, opts...).ToFunc()
+}
+
+// ByDefaultDocumentOthersMayIdentify orders the results by the default_document_others_may_identify field.
+func ByDefaultDocumentOthersMayIdentify(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultDocumentOthersMayIdentify, opts...).ToFunc()
 }
 
 // ByProfileVisibility orders the results by the profile_visibility field.

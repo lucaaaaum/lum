@@ -193,6 +193,7 @@ registration = "open"
 user_visibility = "public"
 [documents]
 download = "allowed"
+identification = "everyone"
 [reading]
 visibility = "private"
 [annotations]

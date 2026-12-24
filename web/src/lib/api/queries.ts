@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/svelte-query';
 import { ApiError, api, bodyOf } from './client.js';
-import type { operations } from '#lib/api/schema.js';
+import type { components, operations } from '#lib/api/schema.js';
 import type { DocumentFilters } from '#lib/document-filters.js';
 
 /** The cache every screen shares. */
@@ -50,6 +50,50 @@ export const documentQuery = (documentId: string) => ({
 	queryKey: ['documents', 'one', documentId],
 	queryFn: () =>
 		bodyOf(api.GET('/documents/{document_id}', { params: { path: { document_id: documentId } } }))
+});
+
+/** How many publications a page of an external catalog's answer shows. */
+export const candidatesPerPage = 10;
+
+// Another try would only ask the external catalog the same thing at once.
+const askedOnce = { retry: false, staleTime: 5 * 60_000 };
+
+/** A page of the publications an external catalog finds for a document. */
+export const candidatesQuery = (documentId: string, q: string, page: number) => ({
+	...askedOnce,
+	queryKey: ['documents', 'one', documentId, 'candidates', { q, page }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/identification/candidates', {
+				params: {
+					path: { document_id: documentId },
+					query: { q, limit: candidatesPerPage, offset: page * candidatesPerPage }
+				}
+			})
+		)
+});
+
+/** A page of the editions of a work found in an external catalog. */
+export const editionsQuery = (
+	documentId: string,
+	work: Pick<components['schemas']['CandidateDto'], 'id' | 'source'> | undefined,
+	page: number
+) => ({
+	...askedOnce,
+	queryKey: ['documents', 'one', documentId, 'editions', { work: work?.id, page }],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/identification/works/{work_id}/editions', {
+				params: {
+					path: { document_id: documentId, work_id: work?.id ?? '' },
+					query: {
+						source: work?.source,
+						limit: candidatesPerPage,
+						offset: page * candidatesPerPage
+					}
+				}
+			})
+		)
 });
 
 /** The signed-in user's preferences. */

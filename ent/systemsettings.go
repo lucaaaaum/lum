@@ -35,6 +35,8 @@ type SystemSettings struct {
 	UserVisibility *auth.UserVisibility `json:"user_visibility,omitempty"`
 	// DocumentDownload holds the value of the "document_download" field.
 	DocumentDownload *sharing.DownloadPolicy `json:"document_download,omitempty"`
+	// DocumentIdentification holds the value of the "document_identification" field.
+	DocumentIdentification *sharing.IdentificationPolicy `json:"document_identification,omitempty"`
 	// ReadingVisibility holds the value of the "reading_visibility" field.
 	ReadingVisibility *sharing.ReadingVisibility `json:"reading_visibility,omitempty"`
 	// AnnotationVisibility holds the value of the "annotation_visibility" field.
@@ -63,7 +65,7 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case systemsettings.FieldReaderFetchAhead, systemsettings.FieldReaderFetchBehind:
 			values[i] = new(sql.NullInt64)
-		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldReadingVisibility, systemsettings.FieldAnnotationVisibility, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
+		case systemsettings.FieldInstanceName, systemsettings.FieldRegistration, systemsettings.FieldUserVisibility, systemsettings.FieldDocumentDownload, systemsettings.FieldDocumentIdentification, systemsettings.FieldReadingVisibility, systemsettings.FieldAnnotationVisibility, systemsettings.FieldLibraryLayout, systemsettings.FieldLibraryTemplate:
 			values[i] = new(sql.NullString)
 		case systemsettings.FieldCreatedAt, systemsettings.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -129,6 +131,13 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DocumentDownload = new(sharing.DownloadPolicy)
 				*_m.DocumentDownload = sharing.DownloadPolicy(value.String)
+			}
+		case systemsettings.FieldDocumentIdentification:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field document_identification", values[i])
+			} else if value.Valid {
+				_m.DocumentIdentification = new(sharing.IdentificationPolicy)
+				*_m.DocumentIdentification = sharing.IdentificationPolicy(value.String)
 			}
 		case systemsettings.FieldReadingVisibility:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -247,6 +256,11 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	if v := _m.DocumentDownload; v != nil {
 		builder.WriteString("document_download=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.DocumentIdentification; v != nil {
+		builder.WriteString("document_identification=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

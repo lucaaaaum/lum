@@ -147,6 +147,20 @@ func (_c *DocumentCreate) SetNillableDownloadable(v *bool) *DocumentCreate {
 	return _c
 }
 
+// SetOthersMayIdentify sets the "others_may_identify" field.
+func (_c *DocumentCreate) SetOthersMayIdentify(v bool) *DocumentCreate {
+	_c.mutation.SetOthersMayIdentify(v)
+	return _c
+}
+
+// SetNillableOthersMayIdentify sets the "others_may_identify" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOthersMayIdentify(v *bool) *DocumentCreate {
+	if v != nil {
+		_c.SetOthersMayIdentify(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *DocumentCreate) SetID(v uuid.UUID) *DocumentCreate {
 	_c.mutation.SetID(v)
@@ -287,6 +301,10 @@ func (_c *DocumentCreate) defaults() {
 		v := document.DefaultDownloadable
 		_c.mutation.SetDownloadable(v)
 	}
+	if _, ok := _c.mutation.OthersMayIdentify(); !ok {
+		v := document.DefaultOthersMayIdentify
+		_c.mutation.SetOthersMayIdentify(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -324,6 +342,9 @@ func (_c *DocumentCreate) check() error {
 	}
 	if _, ok := _c.mutation.Downloadable(); !ok {
 		return &ValidationError{Name: "downloadable", err: errors.New(`ent: missing required field "Document.downloadable"`)}
+	}
+	if _, ok := _c.mutation.OthersMayIdentify(); !ok {
+		return &ValidationError{Name: "others_may_identify", err: errors.New(`ent: missing required field "Document.others_may_identify"`)}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
@@ -386,6 +407,10 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Downloadable(); ok {
 		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 		_node.Downloadable = value
+	}
+	if value, ok := _c.mutation.OthersMayIdentify(); ok {
+		_spec.SetField(document.FieldOthersMayIdentify, field.TypeBool, value)
+		_node.OthersMayIdentify = value
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

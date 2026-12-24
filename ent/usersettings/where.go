@@ -78,6 +78,11 @@ func DefaultDocumentDownloadable(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentDownloadable, v))
 }
 
+// DefaultDocumentOthersMayIdentify applies equality check predicate on the "default_document_others_may_identify" field. It's identical to DefaultDocumentOthersMayIdentifyEQ.
+func DefaultDocumentOthersMayIdentify(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentOthersMayIdentify, v))
+}
+
 // ResumeAbandonedReadings applies equality check predicate on the "resume_abandoned_readings" field. It's identical to ResumeAbandonedReadingsEQ.
 func ResumeAbandonedReadings(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldEQ(FieldResumeAbandonedReadings, v))
@@ -246,6 +251,16 @@ func DefaultDocumentDownloadableEQ(v bool) predicate.UserSettings {
 // DefaultDocumentDownloadableNEQ applies the NEQ predicate on the "default_document_downloadable" field.
 func DefaultDocumentDownloadableNEQ(v bool) predicate.UserSettings {
 	return predicate.UserSettings(sql.FieldNEQ(FieldDefaultDocumentDownloadable, v))
+}
+
+// DefaultDocumentOthersMayIdentifyEQ applies the EQ predicate on the "default_document_others_may_identify" field.
+func DefaultDocumentOthersMayIdentifyEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldEQ(FieldDefaultDocumentOthersMayIdentify, v))
+}
+
+// DefaultDocumentOthersMayIdentifyNEQ applies the NEQ predicate on the "default_document_others_may_identify" field.
+func DefaultDocumentOthersMayIdentifyNEQ(v bool) predicate.UserSettings {
+	return predicate.UserSettings(sql.FieldNEQ(FieldDefaultDocumentOthersMayIdentify, v))
 }
 
 // ProfileVisibilityEQ applies the EQ predicate on the "profile_visibility" field.

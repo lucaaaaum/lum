@@ -35,6 +35,8 @@ const (
 	FieldVisibility = "visibility"
 	// FieldDownloadable holds the string denoting the downloadable field in the database.
 	FieldDownloadable = "downloadable"
+	// FieldOthersMayIdentify holds the string denoting the others_may_identify field in the database.
+	FieldOthersMayIdentify = "others_may_identify"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
 	// EdgeManifestation holds the string denoting the manifestation edge name in mutations.
@@ -114,6 +116,7 @@ var Columns = []string{
 	FieldOriginalFilename,
 	FieldVisibility,
 	FieldDownloadable,
+	FieldOthersMayIdentify,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -139,6 +142,8 @@ var (
 	OriginalFilenameValidator func(string) error
 	// DefaultDownloadable holds the default value on creation for the "downloadable" field.
 	DefaultDownloadable bool
+	// DefaultOthersMayIdentify holds the default value on creation for the "others_may_identify" field.
+	DefaultOthersMayIdentify bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -206,6 +211,11 @@ func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDownloadable orders the results by the downloadable field.
 func ByDownloadable(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDownloadable, opts...).ToFunc()
+}
+
+// ByOthersMayIdentify orders the results by the others_may_identify field.
+func ByOthersMayIdentify(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOthersMayIdentify, opts...).ToFunc()
 }
 
 // ByFileField orders the results by file field.

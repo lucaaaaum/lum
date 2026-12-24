@@ -119,6 +119,26 @@ func (_u *SystemSettingsUpdate) ClearDocumentDownload() *SystemSettingsUpdate {
 	return _u
 }
 
+// SetDocumentIdentification sets the "document_identification" field.
+func (_u *SystemSettingsUpdate) SetDocumentIdentification(v sharing.IdentificationPolicy) *SystemSettingsUpdate {
+	_u.mutation.SetDocumentIdentification(v)
+	return _u
+}
+
+// SetNillableDocumentIdentification sets the "document_identification" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableDocumentIdentification(v *sharing.IdentificationPolicy) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetDocumentIdentification(*v)
+	}
+	return _u
+}
+
+// ClearDocumentIdentification clears the value of the "document_identification" field.
+func (_u *SystemSettingsUpdate) ClearDocumentIdentification() *SystemSettingsUpdate {
+	_u.mutation.ClearDocumentIdentification()
+	return _u
+}
+
 // SetReadingVisibility sets the "reading_visibility" field.
 func (_u *SystemSettingsUpdate) SetReadingVisibility(v sharing.ReadingVisibility) *SystemSettingsUpdate {
 	_u.mutation.SetReadingVisibility(v)
@@ -352,6 +372,11 @@ func (_u *SystemSettingsUpdate) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DocumentIdentification(); ok {
+		if err := systemsettings.DocumentIdentificationValidator(v); err != nil {
+			return &ValidationError{Name: "document_identification", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_identification": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReadingVisibility(); ok {
 		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
@@ -423,6 +448,12 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.DocumentDownloadCleared() {
 		_spec.ClearField(systemsettings.FieldDocumentDownload, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.DocumentIdentification(); ok {
+		_spec.SetField(systemsettings.FieldDocumentIdentification, field.TypeEnum, value)
+	}
+	if _u.mutation.DocumentIdentificationCleared() {
+		_spec.ClearField(systemsettings.FieldDocumentIdentification, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.ReadingVisibility(); ok {
 		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)
@@ -591,6 +622,26 @@ func (_u *SystemSettingsUpdateOne) SetNillableDocumentDownload(v *sharing.Downlo
 // ClearDocumentDownload clears the value of the "document_download" field.
 func (_u *SystemSettingsUpdateOne) ClearDocumentDownload() *SystemSettingsUpdateOne {
 	_u.mutation.ClearDocumentDownload()
+	return _u
+}
+
+// SetDocumentIdentification sets the "document_identification" field.
+func (_u *SystemSettingsUpdateOne) SetDocumentIdentification(v sharing.IdentificationPolicy) *SystemSettingsUpdateOne {
+	_u.mutation.SetDocumentIdentification(v)
+	return _u
+}
+
+// SetNillableDocumentIdentification sets the "document_identification" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableDocumentIdentification(v *sharing.IdentificationPolicy) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetDocumentIdentification(*v)
+	}
+	return _u
+}
+
+// ClearDocumentIdentification clears the value of the "document_identification" field.
+func (_u *SystemSettingsUpdateOne) ClearDocumentIdentification() *SystemSettingsUpdateOne {
+	_u.mutation.ClearDocumentIdentification()
 	return _u
 }
 
@@ -840,6 +891,11 @@ func (_u *SystemSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "document_download", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_download": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DocumentIdentification(); ok {
+		if err := systemsettings.DocumentIdentificationValidator(v); err != nil {
+			return &ValidationError{Name: "document_identification", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.document_identification": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ReadingVisibility(); ok {
 		if err := systemsettings.ReadingVisibilityValidator(v); err != nil {
 			return &ValidationError{Name: "reading_visibility", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.reading_visibility": %w`, err)}
@@ -928,6 +984,12 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.DocumentDownloadCleared() {
 		_spec.ClearField(systemsettings.FieldDocumentDownload, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.DocumentIdentification(); ok {
+		_spec.SetField(systemsettings.FieldDocumentIdentification, field.TypeEnum, value)
+	}
+	if _u.mutation.DocumentIdentificationCleared() {
+		_spec.ClearField(systemsettings.FieldDocumentIdentification, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.ReadingVisibility(); ok {
 		_spec.SetField(systemsettings.FieldReadingVisibility, field.TypeEnum, value)

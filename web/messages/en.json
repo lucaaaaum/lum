@@ -712,5 +712,59 @@
 	"owner_note_hint": "About this copy of the book, such as a missing page. Everyone who sees the document reads it.",
 	"owner_note_text": "Note",
 	"owner_note_add": "Add a note",
-	"owner_note_edit": "Edit the owner’s note"
+	"owner_note_edit": "Edit the owner’s note",
+	"search": "Search",
+	"identify": "Identify the book",
+	"identify_hint": "Find it in Open Library and choose the edition. Its title, authors and other details replace what was here; the file, your reading and everyone’s notes stay as they are.",
+	"identify_section_hint": "Wrong or missing title or author? Say which book this is.",
+	"identify_unknown": "This book hasn’t been identified",
+	"identify_unknown_hint": "Its file doesn’t say enough. You can look for it and choose the right one.",
+	"identify_search": "Title and author, ISBN or Open Library link",
+	"identify_searching": "Searching…",
+	"identifying": "Saving the book’s details…",
+	"identified": "Identified as {title}.",
+	"identify_results": "Books found",
+	"identify_found": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} book found",
+				"countPlural=other": "{count} books found"
+			}
+		}
+	],
+	"identify_nothing": "Nothing found. Try fewer words, or the ISBN printed in the book.",
+	"identify_back": "Back to the books found",
+	"identify_editions": "Editions of {title}",
+	"identify_any_edition": "I don’t know which edition",
+	"identify_see_editions": "See its editions",
+	"identify_first_published": "First published {date}",
+	"identify_edition_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} edition",
+				"countPlural=other": "{count} editions"
+			}
+		}
+	],
+	"identify_no_details": "No details of this edition",
+	"identify_open_source": "{title}, on Open Library",
+	"identify_refused": "You can’t identify this document.",
+	"identify_no_source": "The external catalogs of {instance} are turned off.",
+	"identify_source_failed": "Open Library didn’t answer. Try again in a moment.",
+	"others_may_identify": "Let others identify the book",
+	"others_may_identify_hint": "Those who see it may say which book it is.",
+	"new_documents_others_may_identify_hint": "Those who see your new documents may say which book each one is. You can change it on each document.",
+	"document_identification": "Who may say which book a document is",
+	"identification_owner_choice": "The owner, and whoever they let",
+	"identification_owner_choice_hint": "Per document, through Let others identify the book.",
+	"identification_owner": "Only the owner",
+	"identification_owner_hint": "Each document’s owner, and nobody else.",
+	"identification_everyone": "Whoever sees it",
+	"identification_everyone_hint": "Any user who sees a document may identify it.",
+	"identification_admin": "Only the administrator",
+	"identification_admin_hint": "Only you, and only the documents you see: other users’ private ones stay as lum identified them."
 }

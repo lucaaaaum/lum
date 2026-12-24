@@ -141,7 +141,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
 	handlers.NewInvitationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
@@ -182,16 +182,17 @@ func configuredSettings(cfg config.Config) system.Configured {
 	}
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:         cfg.InstanceName,
-			Registration:         cfg.Registration,
-			UserVisibility:       cfg.UserVisibility,
-			DocumentDownload:     cfg.DocumentDownload,
-			ReadingVisibility:    cfg.ReadingVisibility,
-			AnnotationVisibility: cfg.AnnotationVisibility,
-			Library:              documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
-			MetadataSources:      cfg.MetadataSources,
-			AgentSources:         cfg.AgentSources,
-			ReaderFetch:          cfg.ReaderFetch,
+			InstanceName:           cfg.InstanceName,
+			Registration:           cfg.Registration,
+			UserVisibility:         cfg.UserVisibility,
+			DocumentDownload:       cfg.DocumentDownload,
+			DocumentIdentification: cfg.DocumentIdentification,
+			ReadingVisibility:      cfg.ReadingVisibility,
+			AnnotationVisibility:   cfg.AnnotationVisibility,
+			Library:                documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:        cfg.MetadataSources,
+			AgentSources:           cfg.AgentSources,
+			ReaderFetch:            cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}
@@ -209,6 +210,14 @@ func publicationFormats() map[string]documents.PublicationFormat {
 // which ones a lookup asks.
 func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
 	return map[documents.MetadataSourceName]documents.MetadataSource{
+		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
+	}
+}
+
+// publicationFinders builds the sources a person may search to identify a
+// document; the settings in force pick which ones they may ask.
+func publicationFinders() map[documents.MetadataSourceName]documents.PublicationFinder {
+	return map[documents.MetadataSourceName]documents.PublicationFinder{
 		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
 	}
 }

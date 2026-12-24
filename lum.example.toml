@@ -42,6 +42,10 @@
 [documents]
 # Whether users may download whole files they see: allowed, forbidden or owner_choice.
 # download = "owner_choice"
+# Who may say which book a document is, among those who see it: admin (the
+# administrator alone), owner, owner_choice (the owner and whoever they let) or
+# everyone.
+# identification = "owner_choice"
 
 [reading]
 # Whether users may see one another's status, rating and progress on the

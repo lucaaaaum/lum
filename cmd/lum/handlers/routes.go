@@ -24,6 +24,15 @@ func newReadWriteRouters(group *huma.Group, manager *uow.Manager) (router, route
 	return read, write
 }
 
+// newSteppedRouter returns a router whose operations open their own units of
+// work, for those that ask an external service between two of them, since no
+// transaction may stay open across it.
+func newSteppedRouter(group *huma.Group, manager *uow.Manager) router {
+	return router{group, manager, func(_ *uow.Manager, ctx context.Context, run func(context.Context) error) error {
+		return run(ctx)
+	}}
+}
+
 type operation[Input, Output any] func(context.Context, *Input) (*Output, error)
 
 type method[Input, Output any] func(huma.API, string, func(context.Context, *Input) (*Output, error), ...func(*huma.Operation))

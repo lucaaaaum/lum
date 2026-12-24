@@ -54,6 +54,7 @@
 			registration: settings.auth.registration.value,
 			user_visibility: settings.auth.user_visibility.value,
 			download: settings.documents.download.value,
+			identification: settings.documents.identification.value,
 			reading_visibility: settings.reading.visibility.value,
 			annotation_visibility: settings.annotations.visibility.value,
 			layout: settings.library.layout.value,
@@ -93,7 +94,10 @@
 			changes.auth = { ...changes.auth, user_visibility: draft.user_visibility };
 		}
 		if (draft.download !== settings.documents.download.value) {
-			changes.documents = { download: draft.download };
+			changes.documents = { ...changes.documents, download: draft.download };
+		}
+		if (draft.identification !== settings.documents.identification.value) {
+			changes.documents = { ...changes.documents, identification: draft.identification };
 		}
 		if (draft.reading_visibility !== settings.reading.visibility.value) {
 			changes.reading = { visibility: draft.reading_visibility };
@@ -275,6 +279,37 @@
 							]}
 						/>
 						{@render lockedNote(current.documents.download.locked)}
+					</div>
+					<div class="grid gap-2">
+						<SelectField
+							bind:value={draft.identification}
+							id="identification"
+							label={m.document_identification()}
+							disabled={current.documents.identification.locked}
+							options={[
+								{
+									value: 'owner_choice',
+									label: m.identification_owner_choice(),
+									hint: m.identification_owner_choice_hint()
+								},
+								{
+									value: 'owner',
+									label: m.identification_owner(),
+									hint: m.identification_owner_hint()
+								},
+								{
+									value: 'everyone',
+									label: m.identification_everyone(),
+									hint: m.identification_everyone_hint()
+								},
+								{
+									value: 'admin',
+									label: m.identification_admin(),
+									hint: m.identification_admin_hint()
+								}
+							]}
+						/>
+						{@render lockedNote(current.documents.identification.locked)}
 					</div>
 					<div class="grid gap-2">
 						<SelectField
