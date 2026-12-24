@@ -31,7 +31,7 @@ on_a_screen() {
 	rm "$chosen"
 	openbox 2>/dev/null &
 	wm=$!
-	node --test "$1" || status=$?
+	timeout --kill-after=10 240 node --test "$1" || status=$?
 	kill "$wm" "$xvfb"
 	return "$status"
 }
