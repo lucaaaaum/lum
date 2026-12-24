@@ -766,5 +766,7 @@
 	"identification_everyone": "Whoever sees it",
 	"identification_everyone_hint": "Any user who sees a document may identify it.",
 	"identification_admin": "Only the administrator",
-	"identification_admin_hint": "Only you, and only the documents you see: other users’ private ones stay as lum identified them."
+	"identification_admin_hint": "Only you, and only the documents you see: other users’ private ones stay as lum identified them.",
+	"local_title": "Open this library in the lum app",
+	"local_description": "It belongs to the lum app on this computer, which opens it without a password."
 }

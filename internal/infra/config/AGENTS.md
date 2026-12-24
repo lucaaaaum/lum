@@ -11,6 +11,7 @@ The settings that need no restart (`instance.name`, `auth.registration`, `auth.u
 | `LUM_ADDR` | `server.addr` | `:8080` | Listen address. |
 | `LUM_DB_PATH` | `database.path` | `lum.db` | SQLite database file. The `foreign_keys` pragma is always on and is not configurable. |
 | `LUM_DATA_DIR` | `storage.data_dir` | `data` | Root directory of the local file storage. Every `File.path` is relative to it. |
+| `LUM_LOCAL_SECRET` | none, only in the environment | none | Puts lum in local mode, as the desktop app runs it, for the one person at this computer: `POST /auth/local` exchanges the secret for a token, in place of a username and password, and creates the administrator's account the first time. At least 32 bytes, drawn anew at each start. `LUM_ADDR` must then be a loopback address, requests naming any other host get `421`, and lum stops when its stdin ends. |
 | `LUM_JWT_TTL` | `auth.jwt_ttl` | `24h` | Token lifetime, in Go duration syntax. |
 | `LUM_LOG_LEVEL` | `log_level` | `info` | `debug`, `info`, `warn`, `error` or `fatal`. |
 | `LUM_MAX_UPLOAD_SIZE` | `server.max_upload_size` | `536870912` (512 MiB) | Largest request body `POST /documents` accepts, in bytes. Bigger uploads get `413`. |

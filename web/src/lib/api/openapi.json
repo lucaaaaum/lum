@@ -2239,6 +2239,30 @@
         ],
         "type": "object"
       },
+      "OpenLocallyRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/OpenLocallyRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "secret": {
+            "description": "The secret lum was started with (LUM_LOCAL_SECRET)",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "type": "object"
+      },
       "OtherReadingDto": {
         "additionalProperties": false,
         "properties": {
@@ -3908,6 +3932,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "local": {
+            "description": "Whether this lum serves only the person at its computer, who enters without an account of their own making (POST /auth/local), so a client offers no signing in or out and no accounts",
+            "type": "boolean"
+          },
           "name": {
             "description": "What clients show for this lum, such as the name of the library that runs it",
             "type": "string"
@@ -3935,7 +3963,8 @@
           "name",
           "version",
           "registration",
-          "needs_setup"
+          "needs_setup",
+          "local"
         ],
         "type": "object"
       },
@@ -5951,6 +5980,78 @@
           }
         },
         "summary": "Post auth invitations check",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/local": {
+      "post": {
+        "description": "Enters a lum in local mode, as the desktop app runs it, with the secret it was started with instead of a username and password. The first time creates the administrator's account. A wrong secret answers 401, and a lum that is not in local mode 403.",
+        "operationId": "post-auth-local",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLocallyRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Post auth local",
         "tags": [
           "Auth"
         ]

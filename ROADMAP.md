@@ -495,7 +495,8 @@
 - [ ] Desktop app for Windows, with an installer built with kita.
 - [ ] Desktop app for macOS.
 - [ ] lum as the desktop app's sidecar: a local library with no server to set up.
-- [ ] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [x] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [ ] Settings about other users left out of the interface in local mode.
 - [ ] Android and iOS apps with Tauri 2, as clients.
 - [ ] Choosing among several saved servers in the apps.
 - [ ] CORS for the apps' origins, and further allowed origins as a setting.

@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -221,5 +222,26 @@ func migrateTo(t *testing.T, path string, version uint) {
 	defer migrator.Close()
 	if err := migrator.Migrate(version); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTheDatabaseGoesWhereItsPathSays(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "50% #1?.db")
+	if err := Migrate(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateJobs(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("SELECT 1 FROM users"); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Error(err)
 	}
 }

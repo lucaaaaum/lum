@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -47,14 +48,14 @@ const (
 )
 
 func main() {
-	if err := run(context.Background(), os.Getenv, os.ReadFile); err != nil {
+	if err := run(context.Background(), os.Getenv, os.ReadFile, os.Stdin); err != nil {
 		log.Fatal(err)
 	}
 }
 
 // run serves the API and runs the job queue until ctx ends or the process
-// receives SIGINT or SIGTERM, then lets open requests and running jobs finish.
-func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+// receives SIGINT or SIGTERM, or, in local mode, until stdin ends, then lets open requests and running jobs finish.
+func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error), stdin io.Reader) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -67,6 +68,10 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	log.SetLevel(cfg.LogLevel)
 	if cfg.File != "" {
 		log.Info("Read the configuration file", "path", cfg.File)
+	}
+
+	if cfg.LocalSecret != "" {
+		go stopWithParent(stdin, stop)
 	}
 
 	log.Info("Migrating the database...", "path", cfg.DBPath)
@@ -139,7 +144,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
-	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured, cfg.LocalSecret).MapEndpoints(api)
 	handlers.NewInvitationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
@@ -150,13 +155,16 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewAnnotationCollectionsHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewAnnotationExportHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), buildVersion(), time.Now).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
-	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
+	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured, cfg.LocalSecret != "").MapEndpoints(api)
 
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return errors.Join(fmt.Errorf("failed to listen on %s: %w", cfg.Addr, err), stopJobs(jobs))
 	}
 	server := &http.Server{Handler: mux}
+	if cfg.LocalSecret != "" {
+		server.Handler = handlers.OnlyFromThisComputer(mux)
+	}
 	served := make(chan error, 1)
 	go func() {
 		served <- server.Serve(listener)
@@ -170,6 +178,13 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	case err := <-served:
 		return errors.Join(fmt.Errorf("the server stopped: %w", err), stopJobs(jobs))
 	}
+}
+
+// stopWithParent ends lum with the program that started it in local mode,
+// even one that crashed: the pipe it held to lum's stdin closes with it.
+func stopWithParent(stdin io.Reader, stop func()) {
+	io.Copy(io.Discard, stdin)
+	stop()
 }
 
 // configuredSettings is what the defaults, the configuration file and the

@@ -199,8 +199,9 @@ The Auth domain is responsible for user accounts and for proving who a user is. 
 - A password must have between 15 and 256 characters, with no composition rules;
 - Credentials live outside `User`, one entity per kind, so the hash is never loaded with the account. A `UserPassword` is deleted along with its `User`;
 - Logging in returns a signed token. A wrong username and a wrong password get the same `401`, so the response never reveals which accounts exist;
+- A lum in local mode (`LUM_LOCAL_SECRET`), as the desktop app runs it, serves only the person at its computer. Whoever started it holds a secret drawn for that run, and `POST /auth/local` exchanges it for a token, so nobody signs up or in while other programs and users of the computer stay out. The first time, it creates the administrator's account, `reader`, without a password, so login always refuses it. Local mode listens only on a loopback address and answers `421` to a request naming any other host, which keeps out pages of the web that point a name of theirs at this computer (DNS rebinding). The interface takes the secret from the fragment of the address the app opens (`/#local=…`) and, since `GET /server` answers `local`, offers no signing out, invitations or accounts;
 - A token is signed with a secret of at least 32 bytes, names the user as its subject and expires after `LUM_JWT_TTL` (24 hours by default). Validation pins the signing algorithm and checks the issuer, the audience and the expiration;
-- Every endpoint but the server description, registration, the invitation check and login requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
+- Every endpoint but the server description, registration, the invitation check, login and opening a lum in local mode requires the token as a bearer token in the `Authorization` header. A missing token, and one that is invalid, expired or names a deleted account, get `401` with a `WWW-Authenticate: Bearer` challenge, which carries `error="invalid_token"` in the second case;
 - The account is loaded on every request, so a role change or a deleted account takes effect at once rather than when the token expires;
 - Users always see their own account, and the administrator sees every one. Whether they see one another follows the `auth.user_visibility` setting: `public`, `private`, or `user_choice` (the default), where each account is private unless its user makes it public. An account the user may not see is `404`, as if it did not exist;
 - A user without saved settings has every default: private Documents that may be downloaded, a private account, the reader fetching as far as the instance allows, and the interface in each device's language;
@@ -543,7 +544,7 @@ The pages of a server get no access to Tauri's commands, which would reach the c
 
 ## Startup Routine
 
-The startup routine is responsible for initializing the application and its dependencies. `main` only hands the process's environment, file reader and context to `run`, which performs the following steps and returns the error that stops any of them, for `main` to log before exiting with a failure:
+The startup routine is responsible for initializing the application and its dependencies. `main` only hands the process's environment, file reader, stdin and context to `run`, which performs the following steps and returns the error that stops any of them, for `main` to log before exiting with a failure:
 
 1. Load the configuration from the TOML file, when one is found, and from environment variables, which override it, stopping with every invalid setting listed at once;
 2. Set the log level, and log which configuration file was read;
@@ -555,5 +556,5 @@ The startup routine is responsible for initializing the application and its depe
 8. Build the API under `/api/v1`, with its OpenAPI document at `/api/v1/openapi.json`, which names `/api/v1` as its server so its paths are relative to it, and its reference at `/api/v1/docs`; a path under `/api/v1` no operation takes answers a `404` problem. Then require the bearer token on the operations that declare it, and register the handlers on it;
 9. Serve the web interface on every other path: a file of its build when the path names one, its page otherwise, so the browser routes it. Files named after their contents (`/_app/immutable/`) may be cached for a year, the rest is revalidated on every load. A lum built without the interface says how to build it;
 10. Listen on the configured address, stopping if it is taken, and serve the incoming requests;
-11. On `SIGINT` or `SIGTERM`, or when its context ends, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
+11. On `SIGINT` or `SIGTERM`, when its context ends or, in local mode, when its stdin does, so it never outlives the program that started it, stop taking requests and jobs, and give the running ones 30 seconds to finish. Jobs cut short run again on the next start.
 
