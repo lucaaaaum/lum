@@ -52,7 +52,7 @@ export async function controlBoundaries(page: Page) {
 
 		return [
 			...document.querySelectorAll<HTMLElement>(
-				'input:not([type="hidden"], [type="color"], [type="range"]), textarea, select, [role="radio"], [role="switch"], [role="checkbox"]'
+				'input:not([type="hidden"], [type="color"], [type="range"]), textarea, select, [role="radio"], [role="switch"], [role="checkbox"], [role="combobox"]'
 			)
 		]
 			.filter(

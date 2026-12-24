@@ -44,7 +44,7 @@
 	</Alert.Root>
 {:else if total > 0}
 	<section class="grid gap-3">
-		<h2 class="text-lg font-medium">{title}</h2>
+		<h2 data-slot="plate" class="text-lg font-medium">{title}</h2>
 		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" {@attach roving('a[data-shelf]')}>
 			{#each shelves.data?.items ?? [] as shelf (shelf.id)}
 				<li><ShelfCard {shelf} /></li>

@@ -1,4 +1,4 @@
-import { administrator, en, expect, test } from './library.js';
+import { administrator, en, expect, library, test } from './library.js';
 
 test.describe('sign in', () => {
 	test('lets password managers fill it and the user paste', async ({ page }) => {
@@ -49,4 +49,29 @@ test('ties a taken username to its field and focuses it', async ({ page }) => {
 	await expect(username).toBeFocused();
 	await expect(username).toHaveAttribute('aria-invalid', 'true');
 	await expect(username).toHaveAccessibleDescription(en.username_taken);
+});
+
+test('the settings are saved with Ctrl+S from inside a field, by a bar that stays on screen', async ({
+	browser
+}) => {
+	const context = await browser.newContext({ storageState: library.storageState });
+	const page = await context.newPage();
+	await page.goto('/settings/system');
+	const save = page.getByRole('button', { name: en.save, exact: true });
+	await expect(save).toBeInViewport({ ratio: 1 });
+	await expect(save).toBeDisabled();
+	const pages = page.getByRole('spinbutton', { name: en.reader_fetch_behind_limit });
+	const before = Number(await pages.inputValue());
+	for (const value of [before + 1, before]) {
+		await pages.fill(String(value));
+		await expect(save).toBeEnabled();
+		await expect(save).toBeInViewport({ ratio: 1 });
+		const saved = page.waitForResponse(
+			(response) => response.request().method() === 'PATCH' && response.ok()
+		);
+		await pages.press('Control+s');
+		expect((await (await saved).json()).reader.fetch_behind.value).toBe(value);
+		await expect(save).toBeDisabled();
+	}
+	await context.close();
 });

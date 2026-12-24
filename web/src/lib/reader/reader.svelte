@@ -228,7 +228,7 @@
 		// Headings are never justified, though the book may center them.
 		return `@layer defaults { h1, h2, h3, h4, h5, h6, pre { text-align: start; } }
 @layer reader {
-:root { --lum-text-align: ${text_align}; font-size: ${textSize}; font-family: ${fontFamily}; text-align: var(--lum-text-align); background: ${colors.background}; color: ${colors.text}; }
+:root { --lum-text-align: ${text_align}; font-size: ${textSize}; font-family: ${fontFamily}; text-align: var(--lum-text-align); background: ${colors.background} !important; color: ${colors.text} !important; }
 body { margin: 0; }
 h1, h2, h3, h4, h5, h6, pre { --lum-text-align: start; }
 ${proseStyles()}
@@ -254,14 +254,19 @@ ${layout}
 		return rules.filter(Boolean).join('\n');
 	}
 
-	// A book's own colors were chosen for a light page, so they give way on any
-	// other; an image may be black on nothing, and keeps a white page of its own.
+	// The page is the reader's: whatever holds the whole of a unit, its body and
+	// the elements alone in one another, never paints over it. What lies in it
+	// keeps the book's own colors, chosen for a light page, so on any other they
+	// give way too; an image may be black on nothing, and keeps a white page of
+	// its own.
 	function colorStyles(): string {
-		if (typography.palette !== 'night' && typography.palette !== 'custom') {
-			return '';
-		}
+		const light = typography.palette !== 'night' && typography.palette !== 'custom';
+		const repainted = light
+			? 'body, body > :only-child, body > :only-child > :only-child'
+			: 'body, body *';
 		const images = isDark(colors.background) ? 'img { background-color: white !important; }' : '';
-		return `:where(body, body *):not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; }
+		return `:where(${repainted}):not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; }
+body { background-image: none !important; }
 ${images}`;
 	}
 

@@ -22,6 +22,7 @@
 	import CollectionRemoval from '#lib/components/collection-removal.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
@@ -76,6 +77,7 @@
 <div class="grid gap-6">
 	<a
 		href={resolve('/(app)/annotation-collections')}
+		data-slot="plate"
 		class="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ChevronLeft class="size-4" aria-hidden="true" />{m.collections()}
@@ -90,47 +92,52 @@
 	{:else if collection.data}
 		{@const shown = collection.data}
 		{@const book = bookOf(shown)}
-		<header class="flex flex-wrap items-start justify-between gap-4">
-			<div class="grid min-w-0 gap-1">
-				<h1 class="flex min-w-0 items-center gap-2.5 text-2xl font-semibold">
-					<CollectionDot color={shown.color} />
-					<span class="min-w-0 break-words">{shown.name}</span>
-				</h1>
-				{#if book}
-					<p class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-						<BookOpen class="size-4 shrink-0" aria-hidden="true" />
-						{#if shown.document}
-							<a
-								href={resolve('/(app)/documents/[document_id]', {
-									document_id: shown.document.id
-								})}
-								class="min-w-0 break-words underline-offset-4 hover:text-foreground hover:underline"
-							>
-								{book}
-							</a>
-						{:else}
-							<span class="min-w-0 break-words">{book}</span>
-						{/if}
-					</p>
-				{/if}
-				<p class="text-sm text-muted-foreground">{annotationCountOf(shown)}</p>
-			</div>
-			<div class="flex items-center gap-2">
-				<Button variant="outline" size="sm" onclick={() => (editing = true)}>
-					<Pencil />{m.collection_edit()}
-				</Button>
-				<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
-					<Trash2 />{m.delete()}
-				</Button>
-			</div>
-		</header>
+		<Panel>
+			<header class="flex flex-wrap items-start justify-between gap-4">
+				<div class="grid min-w-0 gap-1">
+					<h1 class="flex min-w-0 items-center gap-2.5 text-2xl font-semibold">
+						<CollectionDot color={shown.color} />
+						<span class="min-w-0 break-words">{shown.name}</span>
+					</h1>
+					{#if book}
+						<p class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+							<BookOpen class="size-4 shrink-0" aria-hidden="true" />
+							{#if shown.document}
+								<a
+									href={resolve('/(app)/documents/[document_id]', {
+										document_id: shown.document.id
+									})}
+									class="min-w-0 break-words underline-offset-4 hover:text-foreground hover:underline"
+								>
+									{book}
+								</a>
+							{:else}
+								<span class="min-w-0 break-words">{book}</span>
+							{/if}
+						</p>
+					{/if}
+					<p class="text-sm text-muted-foreground">{annotationCountOf(shown)}</p>
+				</div>
+				<div class="flex items-center gap-2">
+					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
+						<Pencil />{m.collection_edit()}
+					</Button>
+					<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
+						<Trash2 />{m.delete()}
+					</Button>
+				</div>
+			</header>
+		</Panel>
 
 		{#if passages.error}
 			<Alert.Root variant="destructive">
 				<Alert.Description>{describe(passages.error, instance)}</Alert.Description>
 			</Alert.Root>
 		{:else if passages.data && total === 0}
-			<p class="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+			<p
+				data-slot="panel"
+				class="rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
+			>
 				{m.collection_empty()}
 			</p>
 		{:else if passages.data}

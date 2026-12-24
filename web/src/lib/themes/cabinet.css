@@ -120,6 +120,28 @@
 	--key-pressed-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
 }
 
+:root[data-theme='cabinet'].dark
+	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+	background: color-mix(in srgb, var(--card), black 18%);
+}
+
+/*
+ * The bars are tall enough for their buttons to lie on the leather clear of
+ * the thread sewn along both edges, a fingertip's button on a touch screen
+ * included.
+ */
+:root[data-theme='cabinet'] {
+	--bar-height: 4rem;
+	--footer-height: 3.75rem;
+}
+
+@media (pointer: coarse) {
+	:root[data-theme='cabinet'] {
+		--bar-height: 5rem;
+		--footer-height: 5rem;
+	}
+}
+
 /*
  * The wood, laid over its color: the grain is only light and shade, so the
  * same image is oak by day and walnut at night. The face of the case catches
@@ -215,6 +237,17 @@
 	letter-spacing: 0.005em;
 }
 
+/* What names a part of the screen is a paper label fixed to the wood, as those under the books. */
+[data-theme='cabinet'] main [data-slot='plate'] {
+	width: fit-content;
+	border-radius: 2px;
+	background: var(--card) var(--paper-grain);
+	background-blend-mode: overlay;
+	padding: 0.25rem 0.75rem;
+	color: var(--card-foreground);
+	box-shadow: var(--elevation-1);
+}
+
 [data-theme='cabinet'] main h1 {
 	font-size: 1.75rem;
 }
@@ -223,24 +256,47 @@
 [data-theme='cabinet']
 	:is(
 		[data-slot='card'],
+		[data-slot='panel'],
+		[data-slot='save-bar'],
 		[data-slot='popover-content'],
 		[data-slot='dialog-content'],
 		[data-slot='sheet-content'],
 		[data-slot='dropdown-menu-content'],
+		[data-slot='select-content'],
 		[data-slot='popup']
 	) {
+	--background: color-mix(in srgb, var(--card), white 45%);
+	--border: color-mix(in srgb, var(--card), var(--card-foreground) 18%);
+	--foreground: var(--card-foreground);
+	--muted-foreground: color-mix(in srgb, var(--card-foreground) 78%, var(--card));
 	border-color: transparent;
 	background-color: var(--card);
 	background-image: var(--paper-grain);
 	background-blend-mode: overlay;
 }
 
+:root[data-theme='cabinet'].dark
+	:is(
+		[data-slot='card'],
+		[data-slot='panel'],
+		[data-slot='save-bar'],
+		[data-slot='popover-content'],
+		[data-slot='dialog-content'],
+		[data-slot='sheet-content'],
+		[data-slot='dropdown-menu-content'],
+		[data-slot='select-content'],
+		[data-slot='popup']
+	) {
+	--background: color-mix(in srgb, var(--card), white 9%);
+}
+
 [data-theme='cabinet'] :is([data-slot='card'], [data-slot='alert']) {
 	box-shadow: var(--elevation-1);
 }
 
-[data-theme='cabinet'] :is([data-slot='input'], [data-slot='textarea']) {
-	background: var(--card);
+[data-theme='cabinet']
+	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+	background: color-mix(in srgb, var(--card), white 25%);
 	box-shadow: var(--inset);
 }
 
@@ -249,12 +305,31 @@
 	color: var(--key-foreground);
 }
 
+/*
+ * A screen's text is written on a sheet of cream stock lying on the wood,
+ * its edges cut square, so it is never read off the grain. On it, a field is
+ * pressed into the paper and what is chosen is a lighter slip.
+ */
+[data-theme='cabinet'] [data-slot='panel'] {
+	border-radius: 2px;
+	box-shadow: var(--elevation-2);
+}
+
+@media (width < 40rem) {
+	[data-theme='cabinet'] [data-slot='app-bar'] {
+		padding-block: 0.5rem;
+	}
+}
+
 /* A button that is not the main action is a raised piece of paper. */
 [data-theme='cabinet'] main [data-slot='button'].border-border {
 	border-color: transparent;
 	background: var(--card);
-	color: var(--card-foreground);
 	box-shadow: var(--elevation-1);
+}
+
+[data-theme='cabinet'] main [data-slot='button'].border-border:not(.text-destructive) {
+	color: var(--card-foreground);
 }
 
 /*
@@ -639,6 +714,9 @@
 			[data-slot='dialog-content'],
 			[data-slot='sheet-content'],
 			[data-slot='dropdown-menu-content'],
+			[data-slot='select-content'],
+			[data-slot='panel'],
+			[data-slot='save-bar'],
 			[data-slot='popup'],
 			[data-slot='reader'],
 			[data-slot='reader-bar']
@@ -664,6 +742,9 @@
 			[data-slot='dialog-content'],
 			[data-slot='sheet-content'],
 			[data-slot='dropdown-menu-content'],
+			[data-slot='select-content'],
+			[data-slot='panel'],
+			[data-slot='save-bar'],
 			[data-slot='popup'],
 			[data-slot='reader'],
 			[data-slot='reader-bar']

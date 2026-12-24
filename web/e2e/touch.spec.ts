@@ -12,7 +12,13 @@ test.describe('on a touch screen', () => {
 			const small = await page.locator(controls).evaluateAll((elements) =>
 				elements
 					.filter((element) => element.checkVisibility())
-					.map((element) => ({ element, box: element.getBoundingClientRect() }))
+					.map((element) => {
+						// A switch answers in the area around it, larger than what it draws.
+						const area = getComputedStyle(element, '::after');
+						return element.matches('[role="switch"]')
+							? { element, box: { width: parseFloat(area.width), height: parseFloat(area.height) } }
+							: { element, box: element.getBoundingClientRect() };
+					})
 					.filter(({ box }) => box.width > 0 && (box.width < 43.5 || box.height < 43.5))
 					.map(
 						({ element, box }) =>

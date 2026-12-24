@@ -50,13 +50,7 @@
 	let creating = $state(false);
 </script>
 
-<section class="grid gap-3 border-t pt-6" aria-labelledby="document-shelves">
-	<div class="flex items-center justify-between gap-3">
-		<h2 id="document-shelves" class="text-lg font-medium">{m.shelves()}</h2>
-		<Button variant="outline" size="sm" onclick={() => (creating = true)}>
-			<Plus />{m.shelf_new()}
-		</Button>
-	</div>
+<div class="grid gap-4">
 	{#if searchable}
 		<Input
 			type="search"
@@ -106,12 +100,15 @@
 			{/if}
 		</p>
 	{/if}
+	<Button variant="outline" size="sm" class="justify-self-start" onclick={() => (creating = true)}>
+		<Plus />{m.shelf_new()}
+	</Button>
 	{#if change.error}
 		<Alert.Root variant="destructive">
 			<Alert.Description>{describe(change.error, instance)}</Alert.Description>
 		</Alert.Root>
 	{/if}
-</section>
+</div>
 
 <ShelfForm
 	bind:open={creating}

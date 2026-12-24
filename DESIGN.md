@@ -45,6 +45,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R28.** A physical object appears only where it explains the function (shelf, folder, trash), never as an ornament.
 - **R29.** Shapes come from real reading objects: spine, bookmark, library card, sticky note.
 - **R30.** Use a reader's words (shelf, bookmark, note), never the system's internal terms.
+- **R109.** No text is written straight on a theme's background: it sits on something the theme's world would write on, such as a sheet, a card or a paper label.
 - **R31.** When a theme changes much in a release, offer a way back to the previous one for a while.
 
 ## Depth and shadow
@@ -114,6 +115,8 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R84.** A button lights up on touch and acts only on release, with an extra margin around it; dragging off it cancels, and gestures that delete act only on release.
 - **R85.** The space between clickable elements fits the focus ring, and groups are set further apart than the items of one group.
 - **R86.** An unavailable action is dimmed, not hidden, unless the administrator turned it off.
+- **R110.** A setting's control touches the text that names it, above it or beside it, on every width of screen; room to spare holds more settings side by side, never a gap between a text and its control.
+- **R111.** A choice among a few options that need explaining is a menu whose list explains each one, and the explanation of the chosen one stays in sight. The way to save a long form follows the user down the screen.
 
 ## Accessibility
 

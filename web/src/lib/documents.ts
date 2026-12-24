@@ -1,9 +1,21 @@
-import { ApiError, api } from '#lib/api/client.js';
+import { ApiError, api, bodyOf } from '#lib/api/client.js';
+import { documentQuery, queryClient } from '#lib/api/queries.js';
 import type { components } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 
 export type Document = components['schemas']['DocumentDto'];
+
+export type DocumentChanges = Omit<components['schemas']['UpdateDocumentRequestBody'], '$schema'>;
+
+export async function updateDocument(documentId: string, body: DocumentChanges): Promise<Document> {
+	const saved = await bodyOf(
+		api.PATCH('/documents/{document_id}', { params: { path: { document_id: documentId } }, body })
+	);
+	queryClient.setQueryData(documentQuery(documentId).queryKey, saved);
+	queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+	return saved;
+}
 
 /** Removes a document from the library; everyone's annotations on it are kept. */
 export async function removeDocument(documentId: string) {

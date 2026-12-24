@@ -842,12 +842,12 @@
 	{/if}
 	<header
 		data-slot="reader-bar"
-		class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
+		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			href={documentPage}
 			onclick={leave}
 			aria-label={m.reader_back()}
@@ -869,7 +869,7 @@
 				<Button
 					{...hint}
 					variant="ghost"
-					size="icon"
+					size="icon-sm"
 					aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
 					aria-pressed={bookmarksShown.length > 0}
 					aria-keyshortcuts={ariaKeys('bookmark')}
@@ -889,7 +889,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.annotations()}
 								aria-keyshortcuts={ariaKeys('annotations')}
 							>
@@ -987,7 +987,7 @@
 		<Popover.Root bind:open={readingOpen}>
 			<Popover.Trigger disabled={!reading.data}>
 				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.your_reading()}>
+					<Button {...props} variant="ghost" size="icon-sm" aria-label={m.your_reading()}>
 						<BookOpenCheck />
 					</Button>
 				{/snippet}
@@ -1010,7 +1010,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.reader_contents()}
 								aria-keyshortcuts={ariaKeys('contents')}
 							>
@@ -1040,7 +1040,7 @@
 					{...hint}
 					id="reader-interface"
 					variant="ghost"
-					size="icon"
+					size="icon-sm"
 					aria-label={m.reader_hide_interface()}
 					aria-keyshortcuts={ariaKeys('interface')}
 					onclick={() => hideInterface()}
@@ -1058,7 +1058,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.reader_settings()}
 								aria-keyshortcuts={ariaKeys('profiles')}
 							>
@@ -1284,12 +1284,12 @@
 
 	<footer
 		data-slot="reader-bar"
-		class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			onclick={() => reader?.previous()}
 			aria-label={m.reader_previous_page()}
 		>
@@ -1309,7 +1309,7 @@
 		<span class="w-10 text-right text-sm text-current/80 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			onclick={() => reader?.next()}
 			aria-label={m.reader_next_page()}
 		>

@@ -8,7 +8,7 @@ const clarice = { username: 'clarice', password: 'a-hora-da-estrela-1977' };
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
 
-const baseURL = 'http://127.0.0.1:4180/api/v1/';
+const baseURL = `http://127.0.0.1:${process.env.LUM_E2E_PORT ?? 4180}/api/v1/`;
 let token = '';
 let profileId = '';
 
@@ -62,6 +62,45 @@ async function openBook(page: Page, unit = 'c1', profile = profileId) {
 	await expect(book.locator('h1')).toBeVisible();
 	await page.locator('#book').focus();
 	return book;
+}
+
+for (const palette of ['paper', 'white', 'sepia', 'night'] as const) {
+	test(`the page takes the ${palette} palette's color, whatever the book paints itself`, async ({
+		page
+	}) => {
+		const context = await api();
+		const profile = await (
+			await context.post('users/me/reader-profiles', {
+				data: { name: `Página ${palette}`, palette }
+			})
+		).json();
+		await context.dispose();
+		const book = await openBook(page, 'c1', profile.id);
+		// As Project Gutenberg's books do, unlayered and with their own wrapper.
+		await book.locator('body').evaluate((body) => {
+			const style = document.createElement('style');
+			style.textContent = 'html, body, body > * { background: white; color: black; }';
+			document.head.append(style);
+			const wrapper = document.createElement('div');
+			wrapper.append(...body.childNodes);
+			body.append(wrapper);
+		});
+		const painted = await book.locator('html').evaluate((html) =>
+			[html, document.body, document.body.firstElementChild!].map((element) => ({
+				background: getComputedStyle(element).backgroundColor,
+				color: getComputedStyle(element).color
+			}))
+		);
+		const paper = await page
+			.locator('[data-slot="book"]')
+			.evaluate((element) => getComputedStyle(element).backgroundColor);
+		expect(painted.map(({ background }) => background)).toEqual([
+			paper,
+			'rgba(0, 0, 0, 0)',
+			'rgba(0, 0, 0, 0)'
+		]);
+		expect(new Set(painted.map(({ color }) => color)).size).toBe(1);
+	});
 }
 
 test('keeps the book semantics screen readers read', async ({ page }) => {

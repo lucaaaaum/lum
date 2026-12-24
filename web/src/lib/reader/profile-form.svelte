@@ -11,7 +11,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
-	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import StepperField from '#lib/components/stepper-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
@@ -353,10 +353,10 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{/if}
 		</div>
 		<div class="grid gap-2">
-			<ChoiceField
+			<SelectField
 				bind:value={draft.typeface}
-				name="profile-typeface"
-				legend={m.reader_typeface()}
+				id="profile-typeface-{advanced ? 'advanced' : 'simple'}"
+				label={m.reader_typeface()}
 				options={typefaceOptions}
 			/>
 			{#if profile?.typeface.customized}{@render restoreButton('typeface')}{/if}
@@ -428,10 +428,10 @@ level holds every setting, those included, so nothing is hidden there. -->
 				</div>
 			</fieldset>
 			<div class="grid gap-2">
-				<ChoiceField
+				<SelectField
 					bind:value={draft.text_align}
-					name="profile-text-align"
-					legend={m.reader_text_align()}
+					id="profile-text-align"
+					label={m.reader_text_align()}
 					options={alignOptions}
 				/>
 				{#if profile?.text_align.customized}{@render restoreButton('text_align')}{/if}
@@ -450,10 +450,10 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{@render sampleText()}
 			{#if draft.flow === 'paged'}
 				<div class="grid gap-2">
-					<ChoiceField
+					<SelectField
 						bind:value={draft.wheel_paging}
-						name="profile-wheel-paging"
-						legend={m.reader_wheel_paging()}
+						id="profile-wheel-paging"
+						label={m.reader_wheel_paging()}
 						description={m.reader_wheel_paging_hint()}
 						options={wheelOptions}
 					/>

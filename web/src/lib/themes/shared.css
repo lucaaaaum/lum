@@ -76,6 +76,7 @@
 		[data-slot='popover-content'],
 		[data-slot='dialog-content'],
 		[data-slot='sheet-content'],
+		[data-slot='select-content'],
 		[data-slot='popup']
 	) {
 	box-shadow: var(--elevation-3);

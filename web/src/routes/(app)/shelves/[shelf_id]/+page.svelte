@@ -15,6 +15,7 @@
 	} from '#lib/api/queries.js';
 	import DocumentGrid from '#lib/components/document-grid.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import ShelfDocumentPicker from '#lib/components/shelf-document-picker.svelte';
 	import ShelfForm from '#lib/components/shelf-form.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -65,6 +66,7 @@
 <div class="grid gap-6">
 	<a
 		href={resolve('/(app)/shelves')}
+		data-slot="plate"
 		class="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ChevronLeft class="size-4" aria-hidden="true" />{m.shelves()}
@@ -78,34 +80,36 @@
 		</Alert.Root>
 	{:else if shelf.data}
 		{@const shown = shelf.data}
-		<header class="flex flex-wrap items-start justify-between gap-4">
-			<div class="grid min-w-0 gap-1">
-				<h1 class="text-2xl font-semibold break-words">{shown.name}</h1>
-				{#if shown.description}
-					<p class="break-words whitespace-pre-line text-muted-foreground">{shown.description}</p>
-				{/if}
-				<p class="text-sm text-muted-foreground">
-					{shown.instance
-						? m.shelf_instance()
-						: shown.visibility === 'private'
-							? m.visibility_private()
-							: m.visibility_public()} · {documentCountOf(shown)}
-				</p>
-			</div>
-			{#if shown.can_edit}
-				<div class="flex flex-wrap items-center gap-2">
-					<Button size="sm" onclick={() => (choosing = true)}>
-						<ListPlus />{m.shelf_add_documents()}
-					</Button>
-					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
-						<Pencil />{m.shelf_edit()}
-					</Button>
-					<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
-						<Trash2 />{m.delete()}
-					</Button>
+		<Panel>
+			<header class="flex flex-wrap items-start justify-between gap-4">
+				<div class="grid min-w-0 gap-1">
+					<h1 class="text-2xl font-semibold break-words">{shown.name}</h1>
+					{#if shown.description}
+						<p class="break-words whitespace-pre-line text-muted-foreground">{shown.description}</p>
+					{/if}
+					<p class="text-sm text-muted-foreground">
+						{shown.instance
+							? m.shelf_instance()
+							: shown.visibility === 'private'
+								? m.visibility_private()
+								: m.visibility_public()} · {documentCountOf(shown)}
+					</p>
 				</div>
-			{/if}
-		</header>
+				{#if shown.can_edit}
+					<div class="flex flex-wrap items-center gap-2">
+						<Button size="sm" onclick={() => (choosing = true)}>
+							<ListPlus />{m.shelf_add_documents()}
+						</Button>
+						<Button variant="outline" size="sm" onclick={() => (editing = true)}>
+							<Pencil />{m.shelf_edit()}
+						</Button>
+						<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
+							<Trash2 />{m.delete()}
+						</Button>
+					</div>
+				{/if}
+			</header>
+		</Panel>
 
 		{#if documents.error}
 			<Alert.Root variant="destructive">
@@ -113,7 +117,8 @@
 			</Alert.Root>
 		{:else if documents.data && total === 0}
 			<div
-				class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+				data-slot="panel"
+				class="flex flex-col items-center gap-3 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 			>
 				<p>{shown.can_edit ? m.shelf_empty_yours() : m.shelf_empty()}</p>
 				{#if shown.can_edit}
