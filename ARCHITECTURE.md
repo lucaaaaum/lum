@@ -535,6 +535,12 @@ The System domain holds the instance settings the administrator may change while
 
 - [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457): The `409` and `422` bodies.
 
+## Desktop app
+
+`desktop/` is the desktop app for Linux, a shell in [Tauri 2](https://tauri.app) (Rust) whose window, drawn by WebKitGTK, opens the interface that a lum serves. The interface is never rebuilt or bundled for the app, so it is always the same version and the same origin as the API it calls: no CORS, and every server works with the app as it is. The cost is that nothing shows while the server cannot be reached.
+
+The pages of a server get no access to Tauri's commands, which would reach the computer.
+
 ## Startup Routine
 
 The startup routine is responsible for initializing the application and its dependencies. `main` only hands the process's environment, file reader and context to `run`, which performs the following steps and returns the error that stops any of them, for `main` to log before exiting with a failure:

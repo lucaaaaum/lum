@@ -491,13 +491,18 @@
 
 ### Desktop and mobile apps
 
-- [ ] Desktop apps (Windows, macOS, Linux) with Tauri 2, sharing the web interface.
+- [ ] Desktop app for Linux with Tauri 2, sharing the web interface.
+- [ ] Desktop app for Windows, with an installer built with kita.
+- [ ] Desktop app for macOS.
 - [ ] lum as the desktop app's sidecar: a local library with no server to set up.
 - [ ] Local mode for the sidecar: listening only on the computer, with no sign-up.
 - [ ] Android and iOS apps with Tauri 2, as clients.
 - [ ] Choosing among several saved servers in the apps.
 - [ ] CORS for the apps' origins, and further allowed origins as a setting.
 - [ ] Choosing another server from the browser too.
+- [ ] The interface bundled in the desktop app, so it opens without reaching the server.
+- [ ] Offline mode in the desktop app: books kept on the computer, read and annotated without a connection.
+- [ ] Reading positions, annotations and other changes made offline saved on the computer and sent on their own once the server is reachable again.
 - [ ] Offline reading on mobile, once Readium LCP exists.
 - [ ] Builds and signing of the apps in CI.
 
