@@ -431,3 +431,56 @@
 		border-color: Highlight;
 	}
 }
+
+/* A typeface is a printer's specimen card; the one chosen stands out of the row (R117, R118). */
+[data-slot='specimen'] {
+	border: 1px solid var(--border);
+	background: var(--card);
+	color: var(--card-foreground);
+}
+
+[data-slot='specimen'][data-chosen] {
+	border-color: var(--foreground);
+	box-shadow: var(--elevation-2, 0 0 0 1px var(--foreground));
+	translate: 0 -2px;
+}
+
+[data-slot='specimen']:has(input:focus-visible) {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+/* The line length is set on a printer's ruler, with a tick every five characters. */
+[data-slot='ruler'] {
+	appearance: none;
+	height: 1.25rem;
+	border-radius: 2px;
+	background:
+		repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc(100% / 20)) bottom /
+			100% 40% no-repeat,
+		color-mix(in srgb, var(--background), var(--foreground) 6%);
+	color: color-mix(in srgb, var(--foreground) 55%, transparent);
+	border: 1px solid var(--border);
+}
+
+[data-slot='ruler']::-webkit-slider-thumb {
+	appearance: none;
+	width: 6px;
+	height: 1.5rem;
+	border-radius: 1px;
+	background: var(--foreground);
+}
+
+[data-slot='ruler']::-moz-range-thumb {
+	width: 6px;
+	height: 1.5rem;
+	border: 0;
+	border-radius: 1px;
+	background: var(--foreground);
+}
+
+@media (forced-colors: active) {
+	[data-slot='specimen'][data-chosen] {
+		border: 2px solid Highlight;
+	}
+}
