@@ -562,3 +562,12 @@ html {
 ::view-transition-new(root) {
 	animation: none;
 }
+
+/* A cover on one of the two screens alone has nowhere to move to. */
+::view-transition-old(*):only-child {
+	display: none;
+}
+
+::view-transition-new(*):only-child {
+	animation: none;
+}

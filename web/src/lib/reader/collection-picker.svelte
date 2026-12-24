@@ -54,6 +54,23 @@
 		search.typed !== '' || (found.data?.total_count ?? 0) > (found.data?.items?.length ?? 0)
 	);
 
+	// Pressing a pan moves it between the chosen and the others, which draws it
+	// anew: focus goes with it, so the keyboard stays where it was.
+	let held: string | undefined;
+
+	function press(collection: PickedCollection) {
+		held = collection.id;
+		onpick(collection);
+	}
+
+	function keepFocus(id: string) {
+		return (pan: HTMLButtonElement) => {
+			if (held === id && document.activeElement === document.body) {
+				pan.focus();
+			}
+		};
+	}
+
 	const settings = createQuery(mySettingsQuery);
 
 	let creating = $state(false);
@@ -106,7 +123,8 @@
 		class="flex w-[4.5rem] flex-col items-center gap-1 rounded-md p-0.5 text-xs disabled:opacity-50"
 		aria-pressed={pressed}
 		{disabled}
-		onclick={() => onpick(collection)}
+		onclick={() => press(collection)}
+		{@attach keepFocus(collection.id)}
 	>
 		<span
 			data-well

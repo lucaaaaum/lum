@@ -384,6 +384,16 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 			// The same mark in every theme: ink, and a line only for a group more (R113).
 			expect(underlined).toBe(false);
 			expect(await axeViolations(page)).toEqual([]);
+
+			await page.keyboard.press('e');
+			await page.keyboard.press(' ');
+			const taken = '[data-slot="case-cavity"][data-empty]';
+			await expect(page.locator(taken)).toBeVisible();
+			expect(
+				await textContrast(page, taken, taken),
+				`tool in hand in ${scheme}`
+			).toBeGreaterThanOrEqual(4.5);
+			await page.keyboard.press('Escape');
 		}
 		await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);
 		await context.delete(`users/me/reader-profiles/${ownPalettes.dark}`);
@@ -409,4 +419,61 @@ test('the annotation case opens with its key, holds a tool and puts it back with
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: en.case_put_back })).toBeHidden();
 	expect(await axeViolations(page)).toEqual([]);
+});
+
+test('the annotation case keeps focus on the group pressed, and Escape then shuts it', async ({
+	page
+}) => {
+	await openBook(page);
+	await page.keyboard.press('e');
+	const toolbar = page.getByRole('toolbar', { name: en.case });
+	await page.keyboard.press(' ');
+	const group = toolbar.getByRole('button', { name: 'Personagens' });
+	for (const pressed of ['true', 'false', 'true']) {
+		await group.press('Enter');
+		await expect(group).toHaveAttribute('aria-pressed', pressed);
+		await expect(group).toBeFocused();
+	}
+	await page.keyboard.press('Escape');
+	await expect(toolbar).toBeHidden();
+	await expect(page.getByRole('button', { name: en.case_put_back })).toBeVisible();
+});
+
+test('the notebook names each group once, and unfolds the search to combine them', async ({
+	page
+}) => {
+	const context = await api();
+	const { documentId } = created();
+	const irony = await (
+		await context.post('users/me/annotation-collections', {
+			data: { name: 'Ironia', color: '#4fc3f7' }
+		})
+	).json();
+	const highlight = await (
+		await context.post(`documents/${documentId}/annotations`, {
+			data: {
+				motivation: 'highlighting',
+				target: { unit_id: 'c1', exact: 'nomes feios', progression: 0.7, total_progression: 0.2 },
+				collection_ids: [irony.id]
+			}
+		})
+	).json();
+	await openBook(page);
+	await page.keyboard.press('a');
+	const panel = page.getByRole('dialog', { name: en.annotations });
+	await expect(panel.getByRole('radio', { name: 'Ironia' })).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Ironia', exact: true })).toBeHidden();
+
+	await panel.getByText(en.notebook_more_groups).click();
+	await panel.getByRole('button', { name: 'Ironia', exact: true }).click();
+	await expect(panel.getByRole('radio', { name: 'Ironia' })).toBeChecked();
+	await panel.getByRole('button', { name: 'Personagens', exact: true }).click();
+	await expect(panel.getByRole('radio', { checked: true })).toHaveCount(0);
+	await expect(panel.getByText('nomes feios')).toBeVisible();
+	await expect(panel.getByText('Cumprimentou-me, sentou-se ao pé de mim')).toBeVisible();
+	expect(await axeViolations(page)).toEqual([]);
+
+	await context.delete(`documents/${documentId}/annotations/${highlight.id}`);
+	await context.delete(`users/me/annotation-collections/${irony.id}`);
+	await context.dispose();
 });

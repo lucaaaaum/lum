@@ -788,5 +788,6 @@
 	"highlight_erased": "Highlight erased",
 	"shortcut_case": "Open the annotation case",
 	"notebook_tabs": "Groups of the notebook",
-	"notebook_all": "All"
+	"notebook_all": "All",
+	"notebook_more_groups": "Find or combine groups"
 }

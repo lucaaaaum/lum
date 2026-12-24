@@ -299,3 +299,50 @@ test.describe('reader bench', () => {
 		}
 	}
 });
+
+test.describe('a cover', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const [answer, delay, moves] of [
+		['soon', 100, true],
+		['late', 1500, false]
+	] as const) {
+		test(`${moves ? 'moves' : 'stays'} when lum answers ${answer}`, async ({ page }) => {
+			const { documentId } = created();
+			await page.route(`**/api/v1/documents/${documentId}`, async (route) => {
+				await new Promise((resolve) => setTimeout(resolve, delay));
+				await route.continue();
+			});
+			await page.addInitScript(() => {
+				const start = document.startViewTransition.bind(document);
+				document.startViewTransition = ((update: () => Promise<void>) => {
+					const transition = start(update);
+					void transition.ready.then(() => {
+						const pairs = document
+							.getAnimations()
+							.map(({ effect }) => (effect as KeyframeEffect).pseudoElement ?? '');
+						document.documentElement.dataset.moved = pairs
+							.filter((name) => name.startsWith('::view-transition-group(cover-'))
+							.join();
+					});
+					return transition;
+				}) as typeof document.startViewTransition;
+			});
+			await open(
+				page,
+				screens.signedIn.find(({ name }) => name === 'documents')!
+			);
+			await page.locator(`a[data-document][href*="${documentId}"]`).first().click();
+			await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+			const moved = page.locator('html');
+			if (moves) {
+				await expect(moved).toHaveAttribute(
+					'data-moved',
+					`::view-transition-group(cover-${documentId})`
+				);
+			} else {
+				await expect(moved).not.toHaveAttribute('data-moved');
+			}
+		});
+	}
+});
