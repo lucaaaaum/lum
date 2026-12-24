@@ -494,7 +494,7 @@
 - [ ] Desktop app for Linux with Tauri 2, sharing the web interface.
 - [ ] Desktop app for Windows, with an installer built with kita.
 - [ ] Desktop app for macOS.
-- [ ] lum as the desktop app's sidecar: a local library with no server to set up.
+- [x] lum as the desktop app's sidecar: a local library with no server to set up.
 - [x] Local mode for the sidecar: listening only on the computer, with no sign-up.
 - [ ] Settings about other users left out of the interface in local mode.
 - [ ] Android and iOS apps with Tauri 2, as clients.

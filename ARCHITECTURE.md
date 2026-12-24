@@ -540,7 +540,11 @@ The System domain holds the instance settings the administrator may change while
 
 `desktop/` is the desktop app for Linux, a shell in [Tauri 2](https://tauri.app) (Rust) whose window, drawn by WebKitGTK, opens the interface that a lum serves. The interface is never rebuilt or bundled for the app, so it is always the same version and the same origin as the API it calls: no CORS, and every server works with the app as it is. The cost is that nothing shows while the server cannot be reached.
 
-The pages of a server get no access to Tauri's commands, which would reach the computer.
+Started without an address, the app opens the library kept on this computer. It runs the `lum` installed beside it in local mode (see *Auth*), listening on a loopback port, and gives it, at each start, new secrets, the app's own `lum.toml` and the directories the system sets aside for the app: the database and the books under its data directory (`~/.local/share/io.github.lucaaaaum.lum`), its log under `logs` there. The interface keeps what belongs to the device by address, so the port stays the same between starts while no other program takes it.
+
+lum ends with the app: it stops when its stdin closes, which happens even if the app crashes, and finishes its jobs on its own while the window is already gone. Starting the app again shows the window already open, since two of them would run two lums over one library.
+
+The pages of a server, the local one's included, get no access to Tauri's commands, which would reach the computer: only the shell's own page has them.
 
 ## Startup Routine
 
