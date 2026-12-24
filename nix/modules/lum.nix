@@ -207,6 +207,12 @@ in
               "forbidden"
               "owner_choice"
             ]) "Whether users may download the whole files they see. lum's default is `owner_choice`.";
+            identification = setting (types.enum [
+              "admin"
+              "owner"
+              "owner_choice"
+              "everyone"
+            ]) "Who may say by hand which book a document they see is. lum's default is `owner_choice`.";
           };
 
           reading = table "Readings." {

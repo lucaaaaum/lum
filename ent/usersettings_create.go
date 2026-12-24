@@ -87,6 +87,20 @@ func (_c *UserSettingsCreate) SetNillableDefaultDocumentDownloadable(v *bool) *U
 	return _c
 }
 
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (_c *UserSettingsCreate) SetDefaultDocumentOthersMayIdentify(v bool) *UserSettingsCreate {
+	_c.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	return _c
+}
+
+// SetNillableDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableDefaultDocumentOthersMayIdentify(v *bool) *UserSettingsCreate {
+	if v != nil {
+		_c.SetDefaultDocumentOthersMayIdentify(*v)
+	}
+	return _c
+}
+
 // SetProfileVisibility sets the "profile_visibility" field.
 func (_c *UserSettingsCreate) SetProfileVisibility(v sharing.Visibility) *UserSettingsCreate {
 	_c.mutation.SetProfileVisibility(v)
@@ -261,6 +275,20 @@ func (_c *UserSettingsCreate) SetNillableColorScheme(v *display.ColorScheme) *Us
 	return _c
 }
 
+// SetBookView sets the "book_view" field.
+func (_c *UserSettingsCreate) SetBookView(v display.BookView) *UserSettingsCreate {
+	_c.mutation.SetBookView(v)
+	return _c
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_c *UserSettingsCreate) SetNillableBookView(v *display.BookView) *UserSettingsCreate {
+	if v != nil {
+		_c.SetBookView(*v)
+	}
+	return _c
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_c *UserSettingsCreate) SetInterfaceLanguage(v string) *UserSettingsCreate {
 	_c.mutation.SetInterfaceLanguage(v)
@@ -345,6 +373,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultDefaultDocumentDownloadable
 		_c.mutation.SetDefaultDocumentDownloadable(v)
 	}
+	if _, ok := _c.mutation.DefaultDocumentOthersMayIdentify(); !ok {
+		v := usersettings.DefaultDefaultDocumentOthersMayIdentify
+		_c.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	}
 	if _, ok := _c.mutation.ProfileVisibility(); !ok {
 		v := usersettings.DefaultProfileVisibility
 		_c.mutation.SetProfileVisibility(v)
@@ -385,6 +417,10 @@ func (_c *UserSettingsCreate) defaults() {
 		v := usersettings.DefaultColorScheme
 		_c.mutation.SetColorScheme(v)
 	}
+	if _, ok := _c.mutation.BookView(); !ok {
+		v := usersettings.DefaultBookView
+		_c.mutation.SetBookView(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usersettings.DefaultID()
 		_c.mutation.SetID(v)
@@ -412,6 +448,9 @@ func (_c *UserSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.DefaultDocumentDownloadable(); !ok {
 		return &ValidationError{Name: "default_document_downloadable", err: errors.New(`ent: missing required field "UserSettings.default_document_downloadable"`)}
+	}
+	if _, ok := _c.mutation.DefaultDocumentOthersMayIdentify(); !ok {
+		return &ValidationError{Name: "default_document_others_may_identify", err: errors.New(`ent: missing required field "UserSettings.default_document_others_may_identify"`)}
 	}
 	if _, ok := _c.mutation.ProfileVisibility(); !ok {
 		return &ValidationError{Name: "profile_visibility", err: errors.New(`ent: missing required field "UserSettings.profile_visibility"`)}
@@ -493,6 +532,14 @@ func (_c *UserSettingsCreate) check() error {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.BookView(); !ok {
+		return &ValidationError{Name: "book_view", err: errors.New(`ent: missing required field "UserSettings.book_view"`)}
+	}
+	if v, ok := _c.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -552,6 +599,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
 		_node.DefaultDocumentDownloadable = value
 	}
+	if value, ok := _c.mutation.DefaultDocumentOthersMayIdentify(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentOthersMayIdentify, field.TypeBool, value)
+		_node.DefaultDocumentOthersMayIdentify = value
+	}
 	if value, ok := _c.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
 		_node.ProfileVisibility = value
@@ -603,6 +654,10 @@ func (_c *UserSettingsCreate) createSpec() (*UserSettings, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
 		_node.ColorScheme = value
+	}
+	if value, ok := _c.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
+		_node.BookView = value
 	}
 	if value, ok := _c.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

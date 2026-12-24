@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -178,6 +179,36 @@ func TestSeveralCollectionsMigrationKeepsEachHighlightInItsCollection(t *testing
 	}
 }
 
+func TestOwnerNoteMigrationKeepsWhatWasWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "lum.db")
+	migrateTo(t, path, 20261223221307)
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, statement := range []string{
+		"INSERT INTO files (id, created_at, updated_at, media_type, size, sha256, path) VALUES ('0193a000-0000-7000-8000-000000000001', '2026-01-01', '2026-01-01', 'application/pdf', 1, 'abc', 'abc.pdf')",
+		"INSERT INTO documents (id, created_at, updated_at, description, file_id) VALUES ('0193a000-0000-7000-8000-000000000002', '2026-01-01', '2026-01-01', 'Page 35 is missing', '0193a000-0000-7000-8000-000000000001')",
+	} {
+		if _, err := db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := Migrate(path); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+
+	var note string
+	if err := db.QueryRow("SELECT owner_note FROM documents").Scan(&note); err != nil {
+		t.Fatal(err)
+	}
+	if note != "Page 35 is missing" {
+		t.Errorf("owner_note = %q, want what the description held", note)
+	}
+}
+
 func migrateTo(t *testing.T, path string, version uint) {
 	t.Helper()
 	source, err := iofs.New(migrations, "migrations")
@@ -191,5 +222,26 @@ func migrateTo(t *testing.T, path string, version uint) {
 	defer migrator.Close()
 	if err := migrator.Migrate(version); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTheDatabaseGoesWhereItsPathSays(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "50% #1?.db")
+	if err := Migrate(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateJobs(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("SELECT 1 FROM users"); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Error(err)
 	}
 }

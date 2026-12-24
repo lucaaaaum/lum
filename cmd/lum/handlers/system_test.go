@@ -67,7 +67,7 @@ func TestEverySignedInUserSeesThePublicSettingsAlone(t *testing.T) {
 	got := decode[map[string]any](t, response)
 	want := map[string]any{
 		"auth":        map[string]any{"user_visibility": "public"},
-		"documents":   map[string]any{"download": "forbidden"},
+		"documents":   map[string]any{"download": "forbidden", "identification": "owner_choice"},
 		"reading":     map[string]any{"visibility": "user_choice"},
 		"annotations": map[string]any{"visibility": "user_choice"},
 		"reader":      map[string]any{"fetch_ahead": float64(10), "fetch_behind": float64(5)},
@@ -83,7 +83,7 @@ func TestChangedSettingsApplyAtOnce(t *testing.T) {
 	admin := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	download := "/documents/" + doc.Id + "/file/download"
 	expectStatus(t, api.Get(download, bentinho), http.StatusOK)
 

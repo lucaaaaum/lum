@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import ShelfDocumentChoices from '#lib/components/shelf-document-choices.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -22,7 +23,7 @@
 			<ShelfDocumentChoices {shelf} {instance} />
 		{/if}
 		<Dialog.Footer>
-			<Button onclick={() => (open = false)}>{m.done()}</Button>
+			<Button onclick={() => (open = false)}><SteadyLabel label={m.done()} /></Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

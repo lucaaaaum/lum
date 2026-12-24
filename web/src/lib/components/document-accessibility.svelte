@@ -5,6 +5,10 @@
 </script>
 
 <script lang="ts">
+	import { Accessibility as AccessibilityIcon } from '@lucide/svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	// What an edition says of its accessibility, in the order and words of
@@ -129,7 +133,7 @@
 
 {#snippet part(title: string, lines: string[])}
 	{#if lines.length > 0}
-		<div class="grid gap-1">
+		<div class="grid content-start gap-1">
 			<h3 class="text-sm font-medium">{title}</h3>
 			<ul class="grid gap-0.5 text-sm">
 				{#each lines as line (line)}
@@ -140,32 +144,43 @@
 	{/if}
 {/snippet}
 
-<section class="grid gap-4 border-t pt-6" aria-labelledby="accessibility">
-	<h2 id="accessibility" class="text-lg font-medium">{m.a11y_title()}</h2>
-	<div class="grid gap-4 sm:grid-cols-2">
-		{@render part(m.a11y_ways_of_reading(), waysOfReading)}
-		{@render part(m.a11y_conformance(), conformance)}
-		{@render part(m.a11y_navigation(), navigation)}
-		{@render part(m.a11y_rich_content(), richContent)}
-		{@render part(m.a11y_hazards(), hazardLines)}
-		{@render part(m.a11y_additional(), additional)}
-	</div>
-	{#if accessibility?.summary}
-		<div class="grid gap-1">
-			<h3 class="text-sm font-medium">{m.a11y_summary()}</h3>
-			<p class="text-sm">{accessibility.summary}</p>
+<Dialog.Root>
+	<Dialog.Trigger>
+		{#snippet child({ props })}
+			<Button {...props} data-slot="button" variant="outline">
+				<AccessibilityIcon aria-hidden="true" /><SteadyLabel label={m.a11y_title()} />
+			</Button>
+		{/snippet}
+	</Dialog.Trigger>
+	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+		<Dialog.Header>
+			<Dialog.Title class="text-lg font-semibold">{m.a11y_title()}</Dialog.Title>
+		</Dialog.Header>
+		<div class="grid gap-4 sm:grid-cols-2">
+			{@render part(m.a11y_ways_of_reading(), waysOfReading)}
+			{@render part(m.a11y_conformance(), conformance)}
+			{@render part(m.a11y_navigation(), navigation)}
+			{@render part(m.a11y_rich_content(), richContent)}
+			{@render part(m.a11y_hazards(), hazardLines)}
+			{@render part(m.a11y_additional(), additional)}
 		</div>
-	{/if}
-	{#if accessibility?.certifier_report}
-		<p class="text-sm">
-			<a
-				class="underline underline-offset-2"
-				href={accessibility.certifier_report}
-				rel="noopener noreferrer"
-				target="_blank"
-			>
-				{m.a11y_certifier_report()}
-			</a>
-		</p>
-	{/if}
-</section>
+		{#if accessibility?.summary}
+			<div class="grid gap-1">
+				<h3 class="text-sm font-medium">{m.a11y_summary()}</h3>
+				<p class="text-sm">{accessibility.summary}</p>
+			</div>
+		{/if}
+		{#if accessibility?.certifier_report}
+			<p class="text-sm">
+				<a
+					class="underline underline-offset-2"
+					href={accessibility.certifier_report}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					{m.a11y_certifier_report()}
+				</a>
+			</p>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

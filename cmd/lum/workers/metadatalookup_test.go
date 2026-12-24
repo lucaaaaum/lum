@@ -157,8 +157,8 @@ func TestWorkFillsInFromTheSourcesInOrder(t *testing.T) {
 	}
 
 	m = client.Manifestation.GetX(context.Background(), m.ID)
-	if m.Subtitle != "Romance" || m.Description != "A story about Capitu." {
-		t.Errorf("manifestation = %q / %q", m.Subtitle, m.Description)
+	if m.Subtitle != "Romance" || m.Description != "A story about Capitu." || m.DescriptionSource != "source1" {
+		t.Errorf("manifestation = %q / %q from %q", m.Subtitle, m.Description, m.DescriptionSource)
 	}
 	if first.queries[0] != (documents.MetadataQuery{ISBN: "9780000000002"}) {
 		t.Errorf("query = %+v, want only the ISBN", first.queries[0])

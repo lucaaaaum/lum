@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -47,14 +48,14 @@ const (
 )
 
 func main() {
-	if err := run(context.Background(), os.Getenv, os.ReadFile); err != nil {
+	if err := run(context.Background(), os.Getenv, os.ReadFile, os.Stdin); err != nil {
 		log.Fatal(err)
 	}
 }
 
 // run serves the API and runs the job queue until ctx ends or the process
-// receives SIGINT or SIGTERM, then lets open requests and running jobs finish.
-func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+// receives SIGINT or SIGTERM, or, in local mode, until stdin ends, then lets open requests and running jobs finish.
+func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error), stdin io.Reader) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -67,6 +68,10 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	log.SetLevel(cfg.LogLevel)
 	if cfg.File != "" {
 		log.Info("Read the configuration file", "path", cfg.File)
+	}
+
+	if cfg.LocalSecret != "" {
+		go stopWithParent(stdin, stop)
 	}
 
 	log.Info("Migrating the database...", "path", cfg.DBPath)
@@ -123,7 +128,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		return fmt.Errorf("failed to open the job queue's database connection: %w", err)
 	}
 	defer jobsPool.Close()
-	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), agentSources(), filesystemStorageService, configured)
+	jobs, err := startJobs(ctx, jobsPool, unitOfWorkManager, metadataSources(), agentSources(), filesystemStorageService, publicationFormats(), configured)
 	if err != nil {
 		return err
 	}
@@ -137,11 +142,15 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 		}
 	}
 
+	if _, err := jobs.Insert(ctx, workers.PageCountArgs{}, nil); err != nil {
+		return errors.Join(fmt.Errorf("failed to schedule the page count: %w", err), stopJobs(jobs))
+	}
+
 	log.Info("Setting up the handlers...")
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
-	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured).MapEndpoints(api)
+	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured, cfg.LocalSecret).MapEndpoints(api)
 	handlers.NewInvitationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter)).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter), workers.EnqueuePageCount(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)
@@ -150,13 +159,16 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewAnnotationCollectionsHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewAnnotationExportHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), buildVersion(), time.Now).MapEndpoints(api)
 	handlers.NewSystemHandler(unitOfWorkManager, configured, workers.EnqueueLibraryArrangement(inserter)).MapEndpoints(api)
-	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured).MapEndpoints(api)
+	handlers.NewServerHandler(unitOfWorkManager, buildVersion(), configured, cfg.LocalSecret != "").MapEndpoints(api)
 
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return errors.Join(fmt.Errorf("failed to listen on %s: %w", cfg.Addr, err), stopJobs(jobs))
 	}
 	server := &http.Server{Handler: mux}
+	if cfg.LocalSecret != "" {
+		server.Handler = handlers.OnlyFromThisComputer(mux)
+	}
 	served := make(chan error, 1)
 	go func() {
 		served <- server.Serve(listener)
@@ -172,6 +184,13 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	}
 }
 
+// stopWithParent ends lum with the program that started it in local mode,
+// even one that crashed: the pipe it held to lum's stdin closes with it.
+func stopWithParent(stdin io.Reader, stop func()) {
+	io.Copy(io.Discard, stdin)
+	stop()
+}
+
 // configuredSettings is what the defaults, the configuration file and the
 // environment give the settings the administrator may change, locking those
 // the file or the environment set.
@@ -182,16 +201,17 @@ func configuredSettings(cfg config.Config) system.Configured {
 	}
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:         cfg.InstanceName,
-			Registration:         cfg.Registration,
-			UserVisibility:       cfg.UserVisibility,
-			DocumentDownload:     cfg.DocumentDownload,
-			ReadingVisibility:    cfg.ReadingVisibility,
-			AnnotationVisibility: cfg.AnnotationVisibility,
-			Library:              documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
-			MetadataSources:      cfg.MetadataSources,
-			AgentSources:         cfg.AgentSources,
-			ReaderFetch:          cfg.ReaderFetch,
+			InstanceName:           cfg.InstanceName,
+			Registration:           cfg.Registration,
+			UserVisibility:         cfg.UserVisibility,
+			DocumentDownload:       cfg.DocumentDownload,
+			DocumentIdentification: cfg.DocumentIdentification,
+			ReadingVisibility:      cfg.ReadingVisibility,
+			AnnotationVisibility:   cfg.AnnotationVisibility,
+			Library:                documents.LibrarySettings{Layout: cfg.LibraryLayout, Template: cfg.LibraryTemplate},
+			MetadataSources:        cfg.MetadataSources,
+			AgentSources:           cfg.AgentSources,
+			ReaderFetch:            cfg.ReaderFetch,
 		},
 		Locked: locked,
 	}
@@ -209,6 +229,14 @@ func publicationFormats() map[string]documents.PublicationFormat {
 // which ones a lookup asks.
 func metadataSources() map[documents.MetadataSourceName]documents.MetadataSource {
 	return map[documents.MetadataSourceName]documents.MetadataSource{
+		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
+	}
+}
+
+// publicationFinders builds the sources a person may search to identify a
+// document; the settings in force pick which ones they may ask.
+func publicationFinders() map[documents.MetadataSourceName]documents.PublicationFinder {
+	return map[documents.MetadataSourceName]documents.PublicationFinder{
 		documents.MetadataSourceOpenLibrary: openlibrary.New("https://openlibrary.org", &http.Client{Timeout: sourceTimeout}, "lum/"+buildVersion()),
 	}
 }
@@ -232,12 +260,12 @@ func userAgent() string {
 // those the interface is translated to.
 var profileLanguages = []string{"en", "pt"}
 
-// startJobs runs the library arrangement and the metadata lookups. River runs
+// startJobs runs the library arrangement, the metadata lookups and the page counts. River runs
 // on a pool of its own with a single connection, as its SQLite driver advises:
 // River's internal work runs in parallel, which SQLite only serializes, and
 // the API's pool keeps serving requests meanwhile. The jobs outlive ctx, so
 // that stopping lum lets the running ones finish instead of cancelling them.
-func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, profiles map[catalog.AgentSourceName]catalog.AgentSource, storage documents.StorageService, configured system.Configured) (*river.Client[*sql.Tx], error) {
+func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager, sources map[documents.MetadataSourceName]documents.MetadataSource, profiles map[catalog.AgentSourceName]catalog.AgentSource, storage documents.StorageService, formats map[string]documents.PublicationFormat, configured system.Configured) (*river.Client[*sql.Tx], error) {
 	pool.SetMaxOpenConns(1)
 
 	riverWorkers := river.NewWorkers()
@@ -250,9 +278,13 @@ func startJobs(ctx context.Context, pool *sql.DB, unitOfWorkManager *uow.Manager
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewAgentProfileLookupWorker(unitOfWorkManager, profiles, configured, profileLanguages)); err != nil {
 		return nil, fmt.Errorf("failed to register the agent profile lookup worker: %w", err)
 	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewPageCountWorker(unitOfWorkManager, storage, formats)); err != nil {
+		return nil, fmt.Errorf("failed to register the page count worker: %w", err)
+	}
 	queues := map[string]river.QueueConfig{
 		workers.QueueLibrary:  {MaxWorkers: 1},
 		workers.QueueMetadata: {MaxWorkers: 1},
+		workers.QueuePages:    {MaxWorkers: 1},
 	}
 	client, err := river.NewClient(riversqlite.New(pool), &river.Config{
 		Queues:          queues,

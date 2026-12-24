@@ -37,6 +37,8 @@
 	--brass: #b8964a;
 	--pull: linear-gradient(180deg, #e2dfd5, #9c998f);
 	--font-interface: 'IBM Plex Sans', system-ui, sans-serif;
+	--interface-adjust: 0.5487;
+	--catalog-adjust: 0.4213;
 	--font-title: 'Literata Variable', Georgia, serif;
 	--font-catalog: 'IBM Plex Mono', ui-monospace, monospace;
 	--elevation-1: 0 1px 1px rgb(60 62 50 / 0.25), 0 3px 6px rgb(60 62 50 / 0.16);
@@ -105,7 +107,7 @@
 }
 
 [data-theme='desk'] [data-slot='app-bar'] {
-	border-bottom: 0;
+	border-bottom-color: transparent;
 }
 
 [data-theme='desk'] [data-slot='app-bar'] nav a {
@@ -121,17 +123,36 @@
 	box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
 }
 
-/* On wider screens the tabs stand on the folder's edge. */
+/*
+ * On wider screens the tabs reach down to the folder's edge, without moving
+ * what is written on them.
+ */
 @media (width >= 40rem) {
-	[data-theme='desk'] [data-slot='app-bar'] nav {
-		align-self: flex-end;
-	}
 	[data-theme='desk'] [data-slot='app-bar'] nav a {
-		padding-block: 0.5rem 0.375rem;
+		position: relative;
+		isolation: isolate;
+		background: none;
+		box-shadow: none;
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 calc((2rem - var(--bar-height)) / 2);
+		z-index: -1;
+		border-radius: 0.5rem 0.5rem 0 0;
+		background: var(--tab);
+		box-shadow: inset 0 -6px 6px -4px rgb(40 40 30 / 0.22);
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page']::before {
+		background: var(--background);
+		box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
 	}
 }
 
 [data-theme='desk'] [data-slot='app-main'] {
+	overflow-x: clip;
 	margin-bottom: 1rem;
 	border-radius: 0.625rem;
 	background: var(--background);
@@ -140,15 +161,31 @@
 
 /* A catalog card: white stock with the red rule across its head. */
 [data-theme='desk'] [data-slot='card'] {
-	border-top: 3px solid var(--card-edge);
-	box-shadow: var(--elevation-1);
+	border-top-color: var(--card-edge);
+	box-shadow:
+		inset 0 2px 0 var(--card-edge),
+		var(--elevation-1);
+}
+
+/* A screen's text is typed on a large card of the same stock, laid in the folder. */
+[data-theme='desk'] [data-slot='panel'] {
+	--background: color-mix(in srgb, var(--card), white 40%);
+	border-color: var(--card-edge) transparent transparent;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 2px 0 var(--card-edge),
+		var(--elevation-1);
+}
+
+:root[data-theme='desk'].dark [data-slot='panel'] {
+	--background: color-mix(in srgb, var(--card), white 9%);
 }
 
 [data-theme='desk'] [data-slot='alert'] {
 	box-shadow: var(--elevation-1);
 }
 
-[data-theme='desk'] :is([data-slot='input'], [data-slot='textarea']) {
+[data-theme='desk'] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
 	background: var(--card);
 	box-shadow: var(--inset);
 }
@@ -163,6 +200,7 @@
 	font-size: 1.25rem;
 	font-weight: 500;
 	transform: rotate(-3deg);
+	line-height: 1.5rem;
 }
 
 [data-theme='desk'] main :is(h1, h2) {
@@ -172,28 +210,28 @@
 /* Typed on the card that stands beside each book. */
 [data-theme='desk'] [data-slot='document-title'] {
 	font-family: var(--font-catalog);
-	font-size: 0.8125rem;
+	/* Its two lines are reserved, so it may run wider and stay legible. */
+	font-size-adjust: 0.47;
 	font-weight: 400;
 }
 
 /* A catalog card: white stock, a red rule under its head and faint blue lines. */
 [data-theme='desk'] [data-slot='sheet'] {
-	border: 0;
+	border-color: transparent;
 	border-radius: 0;
-	padding-top: 1.5rem;
 	background:
-		linear-gradient(transparent 1rem, var(--card-edge) 1rem calc(1rem + 1px), transparent 0),
+		linear-gradient(transparent 0.5rem, var(--card-edge) 0.5rem calc(0.5rem + 1px), transparent 0),
 		repeating-linear-gradient(transparent 0 calc(1.125rem - 1px), var(--card-rule) 0 1.125rem),
 		var(--card);
 	box-shadow: var(--elevation-1);
 	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
 }
 
 /* A shelf is a drawer of the card catalog: a metal front, a brass frame holding its label, and a pull. */
 [data-theme='desk'] [data-slot='shelf-card'] {
-	justify-items: center;
-	gap: 0.625rem;
-	padding: 0.625rem 1rem;
+	position: relative;
+	padding: 9px 7px 14px;
 	border: 0;
 	border-radius: 0.25rem;
 	background: var(--metal);
@@ -211,26 +249,29 @@
 
 [data-theme='desk'] [data-slot='shelf-label'] {
 	width: 100%;
-	padding: 0.375rem 0.5rem;
+	padding: 6px 8px 1px;
 	border: 2px solid var(--brass);
 	border-radius: 2px;
 	background: var(--card);
 	color: var(--card-foreground);
 	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
 	box-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
 }
 
 [data-theme='desk'] [data-slot='shelf-handle'] {
 	display: block;
+	position: absolute;
+	bottom: 4px;
+	left: calc(50% - 2.25rem);
 	width: 4.5rem;
-	height: 0.625rem;
+	height: 6px;
 	border-radius: 0.3125rem;
 	background: var(--pull);
 	box-shadow: 0 2px 2px rgb(0 0 0 / 0.3);
 }
 
 [data-theme='desk'] [data-slot='progress'] {
-	height: 0.375rem;
 	border-radius: 1px;
 	background: var(--secondary);
 	box-shadow: var(--inset);
@@ -246,16 +287,40 @@
 
 [data-theme='desk'] [data-slot='card-description'] {
 	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
+}
+
+/* A row of cards stands on a strip of folder board, the tabs' own stock, folded up under it. */
+:root[data-theme='desk'] {
+	--shelf-board: 0.375rem;
+	--shelf-top: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--tab), black 28%),
+		color-mix(in srgb, var(--tab), black 6%)
+	);
+}
+
+[data-theme='desk'] [data-slot='shelf-board'] {
+	background: linear-gradient(180deg, var(--tab), color-mix(in srgb, var(--tab), black 12%));
+	box-shadow: 0 2px 3px -1px rgb(40 40 30 / 0.35);
 }
 
 /*
  * In the reader the page stays calm (R22): only what a reader adds takes the
  * desk. A bookmark is a catalog card on a string, hanging in the margin, a
- * note a sticky note in a hand's writing, and a highlight a colored-pencil
- * line under the passage (reader.svelte) (R29, R36). Colors follow the
+ * note a sticky note in a hand's writing beside a colored-pencil stroke in
+ * the margin, and a highlight colored pencil's ink under the passage
+ * (reader.svelte) (R29, R113). Colors follow the
  * reader's palette, light or dark, not the system's.
  */
+/* To read, the folder is put aside and the book lies open on the felt of the desk. */
 [data-theme='desk'] [data-slot='reader'] {
+	--bench: #c6c9bb;
+	--bench-foreground: #26241d;
+	--page-shadow: 0 1px 1px rgb(60 62 50 / 0.3), 0 6px 14px rgb(60 62 50 / 0.25);
+	background-image:
+		repeating-linear-gradient(0deg, rgb(0 0 0 / 0.03) 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(90deg, rgb(0 0 0 / 0.03) 0 1px, transparent 1px 3px);
 	--sticky: #f2d763;
 	--sticky-text: #3d3415;
 	--sticky-label: #665619;
@@ -273,6 +338,13 @@
 }
 
 [data-theme='desk'] [data-slot='reader'].dark {
+	--bench: #262825;
+	--bench-foreground: #ece6d6;
+	--page-shadow:
+		0 1px 1px rgb(0 0 0 / 0.5), 0 6px 14px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 240 220 / 0.06);
+	background-image:
+		repeating-linear-gradient(0deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 3px);
 	--sticky: #6b5d2a;
 	--sticky-text: #f5ecd0;
 	--sticky-label: #ddd0a2;
@@ -291,25 +363,40 @@
 [data-theme='desk'] [data-slot='bookmark'] [data-tag] {
 	display: block;
 	position: relative;
-	width: 34px;
-	height: 70px;
+	width: 28px;
+	height: 100%;
 }
 
+/* A string as long as the ribbon of the other themes, the card at its end. */
 [data-theme='desk'] [data-slot='bookmark'] svg {
+	display: none;
+}
+
+[data-theme='desk'] [data-slot='bookmark']:not([data-tip]) [data-tag]::before {
+	content: '';
 	position: absolute;
-	inset: 0 auto auto 0;
-	stroke: var(--string);
+	top: 0;
+	left: 13px;
+	width: 1.5px;
+	height: calc(100% - 46px);
+	background: var(--string);
 }
 
 [data-theme='desk'] [data-slot='bookmark'] [data-card] {
 	position: absolute;
-	top: 20px;
-	left: 3px;
+	bottom: 0;
+	left: 0;
 	width: 28px;
 	height: 50px;
 	border-radius: 4px 4px 0 0;
 	background: var(--card-stock);
 	box-shadow: var(--elevation-1);
+}
+
+/* At the head, a bookmark elsewhere shows only the top of its card, the string tucked in. */
+[data-theme='desk'] [data-slot='bookmark'][data-tip] [data-card] {
+	height: 100%;
+	border-radius: 0 0 3px 3px;
 }
 
 [data-theme='desk'] [data-slot='bookmark'] [data-hole] {
@@ -332,6 +419,13 @@
 	rotate: -1.5deg;
 }
 
+/* The line in the margin is a colored pencil's stroke, a little heavier and drawn by hand. */
+[data-theme='desk'] [data-slot='margin-line'] {
+	--line-weight: 2.5px;
+	border-radius: 2px;
+	rotate: 0.6deg;
+}
+
 [data-theme='desk'] [data-slot='margin-note-paper'] {
 	border: 0;
 	border-radius: 0;
@@ -345,6 +439,7 @@
 [data-theme='desk'] [data-slot='margin-note-group'] {
 	display: block;
 	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
 	font-size: 0.6875rem;
 	color: var(--sticky-label);
 }
@@ -371,4 +466,123 @@
 		border: 1px solid CanvasText;
 		clip-path: none;
 	}
+}
+
+/* The owner's note is a sticky note, written by hand, its corner cut by the fold. */
+[data-theme='desk'] {
+	--slip: #f7e27a;
+	--slip-text: #3b3208;
+	--slip-shadow: drop-shadow(0 2px 3px rgb(40 40 30 / 0.3))
+		drop-shadow(0 6px 8px rgb(40 40 30 / 0.18));
+}
+
+[data-theme='desk'].dark {
+	--slip: #6b5d2a;
+	--slip-text: #f5ecd0;
+	--slip-shadow: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5));
+}
+
+[data-theme='desk'] [data-slot='owner-note'] {
+	filter: var(--slip-shadow);
+}
+
+[data-theme='desk'] [data-slot='owner-note-paper'] {
+	--focus-ring: var(--slip-text);
+	border-color: transparent;
+	border-radius: 0;
+	background: var(--slip);
+	color: var(--slip-text);
+	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.125rem), calc(100% - 1.125rem) 100%, 0 100%);
+}
+
+[data-theme='desk'] [data-slot='owner-note-text'] {
+	font-family: 'Caveat', cursive;
+	font-weight: 500;
+	font-size-adjust: 0.5747;
+}
+
+/* On a phone the tabs stand along the foot of the desk, drawn down to the screen's edge. */
+@media (width < 40rem) and (height >= 24rem) {
+	[data-theme='desk'] [data-slot='app-nav'] {
+		border-top-color: transparent;
+		background-color: var(--desk);
+		background-image:
+			repeating-linear-gradient(0deg, var(--desk-weave) 0 1px, transparent 1px 3px),
+			repeating-linear-gradient(90deg, var(--desk-weave) 0 1px, transparent 1px 3px);
+		box-shadow: 0 -2px 6px rgb(40 40 30 / 0.25);
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a,
+	[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page'] {
+		position: relative;
+		isolation: isolate;
+		background: none;
+		box-shadow: none;
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a::before {
+		content: '';
+		position: absolute;
+		inset: 0 1px -0.5rem;
+		z-index: -1;
+		border-radius: 0.5rem 0.5rem 0 0;
+		background: var(--tab);
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page']::before {
+		background: var(--background);
+		box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
+	}
+}
+
+/* A pan is paint in a well stamped into the tin of a palette. */
+[data-theme='desk'] [data-slot='color-pan']:not([data-new]) [data-well] {
+	border-radius: 3px;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in srgb, var(--pan), black 28%),
+		inset 0 2px 2px rgb(0 0 0 / 0.25);
+}
+
+/* The case is a tin painted the filing cabinet's grey-green, its label in a brass frame. */
+[data-theme='desk'] [data-slot='case-panel'] {
+	background: var(--metal);
+	border: 2px solid color-mix(in srgb, var(--popover), black 35%);
+	border-radius: 6px;
+}
+
+[data-theme='desk'] [data-slot='case-lid'] {
+	background: var(--card-stock);
+	border: 2px solid var(--brass);
+	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
+	border-radius: 2px;
+}
+
+[data-theme='desk'] [data-slot='case-cavity'] {
+	background: rgb(0 0 0 / 0.1);
+}
+
+/* The palette of a selection is the same tin as the case. */
+[data-theme='desk'] [data-slot='palette'] {
+	background: var(--metal);
+	border: 2px solid color-mix(in srgb, var(--popover), black 35%);
+}
+
+[data-theme='desk']
+	:is([data-slot='palette'], [data-slot='case-panel'])
+	[data-slot='color-pan'][data-new] {
+	color: inherit;
+}
+
+/* The notebook is manila card: tabs of manila board, each annotation a catalog card. */
+[data-theme='desk'] [data-slot='notebook-tab'][aria-checked='true'],
+[data-theme='desk'] [data-slot='notebook-page'] {
+	background: var(--card-stock, var(--card));
+}
+
+[data-theme='desk'] [data-slot='annotation-card'] {
+	background:
+		linear-gradient(transparent 1.6rem, var(--card-rule) 1.6rem calc(1.6rem + 1px), transparent 0)
+			no-repeat,
+		var(--card);
 }

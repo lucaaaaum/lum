@@ -28,6 +28,7 @@
 	--action: #2b5482;
 	--action-foreground: #ffffff;
 	--font-interface: 'Atkinson Hyperlegible', system-ui, sans-serif;
+	--interface-adjust: 0.5362;
 	--font-title: 'Source Serif 4 Variable', Georgia, serif;
 	/* Shadows take the warm gray of the page, never black (R35). */
 	--elevation-1: 0 1px 1px rgb(80 74 64 / 0.12), 0 2px 5px rgb(80 74 64 / 0.1);
@@ -100,9 +101,22 @@
 	--key-pressed-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
 }
 
-/* The bar floats over the page as frosted glass, the one material of the navigation layer (R37). */
+/*
+ * The bar floats over the page as frosted glass, the one material of the
+ * navigation layer (R37), as wide as the page's content, so a wide window never
+ * leaves it an empty stretch on each side.
+ */
 [data-theme='paper'] [data-slot='app-bar'] {
-	margin: 0.75rem 0.75rem 0;
+	position: relative;
+	isolation: isolate;
+	border-color: transparent;
+}
+
+[data-theme='paper'] [data-slot='app-bar']::before {
+	content: '';
+	position: absolute;
+	inset: 0.25rem calc(50% - 32rem) 0;
+	z-index: -1;
 	border: 1px solid var(--glass-edge);
 	border-radius: calc(var(--radius) + 0.25rem);
 	background: var(--glass);
@@ -110,8 +124,17 @@
 	box-shadow: var(--elevation-2);
 }
 
+/* With no room beside the content the bar meets the window's edges, so what it holds keeps its margin. */
+@media (width < 66rem) {
+	[data-theme='paper'] [data-slot='app-bar']::before {
+		inset: 0;
+		border-width: 0 0 1px;
+		border-radius: 0 0 calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem);
+	}
+}
+
 @media (prefers-reduced-transparency: reduce) {
-	[data-theme='paper'] [data-slot='app-bar'] {
+	[data-theme='paper'] [data-slot='app-bar']::before {
 		background: var(--card);
 	}
 }
@@ -123,16 +146,24 @@
 }
 
 /* The navigation sits in a groove of the bar, and the screen shown is raised out of it. */
-[data-theme='paper'] [data-slot='app-bar'] nav {
-	gap: 2px;
-	padding: 3px;
-	border-radius: 0.625rem;
-	background: var(--track);
-	box-shadow: var(--inset);
+@media (width >= 40rem) {
+	[data-theme='paper'] [data-slot='app-bar'] nav {
+		position: relative;
+		isolation: isolate;
+	}
+
+	[data-theme='paper'] [data-slot='app-bar'] nav::before {
+		content: '';
+		position: absolute;
+		inset: -3px;
+		z-index: -1;
+		border-radius: 0.625rem;
+		background: var(--track);
+		box-shadow: var(--inset);
+	}
 }
 
 [data-theme='paper'] [data-slot='app-bar'] nav a {
-	padding: 0.375rem 0.875rem;
 	border-radius: 0.5rem;
 }
 
@@ -162,11 +193,21 @@
 	box-shadow: var(--elevation-1);
 }
 
-[data-theme='paper'] :is([data-slot='card'], [data-slot='sheet'], [data-slot='shelf-card']) {
+[data-theme='paper']
+	:is([data-slot='card'], [data-slot='panel'], [data-slot='sheet'], [data-slot='shelf-card']) {
 	border-color: transparent;
 	border-radius: var(--radius);
 	background: var(--card);
 	box-shadow: var(--elevation-1);
+}
+
+/* On a sheet, what is chosen is a lighter one still. */
+[data-theme='paper'] [data-slot='panel'] {
+	--background: #ffffff;
+}
+
+:root[data-theme='paper'].dark [data-slot='panel'] {
+	--background: #3a3b3f;
 }
 
 [data-theme='paper'] :is([data-slot='sheet'], [data-slot='shelf-card']):is(a:hover, :has(a:hover)) {
@@ -175,7 +216,6 @@
 }
 
 [data-theme='paper'] [data-slot='progress'] {
-	height: 0.5rem;
 	border-radius: 0.25rem;
 	background: var(--track);
 	box-shadow: var(--inset);
@@ -186,19 +226,56 @@
 	background: var(--progress);
 }
 
-[data-theme='paper'] :is([data-slot='input'], [data-slot='textarea']) {
+[data-theme='paper']
+	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
 	box-shadow: var(--inset);
 }
 
 /*
  * The reader keeps its page calm (R22): the text stays flat, and only what a
  * reader adds to it takes the theme. A bookmark is a thin ribbon in the
- * cover's color hanging in the margin, a note a paper bubble pointing at its
- * passage, whose shadow follows its point (R29, R36), and a highlight a soft
+ * cover's color hanging in the margin, a note a raised slip of paper beside
+ * a fine pen line along its passage (R29, R113), and a highlight a soft
  * marker (reader.svelte). Shadows take the page's light or dark, which the
  * reader's palette sets, not the system's.
  */
+/*
+ * The book lies on a plain table a shade darker than its paper, lifted off it
+ * by its shadow, falling straight down from the light above (R32, R33).
+ */
+:root[data-theme='paper'] {
+	--shelf-board: 0.375rem;
+	--shelf-top: linear-gradient(180deg, #d9d5cb, #f4f1ea);
+}
+
+:root[data-theme='paper'].dark {
+	--shelf-top: linear-gradient(180deg, #2b2925, #3d3a34);
+}
+
+/* The page's content is the case, and its shelves end where the bar above them does (R107). */
+[data-theme='paper'] [data-slot='app-main'] {
+	overflow-x: clip;
+}
+
+[data-theme='paper'] [data-slot='shelf-board'] {
+	background: linear-gradient(180deg, #fdfcf9, #e9e6df);
+	box-shadow:
+		0 1px 1px rgb(80 74 64 / 0.16),
+		0 4px 8px -2px rgb(80 74 64 / 0.18);
+}
+
+:root[data-theme='paper'].dark [data-slot='shelf-board'] {
+	background: linear-gradient(180deg, #4a4741, #393631);
+	box-shadow:
+		0 1px 1px rgb(0 0 0 / 0.4),
+		0 4px 8px -2px rgb(0 0 0 / 0.45);
+}
+
 [data-theme='paper'] [data-slot='reader'] {
+	--bench: color-mix(in srgb, var(--reader-background), var(--reader-text) 9%);
+	--page-shadow:
+		0 1px 2px rgb(80 74 64 / 0.16), 0 8px 18px rgb(80 74 64 / 0.14),
+		0 20px 40px rgb(80 74 64 / 0.08);
 	--note-shadow: drop-shadow(0 1px 1px rgb(80 74 64 / 0.18))
 		drop-shadow(0 6px 10px rgb(80 74 64 / 0.14));
 	--key: var(--reader-panel);
@@ -209,6 +286,9 @@
 }
 
 [data-theme='paper'] [data-slot='reader'].dark {
+	--bench: color-mix(in srgb, var(--reader-background), black 30%);
+	--page-shadow:
+		0 1px 2px rgb(0 0 0 / 0.5), 0 8px 18px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 240 220 / 0.06);
 	--note-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
 	--key: color-mix(in srgb, var(--reader-background), white 9%);
 	--key-hover: color-mix(in srgb, var(--reader-background), white 13%);
@@ -224,7 +304,7 @@
 [data-theme='paper'] [data-slot='bookmark'] [data-ribbon] {
 	display: block;
 	width: 12px;
-	height: 64px;
+	height: 100%;
 	background: var(--ribbon);
 	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
 }
@@ -247,22 +327,9 @@
 	line-height: 1.45;
 }
 
-/* The bubble's point, toward the column its passage is in. */
-[data-theme='paper'] [data-slot='margin-note']::before {
-	content: '';
-	position: absolute;
-	top: 22px;
-	border-block: 9px solid transparent;
-}
-
-[data-theme='paper'] [data-slot='margin-note'][data-side='right']::before {
-	left: -9px;
-	border-right: 10px solid var(--reader-panel);
-}
-
-[data-theme='paper'] [data-slot='margin-note'][data-side='left']::before {
-	right: -9px;
-	border-left: 10px solid var(--reader-panel);
+/* The line in the margin is drawn with a fine pen, in the group's ink. */
+[data-theme='paper'] [data-slot='margin-line'] {
+	--line-weight: 1.5px;
 }
 
 [data-theme='paper'] [data-slot='margin-note-group'] {
@@ -293,7 +360,55 @@
 	[data-theme='paper'] [data-slot='margin-note-paper'] {
 		border: 1px solid CanvasText;
 	}
-	[data-theme='paper'] [data-slot='margin-note']::before {
-		display: none;
+}
+
+/* The owner's note is a pale yellow slip stuck to the sheet. */
+[data-theme='paper'] {
+	--slip: #fbf0a8;
+	--slip-text: #3a3413;
+}
+
+[data-theme='paper'].dark {
+	--slip: #57502a;
+	--slip-text: #f6efcd;
+}
+
+[data-theme='paper'] [data-slot='owner-note-paper'] {
+	--focus-ring: var(--slip-text);
+	border-color: transparent;
+	border-radius: 2px 2px 10px;
+	background: var(--slip);
+	color: var(--slip-text);
+	box-shadow: var(--elevation-2);
+}
+
+/* On a phone the navigation is a second sheet of the same glass, its light falling upward onto the page's foot. */
+@media (width < 40rem) and (height >= 24rem) {
+	[data-theme='paper'] [data-slot='app-nav'] {
+		border-top-color: var(--glass-edge);
+		border-radius: calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem) 0 0;
+		background: var(--card);
+		box-shadow:
+			0 -1px 2px rgb(0 0 0 / 0.06),
+			0 -6px 16px rgb(0 0 0 / 0.1);
 	}
+}
+
+/* A pan is dry paint in a shallow well pressed into card. */
+[data-theme='paper'] [data-slot='color-pan']:not([data-new]) [data-well] {
+	border-radius: 7px;
+	box-shadow:
+		inset 0 2px 3px rgb(0 0 0 / 0.28),
+		inset 0 -1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* The case is a box of thick white card, its cavities pressed into the card. */
+[data-theme='paper'] [data-slot='case-panel'] {
+	border: 0;
+	box-shadow: var(--elevation-2);
+}
+
+[data-theme='paper'] [data-slot='case-lid'] {
+	box-shadow: var(--elevation-1);
+	background: var(--popover);
 }

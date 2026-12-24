@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -26,7 +27,7 @@ func TestTheInterfaceKnowsTheAPI(t *testing.T) {
 	getenv := configuredIn(t, t.TempDir(), fmt.Sprintf("[server]\naddr = %q\n[metadata]\nsources = []\n[library]\nlayout = \"flat\"\n", addr))
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan error, 1)
-	go func() { stopped <- run(ctx, getenv, os.ReadFile) }()
+	go func() { stopped <- run(ctx, getenv, os.ReadFile, strings.NewReader("")) }()
 	t.Cleanup(func() {
 		cancel()
 		<-stopped

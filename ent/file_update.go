@@ -64,6 +64,33 @@ func (_u *FileUpdate) SetNillableMediaType(v *string) *FileUpdate {
 	return _u
 }
 
+// SetPages sets the "pages" field.
+func (_u *FileUpdate) SetPages(v int) *FileUpdate {
+	_u.mutation.ResetPages()
+	_u.mutation.SetPages(v)
+	return _u
+}
+
+// SetNillablePages sets the "pages" field if the given value is not nil.
+func (_u *FileUpdate) SetNillablePages(v *int) *FileUpdate {
+	if v != nil {
+		_u.SetPages(*v)
+	}
+	return _u
+}
+
+// AddPages adds value to the "pages" field.
+func (_u *FileUpdate) AddPages(v int) *FileUpdate {
+	_u.mutation.AddPages(v)
+	return _u
+}
+
+// ClearPages clears the value of the "pages" field.
+func (_u *FileUpdate) ClearPages() *FileUpdate {
+	_u.mutation.ClearPages()
+	return _u
+}
+
 // AddDocumentIDs adds the "documents" edge to the Document entity by IDs.
 func (_u *FileUpdate) AddDocumentIDs(ids ...uuid.UUID) *FileUpdate {
 	_u.mutation.AddDocumentIDs(ids...)
@@ -153,6 +180,11 @@ func (_u *FileUpdate) check() error {
 			return &ValidationError{Name: "media_type", err: fmt.Errorf(`ent: validator failed for field "File.media_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Pages(); ok {
+		if err := file.PagesValidator(v); err != nil {
+			return &ValidationError{Name: "pages", err: fmt.Errorf(`ent: validator failed for field "File.pages": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -176,6 +208,15 @@ func (_u *FileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.MediaType(); ok {
 		_spec.SetField(file.FieldMediaType, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Pages(); ok {
+		_spec.SetField(file.FieldPages, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPages(); ok {
+		_spec.AddField(file.FieldPages, field.TypeInt, value)
+	}
+	if _u.mutation.PagesCleared() {
+		_spec.ClearField(file.FieldPages, field.TypeInt)
 	}
 	if _u.mutation.DocumentsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -273,6 +314,33 @@ func (_u *FileUpdateOne) SetNillableMediaType(v *string) *FileUpdateOne {
 	if v != nil {
 		_u.SetMediaType(*v)
 	}
+	return _u
+}
+
+// SetPages sets the "pages" field.
+func (_u *FileUpdateOne) SetPages(v int) *FileUpdateOne {
+	_u.mutation.ResetPages()
+	_u.mutation.SetPages(v)
+	return _u
+}
+
+// SetNillablePages sets the "pages" field if the given value is not nil.
+func (_u *FileUpdateOne) SetNillablePages(v *int) *FileUpdateOne {
+	if v != nil {
+		_u.SetPages(*v)
+	}
+	return _u
+}
+
+// AddPages adds value to the "pages" field.
+func (_u *FileUpdateOne) AddPages(v int) *FileUpdateOne {
+	_u.mutation.AddPages(v)
+	return _u
+}
+
+// ClearPages clears the value of the "pages" field.
+func (_u *FileUpdateOne) ClearPages() *FileUpdateOne {
+	_u.mutation.ClearPages()
 	return _u
 }
 
@@ -378,6 +446,11 @@ func (_u *FileUpdateOne) check() error {
 			return &ValidationError{Name: "media_type", err: fmt.Errorf(`ent: validator failed for field "File.media_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Pages(); ok {
+		if err := file.PagesValidator(v); err != nil {
+			return &ValidationError{Name: "pages", err: fmt.Errorf(`ent: validator failed for field "File.pages": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -418,6 +491,15 @@ func (_u *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) {
 	}
 	if value, ok := _u.mutation.MediaType(); ok {
 		_spec.SetField(file.FieldMediaType, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Pages(); ok {
+		_spec.SetField(file.FieldPages, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPages(); ok {
+		_spec.AddField(file.FieldPages, field.TypeInt, value)
+	}
+	if _u.mutation.PagesCleared() {
+		_spec.ClearField(file.FieldPages, field.TypeInt)
 	}
 	if _u.mutation.DocumentsCleared() {
 		edge := &sqlgraph.EdgeSpec{

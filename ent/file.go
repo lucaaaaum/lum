@@ -30,6 +30,8 @@ type File struct {
 	Size int64 `json:"size,omitempty"`
 	// MediaType holds the value of the "media_type" field.
 	MediaType string `json:"media_type,omitempty"`
+	// Pages holds the value of the "pages" field.
+	Pages *int `json:"pages,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the FileQuery when eager-loading is set.
 	Edges        FileEdges `json:"edges"`
@@ -59,7 +61,7 @@ func (*File) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case file.FieldSize:
+		case file.FieldSize, file.FieldPages:
 			values[i] = new(sql.NullInt64)
 		case file.FieldPath, file.FieldSha256, file.FieldMediaType:
 			values[i] = new(sql.NullString)
@@ -124,6 +126,13 @@ func (_m *File) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MediaType = value.String
 			}
+		case file.FieldPages:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field pages", values[i])
+			} else if value.Valid {
+				_m.Pages = new(int)
+				*_m.Pages = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -182,6 +191,11 @@ func (_m *File) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("media_type=")
 	builder.WriteString(_m.MediaType)
+	builder.WriteString(", ")
+	if v := _m.Pages; v != nil {
+		builder.WriteString("pages=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

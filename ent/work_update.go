@@ -11,6 +11,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/work"
 	"lum/ent/workcontribution"
+	"lum/internal/domain/documents"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -176,6 +177,26 @@ func (_u *WorkUpdate) SetNillableDescription(v *string) *WorkUpdate {
 // ClearDescription clears the value of the "description" field.
 func (_u *WorkUpdate) ClearDescription() *WorkUpdate {
 	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetDescriptionSource sets the "description_source" field.
+func (_u *WorkUpdate) SetDescriptionSource(v documents.DescriptionSource) *WorkUpdate {
+	_u.mutation.SetDescriptionSource(v)
+	return _u
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_u *WorkUpdate) SetNillableDescriptionSource(v *documents.DescriptionSource) *WorkUpdate {
+	if v != nil {
+		_u.SetDescriptionSource(*v)
+	}
+	return _u
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (_u *WorkUpdate) ClearDescriptionSource() *WorkUpdate {
+	_u.mutation.ClearDescriptionSource()
 	return _u
 }
 
@@ -450,6 +471,12 @@ func (_u *WorkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(work.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.DescriptionSource(); ok {
+		_spec.SetField(work.FieldDescriptionSource, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionSourceCleared() {
+		_spec.ClearField(work.FieldDescriptionSource, field.TypeString)
 	}
 	if value, ok := _u.mutation.OriginalLanguage(); ok {
 		_spec.SetField(work.FieldOriginalLanguage, field.TypeString, value)
@@ -740,6 +767,26 @@ func (_u *WorkUpdateOne) SetNillableDescription(v *string) *WorkUpdateOne {
 // ClearDescription clears the value of the "description" field.
 func (_u *WorkUpdateOne) ClearDescription() *WorkUpdateOne {
 	_u.mutation.ClearDescription()
+	return _u
+}
+
+// SetDescriptionSource sets the "description_source" field.
+func (_u *WorkUpdateOne) SetDescriptionSource(v documents.DescriptionSource) *WorkUpdateOne {
+	_u.mutation.SetDescriptionSource(v)
+	return _u
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_u *WorkUpdateOne) SetNillableDescriptionSource(v *documents.DescriptionSource) *WorkUpdateOne {
+	if v != nil {
+		_u.SetDescriptionSource(*v)
+	}
+	return _u
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (_u *WorkUpdateOne) ClearDescriptionSource() *WorkUpdateOne {
+	_u.mutation.ClearDescriptionSource()
 	return _u
 }
 
@@ -1044,6 +1091,12 @@ func (_u *WorkUpdateOne) sqlSave(ctx context.Context) (_node *Work, err error) {
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(work.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.DescriptionSource(); ok {
+		_spec.SetField(work.FieldDescriptionSource, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionSourceCleared() {
+		_spec.ClearField(work.FieldDescriptionSource, field.TypeString)
 	}
 	if value, ok := _u.mutation.OriginalLanguage(); ok {
 		_spec.SetField(work.FieldOriginalLanguage, field.TypeString, value)

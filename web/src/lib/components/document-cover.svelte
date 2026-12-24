@@ -56,6 +56,7 @@
 <div
 	bind:this={element}
 	data-slot="cover"
+	style:view-transition-name={bare ? undefined : `cover-${document.id}`}
 	data-drawn={url && !broken ? undefined : ''}
 	style:--cloth={clothOf(document.id)}
 	class={cn('relative aspect-[2/3] overflow-hidden rounded-md bg-muted shadow-sm', className)}

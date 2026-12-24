@@ -227,7 +227,7 @@ func TestAFileItsFormatCannotReadIsUnprocessable(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice)
 	machado := registerAndLogin(t, api, "machado", nil)
 
-	pdf := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	pdf := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
 	expectStatus(t, api.Get("/documents/"+pdf.Id+"/publication", machado), http.StatusUnprocessableEntity)
 
 	broken := uploadEPUB(t, api, machado, readableEPUB(t, map[string]string{"c1.xhtml": "<html><body><p>Uma noite"}))
@@ -282,6 +282,6 @@ func TestCoverFollowsTheDocumentsVisibility(t *testing.T) {
 
 	without := uploadEPUB(t, api, machado, readableEPUB(t, nil))
 	expectStatus(t, api.Get("/documents/"+without.Id+"/cover", machado), http.StatusNotFound)
-	pdf := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	pdf := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
 	expectStatus(t, api.Get("/documents/"+pdf.Id+"/cover", machado), http.StatusNotFound)
 }

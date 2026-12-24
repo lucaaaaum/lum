@@ -3,13 +3,21 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { Keyboard, LogOut } from '@lucide/svelte';
+	import {
+		BookOpen,
+		Highlighter,
+		Keyboard,
+		Library,
+		LogOut,
+		Settings,
+		UserPlus
+	} from '@lucide/svelte';
 	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
 	import ColorSchemeMenu from '#lib/components/color-scheme-menu.svelte';
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { display, showColorScheme, showTheme } from '#lib/display.svelte.js';
+	import { display, showBookView, showColorScheme, showTheme } from '#lib/display.svelte.js';
 	import { mayInvite } from '#lib/invitations.js';
 	import { rememberAccountLanguage, showChosenLanguage } from '#lib/language.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -29,25 +37,35 @@
 	const server = createQuery(serverQuery);
 	const me = createQuery(() => ({ ...meQuery(), enabled: session.token !== null }));
 	const settings = createQuery(() => ({ ...mySettingsQuery(), enabled: session.token !== null }));
-	const links: { href: string; label: string; action?: Action }[] = $derived([
-		{ href: resolve('/(app)/documents'), label: m.documents(), action: 'go_documents' },
-		{ href: resolve('/(app)/shelves'), label: m.shelves(), action: 'go_shelves' },
-		{
-			href: resolve('/(app)/annotation-collections'),
-			label: m.annotations_highlights(),
-			action: 'go_groups'
-		},
-		...(server.data && me.data && mayInvite(server.data.registration, me.data.role)
-			? [{ href: resolve('/(app)/invitations'), label: m.invitations() }]
-			: []),
-		{ href: resolve('/(app)/settings'), label: m.settings(), action: 'go_settings' },
-		...(me.data?.role === 'admin'
-			? [
-					{ href: resolve('/(app)/settings/accounts'), label: m.accounts() },
-					{ href: resolve('/(app)/settings/system'), label: m.system() }
-				]
-			: [])
-	]);
+	const links: { href: string; label: string; icon: typeof BookOpen; action?: Action }[] = $derived(
+		[
+			{
+				href: resolve('/(app)/documents'),
+				label: m.documents(),
+				icon: BookOpen,
+				action: 'go_documents'
+			},
+			{ href: resolve('/(app)/shelves'), label: m.shelves(), icon: Library, action: 'go_shelves' },
+			{
+				href: resolve('/(app)/annotation-collections'),
+				label: m.annotations_highlights(),
+				icon: Highlighter,
+				action: 'go_groups'
+			},
+			...(server.data &&
+			!server.data.local &&
+			me.data &&
+			mayInvite(server.data.registration, me.data.role)
+				? [{ href: resolve('/(app)/invitations'), label: m.invitations(), icon: UserPlus }]
+				: []),
+			{
+				href: resolve('/(app)/settings'),
+				label: m.settings(),
+				icon: Settings,
+				action: 'go_settings'
+			}
+		]
+	);
 	// The reader takes the whole screen, with bars of its own.
 	const immersive = $derived(page.route.id === '/(app)/documents/[document_id]/read');
 	const current = $derived(
@@ -65,6 +83,7 @@
 			display.motion = settings.data.motion;
 			showTheme(settings.data.theme);
 			showColorScheme(settings.data.color_scheme);
+			showBookView(settings.data.book_view);
 		}
 	});
 
@@ -110,28 +129,32 @@
 {#if session.token && immersive}
 	{@render children()}
 {:else if session.token}
-	<div class="flex min-h-svh flex-col">
+	<div data-slot="app-frame" class="flex min-h-svh flex-col">
 		<header data-slot="app-bar" class="border-b">
 			<div
-				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-14 sm:flex-nowrap"
+				class="mx-auto flex h-(--bar-height) max-w-5xl items-center justify-between gap-x-4 px-4 max-sm:gap-x-2 short:max-sm:h-auto short:max-sm:flex-wrap"
 			>
-				<a href={resolve('/(app)/documents')} class="min-w-12 flex-1 truncate py-3 font-semibold">
-					<span data-slot="app-name">{server.data?.name ?? 'lum'}</span>
-				</a>
-				<!-- On a phone the links take lines of their own, wrapping rather than
-				scrolling sideways (WCAG 1.4.10). -->
-				<nav
-					class="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center gap-0.5 pb-2 text-sm sm:order-none sm:mx-0 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-3 sm:pb-0"
+				<a
+					href={resolve('/(app)/documents')}
+					class="flex h-12 min-w-12 flex-1 items-center font-semibold"
 				>
+					<span data-slot="app-name" class="truncate">{server.data?.name ?? 'lum'}</span>
+				</a>
+				<!-- On a phone the links are a bar at the foot of the screen, in the thumb's
+				reach. Where a window that narrow is also short, as a page zoomed to 400%
+				is, the bar stays under the name instead of covering the page (WCAG 1.4.10). -->
+				<nav data-slot="app-nav" class="flex items-center text-sm sm:shrink-0 sm:gap-1">
 					{#each links as link (link.href)}
 						{#snippet anchor(hint: Record<string, unknown>)}
 							<a
 								{...hint}
 								href={link.href}
-								class="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+								data-slot="nav-link"
+								class="flex h-8 items-center justify-center rounded-md px-2 text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 								aria-current={link.href === current ? 'page' : undefined}
 							>
-								{link.label}
+								<link.icon class="size-5 sm:hidden" aria-hidden="true" />
+								<span class="same-width" data-label={link.label}>{link.label}</span>
 							</a>
 						{/snippet}
 						{#if link.action}
@@ -148,6 +171,7 @@
 							{...hint}
 							variant="ghost"
 							size="icon-sm"
+							class="max-sm:hidden"
 							aria-label={m.shortcuts()}
 							aria-keyshortcuts={ariaKeys('help')}
 							onclick={() => (helpOpen = true)}
@@ -156,10 +180,14 @@
 						</Button>
 					{/snippet}
 				</ShortcutTooltip>
-				<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
-					<LogOut class="sm:hidden" aria-hidden="true" />
-					<span class="hidden sm:inline">{m.sign_out()}</span>
-				</Button>
+				{#if server.data && !server.data.local}
+					<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
+						<LogOut class="sm:hidden" aria-hidden="true" />
+						<span data-label={m.sign_out()} class="same-width hidden flex-col sm:flex">
+							{m.sign_out()}
+						</span>
+					</Button>
+				{/if}
 			</div>
 		</header>
 		<main id="content" data-slot="app-main" class="mx-auto w-full max-w-5xl flex-1 p-4">

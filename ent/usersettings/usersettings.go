@@ -28,6 +28,8 @@ const (
 	FieldDefaultDocumentVisibility = "default_document_visibility"
 	// FieldDefaultDocumentDownloadable holds the string denoting the default_document_downloadable field in the database.
 	FieldDefaultDocumentDownloadable = "default_document_downloadable"
+	// FieldDefaultDocumentOthersMayIdentify holds the string denoting the default_document_others_may_identify field in the database.
+	FieldDefaultDocumentOthersMayIdentify = "default_document_others_may_identify"
 	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
 	FieldProfileVisibility = "profile_visibility"
 	// FieldDefaultReadingVisibility holds the string denoting the default_reading_visibility field in the database.
@@ -54,6 +56,8 @@ const (
 	FieldTheme = "theme"
 	// FieldColorScheme holds the string denoting the color_scheme field in the database.
 	FieldColorScheme = "color_scheme"
+	// FieldBookView holds the string denoting the book_view field in the database.
+	FieldBookView = "book_view"
 	// FieldInterfaceLanguage holds the string denoting the interface_language field in the database.
 	FieldInterfaceLanguage = "interface_language"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -77,6 +81,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldDefaultDocumentVisibility,
 	FieldDefaultDocumentDownloadable,
+	FieldDefaultDocumentOthersMayIdentify,
 	FieldProfileVisibility,
 	FieldDefaultReadingVisibility,
 	FieldDefaultAnnotationVisibility,
@@ -90,6 +95,7 @@ var Columns = []string{
 	FieldMotion,
 	FieldTheme,
 	FieldColorScheme,
+	FieldBookView,
 	FieldInterfaceLanguage,
 }
 
@@ -112,6 +118,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultDefaultDocumentDownloadable holds the default value on creation for the "default_document_downloadable" field.
 	DefaultDefaultDocumentDownloadable bool
+	// DefaultDefaultDocumentOthersMayIdentify holds the default value on creation for the "default_document_others_may_identify" field.
+	DefaultDefaultDocumentOthersMayIdentify bool
 	// DefaultResumeAbandonedReadings holds the default value on creation for the "resume_abandoned_readings" field.
 	DefaultResumeAbandonedReadings bool
 	// DefaultNewCollectionsOfBook holds the default value on creation for the "new_collections_of_book" field.
@@ -205,7 +213,7 @@ const DefaultTheme display.Theme = "paper"
 // ThemeValidator is a validator for the "theme" field enum values. It is called by the builders before save.
 func ThemeValidator(t display.Theme) error {
 	switch t {
-	case "paper", "desk", "plain":
+	case "paper", "desk", "cabinet", "plain":
 		return nil
 	default:
 		return fmt.Errorf("usersettings: invalid enum value for theme field: %q", t)
@@ -221,6 +229,18 @@ func ColorSchemeValidator(cs display.ColorScheme) error {
 		return nil
 	default:
 		return fmt.Errorf("usersettings: invalid enum value for color_scheme field: %q", cs)
+	}
+}
+
+const DefaultBookView display.BookView = "front"
+
+// BookViewValidator is a validator for the "book_view" field enum values. It is called by the builders before save.
+func BookViewValidator(bv display.BookView) error {
+	switch bv {
+	case "front", "above", "above_turned", "side", "side_perspective":
+		return nil
+	default:
+		return fmt.Errorf("usersettings: invalid enum value for book_view field: %q", bv)
 	}
 }
 
@@ -255,6 +275,11 @@ func ByDefaultDocumentVisibility(opts ...sql.OrderTermOption) OrderOption {
 // ByDefaultDocumentDownloadable orders the results by the default_document_downloadable field.
 func ByDefaultDocumentDownloadable(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDefaultDocumentDownloadable, opts...).ToFunc()
+}
+
+// ByDefaultDocumentOthersMayIdentify orders the results by the default_document_others_may_identify field.
+func ByDefaultDocumentOthersMayIdentify(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultDocumentOthersMayIdentify, opts...).ToFunc()
 }
 
 // ByProfileVisibility orders the results by the profile_visibility field.
@@ -315,6 +340,11 @@ func ByTheme(opts ...sql.OrderTermOption) OrderOption {
 // ByColorScheme orders the results by the color_scheme field.
 func ByColorScheme(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldColorScheme, opts...).ToFunc()
+}
+
+// ByBookView orders the results by the book_view field.
+func ByBookView(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBookView, opts...).ToFunc()
 }
 
 // ByInterfaceLanguage orders the results by the interface_language field.

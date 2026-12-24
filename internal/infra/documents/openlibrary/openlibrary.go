@@ -95,6 +95,8 @@ func (t *text) UnmarshalJSON(data []byte) error {
 }
 
 type workRecord struct {
+	Title            string `json:"title"`
+	Subtitle         string `json:"subtitle"`
 	Description      text   `json:"description"`
 	FirstPublishDate string `json:"first_publish_date"`
 	Authors          []struct {
@@ -111,10 +113,38 @@ func (s *Source) lookupEdition(ctx context.Context, isbn string) (*documents.Met
 	if err := s.get(ctx, "/isbn/"+url.PathEscape(isbn)+".json", &e); err != nil {
 		return nil, err
 	}
+	return s.describe(ctx, e)
+}
+
+// describe adds to what an edition's record says what its work's and
+// authors' records do.
+func (s *Source) describe(ctx context.Context, e edition) (*documents.Metadata, error) {
+	meta := e.metadata()
+	authors := e.Authors
+	if len(e.Works) > 0 {
+		var w workRecord
+		if err := s.get(ctx, e.Works[0].Key+".json", &w); err != nil && !errors.Is(err, documents.ErrNotFound) {
+			return nil, err
+		}
+		meta.WorkDescription = plain(w.Description)
+		meta.OriginDate = edtfDate(w.FirstPublishDate)
+		if len(authors) == 0 {
+			authors = w.authors()
+		}
+	}
+	contributors, err := s.authors(ctx, authors)
+	if err != nil {
+		return nil, err
+	}
+	meta.Contributors = contributors
+	return meta, nil
+}
+
+func (e edition) metadata() *documents.Metadata {
 	meta := &documents.Metadata{
 		Subtitle:    e.Subtitle,
 		Date:        edtfDate(e.PublishDate),
-		Description: string(e.Description),
+		Description: plain(e.Description),
 	}
 	if e.Title != "" {
 		meta.Titles = []string{e.Title}
@@ -128,30 +158,22 @@ func (s *Source) lookupEdition(ctx context.Context, isbn string) (*documents.Met
 	for _, value := range append(e.ISBN13, e.ISBN10...) {
 		meta.Identifiers = append(meta.Identifiers, documents.Identifier{Scheme: "isbn", Value: value})
 	}
-	if id := (reference{Key: e.Key}).id("/books/"); id != "" {
+	if id := e.id(); id != "" {
 		meta.Identifiers = append(meta.Identifiers, documents.Identifier{Scheme: "open_library", Value: id})
 	}
+	return meta
+}
 
-	authors := e.Authors
-	if len(e.Works) > 0 {
-		var w workRecord
-		if err := s.get(ctx, e.Works[0].Key+".json", &w); err != nil && !errors.Is(err, documents.ErrNotFound) {
-			return nil, err
-		}
-		meta.WorkDescription = string(w.Description)
-		meta.OriginDate = edtfDate(w.FirstPublishDate)
-		if len(authors) == 0 {
-			for _, a := range w.Authors {
-				authors = append(authors, a.Author)
-			}
-		}
+func (e edition) id() string {
+	return reference{Key: e.Key}.id("/books/")
+}
+
+func (w workRecord) authors() []reference {
+	var authors []reference
+	for _, a := range w.Authors {
+		authors = append(authors, a.Author)
 	}
-	contributors, err := s.authors(ctx, authors)
-	if err != nil {
-		return nil, err
-	}
-	meta.Contributors = contributors
-	return meta, nil
+	return authors
 }
 
 func (s *Source) authors(ctx context.Context, references []reference) ([]documents.Contributor, error) {
@@ -217,7 +239,7 @@ func (s *Source) searchWork(ctx context.Context, title, authorName string) (*doc
 		if err := s.get(ctx, doc.Key+".json", &w); err != nil && !errors.Is(err, documents.ErrNotFound) {
 			return nil, err
 		}
-		meta.WorkDescription = string(w.Description)
+		meta.WorkDescription = plain(w.Description)
 	}
 	return meta, nil
 }

@@ -2,7 +2,7 @@
 
 These rules say how lum should look, move and behave, for every screen and every theme. Read them before changing the interface, and cite in the pull request the rules a change applies (`R22`, `R80`…).
 
-- The numbers are stable. A rule that changes keeps its number; a rule that is dropped stays as *Withdrawn*, so older pull requests still point to the right rule.
+- The numbers are stable. A rule that changes keeps its number; a rule that is dropped stays as _Withdrawn_, so older pull requests still point to the right rule.
 - The rules hold no values. Sizes, durations, colors and scales belong to each theme, which chooses them within the rules.
 - Where a rule describes something lum does not do yet, [ROADMAP.md](ROADMAP.md) lists it with the rule's number.
 - The accessibility target and the concrete rules each component is built against are in the Accessibility section of [ARCHITECTURE.md](ARCHITECTURE.md). The rules here never lower them.
@@ -35,7 +35,7 @@ These rules say how lum should look, move and behave, for every screen and every
 ## Themes and metaphors
 
 - **R20.** Light and dark follow the system by default, and the user can fix either one; no theme changes with the time of day.
-- **R21.** The look may change, the layout may not: theme and layout are separate layers.
+- **R21.** The look may change, the layout may not: theme and layout are separate layers. A control stands in the same place, at the same size, in every theme, whatever its typeface.
 - **R22.** The reading page is calm: fun, ornaments and festive themes live on the shelves, the library, the menus and the transitions, never over the text.
 - **R23.** Seasonal festive themes (Christmas, Halloween and others) appear on their own in their season and can be turned off in the settings.
 - **R24.** Strong skeuomorphism, such as a wooden bookcase, is an optional theme, never the default.
@@ -45,6 +45,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R28.** A physical object appears only where it explains the function (shelf, folder, trash), never as an ornament.
 - **R29.** Shapes come from real reading objects: spine, bookmark, library card, sticky note.
 - **R30.** Use a reader's words (shelf, bookmark, note), never the system's internal terms.
+- **R109.** No text is written straight on a theme's background: it sits on something the theme's world would write on, such as a sheet, a card or a paper label.
 - **R31.** When a theme changes much in a release, offer a way back to the previous one for a while.
 
 ## Depth and shadow
@@ -61,6 +62,21 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R41.** What is clickable looks clickable, with enough contrast.
 - **R42.** Covers have a spine drawn on their left edge and a shadow that lifts them off the screen.
 - **R43.** Texture and shadow never make lum slow: the rich form costs about the same as the plain one.
+
+## Objects
+
+- **R113.** One object for each action, the same in every theme: what it is, where it stands, how it opens, how it is taken and its states never change with the theme, which chooses only its material, color, texture and wear.
+- **R114.** An object keeps the gesture of the real one (pulling a ribbon, peeling a sticky note) and drops its limits: the box opens without a latch, the ribbon never runs out, the eraser leaves no smudge.
+- **R115.** Every object is a real control underneath: buttons, radio groups and lists with a name, a state and visible focus; a screen reader hears "Highlighter, group Characters, selected", never "red pencil".
+- **R116.** Every object has a shortcut and a direct way: nobody has to open a box to change tools, and the object shows the result.
+- **R117.** What is on shows by place and shape, never by color alone: the chosen tool rises out of its box, the current bookmark hangs longer, the chosen group has its name written (R88).
+- **R118.** Pressed sinks, chosen stands out: pressing follows R40, while the piece chosen leaves its place, as a pencil taken from its tin, and goes back when another is chosen.
+- **R119.** Objects follow the one light from above (R32): what hangs (ribbon, string) casts its shadow down, what lies flat (a pencil) a short wide one, what stands up (an open lid) a long one.
+- **R120.** No object lies over the text being read (R22, R56): boxes and trays stay in the margin or the bar, and only the marks the reader made (highlight, note, margin line) go on the page.
+- **R121.** With reduced motion an object changes state without moving: the lid shows open, the pencil shows out (R58); frequent actions have no animation by default (R53).
+- **R122.** Wear tells of use, never decorates: where a theme has wear, it shows where the hand goes most, and never changes once the user turns it off (R16).
+- **R123.** In the plain theme each object is its minimal form, flat and without material: the box a panel, the pencil a button with an icon; its place and behavior stay the same.
+- **R124.** An object costs what its plain form costs (R43): textures come from gradients and light filters made once, never from large images or heavy filters redrawn every frame.
 
 ## Motion
 
@@ -99,6 +115,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R73.** Touching a word offers a dictionary, Wikipedia, AI and a translator.
 - **R74.** Reading aloud highlights the word or sentence being read.
 - **R75.** Evaluate foliate-js as the base of the renderer.
+- **R108.** To read, the book is taken off the shelf and laid on a bench: the page is an object with room around it, on a surface other than the shelves', and the bench, not the page, carries the theme.
 
 ## Interaction and feedback
 
@@ -113,6 +130,9 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R84.** A button lights up on touch and acts only on release, with an extra margin around it; dragging off it cancels, and gestures that delete act only on release.
 - **R85.** The space between clickable elements fits the focus ring, and groups are set further apart than the items of one group.
 - **R86.** An unavailable action is dimmed, not hidden, unless the administrator turned it off.
+- **R110.** A setting's control touches the text that names it, above it or beside it, on every width of screen; room to spare holds more settings side by side, never a gap between a text and its control.
+- **R111.** A choice among a few options that need explaining is a menu whose list explains each one, and the explanation of the chosen one stays in sight. The way to save a long form follows the user down the screen.
+- **R112.** On a phone the main screens are always in sight, in a bar at the foot of the screen, each with its icon and its name, never behind a menu button; the top holds only the library's name and what is needed everywhere.
 
 ## Accessibility
 
@@ -139,6 +159,8 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R104.** A search result is a comparison page, with synopsis, rating and series.
 - **R105.** A book's record shows only the fields that apply to it, and the advanced ones appear on demand.
 - **R106.** lum stays a light Go binary, with no external database.
+- **R107.** Each row of books stands on one shelf that runs the whole width of the case, from wall to wall, however few books the row holds.
+- **R125.** Books and the shelf they stand on are seen from one place: the angle is the user's choice, the same in every theme, never from below, and the shelf shows its top exactly when the books are seen from above it. A turned book shows its pages, as thick as the real book up to a limit.
 
 ## Open questions
 

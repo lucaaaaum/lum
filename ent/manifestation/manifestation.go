@@ -42,6 +42,8 @@ const (
 	FieldEditionStatement = "edition_statement"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldDescriptionSource holds the string denoting the description_source field in the database.
+	FieldDescriptionSource = "description_source"
 	// FieldFormat holds the string denoting the format field in the database.
 	FieldFormat = "format"
 	// FieldAccessibility holds the string denoting the accessibility field in the database.
@@ -106,6 +108,7 @@ var Columns = []string{
 	FieldSortTitle,
 	FieldEditionStatement,
 	FieldDescription,
+	FieldDescriptionSource,
 	FieldFormat,
 	FieldAccessibility,
 	FieldReadableWithoutSight,
@@ -245,6 +248,11 @@ func ByEditionStatement(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByDescriptionSource orders the results by the description_source field.
+func ByDescriptionSource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDescriptionSource, opts...).ToFunc()
 }
 
 // ByFormat orders the results by the format field.

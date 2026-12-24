@@ -35,6 +35,16 @@ go build ./cmd/lum
 
 A lum built without the interface still serves the API, and its pages say how to build the interface.
 
+## Desktop app
+
+lum also comes as an app for Linux. It opens a library kept on your computer, with nothing to set up, or one on a server. Each release carries it for `x86_64` and `aarch64`:
+
+- **AppImage**: make it executable and open it (`chmod +x lum-desktop-*.AppImage`).
+- **`.deb`**, for Debian 12, Ubuntu 22.04 and later: `sudo apt install ./lum-desktop-*.deb`.
+- **Nix**: `nix run github:lucaaaaum/lum#lum-desktop`.
+
+Installed from the `.deb` or Nix, it can open EPUB and PDF files from the file manager.
+
 ## Running it
 
 lum keeps its catalog in a SQLite database and its files in a local directory, and creates both by itself at boot. It reads its settings from the environment:

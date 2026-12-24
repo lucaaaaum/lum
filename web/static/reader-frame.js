@@ -76,6 +76,9 @@
 			case 'adjust-step':
 				stepEdge(message.edge, message.direction);
 				break;
+			case 'tool':
+				hold(message.tool);
+				break;
 			case 'emphasize':
 				emphasized = message.id;
 				paint();
@@ -1321,6 +1324,47 @@
 		}
 	});
 
+	/**
+	 * The pointer takes the shape of the tool in the reader's hand, over the
+	 * text, and the ordinary one when the tool is put back (DESIGN.md R113).
+	 * @type {Record<string, string>}
+	 */
+	const TOOL_CURSORS = {
+		highlighter:
+			'M4 20l3-1 11-11-2-2L5 17l-1 3zM15 5l2 2 2-2-2-2z',
+		eraser: 'M4 16l8-8 6 6-5 5H8zM9 19h11',
+		'note-pad': 'M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5'
+	};
+
+	/** @param {unknown} tool */
+	function hold(tool) {
+		const path = typeof tool === 'string' && Object.hasOwn(TOOL_CURSORS, tool) ? TOOL_CURSORS[tool] : null;
+		if (!path) {
+			document.documentElement.style.removeProperty('cursor');
+			return;
+		}
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg>`;
+		document.documentElement.style.cursor = `url("data:image/svg+xml,${encodeURIComponent(svg)}") 4 20, text`;
+	}
+
+	// The note whose passage is pointed at stands out in the margin as the
+	// passage does when its note is pointed at.
+	/** @type {string | null} */
+	let pointedNote = null;
+	let pointing = 0;
+	document.addEventListener('pointermove', (event) => {
+		const { clientX, clientY } = event;
+		cancelAnimationFrame(pointing);
+		pointing = requestAnimationFrame(() => {
+			const found = annotationsAt(clientX, clientY).find(({ marked, bookmark }) => marked && !bookmark);
+			const id = found?.id ?? null;
+			if (id !== pointedNote) {
+				pointedNote = id;
+				post({ type: 'note-pointed', id });
+			}
+		});
+	});
+
 	document.addEventListener('pointerout', (event) => {
 		const next = /** @type {Node | null} */ (event.relatedTarget);
 		if (hovered && !(next && hovered.contains(next))) {
@@ -2079,9 +2123,7 @@
 		for (const [unit, spans] of spansByUnit()) {
 			const flat = textOfUnit(unit);
 			if (flat) {
-				if (marker.style === 'fill') {
-					fill(spans, flat, painted);
-				}
+				fill(spans, flat, painted);
 				underline(spans, flat, painted);
 			}
 		}
@@ -2205,22 +2247,21 @@
 	const LINES = 3;
 
 	/**
-	 * How the theme marks a highlight: a translucent fill, with each that
-	 * overlaps another also underlined, or a pencil line under each, on lines
-	 * of their own where they overlap. own is the color of the user's
-	 * highlights in no group, and alpha the opacity of a group's fill, in
-	 * hexadecimal.
-	 * @typedef {{style: 'fill' | 'pencil', own: string, alpha: string}} Marker
+	 * The ink of a highlight, the same mark in every theme: a translucent fill
+	 * in its first group's color, a line under it for each group more, and a
+	 * line under each that overlaps another, each on a line of its own. The
+	 * theme chooses only the tone: own is the color of the user's highlights in
+	 * no group, and alpha the opacity of a group's fill, in hexadecimal.
+	 * @typedef {{own: string, alpha: string}} Marker
 	 */
 
 	/** @type {Marker} */
-	let marker = { style: 'fill', own: '#d9a400', alpha: '59' };
+	let marker = { own: '#d9a400', alpha: '59' };
 
 	/** @param {unknown} value @returns {Marker} */
 	function markerOf(value) {
 		const given = /** @type {Partial<Marker>} */ (value ?? {});
 		return {
-			style: given.style === 'pencil' ? 'pencil' : 'fill',
 			own: typeof given.own === 'string' && COLOR.test(given.own) ? given.own : '#d9a400',
 			alpha: typeof given.alpha === 'string' && ALPHA.test(given.alpha) ? given.alpha : '59'
 		};
@@ -2228,14 +2269,15 @@
 
 	/**
 	 * Underlines every highlight that overlaps another, from its start to its
-	 * end and each on a line of its own, so all of them can be told apart. A
-	 * highlight in several collections overlaps itself, once in each color.
+	 * end and each on a line of its own, so all of them can be told apart, and
+	 * a highlight in several collections once for each collection after the
+	 * first, whose color its fill already shows.
 	 * @param {Span[]} spans
 	 * @param {FlatText} flat
 	 * @param {Map<string, Range[]>} painted
 	 */
 	function underline(spans, flat, painted) {
-		/** @typedef {Span & {color: string, line: number, overlaps: boolean}} Placed */
+		/** @typedef {Span & {color: string, nth: number, line: number, overlaps: boolean}} Placed */
 		/** @type {Placed[]} */
 		const placed = [];
 		/** @type {Placed[]} */
@@ -2245,15 +2287,16 @@
 			const taken = new Set(here.map(({ line }) => line));
 			let line = 0;
 			while (taken.has(line)) line++;
-			for (const other of here) {
+			const others = here.filter((other) => other.annotation !== span.annotation);
+			for (const other of others) {
 				other.overlaps = true;
 			}
-			const added = { ...span, line, overlaps: here.length > 0 };
+			const added = { ...span, line, overlaps: others.length > 0 };
 			here.push(added);
 			placed.push(added);
 		}
-		for (const { annotation, color, start, end, line, overlaps } of placed) {
-			if ((overlaps || marker.style === 'pencil') && line < LINES) {
+		for (const { annotation, color, nth, start, end, line, overlaps } of placed) {
+			if ((overlaps || nth > 0) && line < LINES) {
 				add(painted, lineOf(annotation.own, color, line), rangeOf(flat, start, end));
 			}
 		}
@@ -2262,7 +2305,9 @@
 	/** @param {Span} span */
 	function inEachColor(span) {
 		const { colors } = span.annotation;
-		return colors.length > 0 ? colors.map((color) => ({ ...span, color })) : [{ ...span, color: '' }];
+		return colors.length > 0
+			? colors.map((color, nth) => ({ ...span, color, nth }))
+			: [{ ...span, color: '', nth: 0 }];
 	}
 
 	/**
@@ -2273,7 +2318,7 @@
 	function lineOf(own, color, line) {
 		const shown = own ? (COLOR.test(color) ? color : marker.own) : OTHERS;
 		const name = `lum-line-${line}-${shown.slice(1)}`;
-		const [thickness, first, step] = marker.style === 'pencil' ? [0.14, 0.3, 0.2] : [0.1, 0.12, 0.15];
+		const [thickness, first, step] = [0.1, 0.12, 0.15];
 		style(
 			name,
 			`text-decoration: underline ${thickness}em ${shown}; text-underline-offset: ${(first + line * step).toFixed(2)}em`
@@ -2429,10 +2474,12 @@
 			const range = ranges.get(annotation.id);
 			const rect = range && hasPageOnScreen(annotation.unit) ? firstOnScreen(range) : null;
 			if (rect || (annotation.bookmark && !range && placeOnScreen(annotation))) {
+				const column = fixed ? pageColumn(annotation.unit) : textColumn(rect);
 				marks.push({
 					id: annotation.id,
 					top: rect?.top ?? 0,
-					...(fixed ? pageColumn(annotation.unit) : textColumn(rect))
+					bottom: range && rect ? bottomInColumn(range, rect, column.column) : (rect?.bottom ?? 0),
+					...column
 				});
 			}
 		}
@@ -2448,6 +2495,23 @@
 			flow === 'scrolled' ||
 			pages.slice(current, current + columns).some((page) => page.id === unit)
 		);
+	}
+
+	/**
+	 * Where a passage ends in the column it starts in, so the line drawn in the
+	 * margin beside a note runs along the whole of it there.
+	 * @param {Range} range
+	 * @param {DOMRect} first
+	 * @param {number} column
+	 */
+	function bottomInColumn(range, first, column) {
+		let bottom = first.bottom;
+		for (const rect of rectsOnScreen(range)) {
+			if (!fixed && textColumn(rect).column === column && rect.bottom > bottom) {
+				bottom = rect.bottom;
+			}
+		}
+		return bottom;
 	}
 
 	/** @param {Range} range */

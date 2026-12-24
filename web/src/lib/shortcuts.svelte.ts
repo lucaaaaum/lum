@@ -15,6 +15,7 @@ export const actions = {
 	go_shelves: { keys: 'g s', where: 'everywhere', label: () => m.shortcut_go_shelves() },
 	go_groups: { keys: 'g a', where: 'everywhere', label: () => m.shortcut_go_groups() },
 	go_settings: { keys: 'g u', where: 'everywhere', label: () => m.shortcut_go_settings() },
+	save: { keys: 'Ctrl+s', where: 'everywhere', label: () => m.shortcut_save(), typing: true },
 	read: { keys: 'r', where: 'documents', label: () => m.shortcut_read() },
 	next_chapter: { keys: ']', where: 'reader', label: () => m.shortcut_next_chapter() },
 	previous_chapter: { keys: '[', where: 'reader', label: () => m.shortcut_previous_chapter() },
@@ -31,9 +32,18 @@ export const actions = {
 	open_annotation: { keys: 'o', where: 'reader', label: () => m.shortcut_open_annotation() },
 	highlight: { keys: 'h', where: 'reader', label: () => m.shortcut_highlight() },
 	note: { keys: 'n', where: 'reader', label: () => m.shortcut_note() },
+	case: { keys: 'e', where: 'reader', label: () => m.shortcut_case() },
 	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() },
 	interface: { keys: 'i', where: 'reader', label: () => m.shortcut_interface() }
-} as const satisfies Record<string, { keys: string; where: Place; label: () => string }>;
+} as const satisfies Record<string, Definition>;
+
+type Definition = {
+	keys: string;
+	where: Place;
+	label: () => string;
+	/** Whether its keys also work while the user types into a field. */
+	typing?: boolean;
+};
 
 export type Action = keyof typeof actions;
 export type Place = 'everywhere' | 'documents' | 'reader';
@@ -87,10 +97,12 @@ export function shownKeys(action: Action): string | undefined {
 	if (isSingleKey(binding) && !preferences.singleKey) {
 		return undefined;
 	}
-	return binding
-		.split(' ')
-		.map((key) => (key.length === 1 ? key.toUpperCase() : key))
-		.join(' ');
+	return readable(binding);
+}
+
+/** A binding with its letters as keyboards print them. */
+export function readable(binding: string): string {
+	return binding.replace(/(^|[ +])(\p{L})(?= |$)/gu, (key) => key.toUpperCase());
 }
 
 type Registered = { action: Action; run: () => void };
@@ -131,8 +143,9 @@ let pendingSince = 0;
 /**
  * Runs the action whose keys the user just finished pressing, and says
  * whether one ran, so the caller keeps the key from doing anything else.
- * Keys typed into a field, held with Meta, or pressed while a dialog covers
- * the screen are never shortcuts.
+ * Keys pressed while a dialog covers the screen are never shortcuts, and
+ * those typed into a field or held with Meta only for the actions that say
+ * so, for which Meta is the Mac's Ctrl.
  */
 export function pressShortcut(
 	event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey'> & {
@@ -140,20 +153,24 @@ export function pressShortcut(
 	},
 	now = Date.now()
 ): boolean {
-	if (
-		event.metaKey ||
-		['Shift', 'Control', 'Alt', 'Meta'].includes(event.key) ||
-		typing(event.target)
-	) {
+	if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key) || inside(event.target, dialogs)) {
 		return false;
 	}
+	const whileTyping = event.metaKey || inside(event.target, fields);
 	if (now - pendingSince > SEQUENCE_PAUSE) {
 		pending = [];
 	}
-	const pressed = [...pending, keyOf(event)].join(' ');
-	const usable = registered.filter(
-		({ action }) => preferences.singleKey || !isSingleKey(keysOf(action))
-	);
+	const key = keyOf({
+		key: event.key,
+		altKey: event.altKey,
+		ctrlKey: event.ctrlKey || event.metaKey,
+		metaKey: false
+	});
+	const pressed = [...pending, key].join(' ');
+	const usable = registered.filter(({ action }) => {
+		const single = isSingleKey(keysOf(action));
+		return whileTyping ? worksWhileTyping(action) && !single : preferences.singleKey || !single;
+	});
 	const found = usable.find(({ action }) => keysOf(action) === pressed);
 	if (found) {
 		pending = [];
@@ -169,13 +186,14 @@ export function pressShortcut(
 	return false;
 }
 
-function typing(target: EventTarget | null | undefined): boolean {
-	if (!(target instanceof Element)) {
-		return false;
-	}
-	return (
-		target.closest(
-			'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="alertdialog"]'
-		) !== null
-	);
+const fields = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+const dialogs = '[role="dialog"], [role="alertdialog"]';
+
+function inside(target: EventTarget | null | undefined, selector: string): boolean {
+	return target instanceof Element && target.closest(selector) !== null;
+}
+
+function worksWhileTyping(action: Action): boolean {
+	const definition: Definition = actions[action];
+	return definition.typing ?? false;
 }

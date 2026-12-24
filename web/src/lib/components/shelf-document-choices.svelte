@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { Check, Search } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
@@ -86,7 +87,7 @@
 			aria-pressed={!onlyOnShelf}
 			onclick={() => (onlyOnShelf = false)}
 		>
-			{m.shelf_choose_all()}
+			<SteadyLabel label={m.shelf_choose_all()} />
 		</Button>
 		<Button
 			size="sm"
@@ -94,7 +95,7 @@
 			aria-pressed={onlyOnShelf}
 			onclick={() => (onlyOnShelf = true)}
 		>
-			{m.shelf_choose_on_shelf()}
+			<SteadyLabel label={m.shelf_choose_on_shelf()} />
 		</Button>
 	</div>
 </div>

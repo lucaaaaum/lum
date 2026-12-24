@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"fmt"
 
 	"github.com/riverqueue/river/riverdriver/riversqlite"
 	"github.com/riverqueue/river/rivermigrate"
@@ -13,7 +12,7 @@ import (
 // the database at path. River ships and versions them itself, so they stay
 // out of lum's own migrations.
 func MigrateJobs(ctx context.Context, path string) (err error) {
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)", path))
+	db, err := sql.Open("sqlite", uri(path, "_pragma=busy_timeout(5000)"))
 	if err != nil {
 		return err
 	}

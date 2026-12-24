@@ -47,6 +47,10 @@ func (SystemSettings) Fields() []ent.Field {
 			GoType(sharing.DownloadPolicy("")).
 			Optional().
 			Nillable(),
+		field.Enum("document_identification").
+			GoType(sharing.IdentificationPolicy("")).
+			Optional().
+			Nillable(),
 		field.Enum("reading_visibility").
 			GoType(sharing.ReadingVisibility("")).
 			Optional().

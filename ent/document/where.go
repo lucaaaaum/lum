@@ -82,9 +82,9 @@ func OwnerID(v uuid.UUID) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldOwnerID, v))
 }
 
-// Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
-func Description(v string) predicate.Document {
-	return predicate.Document(sql.FieldEQ(FieldDescription, v))
+// OwnerNote applies equality check predicate on the "owner_note" field. It's identical to OwnerNoteEQ.
+func OwnerNote(v string) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOwnerNote, v))
 }
 
 // OriginalFilename applies equality check predicate on the "original_filename" field. It's identical to OriginalFilenameEQ.
@@ -95,6 +95,11 @@ func OriginalFilename(v string) predicate.Document {
 // Downloadable applies equality check predicate on the "downloadable" field. It's identical to DownloadableEQ.
 func Downloadable(v bool) predicate.Document {
 	return predicate.Document(sql.FieldEQ(FieldDownloadable, v))
+}
+
+// OthersMayIdentify applies equality check predicate on the "others_may_identify" field. It's identical to OthersMayIdentifyEQ.
+func OthersMayIdentify(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOthersMayIdentify, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -257,79 +262,79 @@ func OwnerIDNotNil() predicate.Document {
 	return predicate.Document(sql.FieldNotNull(FieldOwnerID))
 }
 
-// DescriptionEQ applies the EQ predicate on the "description" field.
-func DescriptionEQ(v string) predicate.Document {
-	return predicate.Document(sql.FieldEQ(FieldDescription, v))
+// OwnerNoteEQ applies the EQ predicate on the "owner_note" field.
+func OwnerNoteEQ(v string) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOwnerNote, v))
 }
 
-// DescriptionNEQ applies the NEQ predicate on the "description" field.
-func DescriptionNEQ(v string) predicate.Document {
-	return predicate.Document(sql.FieldNEQ(FieldDescription, v))
+// OwnerNoteNEQ applies the NEQ predicate on the "owner_note" field.
+func OwnerNoteNEQ(v string) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldOwnerNote, v))
 }
 
-// DescriptionIn applies the In predicate on the "description" field.
-func DescriptionIn(vs ...string) predicate.Document {
-	return predicate.Document(sql.FieldIn(FieldDescription, vs...))
+// OwnerNoteIn applies the In predicate on the "owner_note" field.
+func OwnerNoteIn(vs ...string) predicate.Document {
+	return predicate.Document(sql.FieldIn(FieldOwnerNote, vs...))
 }
 
-// DescriptionNotIn applies the NotIn predicate on the "description" field.
-func DescriptionNotIn(vs ...string) predicate.Document {
-	return predicate.Document(sql.FieldNotIn(FieldDescription, vs...))
+// OwnerNoteNotIn applies the NotIn predicate on the "owner_note" field.
+func OwnerNoteNotIn(vs ...string) predicate.Document {
+	return predicate.Document(sql.FieldNotIn(FieldOwnerNote, vs...))
 }
 
-// DescriptionGT applies the GT predicate on the "description" field.
-func DescriptionGT(v string) predicate.Document {
-	return predicate.Document(sql.FieldGT(FieldDescription, v))
+// OwnerNoteGT applies the GT predicate on the "owner_note" field.
+func OwnerNoteGT(v string) predicate.Document {
+	return predicate.Document(sql.FieldGT(FieldOwnerNote, v))
 }
 
-// DescriptionGTE applies the GTE predicate on the "description" field.
-func DescriptionGTE(v string) predicate.Document {
-	return predicate.Document(sql.FieldGTE(FieldDescription, v))
+// OwnerNoteGTE applies the GTE predicate on the "owner_note" field.
+func OwnerNoteGTE(v string) predicate.Document {
+	return predicate.Document(sql.FieldGTE(FieldOwnerNote, v))
 }
 
-// DescriptionLT applies the LT predicate on the "description" field.
-func DescriptionLT(v string) predicate.Document {
-	return predicate.Document(sql.FieldLT(FieldDescription, v))
+// OwnerNoteLT applies the LT predicate on the "owner_note" field.
+func OwnerNoteLT(v string) predicate.Document {
+	return predicate.Document(sql.FieldLT(FieldOwnerNote, v))
 }
 
-// DescriptionLTE applies the LTE predicate on the "description" field.
-func DescriptionLTE(v string) predicate.Document {
-	return predicate.Document(sql.FieldLTE(FieldDescription, v))
+// OwnerNoteLTE applies the LTE predicate on the "owner_note" field.
+func OwnerNoteLTE(v string) predicate.Document {
+	return predicate.Document(sql.FieldLTE(FieldOwnerNote, v))
 }
 
-// DescriptionContains applies the Contains predicate on the "description" field.
-func DescriptionContains(v string) predicate.Document {
-	return predicate.Document(sql.FieldContains(FieldDescription, v))
+// OwnerNoteContains applies the Contains predicate on the "owner_note" field.
+func OwnerNoteContains(v string) predicate.Document {
+	return predicate.Document(sql.FieldContains(FieldOwnerNote, v))
 }
 
-// DescriptionHasPrefix applies the HasPrefix predicate on the "description" field.
-func DescriptionHasPrefix(v string) predicate.Document {
-	return predicate.Document(sql.FieldHasPrefix(FieldDescription, v))
+// OwnerNoteHasPrefix applies the HasPrefix predicate on the "owner_note" field.
+func OwnerNoteHasPrefix(v string) predicate.Document {
+	return predicate.Document(sql.FieldHasPrefix(FieldOwnerNote, v))
 }
 
-// DescriptionHasSuffix applies the HasSuffix predicate on the "description" field.
-func DescriptionHasSuffix(v string) predicate.Document {
-	return predicate.Document(sql.FieldHasSuffix(FieldDescription, v))
+// OwnerNoteHasSuffix applies the HasSuffix predicate on the "owner_note" field.
+func OwnerNoteHasSuffix(v string) predicate.Document {
+	return predicate.Document(sql.FieldHasSuffix(FieldOwnerNote, v))
 }
 
-// DescriptionIsNil applies the IsNil predicate on the "description" field.
-func DescriptionIsNil() predicate.Document {
-	return predicate.Document(sql.FieldIsNull(FieldDescription))
+// OwnerNoteIsNil applies the IsNil predicate on the "owner_note" field.
+func OwnerNoteIsNil() predicate.Document {
+	return predicate.Document(sql.FieldIsNull(FieldOwnerNote))
 }
 
-// DescriptionNotNil applies the NotNil predicate on the "description" field.
-func DescriptionNotNil() predicate.Document {
-	return predicate.Document(sql.FieldNotNull(FieldDescription))
+// OwnerNoteNotNil applies the NotNil predicate on the "owner_note" field.
+func OwnerNoteNotNil() predicate.Document {
+	return predicate.Document(sql.FieldNotNull(FieldOwnerNote))
 }
 
-// DescriptionEqualFold applies the EqualFold predicate on the "description" field.
-func DescriptionEqualFold(v string) predicate.Document {
-	return predicate.Document(sql.FieldEqualFold(FieldDescription, v))
+// OwnerNoteEqualFold applies the EqualFold predicate on the "owner_note" field.
+func OwnerNoteEqualFold(v string) predicate.Document {
+	return predicate.Document(sql.FieldEqualFold(FieldOwnerNote, v))
 }
 
-// DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
-func DescriptionContainsFold(v string) predicate.Document {
-	return predicate.Document(sql.FieldContainsFold(FieldDescription, v))
+// OwnerNoteContainsFold applies the ContainsFold predicate on the "owner_note" field.
+func OwnerNoteContainsFold(v string) predicate.Document {
+	return predicate.Document(sql.FieldContainsFold(FieldOwnerNote, v))
 }
 
 // OriginalFilenameEQ applies the EQ predicate on the "original_filename" field.
@@ -445,6 +450,16 @@ func DownloadableEQ(v bool) predicate.Document {
 // DownloadableNEQ applies the NEQ predicate on the "downloadable" field.
 func DownloadableNEQ(v bool) predicate.Document {
 	return predicate.Document(sql.FieldNEQ(FieldDownloadable, v))
+}
+
+// OthersMayIdentifyEQ applies the EQ predicate on the "others_may_identify" field.
+func OthersMayIdentifyEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldEQ(FieldOthersMayIdentify, v))
+}
+
+// OthersMayIdentifyNEQ applies the NEQ predicate on the "others_may_identify" field.
+func OthersMayIdentifyNEQ(v bool) predicate.Document {
+	return predicate.Document(sql.FieldNEQ(FieldOthersMayIdentify, v))
 }
 
 // HasFile applies the HasEdge predicate on the "file" edge.

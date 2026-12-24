@@ -1,5 +1,6 @@
 <!-- @component Removes a document of the user's, telling them first whose annotations are on it. -->
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -38,7 +39,7 @@
 
 <div class="border-t pt-6">
 	<Button variant="outline" class="text-destructive" onclick={() => (open = true)}>
-		<Trash2 />{m.document_remove()}
+		<Trash2 /><SteadyLabel label={m.document_remove()} />
 	</Button>
 </div>
 
@@ -77,13 +78,15 @@
 			</Alert.Root>
 		{/if}
 		<Dialog.Footer>
-			<Button variant="ghost" onclick={() => (open = false)}>{m.cancel()}</Button>
+			<Button variant="ghost" onclick={() => (open = false)}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 			<Button
 				variant="destructive"
 				onclick={() => remove.mutate()}
 				disabled={!summary.data || summary.isFetching || remove.isPending}
 			>
-				{m.document_remove()}
+				<SteadyLabel label={m.document_remove()} />
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

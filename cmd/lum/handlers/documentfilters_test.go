@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"strings"
@@ -41,7 +42,7 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 	dom := uploadEPUB(t, api, machado, bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt-BR")).Id
 	iracema := uploadEPUB(t, api, machado, bookEPUB(t, "Iracema", "José de Alencar", "pt")).Id
 	sketch := uploadEPUB(t, api, machado, bookEPUB(t, "Sketch of the Analytical Engine", "Ada Lovelace", "en")).Id
-	pdf := upload(t, api, machado, map[string]string{"description": "Notas"}).Id
+	pdf := upload(t, api, machado, map[string]string{"owner_note": "Notas"}).Id
 	memorias := uploadEPUB(t, api, capitu, bookEPUB(t, "Memórias Póstumas de Brás Cubas", "Machado de Assis", "pt-BR")).Id
 	expectStatus(t, api.Patch("/documents/"+memorias, capitu, map[string]any{"visibility": "public"}), http.StatusOK)
 	uploadEPUB(t, api, capitu, bookEPUB(t, "Diário", "Capitu", "pt-BR"))
@@ -131,4 +132,23 @@ func expectDocuments(t *testing.T, api humatest.TestAPI, user, query string, wan
 	if fmt.Sprint(got) != fmt.Sprint(want) || listed.TotalCount != len(want) {
 		t.Errorf("documents%s = %v (total %d), want %v", query, got, listed.TotalCount, want)
 	}
+}
+
+func TestAFileIsFoundByItsDigest(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationOpen, auth.UserVisibilityPublic)
+	machado := registerAndLogin(t, api, "machado", nil)
+	capitu := registerAndLogin(t, api, "capitu", nil)
+	book := bookEPUB(t, "Dom Casmurro", "Machado de Assis", "pt-BR")
+	dom := uploadEPUB(t, api, machado, book).Id
+	uploadEPUB(t, api, machado, bookEPUB(t, "Iracema", "José de Alencar", "pt"))
+
+	type page struct{ Items []idBody }
+	url := fmt.Sprintf("/documents?sha256=%x", sha256.Sum256(book))
+	if found := decode[page](t, api.Get(url, machado)).Items; len(found) != 1 || found[0].Id != dom {
+		t.Errorf("documents of the file = %v, want only %s", found, dom)
+	}
+	if found := decode[page](t, api.Get(url, capitu)).Items; len(found) != 0 {
+		t.Errorf("another user finds %v, want nothing of a private document", found)
+	}
+	expectStatus(t, api.Get("/documents?sha256=Dom", machado), http.StatusUnprocessableEntity)
 }

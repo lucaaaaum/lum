@@ -6,6 +6,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/sqlite"
@@ -21,7 +22,15 @@ var migrations embed.FS
 // begin (_txlock=immediate), so two of them wait on busy_timeout instead of
 // failing when a read turns into a write.
 func Open(path string) (*sql.DB, error) {
-	return sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate", path))
+	return sql.Open("sqlite", uri(path, "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"))
+}
+
+// A path may hold the characters that end one in a URI, as a user's home
+// directory does not ask lum which characters to use.
+var pathEscaper = strings.NewReplacer("%", "%25", "?", "%3F", "#", "%23")
+
+func uri(path, query string) string {
+	return "file:" + pathEscaper.Replace(path) + "?" + query
 }
 
 // Migrate applies the embedded migrations the database at path has not run yet.
@@ -31,7 +40,7 @@ func Open(path string) (*sql.DB, error) {
 // table by rebuilding it, so dropping the old table would otherwise cascade into
 // its children. The keys are checked once every migration is in.
 func Migrate(path string) (err error) {
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)", path))
+	db, err := sql.Open("sqlite", uri(path, "_pragma=busy_timeout(5000)"))
 	if err != nil {
 		return err
 	}

@@ -627,6 +627,118 @@
         ],
         "type": "object"
       },
+      "BookSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "Whether it tells of this edition or of the work in general",
+            "enum": [
+              "edition",
+              "work"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "Where it came from: the document's own file or an external catalog; absent when lum did not record it",
+            "enum": [
+              "file",
+              "openlibrary"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Plain text, its paragraphs apart by a blank line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "about"
+        ],
+        "type": "object"
+      },
+      "CandidateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "authors": {
+            "description": "Names of the authors; absent when the source did not say, as in a list of the editions of a work",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "date": {
+            "description": "When the edition was published, or the work first was (EDTF, ISO 8601-2)",
+            "type": "string"
+          },
+          "edition_count": {
+            "description": "How many editions of the work the source has; absent when it did not say",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id the source gives it",
+            "type": "string"
+          },
+          "isbn": {
+            "description": "ISBN-13 of the edition",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Whether it is one edition, or a work with every edition of it",
+            "enum": [
+              "work",
+              "edition"
+            ],
+            "type": "string"
+          },
+          "languages": {
+            "description": "Languages of the edition's text (BCP 47 tags)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "publisher": {
+            "description": "Publisher of the edition",
+            "type": "string"
+          },
+          "source": {
+            "description": "The metadata source it was found in",
+            "enum": [
+              "openlibrary"
+            ],
+            "type": "string"
+          },
+          "subtitle": {
+            "description": "Subtitle, as the source gives it",
+            "type": "string"
+          },
+          "title": {
+            "description": "Title, as the source gives it",
+            "type": "string"
+          },
+          "url": {
+            "description": "Its page at the source",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "kind",
+          "title",
+          "url"
+        ],
+        "type": "object"
+      },
       "CheckInvitationRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -1240,13 +1352,13 @@
             "description": "Whether the user making the request may download the whole file, as the instance and the owner allow",
             "type": "boolean"
           },
+          "can_identify": {
+            "description": "Whether the user making the request may tell lum which publication the document is, as the instance and the owner allow; false while every metadata source is turned off",
+            "type": "boolean"
+          },
           "created_at": {
             "description": "When the document was added (RFC 3339, UTC)",
             "format": "date-time",
-            "type": "string"
-          },
-          "description": {
-            "description": "Free-text description of the document",
             "type": "string"
           },
           "downloadable": {
@@ -1269,8 +1381,16 @@
             "description": "Name the file was uploaded with; absent when the upload had none",
             "type": "string"
           },
+          "others_may_identify": {
+            "description": "Whether the others who see the document may tell lum which publication it is; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice)",
+            "type": "boolean"
+          },
           "owner_id": {
             "description": "User who owns the document; absent when it has no owner",
+            "type": "string"
+          },
+          "owner_note": {
+            "description": "What the document's owner says of this copy, such as a missing page, to everyone who sees it",
             "type": "string"
           },
           "readable": {
@@ -1280,6 +1400,16 @@
           "reading": {
             "$ref": "#/components/schemas/ReadingSummaryDto",
             "description": "The status, rating and progress of the user making the request; absent until they read the document or choose a status or rating"
+          },
+          "summaries": {
+            "description": "What the book is about (MARC 520), as each source tells it, the edition's own first; only when a document is asked for by itself, never in a list",
+            "items": {
+              "$ref": "#/components/schemas/BookSummaryDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "updated_at": {
             "description": "When the document was last changed (RFC 3339, UTC)",
@@ -1300,10 +1430,35 @@
           "visibility",
           "downloadable",
           "can_download",
+          "others_may_identify",
+          "can_identify",
           "readable",
           "file",
           "created_at",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "DocumentIdentificationSettingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "locked": {
+            "description": "Whether the configuration file or the environment sets this setting, so it cannot be changed through the API",
+            "type": "boolean"
+          },
+          "value": {
+            "enum": [
+              "admin",
+              "owner",
+              "owner_choice",
+              "everyone"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "locked"
         ],
         "type": "object"
       },
@@ -1334,10 +1489,15 @@
           "download": {
             "$ref": "#/components/schemas/DocumentDownloadSettingDto",
             "description": "Whether users who see a Document may download its whole file"
+          },
+          "identification": {
+            "$ref": "#/components/schemas/DocumentIdentificationSettingDto",
+            "description": "Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)"
           }
         },
         "required": [
-          "download"
+          "download",
+          "identification"
         ],
         "type": "object"
       },
@@ -1568,6 +1728,11 @@
             "description": "IANA media type detected from the contents (RFC 6838), e.g. application/epub+zip",
             "type": "string"
           },
+          "pages": {
+            "description": "How many pages the contents would have in print: those of a PDF or another fixed layout, or an estimate from the text; absent until lum counts them, soon after the upload, or when it cannot",
+            "format": "int64",
+            "type": "integer"
+          },
           "size": {
             "description": "Size of the file in bytes",
             "format": "int64",
@@ -1638,6 +1803,38 @@
         "required": [
           "scheme",
           "value"
+        ],
+        "type": "object"
+      },
+      "IdentifyDocumentRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/IdentifyDocumentRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "The id the source gives the publication: an edition, or a work when the edition is not known",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "description": "The metadata source the publication was found in",
+            "enum": [
+              "openlibrary"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id"
         ],
         "type": "object"
       },
@@ -2047,6 +2244,30 @@
         ],
         "type": "object"
       },
+      "OpenLocallyRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/OpenLocallyRequestBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "secret": {
+            "description": "The secret lum was started with (LUM_LOCAL_SECRET)",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "type": "object"
+      },
       "OtherReadingDto": {
         "additionalProperties": false,
         "properties": {
@@ -2211,6 +2432,39 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AnnotationDto"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total_count": {
+            "description": "Number of items across all pages",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_count",
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageBodyCandidateDto": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PageBodyCandidateDto.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateDto"
             },
             "type": [
               "array",
@@ -3146,10 +3400,21 @@
               "owner_choice"
             ],
             "type": "string"
+          },
+          "identification": {
+            "description": "Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)",
+            "enum": [
+              "admin",
+              "owner",
+              "owner_choice",
+              "everyone"
+            ],
+            "type": "string"
           }
         },
         "required": [
-          "download"
+          "download",
+          "identification"
         ],
         "type": "object"
       },
@@ -3672,6 +3937,10 @@
             "readOnly": true,
             "type": "string"
           },
+          "local": {
+            "description": "Whether this lum serves only the person at its computer, who enters without an account of their own making (POST /auth/local), so a client offers no signing in or out and no accounts",
+            "type": "boolean"
+          },
           "name": {
             "description": "What clients show for this lum, such as the name of the library that runs it",
             "type": "string"
@@ -3699,7 +3968,8 @@
           "name",
           "version",
           "registration",
-          "needs_setup"
+          "needs_setup",
+          "local"
         ],
         "type": "object"
       },
@@ -3713,6 +3983,17 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "book_view": {
+            "description": "The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective",
+            "enum": [
+              "front",
+              "above",
+              "above_turned",
+              "side",
+              "side_perspective"
+            ],
             "type": "string"
           },
           "color_scheme": {
@@ -3734,6 +4015,10 @@
           },
           "default_document_downloadable": {
             "description": "Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_DOWNLOAD=owner_choice)",
+            "type": "boolean"
+          },
+          "default_document_others_may_identify": {
+            "description": "Whether the others who see a new document may tell lum which book it is; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice)",
             "type": "boolean"
           },
           "default_document_visibility": {
@@ -3813,10 +4098,11 @@
             "type": "boolean"
           },
           "theme": {
-            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes",
             "enum": [
               "paper",
               "desk",
+              "cabinet",
               "plain"
             ],
             "type": "string"
@@ -3825,6 +4111,7 @@
         "required": [
           "default_document_visibility",
           "default_document_downloadable",
+          "default_document_others_may_identify",
           "profile_visibility",
           "default_reading_visibility",
           "default_annotation_visibility",
@@ -3837,7 +4124,8 @@
           "shortcut_keys",
           "motion",
           "theme",
-          "color_scheme"
+          "color_scheme",
+          "book_view"
         ],
         "type": "object"
       },
@@ -4035,6 +4323,16 @@
               "allowed",
               "forbidden",
               "owner_choice"
+            ],
+            "type": "string"
+          },
+          "identification": {
+            "description": "Who may tell lum which publication a Document is, among the users who see it: the administrator alone (admin), its owner (owner), its owner and whoever they let (owner_choice), or anyone (everyone)",
+            "enum": [
+              "admin",
+              "owner",
+              "owner_choice",
+              "everyone"
             ],
             "type": "string"
           }
@@ -4405,14 +4703,18 @@
             "readOnly": true,
             "type": "string"
           },
-          "description": {
-            "description": "Free-text description of the document; an empty string removes it",
-            "maxLength": 4000,
-            "type": "string"
-          },
           "downloadable": {
             "description": "Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)",
             "type": "boolean"
+          },
+          "others_may_identify": {
+            "description": "Whether the others who see the document may tell lum which publication it is; applies only when the instance leaves the choice to owners (the documents.identification setting is owner_choice)",
+            "type": "boolean"
+          },
+          "owner_note": {
+            "description": "What the owner says of this copy, such as a missing page, to everyone who sees the document; an empty string removes it",
+            "maxLength": 4000,
+            "type": "string"
           },
           "visibility": {
             "description": "Who besides the owner sees the document: private (no one) or public (every user of the instance)",
@@ -4697,6 +4999,17 @@
             "readOnly": true,
             "type": "string"
           },
+          "book_view": {
+            "description": "The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective",
+            "enum": [
+              "front",
+              "above",
+              "above_turned",
+              "side",
+              "side_perspective"
+            ],
+            "type": "string"
+          },
           "color_scheme": {
             "description": "Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says",
             "enum": [
@@ -4716,6 +5029,10 @@
           },
           "default_document_downloadable": {
             "description": "Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)",
+            "type": "boolean"
+          },
+          "default_document_others_may_identify": {
+            "description": "Whether the others who see a new document may tell lum which book it is; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice)",
             "type": "boolean"
           },
           "default_document_visibility": {
@@ -4796,10 +5113,11 @@
             "type": "boolean"
           },
           "theme": {
-            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes",
+            "description": "The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes",
             "enum": [
               "paper",
               "desk",
+              "cabinet",
               "plain"
             ],
             "type": "string"
@@ -5695,6 +6013,78 @@
         ]
       }
     },
+    "/auth/local": {
+      "post": {
+        "description": "Enters a lum in local mode, as the desktop app runs it, with the secret it was started with instead of a username and password. The first time creates the administrator's account. A wrong secret answers 401, and a lum that is not in local mode 403.",
+        "operationId": "post-auth-local",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLocallyRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Post auth local",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "post-auth-login",
@@ -5897,6 +6287,17 @@
                 "array",
                 "null"
               ]
+            }
+          },
+          {
+            "description": "Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it",
+            "explode": false,
+            "in": "query",
+            "name": "sha256",
+            "schema": {
+              "description": "Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
             }
           },
           {
@@ -6129,14 +6530,17 @@
           "content": {
             "multipart/form-data": {
               "encoding": {
-                "description": {
-                  "contentType": "text/plain"
-                },
                 "downloadable": {
                   "contentType": "text/plain"
                 },
                 "file": {
                   "contentType": "application/octet-stream"
+                },
+                "others_may_identify": {
+                  "contentType": "text/plain"
+                },
+                "owner_note": {
+                  "contentType": "text/plain"
                 },
                 "visibility": {
                   "contentType": "text/plain"
@@ -6144,11 +6548,6 @@
               },
               "schema": {
                 "properties": {
-                  "description": {
-                    "description": "Free-text description of the document",
-                    "maxLength": 4000,
-                    "type": "string"
-                  },
                   "downloadable": {
                     "description": "Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting",
                     "type": "boolean"
@@ -6158,6 +6557,15 @@
                     "contentMediaType": "application/octet-stream",
                     "description": "Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type",
                     "format": "binary",
+                    "type": "string"
+                  },
+                  "others_may_identify": {
+                    "description": "Whether the others who see the document may tell lum which publication it is; applies only when the instance leaves the choice to owners (the documents.identification setting is owner_choice). Defaults to the user's default_document_others_may_identify setting",
+                    "type": "boolean"
+                  },
+                  "owner_note": {
+                    "description": "What the owner says of this copy, such as a missing page, to everyone who sees the document",
+                    "maxLength": 4000,
                     "type": "string"
                   },
                   "visibility": {
@@ -7296,6 +7704,417 @@
           }
         ],
         "summary": "Get documents by document ID file download",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/identification": {
+      "put": {
+        "description": "Says which publication a document is, whether or not lum had cataloged it. The document gets that publication's record, completed with what its file says. An edition someone else's document also has, and that the user may not identify, keeps its record, which only gains what it lacks. Whoever sees the document but may not identify it, as the documents.identification setting and the owner say, gets 403; while every metadata source is turned off the answer is 409, and 502 when the source fails.",
+        "operationId": "put-documents-by-document-id-identification",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDocumentRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put documents by document ID identification",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/identification/candidates": {
+      "get": {
+        "description": "Searches an external catalog for the publication a document is, for a person to choose. Only the text sent leaves the server. Whoever sees the document but may not identify it, as the documents.identification setting and the owner say, gets 403; while every metadata source is turned off the answer is 409, and 502 when the source fails.",
+        "operationId": "get-documents-by-document-id-identification-candidates",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "description": "Maximum number of items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of items to skip",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "description": "Number of items to skip",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "What to search: words of the title and the author, an ISBN, or the source's own id or address of a work or an edition",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "What to search: words of the title and the author, an ISBN, or the source's own id or address of a work or an edition",
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The metadata source to search, among those the metadata.sources setting lists; the first of them by default",
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "description": "The metadata source to search, among those the metadata.sources setting lists; the first of them by default",
+              "enum": [
+                "openlibrary"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBodyCandidateDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents by document ID identification candidates",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/identification/works/{work_id}/editions": {
+      "get": {
+        "description": "Lists, a page at a time, the editions an external catalog has of a work found there, for a person to choose the document's. Whoever sees the document but may not identify it, as the documents.identification setting and the owner say, gets 403; while every metadata source is turned off the answer is 409, and 502 when the source fails.",
+        "operationId": "get-documents-by-document-id-identification-works-by-work-id-editions",
+        "parameters": [
+          {
+            "description": "Unique identifier of the document (UUIDv7)",
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "description": "Unique identifier of the document (UUIDv7)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "description": "Maximum number of items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of items to skip",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "description": "Number of items to skip",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The id the source gives the work",
+            "in": "path",
+            "name": "work_id",
+            "required": true,
+            "schema": {
+              "description": "The id the source gives the work",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The metadata source the work was found in; the first the metadata.sources setting lists by default",
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "description": "The metadata source the work was found in; the first the metadata.sources setting lists by default",
+              "enum": [
+                "openlibrary"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBodyCandidateDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get documents by document ID identification works by work ID editions",
         "tags": [
           "Documents"
         ]

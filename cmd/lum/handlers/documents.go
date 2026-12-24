@@ -38,30 +38,38 @@ type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
 	// formats reads each media type lum's reader supports as a publication.
-	formats       map[string]documents.PublicationFormat
+	formats map[string]documents.PublicationFormat
+	// finders search the external catalogs a person may identify a Document
+	// in; the settings in force say which ones they may ask.
+	finders       map[documents.MetadataSourceName]documents.PublicationFinder
 	maxUploadSize int64
 	configured    system.Configured
 	// enqueueLookup schedules the lookup of a Manifestation in the external
 	// sources.
 	enqueueLookup func(context.Context, uuid.UUID) error
+	// enqueuePageCount schedules the count of a File's pages.
+	enqueuePageCount func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, maxUploadSize int64, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
-		uow:            uow,
-		storageService: storageService,
-		formats:        formats,
-		maxUploadSize:  maxUploadSize,
-		configured:     configured,
-		enqueueLookup:  enqueueLookup,
+		uow:              uow,
+		storageService:   storageService,
+		formats:          formats,
+		finders:          finders,
+		maxUploadSize:    maxUploadSize,
+		configured:       configured,
+		enqueueLookup:    enqueueLookup,
+		enqueuePageCount: enqueuePageCount,
 	}
 }
 
 type CreateDocumentForm struct {
-	File         huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
-	Description  string        `form:"description" required:"false" maxLength:"4000" doc:"Free-text description of the document"`
-	Visibility   string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
-	Downloadable bool          `form:"downloadable" required:"false" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting"`
+	File              huma.FormFile `form:"file" required:"true" doc:"Contents of the document (EPUB, PDF…); the media type is detected from the bytes, not from the declared Content-Type"`
+	OwnerNote         string        `form:"owner_note" required:"false" maxLength:"4000" doc:"What the owner says of this copy, such as a missing page, to everyone who sees the document"`
+	Visibility        string        `form:"visibility" required:"false" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance). Defaults to the user's default_document_visibility setting"`
+	Downloadable      bool          `form:"downloadable" required:"false" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice). Defaults to the user's default_document_downloadable setting"`
+	OthersMayIdentify bool          `form:"others_may_identify" required:"false" doc:"Whether the others who see the document may tell lum which publication it is; applies only when the instance leaves the choice to owners (the documents.identification setting is owner_choice). Defaults to the user's default_document_others_may_identify setting"`
 }
 
 type CreateDocumentRequest struct {
@@ -83,9 +91,10 @@ type GetDocumentRequest struct {
 type UpdateDocumentRequest struct {
 	DocumentPath
 	Body struct {
-		Description  *string             `json:"description,omitempty" maxLength:"4000" doc:"Free-text description of the document; an empty string removes it"`
-		Visibility   *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
-		Downloadable *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
+		OwnerNote         *string             `json:"owner_note,omitempty" maxLength:"4000" doc:"What the owner says of this copy, such as a missing page, to everyone who sees the document; an empty string removes it"`
+		Visibility        *sharing.Visibility `json:"visibility,omitempty" enum:"private,public" doc:"Who besides the owner sees the document: private (no one) or public (every user of the instance)"`
+		OthersMayIdentify *bool               `json:"others_may_identify,omitempty" doc:"Whether the others who see the document may tell lum which publication it is; applies only when the instance leaves the choice to owners (the documents.identification setting is owner_choice)"`
+		Downloadable      *bool               `json:"downloadable,omitempty" doc:"Whether those who see the document may download its whole file; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
 	}
 }
 
@@ -93,6 +102,7 @@ type ListDocumentsRequest struct {
 	PageRequest
 	Q         string   `query:"q" maxLength:"200" doc:"Only the documents whose title, an author's name or uploaded file name contains this, ignoring case, accents and punctuation"`
 	Id        []string `query:"id,explode" format:"uuid" maxItems:"100" doc:"Only these documents, so a screen can ask which of those it shows pass the other filters"`
+	Sha256    string   `query:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Only the documents of the file with this SHA-256 digest, in lowercase hexadecimal, so a client learns whether a file is already in the library before sending it"`
 	AuthorId  []string `query:"author_id,explode" format:"uuid" maxItems:"100" doc:"Only the documents of a work by one of these authors"`
 	Language  []string `query:"language,explode" maxLength:"35" maxItems:"100" doc:"Only the documents whose text is in one of these languages (BCP 47 tags)"`
 	Status    []string `query:"status,explode" enum:"want_to_read,reading,read,abandoned,none" doc:"Only the documents the user gave one of these reading statuses; none keeps those they gave no status"`
@@ -135,6 +145,7 @@ func (h *DocumentsHandler) MapEndpoints(api huma.API) {
 	get(read, "/languages", h.ListLanguages, describe("Lists the languages of the text of the documents the user sees, as BCP 47 tags (und when undetermined), to filter by."))
 	get(read, "/authors", h.ListAuthors, describe("Lists, a page at a time, the authors of the works of the documents the user sees, by sort name, to filter by."))
 	h.mapPublicationEndpoints(read)
+	h.mapIdentificationEndpoints(documentsGroup)
 	patch(write, "/{document_id}", h.UpdateDocument, func(o *huma.Operation) {
 		o.Description = "Changes a document. Only its owner may; other users get 403 for a public document and 404 for a private one."
 		o.Errors = append(o.Errors, http.StatusForbidden)
@@ -202,6 +213,10 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if sent(request.RawBody.Form, "downloadable") {
 		downloadable = form.Downloadable
 	}
+	othersMayIdentify := settings.DefaultDocumentOthersMayIdentify
+	if sent(request.RawBody.Form, "others_may_identify") {
+		othersMayIdentify = form.OthersMayIdentify
+	}
 	formFile := form.File
 	defer formFile.Close()
 
@@ -254,15 +269,19 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 		if err != nil {
 			return nil, err
 		}
+		if err := h.enqueuePageCount(ctx, file.ID); err != nil {
+			return nil, fmt.Errorf("scheduling the page count: %w", err)
+		}
 	}
 
 	documentCreate := client.Document.Create().
 		SetFile(file).
 		SetOwner(owner).
 		SetVisibility(visibility).
-		SetDownloadable(downloadable)
-	if form.Description != "" {
-		documentCreate.SetDescription(form.Description)
+		SetDownloadable(downloadable).
+		SetOthersMayIdentify(othersMayIdentify)
+	if form.OwnerNote != "" {
+		documentCreate.SetOwnerNote(form.OwnerNote)
 	}
 	if formFile.Filename != "" {
 		documentCreate.SetOriginalFilename(formFile.Filename)
@@ -298,7 +317,7 @@ func (h *DocumentsHandler) CreateDocument(ctx context.Context, request *CreateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(instance.DocumentDownload, owner, created)}, nil
+	return &DocumentResponse{Body: h.detail(instance, owner, created)}, nil
 }
 
 // sent tells whether a form carries a value for a field, since Huma leaves an
@@ -319,20 +338,26 @@ func (h *DocumentsHandler) removeStoredFile(ctx context.Context, path string) {
 // A file whose metadata cannot be read is still a valid upload; it just stays
 // uncataloged.
 func (h *DocumentsHandler) catalog(ctx context.Context, client *ent.Client, mediaType string, r io.ReaderAt, size int64) (*ent.Manifestation, error) {
-	var extractor documents.MetadataExtractor
-	switch mediaType {
-	case "application/epub+zip":
-		extractor = metadata.NewEPUBMetadataExtractor()
-	default:
-		return nil, nil
-	}
-	meta, err := extractor.Extract(ctx, r, size)
+	meta, err := fileMetadata(ctx, mediaType, r, size)
 	if err != nil {
 		log.Warnf("failed to extract metadata, leaving the document uncataloged: %v", err)
 		return nil, nil
 	}
-	meta.CleanAndFormat()
 	return appdocuments.Catalog(ctx, client, *meta)
+}
+
+// fileMetadata reads what a file says of itself, nothing for a format lum
+// reads no metadata from.
+func fileMetadata(ctx context.Context, mediaType string, r io.ReaderAt, size int64) (*documents.Metadata, error) {
+	if mediaType != "application/epub+zip" {
+		return &documents.Metadata{}, nil
+	}
+	meta, err := metadata.NewEPUBMetadataExtractor().Extract(ctx, r, size)
+	if err != nil {
+		return nil, err
+	}
+	meta.CleanAndFormat()
+	return meta, nil
 }
 
 // A Document the user may not see answers 404, as if it did not exist, so a
@@ -350,7 +375,7 @@ func (h *DocumentsHandler) GetDocument(ctx context.Context, request *GetDocument
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, doc)}, nil
+	return &DocumentResponse{Body: h.detail(settings, viewer, doc)}, nil
 }
 
 func visibleDocument(ctx context.Context, viewer *ent.User, documentId uuid.UUID) (*ent.Document, error) {
@@ -376,8 +401,20 @@ func (h *DocumentsHandler) settings(ctx context.Context) (system.Settings, error
 	return system.Current(ctx, client, h.configured)
 }
 
-func (h *DocumentsHandler) dto(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
-	return appdocuments.FromEntity(doc, canDownload(policy, viewer, doc), h.formats[doc.Edges.File.MediaType] != nil)
+func (h *DocumentsHandler) dto(settings system.Settings, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.FromEntity(doc, h.access(settings, viewer, doc))
+}
+
+func (h *DocumentsHandler) detail(settings system.Settings, viewer *ent.User, doc *ent.Document) *appdocuments.DocumentDto {
+	return appdocuments.DetailFromEntity(doc, h.access(settings, viewer, doc))
+}
+
+func (h *DocumentsHandler) access(settings system.Settings, viewer *ent.User, doc *ent.Document) appdocuments.Access {
+	return appdocuments.Access{
+		Download: canDownload(settings.DocumentDownload, viewer, doc),
+		Identify: len(h.findersInForce(settings)) > 0 && canIdentify(settings.DocumentIdentification, viewer, doc),
+		Read:     h.formats[doc.Edges.File.MediaType] != nil,
+	}
 }
 
 func canDownload(policy sharing.DownloadPolicy, viewer *ent.User, doc *ent.Document) bool {
@@ -485,7 +522,7 @@ func (h *DocumentsHandler) GetDocuments(ctx context.Context, request *ListDocume
 	}
 	items := make([]*appdocuments.DocumentDto, len(documents))
 	for i, doc := range documents {
-		items[i] = h.dto(settings.DocumentDownload, viewer, doc)
+		items[i] = h.dto(settings, viewer, doc)
 	}
 	return &PageResponse[*appdocuments.DocumentDto]{
 		Body: PageBody[*appdocuments.DocumentDto]{
@@ -507,6 +544,7 @@ func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter
 		Query:      request.Q,
 		Languages:  request.Language,
 		Ids:        ids(request.Id),
+		Sha256:     request.Sha256,
 		AuthorIds:  ids(request.AuthorId),
 		ShelfIds:   ids(request.ShelfId),
 		Owned:      optionalBool(request.Owner, "me"),
@@ -586,12 +624,13 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 
 	update := doc.Update().
 		SetNillableVisibility(request.Body.Visibility).
-		SetNillableDownloadable(request.Body.Downloadable)
-	if description := request.Body.Description; description != nil {
-		if *description == "" {
-			update.ClearDescription()
+		SetNillableDownloadable(request.Body.Downloadable).
+		SetNillableOthersMayIdentify(request.Body.OthersMayIdentify)
+	if note := request.Body.OwnerNote; note != nil {
+		if *note == "" {
+			update.ClearOwnerNote()
 		} else {
-			update.SetDescription(*description)
+			update.SetOwnerNote(*note)
 		}
 	}
 	if err := update.Exec(ctx); err != nil {
@@ -605,7 +644,7 @@ func (h *DocumentsHandler) UpdateDocument(ctx context.Context, request *UpdateDo
 	if err != nil {
 		return nil, err
 	}
-	return &DocumentResponse{Body: h.dto(settings.DocumentDownload, viewer, updated)}, nil
+	return &DocumentResponse{Body: h.detail(settings, viewer, updated)}, nil
 }
 
 func (h *DocumentsHandler) RemoveDocument(ctx context.Context, request *DocumentPath) (*struct{}, error) {

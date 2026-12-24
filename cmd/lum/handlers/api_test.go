@@ -16,7 +16,7 @@ func TestTheAPILivesUnderItsPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	NewAuthHandler(nil, nil, tokens, configuredWith("", "", "")).MapEndpoints(NewAPI(mux, "test", tokens))
+	NewAuthHandler(nil, nil, tokens, configuredWith("", "", ""), "").MapEndpoints(NewAPI(mux, "test", tokens))
 
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/openapi.json", nil))

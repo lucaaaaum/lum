@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { Upload } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -9,7 +10,7 @@
 </script>
 
 <Button onclick={() => input.click()}>
-	<Upload aria-hidden="true" />{m.upload()}
+	<Upload aria-hidden="true" /><SteadyLabel label={m.upload()} />
 </Button>
 <input
 	bind:this={input}

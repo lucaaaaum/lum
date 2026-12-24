@@ -5,14 +5,14 @@
 </script>
 
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
-	import { BookOpen, Plus } from '@lucide/svelte';
+	import { BookOpen, Check, Plus } from '@lucide/svelte';
 	import { createMutation, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { tick } from 'svelte';
 	import { createCollection, unusedColor } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
 	import { annotationCollectionsQuery, mySettingsQuery } from '#lib/api/queries.js';
-	import CollectionDot from '#lib/components/collection-dot.svelte';
 	import CollectionFields from '#lib/components/collection-fields.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -53,6 +53,23 @@
 	const searchable = $derived(
 		search.typed !== '' || (found.data?.total_count ?? 0) > (found.data?.items?.length ?? 0)
 	);
+
+	// Pressing a pan moves it between the chosen and the others, which draws it
+	// anew: focus goes with it, so the keyboard stays where it was.
+	let held: string | undefined;
+
+	function press(collection: PickedCollection) {
+		held = collection.id;
+		onpick(collection);
+	}
+
+	function keepFocus(id: string) {
+		return (pan: HTMLButtonElement) => {
+			if (held === id && document.activeElement === document.body) {
+				pan.focus();
+			}
+		};
+	}
 
 	const settings = createQuery(mySettingsQuery);
 
@@ -99,22 +116,31 @@
 </script>
 
 {#snippet chip(collection: PickedCollection, pressed: boolean, ofThisBook: boolean)}
+	<!-- A pan of color with its name under it, as in a box of watercolors (DESIGN.md R113, R117): pressed, it shows a check, a brush's mark and its name in bold, never only its color. -->
 	<button
 		type="button"
-		class="flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm hover:bg-accent disabled:opacity-50 aria-pressed:border-foreground aria-pressed:font-medium"
+		data-slot="color-pan"
+		class="flex w-[4.5rem] flex-col items-center gap-1 rounded-md p-0.5 text-xs disabled:opacity-50"
 		aria-pressed={pressed}
 		{disabled}
-		onclick={() => onpick(collection)}
+		onclick={() => press(collection)}
+		{@attach keepFocus(collection.id)}
 	>
-		<CollectionDot color={collection.color} />
-		<span class="truncate">{collection.name}</span>
-		{#if ofThisBook}
-			<BookOpen
-				class="size-3 shrink-0 text-muted-foreground"
-				role="img"
-				aria-label={m.collection_of_this_book()}
-			/>
-		{/if}
+		<span
+			data-well
+			class="relative grid h-8 w-12 place-items-center"
+			style:--pan={collection.color}
+		>
+			{#if pressed}<Check class="relative size-4 text-black/75" aria-hidden="true" />{/if}
+			{#if ofThisBook}
+				<BookOpen
+					class="absolute -right-1.5 -bottom-1.5 size-3.5 rounded-sm bg-background p-px text-muted-foreground"
+					role="img"
+					aria-label={m.collection_of_this_book()}
+				/>
+			{/if}
+		</span>
+		<span class={['max-w-full truncate', pressed && 'font-semibold']}>{collection.name}</span>
 	</button>
 {/snippet}
 
@@ -139,9 +165,11 @@
 				disabled={create.isPending || name.trim() === ''}
 				onclick={() => create.mutate()}
 			>
-				{m.collection_create()}
+				<SteadyLabel label={m.collection_create()} />
 			</Button>
-			<Button size="sm" variant="ghost" onclick={() => (creating = false)}>{m.cancel()}</Button>
+			<Button size="sm" variant="ghost" onclick={() => (creating = false)}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 		</div>
 	</div>
 {:else}
@@ -167,11 +195,16 @@
 			{/each}
 			<button
 				type="button"
-				class="flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+				data-slot="color-pan"
+				data-new
+				class="flex w-[4.5rem] flex-col items-center gap-1 rounded-md p-0.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
 				{disabled}
 				onclick={start}
 			>
-				<Plus class="size-3.5" aria-hidden="true" />{m.collection_new()}
+				<span data-well class="grid h-8 w-12 place-items-center">
+					<Plus class="size-4" aria-hidden="true" />
+				</span>
+				<span>{m.collection_new_color()}</span>
 			</button>
 		</div>
 		{#if found.error}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>lum</title>
+		<link rel="stylesheet" href="shell.css" />
+		<script type="module" src="shell.js"></script>
+	</head>
+	<body>
+		<main>
+			<p id="status" role="status"></p>
+
+			<div id="choices" hidden>
+				<h1 data-message="title" tabindex="-1"></h1>
+
+				<div id="failure" role="alert">
+					<p id="failure-message"></p>
+					<p id="reason"></p>
+				</div>
+
+				<button type="button" id="local" class="library">
+					<strong data-message="local"></strong>
+					<span data-message="localDescription"></span>
+				</button>
+
+				<section id="servers" aria-labelledby="servers-title" hidden>
+					<h2 id="servers-title" data-message="servers"></h2>
+					<ul id="server-list"></ul>
+				</section>
+
+				<form id="connect" novalidate>
+					<h2 data-message="connectTitle"></h2>
+					<label for="address" data-message="address"></label>
+					<div class="field">
+						<input
+							id="address"
+							type="text"
+							inputmode="url"
+							autocapitalize="none"
+							autocomplete="off"
+							spellcheck="false"
+							placeholder="livros.example"
+							aria-describedby="address-error"
+						/>
+						<button type="submit" data-message="connect"></button>
+					</div>
+					<p id="address-error" role="alert"></p>
+				</form>
+			</div>
+		</main>
+	</body>
+</html>

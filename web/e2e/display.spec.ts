@@ -1,4 +1,5 @@
-import { created, en, expect, library, open, screens, test, tokenIn } from './library.js';
+import type { Page } from '@playwright/test';
+import { choose, created, en, expect, library, open, screens, test, tokenIn } from './library.js';
 import { contrastOf } from './contrast.js';
 
 /** The pairs of the interface's colors that WCAG holds to a contrast: text 4.5:1, boundaries and focus 3:1. */
@@ -21,7 +22,7 @@ const pairs: [string, string, number][] = [
 	['--action', '--background', 3]
 ];
 
-/** What a theme draws beyond the shared colors: the paper's grooves, the desk's tabs and felt, and both themes' icon buttons. */
+/** What a theme draws beyond the shared colors: the paper's grooves, the desk's tabs and felt, the cabinet's leather band, and the themes' icon buttons. */
 const ownPairs: Record<string, [string, string, number][]> = {
 	paper: [
 		['--muted-foreground', '--track', 4.5],
@@ -41,10 +42,18 @@ const ownPairs: Record<string, [string, string, number][]> = {
 		['--foreground', '--key-hover', 4.5],
 		['--foreground', '--key-pressed', 4.5]
 	],
+	cabinet: [
+		['--leather-foreground', '--leather', 4.5],
+		['--leather-muted', '--leather', 4.5],
+		['--gilt', '--leather', 4.5],
+		['--key-foreground', '--key', 4.5],
+		['--key-foreground', '--key-hover', 4.5],
+		['--key-foreground', '--key-pressed', 4.5]
+	],
 	plain: []
 };
 
-for (const theme of ['paper', 'desk', 'plain']) {
+for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`the ${theme} theme's ${scheme} colors contrast as WCAG asks`, async ({ page }) => {
 			await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
@@ -73,23 +82,23 @@ test.describe('theme', () => {
 		await page.goto('/settings');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
 
-		await page.getByRole('radio', { name: en.theme_desk }).click();
+		await choose(page, en.theme, en.theme_desk);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
 		expect(await page.evaluate(() => localStorage.getItem('lum.theme'))).toBe('desk');
 
 		await page.reload();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
-		await page.getByRole('radio', { name: en.theme_paper }).click();
+		await choose(page, en.theme, en.theme_paper);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
 	});
 });
 
-test.describe('color scheme', () => {
-	test.use({ storageState: library.readerState });
+test.describe('color scheme before signing in', () => {
+	test.use({ storageState: { cookies: [], origins: [] } });
 
-	for (const theme of ['paper', 'desk', 'plain']) {
+	for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 		test(`the choice holds in the ${theme} theme`, async ({ page }) => {
 			await page.addInitScript((theme) => {
 				localStorage.setItem('lum.theme', theme);
@@ -101,6 +110,10 @@ test.describe('color scheme', () => {
 			await expect(page.locator('html')).not.toHaveClass(/dark/);
 		});
 	}
+});
+
+test.describe('color scheme', () => {
+	test.use({ storageState: library.readerState });
 
 	test('follows the device until the user chooses light or dark', async ({ page, request }) => {
 		const token = tokenIn(library.readerState);
@@ -127,13 +140,13 @@ test.describe('color scheme', () => {
 
 		await page.emulateMedia({ colorScheme: 'light' });
 		await page.goto('/settings');
-		await page.getByRole('radio', { name: en.color_scheme_dark }).click();
+		await choose(page, en.color_scheme, en.color_scheme_dark);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(html).toHaveClass(/dark/);
 		await page.reload();
 		await expect(html).toHaveClass(/dark/);
 
-		await page.getByRole('radio', { name: en.color_scheme_system }).click();
+		await choose(page, en.color_scheme, en.color_scheme_system);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(html).not.toHaveClass(/dark/);
 	});
@@ -157,7 +170,7 @@ test.describe('motion', () => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
 
-		await page.getByRole('radio', { name: en.motion_reduce }).click();
+		await choose(page, en.motion, en.motion_reduce);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
 		const transition = await page.evaluate(() => {
@@ -178,14 +191,14 @@ test.describe('motion', () => {
 test.describe('forced colors', () => {
 	test.use({ storageState: library.storageState });
 
-	test('keep the boundaries and states of switches and radios, and focus', async ({ page }) => {
+	test('keep the boundaries and states of switches and selects, and focus', async ({ page }) => {
 		await page.emulateMedia({ forcedColors: 'active' });
 		await open(
 			page,
 			screens.signedIn.find((screen) => screen.name === 'settings')!
 		);
 		const marks = await page
-			.locator('[data-slot="switch"], [data-slot="radio-group-item"]')
+			.locator('[data-slot="switch"], [data-slot="select-trigger"]')
 			.evaluateAll((elements) =>
 				elements.map((element) => {
 					const style = getComputedStyle(element);
@@ -248,4 +261,205 @@ test.describe('reader palettes', () => {
 			expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
 		});
 	}
+});
+
+test.describe('reader bench', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
+		for (const palette of ['paper', 'white', 'sepia', 'night']) {
+			test(`the ${theme} theme's bench under the ${palette} palette carries its bars' text`, async ({
+				page
+			}) => {
+				await page.addInitScript(
+					([theme, profile]) => {
+						localStorage.setItem('lum.theme', theme);
+						localStorage.setItem('lum.reader.profile', profile);
+					},
+					[theme, created().palettes[palette]]
+				);
+				await page.route('**/api/v1/users/me/settings', async (route) => {
+					const response = await route.fetch();
+					if (route.request().method() !== 'GET') {
+						return route.fulfill({ response });
+					}
+					route.fulfill({ response, json: { ...(await response.json()), theme } });
+				});
+				await open(page, screens.reader);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				const found = await contrastOf(
+					page,
+					[
+						['--bench-foreground', '--bench', 4.5],
+						['--reader-text', '--reader-background', 4.5]
+					],
+					'#content'
+				);
+				expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
+			});
+		}
+	}
+});
+
+test.describe('a cover', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const [answer, delay, moves] of [
+		['soon', 100, true],
+		['late', 1500, false]
+	] as const) {
+		test(`${moves ? 'moves' : 'stays'} when lum answers ${answer}`, async ({ page }) => {
+			const { documentId } = created();
+			await page.route(`**/api/v1/documents/${documentId}`, async (route) => {
+				await new Promise((resolve) => setTimeout(resolve, delay));
+				await route.continue();
+			});
+			await page.addInitScript(() => {
+				const start = document.startViewTransition.bind(document);
+				document.startViewTransition = ((update: () => Promise<void>) => {
+					const transition = start(update);
+					void transition.ready.then(() => {
+						const pairs = document
+							.getAnimations()
+							.map(({ effect }) => (effect as KeyframeEffect).pseudoElement ?? '');
+						document.documentElement.dataset.moved = pairs
+							.filter((name) => name.startsWith('::view-transition-group(cover-'))
+							.join();
+					});
+					return transition;
+				}) as typeof document.startViewTransition;
+			});
+			await open(
+				page,
+				screens.signedIn.find(({ name }) => name === 'documents')!
+			);
+			await page.locator(`a[data-document][href*="${documentId}"]`).first().click();
+			await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+			const moved = page.locator('html');
+			if (moves) {
+				await expect(moved).toHaveAttribute(
+					'data-moved',
+					`::view-transition-group(cover-${documentId})`
+				);
+			} else {
+				await expect(moved).not.toHaveAttribute('data-moved');
+			}
+		});
+	}
+});
+
+test.describe('the books on the shelf', () => {
+	test.use({ storageState: library.storageState });
+
+	/** Shows a book of each thickness, whatever the library holds. */
+	async function shelve(page: Page, pages: (number | undefined)[]) {
+		await page.route('**/api/v1/documents?*', async (route) => {
+			const response = await route.fetch();
+			const list = await response.json();
+			const items = pages.map((count, index) => ({
+				...list.items[0],
+				id: `00000000-0000-7000-8000-00000000000${index}`,
+				file: { ...list.items[0].file, pages: count }
+			}));
+			await route.fulfill({ response, json: { ...list, items } });
+		});
+	}
+
+	/** Answers the account's settings with this view, leaving those the other tests share alone. */
+	async function see(page: Page, view: string) {
+		await page.route('**/api/v1/users/me/settings', async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({ response, json: { ...(await response.json()), book_view: view } });
+		});
+	}
+
+	/** Where each part of each book is drawn, and the shelf under them. */
+	async function drawn(page: Page) {
+		return page.evaluate(() => {
+			const boxOf = (element: Element) => {
+				const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+				return { left, right, top, bottom, width, height };
+			};
+			const board = document.querySelector('[data-slot="shelf-board"]')!;
+			return {
+				books: [...document.querySelectorAll('[data-slot="standing-book"]')].map((book) => ({
+					stand: boxOf(book),
+					cover: boxOf(book.querySelector('[data-slot="cover"]')!),
+					back: boxOf(book.querySelector('[data-slot="book-back"]')!),
+					side: boxOf(book.querySelector('[data-slot="book-fore-edge"]')!),
+					head: boxOf(book.querySelector('[data-slot="book-head"]')!)
+				})),
+				board: boxOf(board).top,
+				shelfTop: parseFloat(getComputedStyle(board, '::before').height) || 0
+			};
+		});
+	}
+
+	for (const { view, side, head, top } of [
+		{ view: 'front', side: false, head: false, top: false },
+		{ view: 'above', side: false, head: true, top: true },
+		{ view: 'above_turned', side: true, head: true, top: true },
+		{ view: 'side', side: true, head: false, top: false },
+		{ view: 'side_perspective', side: true, head: false, top: true }
+	]) {
+		test(`show what is seen from ${view}, and so does the shelf`, async ({ page }) => {
+			await see(page, view);
+			await shelve(page, [120, 600, 1400, undefined]);
+			await page.goto('/documents');
+			await expect(page.locator('html')).toHaveAttribute('data-book-view', view);
+			await expect(page.locator('[data-slot="standing-book"]')).toHaveCount(4);
+			const { books, board, shelfTop } = await drawn(page);
+			// The pages show as far as they reach past the cover in front of them.
+			const [thin, thick, thickest] = books.map((book) => ({
+				side: Math.max(0, book.side.right - book.cover.right),
+				head: book.head.height && Math.max(0, book.cover.top - book.head.top)
+			}));
+
+			expect(thin.side > 1.5).toBe(side);
+			expect(thin.head > 1.5).toBe(head);
+			if (side) {
+				expect(thick.side).toBeGreaterThan(thin.side);
+				expect(thickest.side).toBeGreaterThan(thick.side);
+			}
+			if (head) {
+				expect(thick.head).toBeGreaterThan(thin.head);
+			}
+			expect(shelfTop > 0).toBe(top);
+			for (const book of books) {
+				expect(book.cover.bottom).toBeLessThanOrEqual(board + 0.5);
+				expect(Math.max(book.cover.right, book.back.right)).toBeLessThan(book.stand.right + 12);
+				expect(book.cover.left).toBeGreaterThan(book.stand.left - 12);
+			}
+		});
+	}
+
+	test('open into their page from any angle', async ({ page }) => {
+		await see(page, 'above_turned');
+		await page.goto('/documents');
+		await page.locator(`a[data-document="${created().documentId}"]`).click();
+		await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+	});
+});
+
+test.describe('the view of the books', () => {
+	test.use({ storageState: library.readerState });
+
+	test('is chosen in the settings and kept for the next visit', async ({ page }) => {
+		const html = page.locator('html');
+		await page.goto('/settings');
+		await expect(html).toHaveAttribute('data-book-view', 'front');
+		await choose(page, en.book_view, en.book_view_above_turned);
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).toHaveAttribute('data-book-view', 'above_turned');
+
+		await page.route('**/api/v1/users/me/settings', () => {});
+		await page.reload();
+		await expect(html).toHaveAttribute('data-book-view', 'above_turned');
+		await page.unroute('**/api/v1/users/me/settings');
+		await page.reload();
+
+		await choose(page, en.book_view, en.book_view_front);
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect(html).toHaveAttribute('data-book-view', 'front');
+	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -9,9 +10,11 @@
 {#if pages > 1}
 	<nav class="flex items-center justify-between gap-3 text-sm" aria-label={m.pagination()}>
 		<Button variant="outline" size="sm" disabled={page === 0} onclick={() => page--}>
-			<ChevronLeft />{m.previous()}
+			<ChevronLeft /><SteadyLabel label={m.previous()} />
 		</Button>
-		<span class="text-muted-foreground">{m.page_of({ page: page + 1, pages })}</span>
+		<span data-slot="plate" class="text-muted-foreground">
+			{m.page_of({ page: page + 1, pages })}
+		</span>
 		<Button variant="outline" size="sm" disabled={page + 1 >= pages} onclick={() => page++}>
 			{m.next()}<ChevronRight />
 		</Button>

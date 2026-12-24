@@ -148,14 +148,14 @@ test.describe('flows with the keyboard alone', () => {
 		await expect(simple.getByRole('spinbutton', { name: en.reader_font_size })).toBeVisible();
 		await expect(simple.getByText(en.reader_columns, { exact: true })).toHaveCount(0);
 		await expect(simple.getByRole('spinbutton', { name: en.reader_line_height })).toHaveCount(0);
-		await expect(simple.getByRole('group', { name: en.reader_text_align })).toHaveCount(0);
+		await expect(simple.getByRole('combobox', { name: en.reader_text_align })).toHaveCount(0);
 
 		await dialog.getByRole('tab', { name: en.reader_profile_advanced }).click();
 		const advanced = dialog.getByRole('tabpanel');
 		await expect(advanced.getByRole('group', { name: en.reader_typeface })).toBeVisible();
 		await expect(advanced.getByText(en.reader_columns, { exact: true })).toBeVisible();
 		await expect(advanced.getByRole('spinbutton', { name: en.reader_line_height })).toBeVisible();
-		await expect(advanced.getByRole('group', { name: en.reader_text_align })).toBeVisible();
+		await expect(advanced.getByRole('combobox', { name: en.reader_text_align })).toBeVisible();
 	});
 });
 
@@ -164,21 +164,27 @@ test.describe('the user’s own keys', () => {
 
 	test('remaps an action and turns single keys off', async ({ page }) => {
 		await page.goto('/settings');
+		await page.getByRole('button', { name: en.shortcuts_customize }).click();
 		const change = page.getByRole('button', {
 			name: en.shortcut_change_label.replace('{action}', en.shortcut_help)
 		});
 		await change.click();
 		await page.keyboard.press('Alt+k');
 		await expect(page.getByRole('row', { name: new RegExp(en.shortcut_help) })).toContainText(
-			'Alt+k'
+			'Alt+K'
 		);
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await page.locator('h1').focus();
 		await page.keyboard.press('Alt+k');
 		await expect(page.getByRole('dialog', { name: en.shortcuts })).toBeVisible();
 		await page.keyboard.press('Escape');
 
+		await page.getByRole('button', { name: en.shortcuts_customize }).click();
 		await page.getByRole('switch', { name: en.shortcuts_single_key }).click();
 		await expect(page.getByRole('switch', { name: en.shortcuts_single_key })).not.toBeChecked();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await page.locator('h1').focus();
 		await page.keyboard.press('g');
 		await page.keyboard.press('d');

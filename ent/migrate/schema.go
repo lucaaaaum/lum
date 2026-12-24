@@ -495,10 +495,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "owner_note", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "downloadable", Type: field.TypeBool, Default: true},
+		{Name: "others_may_identify", Type: field.TypeBool, Default: false},
 		{Name: "file_id", Type: field.TypeUUID},
 		{Name: "manifestation_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "owner_id", Type: field.TypeUUID, Nullable: true},
@@ -511,19 +512,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "documents_files_documents",
-				Columns:    []*schema.Column{DocumentsColumns[7]},
+				Columns:    []*schema.Column{DocumentsColumns[8]},
 				RefColumns: []*schema.Column{FilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "documents_manifestations_documents",
-				Columns:    []*schema.Column{DocumentsColumns[8]},
+				Columns:    []*schema.Column{DocumentsColumns[9]},
 				RefColumns: []*schema.Column{ManifestationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "documents_users_documents",
-				Columns:    []*schema.Column{DocumentsColumns[9]},
+				Columns:    []*schema.Column{DocumentsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -617,6 +618,7 @@ var (
 		{Name: "sha256", Type: field.TypeString, Unique: true, Size: 64},
 		{Name: "size", Type: field.TypeInt64},
 		{Name: "media_type", Type: field.TypeString, Size: 255},
+		{Name: "pages", Type: field.TypeInt, Nullable: true},
 	}
 	// FilesTable holds the schema information for the "files" table.
 	FilesTable = &schema.Table{
@@ -674,6 +676,7 @@ var (
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "edition_statement", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "description_source", Type: field.TypeString, Nullable: true},
 		{Name: "format", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "accessibility", Type: field.TypeJSON, Nullable: true},
 		{Name: "readable_without_sight", Type: field.TypeBool, Default: false},
@@ -976,6 +979,7 @@ var (
 		{Name: "registration", Type: field.TypeEnum, Nullable: true, Enums: []string{"closed", "admin_invitations", "invitations", "open"}},
 		{Name: "user_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"public", "private", "user_choice"}},
 		{Name: "document_download", Type: field.TypeEnum, Nullable: true, Enums: []string{"allowed", "forbidden", "owner_choice"}},
+		{Name: "document_identification", Type: field.TypeEnum, Nullable: true, Enums: []string{"admin", "owner", "owner_choice", "everyone"}},
 		{Name: "reading_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "annotation_visibility", Type: field.TypeEnum, Nullable: true, Enums: []string{"user_choice", "private"}},
 		{Name: "library_layout", Type: field.TypeEnum, Nullable: true, Enums: []string{"organized", "fixed", "flat"}},
@@ -1052,6 +1056,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "default_document_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_document_downloadable", Type: field.TypeBool, Default: true},
+		{Name: "default_document_others_may_identify", Type: field.TypeBool, Default: false},
 		{Name: "profile_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_reading_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "default_annotation_visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
@@ -1063,8 +1068,9 @@ var (
 		{Name: "single_key_shortcuts", Type: field.TypeBool, Default: true},
 		{Name: "shortcut_keys", Type: field.TypeJSON, Nullable: true},
 		{Name: "motion", Type: field.TypeEnum, Enums: []string{"system", "reduce", "full"}, Default: "system"},
-		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "plain"}, Default: "paper"},
+		{Name: "theme", Type: field.TypeEnum, Enums: []string{"paper", "desk", "cabinet", "plain"}, Default: "paper"},
 		{Name: "color_scheme", Type: field.TypeEnum, Enums: []string{"system", "light", "dark"}, Default: "system"},
+		{Name: "book_view", Type: field.TypeEnum, Enums: []string{"front", "above", "above_turned", "side", "side_perspective"}, Default: "front"},
 		{Name: "interface_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "user_id", Type: field.TypeUUID, Unique: true},
 	}
@@ -1076,7 +1082,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_settings_users_settings",
-				Columns:    []*schema.Column{UserSettingsColumns[19]},
+				Columns:    []*schema.Column{UserSettingsColumns[21]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1094,6 +1100,7 @@ var (
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "description_source", Type: field.TypeString, Nullable: true},
 		{Name: "original_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "origin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
@@ -1105,7 +1112,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "works_countries_origin_works",
-				Columns:    []*schema.Column{WorksColumns[11]},
+				Columns:    []*schema.Column{WorksColumns[12]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},

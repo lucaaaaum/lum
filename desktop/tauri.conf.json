@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "lum",
+  "identifier": "io.github.lucaaaaum.lum",
+  "build": { "frontendDist": "shell" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/icon.png"],
+    "homepage": "https://github.com/lucaaaaum/lum",
+    "shortDescription": "Read and keep your books",
+    "fileAssociations": [
+      { "ext": ["epub"], "mimeType": "application/epub+zip", "role": "Viewer" },
+      { "ext": ["pdf"], "mimeType": "application/pdf", "role": "Viewer" }
+    ],
+    "linux": { "deb": { "desktopTemplate": "lum.desktop" } }
+  }
+}

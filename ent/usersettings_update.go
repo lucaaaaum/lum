@@ -65,6 +65,20 @@ func (_u *UserSettingsUpdate) SetNillableDefaultDocumentDownloadable(v *bool) *U
 	return _u
 }
 
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (_u *UserSettingsUpdate) SetDefaultDocumentOthersMayIdentify(v bool) *UserSettingsUpdate {
+	_u.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableDefaultDocumentOthersMayIdentify(v *bool) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetDefaultDocumentOthersMayIdentify(*v)
+	}
+	return _u
+}
+
 // SetProfileVisibility sets the "profile_visibility" field.
 func (_u *UserSettingsUpdate) SetProfileVisibility(v sharing.Visibility) *UserSettingsUpdate {
 	_u.mutation.SetProfileVisibility(v)
@@ -271,6 +285,20 @@ func (_u *UserSettingsUpdate) SetNillableColorScheme(v *display.ColorScheme) *Us
 	return _u
 }
 
+// SetBookView sets the "book_view" field.
+func (_u *UserSettingsUpdate) SetBookView(v display.BookView) *UserSettingsUpdate {
+	_u.mutation.SetBookView(v)
+	return _u
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_u *UserSettingsUpdate) SetNillableBookView(v *display.BookView) *UserSettingsUpdate {
+	if v != nil {
+		_u.SetBookView(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdate) SetInterfaceLanguage(v string) *UserSettingsUpdate {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -389,6 +417,11 @@ func (_u *UserSettingsUpdate) check() error {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -420,6 +453,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DefaultDocumentOthersMayIdentify(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentOthersMayIdentify, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
@@ -474,6 +510,9 @@ func (_u *UserSettingsUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)
@@ -531,6 +570,20 @@ func (_u *UserSettingsUpdateOne) SetDefaultDocumentDownloadable(v bool) *UserSet
 func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentDownloadable(v *bool) *UserSettingsUpdateOne {
 	if v != nil {
 		_u.SetDefaultDocumentDownloadable(*v)
+	}
+	return _u
+}
+
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (_u *UserSettingsUpdateOne) SetDefaultDocumentOthersMayIdentify(v bool) *UserSettingsUpdateOne {
+	_u.mutation.SetDefaultDocumentOthersMayIdentify(v)
+	return _u
+}
+
+// SetNillableDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableDefaultDocumentOthersMayIdentify(v *bool) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetDefaultDocumentOthersMayIdentify(*v)
 	}
 	return _u
 }
@@ -741,6 +794,20 @@ func (_u *UserSettingsUpdateOne) SetNillableColorScheme(v *display.ColorScheme) 
 	return _u
 }
 
+// SetBookView sets the "book_view" field.
+func (_u *UserSettingsUpdateOne) SetBookView(v display.BookView) *UserSettingsUpdateOne {
+	_u.mutation.SetBookView(v)
+	return _u
+}
+
+// SetNillableBookView sets the "book_view" field if the given value is not nil.
+func (_u *UserSettingsUpdateOne) SetNillableBookView(v *display.BookView) *UserSettingsUpdateOne {
+	if v != nil {
+		_u.SetBookView(*v)
+	}
+	return _u
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (_u *UserSettingsUpdateOne) SetInterfaceLanguage(v string) *UserSettingsUpdateOne {
 	_u.mutation.SetInterfaceLanguage(v)
@@ -872,6 +939,11 @@ func (_u *UserSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "color_scheme", err: fmt.Errorf(`ent: validator failed for field "UserSettings.color_scheme": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BookView(); ok {
+		if err := usersettings.BookViewValidator(v); err != nil {
+			return &ValidationError{Name: "book_view", err: fmt.Errorf(`ent: validator failed for field "UserSettings.book_view": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.InterfaceLanguage(); ok {
 		if err := usersettings.InterfaceLanguageValidator(v); err != nil {
 			return &ValidationError{Name: "interface_language", err: fmt.Errorf(`ent: validator failed for field "UserSettings.interface_language": %w`, err)}
@@ -920,6 +992,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.DefaultDocumentDownloadable(); ok {
 		_spec.SetField(usersettings.FieldDefaultDocumentDownloadable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DefaultDocumentOthersMayIdentify(); ok {
+		_spec.SetField(usersettings.FieldDefaultDocumentOthersMayIdentify, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ProfileVisibility(); ok {
 		_spec.SetField(usersettings.FieldProfileVisibility, field.TypeEnum, value)
@@ -974,6 +1049,9 @@ func (_u *UserSettingsUpdateOne) sqlSave(ctx context.Context) (_node *UserSettin
 	}
 	if value, ok := _u.mutation.ColorScheme(); ok {
 		_spec.SetField(usersettings.FieldColorScheme, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.BookView(); ok {
+		_spec.SetField(usersettings.FieldBookView, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.InterfaceLanguage(); ok {
 		_spec.SetField(usersettings.FieldInterfaceLanguage, field.TypeString, value)

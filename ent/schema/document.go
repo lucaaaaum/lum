@@ -26,7 +26,9 @@ func (Document) Fields() []ent.Field {
 		field.UUID("file_id", uuid.UUID{}),
 		field.UUID("manifestation_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("owner_id", uuid.UUID{}).Optional().Nillable(),
-		field.String("description").MaxLen(4000).Optional(),
+		// What whoever keeps the Document says of this copy, such as a missing
+		// page; what the book is about belongs to the Manifestation and the Work.
+		field.String("owner_note").MaxLen(4000).Optional(),
 		field.String("original_filename").MaxLen(255).Optional().Immutable(),
 		// Who besides the owner sees the Document. A Document without an
 		// owner is seen by no one, whatever its visibility.
@@ -37,6 +39,10 @@ func (Document) Fields() []ent.Field {
 		// it applies only when the instance leaves the choice to owners
 		// (LUM_DOCUMENT_DOWNLOAD=owner_choice).
 		field.Bool("downloadable").Default(true),
+		// Whether the others who see the Document may tell lum which
+		// publication it is; it applies only when the instance leaves the
+		// choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice).
+		field.Bool("others_may_identify").Default(false),
 	}
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { goto } from '$app/navigation';
 	import { page as currentPage } from '$app/state';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -54,7 +55,7 @@
 
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
-		<h1 class="text-2xl font-semibold">{m.documents()}</h1>
+		<h1 data-slot="plate" class="text-2xl font-semibold">{m.documents()}</h1>
 		<UploadButton onfiles={(files) => uploads.add(files)} />
 	</div>
 
@@ -70,14 +71,18 @@
 		</Alert.Root>
 	{:else if documents.data && total === 0 && filtered}
 		<div
-			class="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+			data-slot="panel"
+			class="flex flex-col items-center gap-3 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 		>
 			<p class="font-medium text-foreground">{m.filters_nothing()}</p>
-			<Button variant="outline" size="sm" onclick={() => filter({})}>{m.filters_clear()}</Button>
+			<Button variant="outline" size="sm" onclick={() => filter({})}>
+				<SteadyLabel label={m.filters_clear()} />
+			</Button>
 		</div>
 	{:else if documents.data && total === 0}
 		<div
-			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+			data-slot="panel"
+			class="flex flex-col items-center gap-2 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 		>
 			<Upload class="size-8" aria-hidden="true" />
 			<p class="font-medium text-foreground">{m.documents_empty()}</p>

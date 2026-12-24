@@ -11953,10 +11953,11 @@ type DocumentMutation struct {
 	id                            *uuid.UUID
 	created_at                    *time.Time
 	updated_at                    *time.Time
-	description                   *string
+	owner_note                    *string
 	original_filename             *string
 	visibility                    *sharing.Visibility
 	downloadable                  *bool
+	others_may_identify           *bool
 	clearedFields                 map[string]struct{}
 	file                          *uuid.UUID
 	clearedfile                   bool
@@ -12291,53 +12292,53 @@ func (m *DocumentMutation) ResetOwnerID() {
 	delete(m.clearedFields, document.FieldOwnerID)
 }
 
-// SetDescription sets the "description" field.
-func (m *DocumentMutation) SetDescription(s string) {
-	m.description = &s
+// SetOwnerNote sets the "owner_note" field.
+func (m *DocumentMutation) SetOwnerNote(s string) {
+	m.owner_note = &s
 }
 
-// Description returns the value of the "description" field in the mutation.
-func (m *DocumentMutation) Description() (r string, exists bool) {
-	v := m.description
+// OwnerNote returns the value of the "owner_note" field in the mutation.
+func (m *DocumentMutation) OwnerNote() (r string, exists bool) {
+	v := m.owner_note
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDescription returns the old "description" field's value of the Document entity.
+// OldOwnerNote returns the old "owner_note" field's value of the Document entity.
 // If the Document object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DocumentMutation) OldDescription(ctx context.Context) (v string, err error) {
+func (m *DocumentMutation) OldOwnerNote(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+		return v, errors.New("OldOwnerNote is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDescription requires an ID field in the mutation")
+		return v, errors.New("OldOwnerNote requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+		return v, fmt.Errorf("querying old value for OldOwnerNote: %w", err)
 	}
-	return oldValue.Description, nil
+	return oldValue.OwnerNote, nil
 }
 
-// ClearDescription clears the value of the "description" field.
-func (m *DocumentMutation) ClearDescription() {
-	m.description = nil
-	m.clearedFields[document.FieldDescription] = struct{}{}
+// ClearOwnerNote clears the value of the "owner_note" field.
+func (m *DocumentMutation) ClearOwnerNote() {
+	m.owner_note = nil
+	m.clearedFields[document.FieldOwnerNote] = struct{}{}
 }
 
-// DescriptionCleared returns if the "description" field was cleared in this mutation.
-func (m *DocumentMutation) DescriptionCleared() bool {
-	_, ok := m.clearedFields[document.FieldDescription]
+// OwnerNoteCleared returns if the "owner_note" field was cleared in this mutation.
+func (m *DocumentMutation) OwnerNoteCleared() bool {
+	_, ok := m.clearedFields[document.FieldOwnerNote]
 	return ok
 }
 
-// ResetDescription resets all changes to the "description" field.
-func (m *DocumentMutation) ResetDescription() {
-	m.description = nil
-	delete(m.clearedFields, document.FieldDescription)
+// ResetOwnerNote resets all changes to the "owner_note" field.
+func (m *DocumentMutation) ResetOwnerNote() {
+	m.owner_note = nil
+	delete(m.clearedFields, document.FieldOwnerNote)
 }
 
 // SetOriginalFilename sets the "original_filename" field.
@@ -12459,6 +12460,42 @@ func (m *DocumentMutation) OldDownloadable(ctx context.Context) (v bool, err err
 // ResetDownloadable resets all changes to the "downloadable" field.
 func (m *DocumentMutation) ResetDownloadable() {
 	m.downloadable = nil
+}
+
+// SetOthersMayIdentify sets the "others_may_identify" field.
+func (m *DocumentMutation) SetOthersMayIdentify(b bool) {
+	m.others_may_identify = &b
+}
+
+// OthersMayIdentify returns the value of the "others_may_identify" field in the mutation.
+func (m *DocumentMutation) OthersMayIdentify() (r bool, exists bool) {
+	v := m.others_may_identify
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOthersMayIdentify returns the old "others_may_identify" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldOthersMayIdentify(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOthersMayIdentify is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOthersMayIdentify requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOthersMayIdentify: %w", err)
+	}
+	return oldValue.OthersMayIdentify, nil
+}
+
+// ResetOthersMayIdentify resets all changes to the "others_may_identify" field.
+func (m *DocumentMutation) ResetOthersMayIdentify() {
+	m.others_may_identify = nil
 }
 
 // ClearFile clears the "file" edge to the File entity.
@@ -12792,7 +12829,7 @@ func (m *DocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DocumentMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, document.FieldCreatedAt)
 	}
@@ -12808,8 +12845,8 @@ func (m *DocumentMutation) Fields() []string {
 	if m.owner != nil {
 		fields = append(fields, document.FieldOwnerID)
 	}
-	if m.description != nil {
-		fields = append(fields, document.FieldDescription)
+	if m.owner_note != nil {
+		fields = append(fields, document.FieldOwnerNote)
 	}
 	if m.original_filename != nil {
 		fields = append(fields, document.FieldOriginalFilename)
@@ -12819,6 +12856,9 @@ func (m *DocumentMutation) Fields() []string {
 	}
 	if m.downloadable != nil {
 		fields = append(fields, document.FieldDownloadable)
+	}
+	if m.others_may_identify != nil {
+		fields = append(fields, document.FieldOthersMayIdentify)
 	}
 	return fields
 }
@@ -12838,14 +12878,16 @@ func (m *DocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.ManifestationID()
 	case document.FieldOwnerID:
 		return m.OwnerID()
-	case document.FieldDescription:
-		return m.Description()
+	case document.FieldOwnerNote:
+		return m.OwnerNote()
 	case document.FieldOriginalFilename:
 		return m.OriginalFilename()
 	case document.FieldVisibility:
 		return m.Visibility()
 	case document.FieldDownloadable:
 		return m.Downloadable()
+	case document.FieldOthersMayIdentify:
+		return m.OthersMayIdentify()
 	}
 	return nil, false
 }
@@ -12865,14 +12907,16 @@ func (m *DocumentMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldManifestationID(ctx)
 	case document.FieldOwnerID:
 		return m.OldOwnerID(ctx)
-	case document.FieldDescription:
-		return m.OldDescription(ctx)
+	case document.FieldOwnerNote:
+		return m.OldOwnerNote(ctx)
 	case document.FieldOriginalFilename:
 		return m.OldOriginalFilename(ctx)
 	case document.FieldVisibility:
 		return m.OldVisibility(ctx)
 	case document.FieldDownloadable:
 		return m.OldDownloadable(ctx)
+	case document.FieldOthersMayIdentify:
+		return m.OldOthersMayIdentify(ctx)
 	}
 	return nil, fmt.Errorf("unknown Document field %s", name)
 }
@@ -12917,12 +12961,12 @@ func (m *DocumentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetOwnerID(v)
 		return nil
-	case document.FieldDescription:
+	case document.FieldOwnerNote:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDescription(v)
+		m.SetOwnerNote(v)
 		return nil
 	case document.FieldOriginalFilename:
 		v, ok := value.(string)
@@ -12944,6 +12988,13 @@ func (m *DocumentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDownloadable(v)
+		return nil
+	case document.FieldOthersMayIdentify:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOthersMayIdentify(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Document field %s", name)
@@ -12981,8 +13032,8 @@ func (m *DocumentMutation) ClearedFields() []string {
 	if m.FieldCleared(document.FieldOwnerID) {
 		fields = append(fields, document.FieldOwnerID)
 	}
-	if m.FieldCleared(document.FieldDescription) {
-		fields = append(fields, document.FieldDescription)
+	if m.FieldCleared(document.FieldOwnerNote) {
+		fields = append(fields, document.FieldOwnerNote)
 	}
 	if m.FieldCleared(document.FieldOriginalFilename) {
 		fields = append(fields, document.FieldOriginalFilename)
@@ -13007,8 +13058,8 @@ func (m *DocumentMutation) ClearField(name string) error {
 	case document.FieldOwnerID:
 		m.ClearOwnerID()
 		return nil
-	case document.FieldDescription:
-		m.ClearDescription()
+	case document.FieldOwnerNote:
+		m.ClearOwnerNote()
 		return nil
 	case document.FieldOriginalFilename:
 		m.ClearOriginalFilename()
@@ -13036,8 +13087,8 @@ func (m *DocumentMutation) ResetField(name string) error {
 	case document.FieldOwnerID:
 		m.ResetOwnerID()
 		return nil
-	case document.FieldDescription:
-		m.ResetDescription()
+	case document.FieldOwnerNote:
+		m.ResetOwnerNote()
 		return nil
 	case document.FieldOriginalFilename:
 		m.ResetOriginalFilename()
@@ -13047,6 +13098,9 @@ func (m *DocumentMutation) ResetField(name string) error {
 		return nil
 	case document.FieldDownloadable:
 		m.ResetDownloadable()
+		return nil
+	case document.FieldOthersMayIdentify:
+		m.ResetOthersMayIdentify()
 		return nil
 	}
 	return fmt.Errorf("unknown Document field %s", name)
@@ -15344,6 +15398,8 @@ type FileMutation struct {
 	size             *int64
 	addsize          *int64
 	media_type       *string
+	pages            *int
+	addpages         *int
 	clearedFields    map[string]struct{}
 	documents        map[uuid.UUID]struct{}
 	removeddocuments map[uuid.UUID]struct{}
@@ -15693,6 +15749,76 @@ func (m *FileMutation) ResetMediaType() {
 	m.media_type = nil
 }
 
+// SetPages sets the "pages" field.
+func (m *FileMutation) SetPages(i int) {
+	m.pages = &i
+	m.addpages = nil
+}
+
+// Pages returns the value of the "pages" field in the mutation.
+func (m *FileMutation) Pages() (r int, exists bool) {
+	v := m.pages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPages returns the old "pages" field's value of the File entity.
+// If the File object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileMutation) OldPages(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPages is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPages requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPages: %w", err)
+	}
+	return oldValue.Pages, nil
+}
+
+// AddPages adds i to the "pages" field.
+func (m *FileMutation) AddPages(i int) {
+	if m.addpages != nil {
+		*m.addpages += i
+	} else {
+		m.addpages = &i
+	}
+}
+
+// AddedPages returns the value that was added to the "pages" field in this mutation.
+func (m *FileMutation) AddedPages() (r int, exists bool) {
+	v := m.addpages
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearPages clears the value of the "pages" field.
+func (m *FileMutation) ClearPages() {
+	m.pages = nil
+	m.addpages = nil
+	m.clearedFields[file.FieldPages] = struct{}{}
+}
+
+// PagesCleared returns if the "pages" field was cleared in this mutation.
+func (m *FileMutation) PagesCleared() bool {
+	_, ok := m.clearedFields[file.FieldPages]
+	return ok
+}
+
+// ResetPages resets all changes to the "pages" field.
+func (m *FileMutation) ResetPages() {
+	m.pages = nil
+	m.addpages = nil
+	delete(m.clearedFields, file.FieldPages)
+}
+
 // AddDocumentIDs adds the "documents" edge to the Document entity by ids.
 func (m *FileMutation) AddDocumentIDs(ids ...uuid.UUID) {
 	if m.documents == nil {
@@ -15781,7 +15907,7 @@ func (m *FileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *FileMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, file.FieldCreatedAt)
 	}
@@ -15799,6 +15925,9 @@ func (m *FileMutation) Fields() []string {
 	}
 	if m.media_type != nil {
 		fields = append(fields, file.FieldMediaType)
+	}
+	if m.pages != nil {
+		fields = append(fields, file.FieldPages)
 	}
 	return fields
 }
@@ -15820,6 +15949,8 @@ func (m *FileMutation) Field(name string) (ent.Value, bool) {
 		return m.Size()
 	case file.FieldMediaType:
 		return m.MediaType()
+	case file.FieldPages:
+		return m.Pages()
 	}
 	return nil, false
 }
@@ -15841,6 +15972,8 @@ func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSize(ctx)
 	case file.FieldMediaType:
 		return m.OldMediaType(ctx)
+	case file.FieldPages:
+		return m.OldPages(ctx)
 	}
 	return nil, fmt.Errorf("unknown File field %s", name)
 }
@@ -15892,6 +16025,13 @@ func (m *FileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMediaType(v)
 		return nil
+	case file.FieldPages:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPages(v)
+		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
 }
@@ -15903,6 +16043,9 @@ func (m *FileMutation) AddedFields() []string {
 	if m.addsize != nil {
 		fields = append(fields, file.FieldSize)
 	}
+	if m.addpages != nil {
+		fields = append(fields, file.FieldPages)
+	}
 	return fields
 }
 
@@ -15913,6 +16056,8 @@ func (m *FileMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case file.FieldSize:
 		return m.AddedSize()
+	case file.FieldPages:
+		return m.AddedPages()
 	}
 	return nil, false
 }
@@ -15929,6 +16074,13 @@ func (m *FileMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSize(v)
 		return nil
+	case file.FieldPages:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPages(v)
+		return nil
 	}
 	return fmt.Errorf("unknown File numeric field %s", name)
 }
@@ -15936,7 +16088,11 @@ func (m *FileMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *FileMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(file.FieldPages) {
+		fields = append(fields, file.FieldPages)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -15949,6 +16105,11 @@ func (m *FileMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *FileMutation) ClearField(name string) error {
+	switch name {
+	case file.FieldPages:
+		m.ClearPages()
+		return nil
+	}
 	return fmt.Errorf("unknown File nullable field %s", name)
 }
 
@@ -15973,6 +16134,9 @@ func (m *FileMutation) ResetField(name string) error {
 		return nil
 	case file.FieldMediaType:
 		m.ResetMediaType()
+		return nil
+	case file.FieldPages:
+		m.ResetPages()
 		return nil
 	}
 	return fmt.Errorf("unknown File field %s", name)
@@ -17134,6 +17298,7 @@ type ManifestationMutation struct {
 	sort_title               *string
 	edition_statement        *string
 	description              *string
+	description_source       *documents.DescriptionSource
 	format                   *string
 	accessibility            *documents.Accessibility
 	readable_without_sight   *bool
@@ -17880,6 +18045,55 @@ func (m *ManifestationMutation) ResetDescription() {
 	delete(m.clearedFields, manifestation.FieldDescription)
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (m *ManifestationMutation) SetDescriptionSource(ds documents.DescriptionSource) {
+	m.description_source = &ds
+}
+
+// DescriptionSource returns the value of the "description_source" field in the mutation.
+func (m *ManifestationMutation) DescriptionSource() (r documents.DescriptionSource, exists bool) {
+	v := m.description_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescriptionSource returns the old "description_source" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldDescriptionSource(ctx context.Context) (v documents.DescriptionSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescriptionSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescriptionSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescriptionSource: %w", err)
+	}
+	return oldValue.DescriptionSource, nil
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (m *ManifestationMutation) ClearDescriptionSource() {
+	m.description_source = nil
+	m.clearedFields[manifestation.FieldDescriptionSource] = struct{}{}
+}
+
+// DescriptionSourceCleared returns if the "description_source" field was cleared in this mutation.
+func (m *ManifestationMutation) DescriptionSourceCleared() bool {
+	_, ok := m.clearedFields[manifestation.FieldDescriptionSource]
+	return ok
+}
+
+// ResetDescriptionSource resets all changes to the "description_source" field.
+func (m *ManifestationMutation) ResetDescriptionSource() {
+	m.description_source = nil
+	delete(m.clearedFields, manifestation.FieldDescriptionSource)
+}
+
 // SetFormat sets the "format" field.
 func (m *ManifestationMutation) SetFormat(s string) {
 	m.format = &s
@@ -18336,7 +18550,7 @@ func (m *ManifestationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, manifestation.FieldCreatedAt)
 	}
@@ -18375,6 +18589,9 @@ func (m *ManifestationMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, manifestation.FieldDescription)
+	}
+	if m.description_source != nil {
+		fields = append(fields, manifestation.FieldDescriptionSource)
 	}
 	if m.format != nil {
 		fields = append(fields, manifestation.FieldFormat)
@@ -18425,6 +18642,8 @@ func (m *ManifestationMutation) Field(name string) (ent.Value, bool) {
 		return m.EditionStatement()
 	case manifestation.FieldDescription:
 		return m.Description()
+	case manifestation.FieldDescriptionSource:
+		return m.DescriptionSource()
 	case manifestation.FieldFormat:
 		return m.Format()
 	case manifestation.FieldAccessibility:
@@ -18470,6 +18689,8 @@ func (m *ManifestationMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldEditionStatement(ctx)
 	case manifestation.FieldDescription:
 		return m.OldDescription(ctx)
+	case manifestation.FieldDescriptionSource:
+		return m.OldDescriptionSource(ctx)
 	case manifestation.FieldFormat:
 		return m.OldFormat(ctx)
 	case manifestation.FieldAccessibility:
@@ -18579,6 +18800,13 @@ func (m *ManifestationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case manifestation.FieldDescriptionSource:
+		v, ok := value.(documents.DescriptionSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescriptionSource(v)
 		return nil
 	case manifestation.FieldFormat:
 		v, ok := value.(string)
@@ -18690,6 +18918,9 @@ func (m *ManifestationMutation) ClearedFields() []string {
 	if m.FieldCleared(manifestation.FieldDescription) {
 		fields = append(fields, manifestation.FieldDescription)
 	}
+	if m.FieldCleared(manifestation.FieldDescriptionSource) {
+		fields = append(fields, manifestation.FieldDescriptionSource)
+	}
 	if m.FieldCleared(manifestation.FieldFormat) {
 		fields = append(fields, manifestation.FieldFormat)
 	}
@@ -18739,6 +18970,9 @@ func (m *ManifestationMutation) ClearField(name string) error {
 		return nil
 	case manifestation.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case manifestation.FieldDescriptionSource:
+		m.ClearDescriptionSource()
 		return nil
 	case manifestation.FieldFormat:
 		m.ClearFormat()
@@ -18792,6 +19026,9 @@ func (m *ManifestationMutation) ResetField(name string) error {
 		return nil
 	case manifestation.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case manifestation.FieldDescriptionSource:
+		m.ResetDescriptionSource()
 		return nil
 	case manifestation.FieldFormat:
 		m.ResetFormat()
@@ -26857,31 +27094,32 @@ func (m *ShelfEntryMutation) ResetEdge(name string) error {
 // SystemSettingsMutation represents an operation that mutates the SystemSettings nodes in the graph.
 type SystemSettingsMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *uuid.UUID
-	created_at             *time.Time
-	updated_at             *time.Time
-	instance_name          *string
-	registration           *auth.Registration
-	user_visibility        *auth.UserVisibility
-	document_download      *sharing.DownloadPolicy
-	reading_visibility     *sharing.ReadingVisibility
-	annotation_visibility  *sharing.AnnotationVisibility
-	library_layout         *documents.LibraryLayout
-	library_template       *string
-	metadata_sources       *[]documents.MetadataSourceName
-	appendmetadata_sources []documents.MetadataSourceName
-	agent_sources          *[]catalog.AgentSourceName
-	appendagent_sources    []catalog.AgentSourceName
-	reader_fetch_ahead     *int
-	addreader_fetch_ahead  *int
-	reader_fetch_behind    *int
-	addreader_fetch_behind *int
-	clearedFields          map[string]struct{}
-	done                   bool
-	oldValue               func(context.Context) (*SystemSettings, error)
-	predicates             []predicate.SystemSettings
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	created_at              *time.Time
+	updated_at              *time.Time
+	instance_name           *string
+	registration            *auth.Registration
+	user_visibility         *auth.UserVisibility
+	document_download       *sharing.DownloadPolicy
+	document_identification *sharing.IdentificationPolicy
+	reading_visibility      *sharing.ReadingVisibility
+	annotation_visibility   *sharing.AnnotationVisibility
+	library_layout          *documents.LibraryLayout
+	library_template        *string
+	metadata_sources        *[]documents.MetadataSourceName
+	appendmetadata_sources  []documents.MetadataSourceName
+	agent_sources           *[]catalog.AgentSourceName
+	appendagent_sources     []catalog.AgentSourceName
+	reader_fetch_ahead      *int
+	addreader_fetch_ahead   *int
+	reader_fetch_behind     *int
+	addreader_fetch_behind  *int
+	clearedFields           map[string]struct{}
+	done                    bool
+	oldValue                func(context.Context) (*SystemSettings, error)
+	predicates              []predicate.SystemSettings
 }
 
 var _ ent.Mutation = (*SystemSettingsMutation)(nil)
@@ -27254,6 +27492,55 @@ func (m *SystemSettingsMutation) DocumentDownloadCleared() bool {
 func (m *SystemSettingsMutation) ResetDocumentDownload() {
 	m.document_download = nil
 	delete(m.clearedFields, systemsettings.FieldDocumentDownload)
+}
+
+// SetDocumentIdentification sets the "document_identification" field.
+func (m *SystemSettingsMutation) SetDocumentIdentification(sp sharing.IdentificationPolicy) {
+	m.document_identification = &sp
+}
+
+// DocumentIdentification returns the value of the "document_identification" field in the mutation.
+func (m *SystemSettingsMutation) DocumentIdentification() (r sharing.IdentificationPolicy, exists bool) {
+	v := m.document_identification
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentIdentification returns the old "document_identification" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldDocumentIdentification(ctx context.Context) (v *sharing.IdentificationPolicy, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentIdentification is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentIdentification requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentIdentification: %w", err)
+	}
+	return oldValue.DocumentIdentification, nil
+}
+
+// ClearDocumentIdentification clears the value of the "document_identification" field.
+func (m *SystemSettingsMutation) ClearDocumentIdentification() {
+	m.document_identification = nil
+	m.clearedFields[systemsettings.FieldDocumentIdentification] = struct{}{}
+}
+
+// DocumentIdentificationCleared returns if the "document_identification" field was cleared in this mutation.
+func (m *SystemSettingsMutation) DocumentIdentificationCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldDocumentIdentification]
+	return ok
+}
+
+// ResetDocumentIdentification resets all changes to the "document_identification" field.
+func (m *SystemSettingsMutation) ResetDocumentIdentification() {
+	m.document_identification = nil
+	delete(m.clearedFields, systemsettings.FieldDocumentIdentification)
 }
 
 // SetReadingVisibility sets the "reading_visibility" field.
@@ -27756,7 +28043,7 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
@@ -27774,6 +28061,9 @@ func (m *SystemSettingsMutation) Fields() []string {
 	}
 	if m.document_download != nil {
 		fields = append(fields, systemsettings.FieldDocumentDownload)
+	}
+	if m.document_identification != nil {
+		fields = append(fields, systemsettings.FieldDocumentIdentification)
 	}
 	if m.reading_visibility != nil {
 		fields = append(fields, systemsettings.FieldReadingVisibility)
@@ -27819,6 +28109,8 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.UserVisibility()
 	case systemsettings.FieldDocumentDownload:
 		return m.DocumentDownload()
+	case systemsettings.FieldDocumentIdentification:
+		return m.DocumentIdentification()
 	case systemsettings.FieldReadingVisibility:
 		return m.ReadingVisibility()
 	case systemsettings.FieldAnnotationVisibility:
@@ -27856,6 +28148,8 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUserVisibility(ctx)
 	case systemsettings.FieldDocumentDownload:
 		return m.OldDocumentDownload(ctx)
+	case systemsettings.FieldDocumentIdentification:
+		return m.OldDocumentIdentification(ctx)
 	case systemsettings.FieldReadingVisibility:
 		return m.OldReadingVisibility(ctx)
 	case systemsettings.FieldAnnotationVisibility:
@@ -27922,6 +28216,13 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDocumentDownload(v)
+		return nil
+	case systemsettings.FieldDocumentIdentification:
+		v, ok := value.(sharing.IdentificationPolicy)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentIdentification(v)
 		return nil
 	case systemsettings.FieldReadingVisibility:
 		v, ok := value.(sharing.ReadingVisibility)
@@ -28048,6 +28349,9 @@ func (m *SystemSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(systemsettings.FieldDocumentDownload) {
 		fields = append(fields, systemsettings.FieldDocumentDownload)
 	}
+	if m.FieldCleared(systemsettings.FieldDocumentIdentification) {
+		fields = append(fields, systemsettings.FieldDocumentIdentification)
+	}
 	if m.FieldCleared(systemsettings.FieldReadingVisibility) {
 		fields = append(fields, systemsettings.FieldReadingVisibility)
 	}
@@ -28098,6 +28402,9 @@ func (m *SystemSettingsMutation) ClearField(name string) error {
 	case systemsettings.FieldDocumentDownload:
 		m.ClearDocumentDownload()
 		return nil
+	case systemsettings.FieldDocumentIdentification:
+		m.ClearDocumentIdentification()
+		return nil
 	case systemsettings.FieldReadingVisibility:
 		m.ClearReadingVisibility()
 		return nil
@@ -28147,6 +28454,9 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldDocumentDownload:
 		m.ResetDocumentDownload()
+		return nil
+	case systemsettings.FieldDocumentIdentification:
+		m.ResetDocumentIdentification()
 		return nil
 	case systemsettings.FieldReadingVisibility:
 		m.ResetReadingVisibility()
@@ -30246,35 +30556,37 @@ func (m *UserPasswordMutation) ResetEdge(name string) error {
 // UserSettingsMutation represents an operation that mutates the UserSettings nodes in the graph.
 type UserSettingsMutation struct {
 	config
-	op                            Op
-	typ                           string
-	id                            *uuid.UUID
-	created_at                    *time.Time
-	updated_at                    *time.Time
-	default_document_visibility   *sharing.Visibility
-	default_document_downloadable *bool
-	profile_visibility            *sharing.Visibility
-	default_reading_visibility    *sharing.Visibility
-	default_annotation_visibility *sharing.Visibility
-	default_shelf_visibility      *sharing.Visibility
-	resume_abandoned_readings     *bool
-	new_collections_of_book       *bool
-	reader_fetch_ahead            *int
-	addreader_fetch_ahead         *int
-	reader_fetch_behind           *int
-	addreader_fetch_behind        *int
-	single_key_shortcuts          *bool
-	shortcut_keys                 *keyboard.Keys
-	motion                        *display.Motion
-	theme                         *display.Theme
-	color_scheme                  *display.ColorScheme
-	interface_language            *string
-	clearedFields                 map[string]struct{}
-	user                          *uuid.UUID
-	cleareduser                   bool
-	done                          bool
-	oldValue                      func(context.Context) (*UserSettings, error)
-	predicates                    []predicate.UserSettings
+	op                                   Op
+	typ                                  string
+	id                                   *uuid.UUID
+	created_at                           *time.Time
+	updated_at                           *time.Time
+	default_document_visibility          *sharing.Visibility
+	default_document_downloadable        *bool
+	default_document_others_may_identify *bool
+	profile_visibility                   *sharing.Visibility
+	default_reading_visibility           *sharing.Visibility
+	default_annotation_visibility        *sharing.Visibility
+	default_shelf_visibility             *sharing.Visibility
+	resume_abandoned_readings            *bool
+	new_collections_of_book              *bool
+	reader_fetch_ahead                   *int
+	addreader_fetch_ahead                *int
+	reader_fetch_behind                  *int
+	addreader_fetch_behind               *int
+	single_key_shortcuts                 *bool
+	shortcut_keys                        *keyboard.Keys
+	motion                               *display.Motion
+	theme                                *display.Theme
+	color_scheme                         *display.ColorScheme
+	book_view                            *display.BookView
+	interface_language                   *string
+	clearedFields                        map[string]struct{}
+	user                                 *uuid.UUID
+	cleareduser                          bool
+	done                                 bool
+	oldValue                             func(context.Context) (*UserSettings, error)
+	predicates                           []predicate.UserSettings
 }
 
 var _ ent.Mutation = (*UserSettingsMutation)(nil)
@@ -30559,6 +30871,42 @@ func (m *UserSettingsMutation) OldDefaultDocumentDownloadable(ctx context.Contex
 // ResetDefaultDocumentDownloadable resets all changes to the "default_document_downloadable" field.
 func (m *UserSettingsMutation) ResetDefaultDocumentDownloadable() {
 	m.default_document_downloadable = nil
+}
+
+// SetDefaultDocumentOthersMayIdentify sets the "default_document_others_may_identify" field.
+func (m *UserSettingsMutation) SetDefaultDocumentOthersMayIdentify(b bool) {
+	m.default_document_others_may_identify = &b
+}
+
+// DefaultDocumentOthersMayIdentify returns the value of the "default_document_others_may_identify" field in the mutation.
+func (m *UserSettingsMutation) DefaultDocumentOthersMayIdentify() (r bool, exists bool) {
+	v := m.default_document_others_may_identify
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultDocumentOthersMayIdentify returns the old "default_document_others_may_identify" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldDefaultDocumentOthersMayIdentify(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultDocumentOthersMayIdentify is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultDocumentOthersMayIdentify requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultDocumentOthersMayIdentify: %w", err)
+	}
+	return oldValue.DefaultDocumentOthersMayIdentify, nil
+}
+
+// ResetDefaultDocumentOthersMayIdentify resets all changes to the "default_document_others_may_identify" field.
+func (m *UserSettingsMutation) ResetDefaultDocumentOthersMayIdentify() {
+	m.default_document_others_may_identify = nil
 }
 
 // SetProfileVisibility sets the "profile_visibility" field.
@@ -31110,6 +31458,42 @@ func (m *UserSettingsMutation) ResetColorScheme() {
 	m.color_scheme = nil
 }
 
+// SetBookView sets the "book_view" field.
+func (m *UserSettingsMutation) SetBookView(dv display.BookView) {
+	m.book_view = &dv
+}
+
+// BookView returns the value of the "book_view" field in the mutation.
+func (m *UserSettingsMutation) BookView() (r display.BookView, exists bool) {
+	v := m.book_view
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBookView returns the old "book_view" field's value of the UserSettings entity.
+// If the UserSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSettingsMutation) OldBookView(ctx context.Context) (v display.BookView, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBookView is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBookView requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBookView: %w", err)
+	}
+	return oldValue.BookView, nil
+}
+
+// ResetBookView resets all changes to the "book_view" field.
+func (m *UserSettingsMutation) ResetBookView() {
+	m.book_view = nil
+}
+
 // SetInterfaceLanguage sets the "interface_language" field.
 func (m *UserSettingsMutation) SetInterfaceLanguage(s string) {
 	m.interface_language = &s
@@ -31220,7 +31604,7 @@ func (m *UserSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, usersettings.FieldCreatedAt)
 	}
@@ -31235,6 +31619,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	}
 	if m.default_document_downloadable != nil {
 		fields = append(fields, usersettings.FieldDefaultDocumentDownloadable)
+	}
+	if m.default_document_others_may_identify != nil {
+		fields = append(fields, usersettings.FieldDefaultDocumentOthersMayIdentify)
 	}
 	if m.profile_visibility != nil {
 		fields = append(fields, usersettings.FieldProfileVisibility)
@@ -31275,6 +31662,9 @@ func (m *UserSettingsMutation) Fields() []string {
 	if m.color_scheme != nil {
 		fields = append(fields, usersettings.FieldColorScheme)
 	}
+	if m.book_view != nil {
+		fields = append(fields, usersettings.FieldBookView)
+	}
 	if m.interface_language != nil {
 		fields = append(fields, usersettings.FieldInterfaceLanguage)
 	}
@@ -31296,6 +31686,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.DefaultDocumentVisibility()
 	case usersettings.FieldDefaultDocumentDownloadable:
 		return m.DefaultDocumentDownloadable()
+	case usersettings.FieldDefaultDocumentOthersMayIdentify:
+		return m.DefaultDocumentOthersMayIdentify()
 	case usersettings.FieldProfileVisibility:
 		return m.ProfileVisibility()
 	case usersettings.FieldDefaultReadingVisibility:
@@ -31322,6 +31714,8 @@ func (m *UserSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.Theme()
 	case usersettings.FieldColorScheme:
 		return m.ColorScheme()
+	case usersettings.FieldBookView:
+		return m.BookView()
 	case usersettings.FieldInterfaceLanguage:
 		return m.InterfaceLanguage()
 	}
@@ -31343,6 +31737,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldDefaultDocumentVisibility(ctx)
 	case usersettings.FieldDefaultDocumentDownloadable:
 		return m.OldDefaultDocumentDownloadable(ctx)
+	case usersettings.FieldDefaultDocumentOthersMayIdentify:
+		return m.OldDefaultDocumentOthersMayIdentify(ctx)
 	case usersettings.FieldProfileVisibility:
 		return m.OldProfileVisibility(ctx)
 	case usersettings.FieldDefaultReadingVisibility:
@@ -31369,6 +31765,8 @@ func (m *UserSettingsMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldTheme(ctx)
 	case usersettings.FieldColorScheme:
 		return m.OldColorScheme(ctx)
+	case usersettings.FieldBookView:
+		return m.OldBookView(ctx)
 	case usersettings.FieldInterfaceLanguage:
 		return m.OldInterfaceLanguage(ctx)
 	}
@@ -31414,6 +31812,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDefaultDocumentDownloadable(v)
+		return nil
+	case usersettings.FieldDefaultDocumentOthersMayIdentify:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultDocumentOthersMayIdentify(v)
 		return nil
 	case usersettings.FieldProfileVisibility:
 		v, ok := value.(sharing.Visibility)
@@ -31505,6 +31910,13 @@ func (m *UserSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetColorScheme(v)
+		return nil
+	case usersettings.FieldBookView:
+		v, ok := value.(display.BookView)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBookView(v)
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		v, ok := value.(string)
@@ -31631,6 +32043,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 	case usersettings.FieldDefaultDocumentDownloadable:
 		m.ResetDefaultDocumentDownloadable()
 		return nil
+	case usersettings.FieldDefaultDocumentOthersMayIdentify:
+		m.ResetDefaultDocumentOthersMayIdentify()
+		return nil
 	case usersettings.FieldProfileVisibility:
 		m.ResetProfileVisibility()
 		return nil
@@ -31669,6 +32084,9 @@ func (m *UserSettingsMutation) ResetField(name string) error {
 		return nil
 	case usersettings.FieldColorScheme:
 		m.ResetColorScheme()
+		return nil
+	case usersettings.FieldBookView:
+		m.ResetBookView()
 		return nil
 	case usersettings.FieldInterfaceLanguage:
 		m.ResetInterfaceLanguage()
@@ -31767,6 +32185,7 @@ type WorkMutation struct {
 	title                 *string
 	sort_title            *string
 	description           *string
+	description_source    *documents.DescriptionSource
 	original_language     *string
 	clearedFields         map[string]struct{}
 	contributions         map[uuid.UUID]struct{}
@@ -32309,6 +32728,55 @@ func (m *WorkMutation) ResetDescription() {
 	delete(m.clearedFields, work.FieldDescription)
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (m *WorkMutation) SetDescriptionSource(ds documents.DescriptionSource) {
+	m.description_source = &ds
+}
+
+// DescriptionSource returns the value of the "description_source" field in the mutation.
+func (m *WorkMutation) DescriptionSource() (r documents.DescriptionSource, exists bool) {
+	v := m.description_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescriptionSource returns the old "description_source" field's value of the Work entity.
+// If the Work object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkMutation) OldDescriptionSource(ctx context.Context) (v documents.DescriptionSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescriptionSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescriptionSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescriptionSource: %w", err)
+	}
+	return oldValue.DescriptionSource, nil
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (m *WorkMutation) ClearDescriptionSource() {
+	m.description_source = nil
+	m.clearedFields[work.FieldDescriptionSource] = struct{}{}
+}
+
+// DescriptionSourceCleared returns if the "description_source" field was cleared in this mutation.
+func (m *WorkMutation) DescriptionSourceCleared() bool {
+	_, ok := m.clearedFields[work.FieldDescriptionSource]
+	return ok
+}
+
+// ResetDescriptionSource resets all changes to the "description_source" field.
+func (m *WorkMutation) ResetDescriptionSource() {
+	m.description_source = nil
+	delete(m.clearedFields, work.FieldDescriptionSource)
+}
+
 // SetOriginCountryID sets the "origin_country_id" field.
 func (m *WorkMutation) SetOriginCountryID(s string) {
 	m.origin_country = &s
@@ -32576,7 +33044,7 @@ func (m *WorkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, work.FieldCreatedAt)
 	}
@@ -32603,6 +33071,9 @@ func (m *WorkMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, work.FieldDescription)
+	}
+	if m.description_source != nil {
+		fields = append(fields, work.FieldDescriptionSource)
 	}
 	if m.origin_country != nil {
 		fields = append(fields, work.FieldOriginCountryID)
@@ -32636,6 +33107,8 @@ func (m *WorkMutation) Field(name string) (ent.Value, bool) {
 		return m.SortTitle()
 	case work.FieldDescription:
 		return m.Description()
+	case work.FieldDescriptionSource:
+		return m.DescriptionSource()
 	case work.FieldOriginCountryID:
 		return m.OriginCountryID()
 	case work.FieldOriginalLanguage:
@@ -32667,6 +33140,8 @@ func (m *WorkMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSortTitle(ctx)
 	case work.FieldDescription:
 		return m.OldDescription(ctx)
+	case work.FieldDescriptionSource:
+		return m.OldDescriptionSource(ctx)
 	case work.FieldOriginCountryID:
 		return m.OldOriginCountryID(ctx)
 	case work.FieldOriginalLanguage:
@@ -32742,6 +33217,13 @@ func (m *WorkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case work.FieldDescriptionSource:
+		v, ok := value.(documents.DescriptionSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescriptionSource(v)
 		return nil
 	case work.FieldOriginCountryID:
 		v, ok := value.(string)
@@ -32820,6 +33302,9 @@ func (m *WorkMutation) ClearedFields() []string {
 	if m.FieldCleared(work.FieldDescription) {
 		fields = append(fields, work.FieldDescription)
 	}
+	if m.FieldCleared(work.FieldDescriptionSource) {
+		fields = append(fields, work.FieldDescriptionSource)
+	}
 	if m.FieldCleared(work.FieldOriginCountryID) {
 		fields = append(fields, work.FieldOriginCountryID)
 	}
@@ -32857,6 +33342,9 @@ func (m *WorkMutation) ClearField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case work.FieldDescriptionSource:
+		m.ClearDescriptionSource()
 		return nil
 	case work.FieldOriginCountryID:
 		m.ClearOriginCountryID()
@@ -32898,6 +33386,9 @@ func (m *WorkMutation) ResetField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case work.FieldDescriptionSource:
+		m.ResetDescriptionSource()
 		return nil
 	case work.FieldOriginCountryID:
 		m.ResetOriginCountryID()

@@ -756,10 +756,10 @@ func init() {
 	document.DefaultUpdatedAt = documentDescUpdatedAt.Default.(func() time.Time)
 	// document.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	document.UpdateDefaultUpdatedAt = documentDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// documentDescDescription is the schema descriptor for description field.
-	documentDescDescription := documentFields[3].Descriptor()
-	// document.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	document.DescriptionValidator = documentDescDescription.Validators[0].(func(string) error)
+	// documentDescOwnerNote is the schema descriptor for owner_note field.
+	documentDescOwnerNote := documentFields[3].Descriptor()
+	// document.OwnerNoteValidator is a validator for the "owner_note" field. It is called by the builders before save.
+	document.OwnerNoteValidator = documentDescOwnerNote.Validators[0].(func(string) error)
 	// documentDescOriginalFilename is the schema descriptor for original_filename field.
 	documentDescOriginalFilename := documentFields[4].Descriptor()
 	// document.OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
@@ -768,6 +768,10 @@ func init() {
 	documentDescDownloadable := documentFields[6].Descriptor()
 	// document.DefaultDownloadable holds the default value on creation for the downloadable field.
 	document.DefaultDownloadable = documentDescDownloadable.Default.(bool)
+	// documentDescOthersMayIdentify is the schema descriptor for others_may_identify field.
+	documentDescOthersMayIdentify := documentFields[7].Descriptor()
+	// document.DefaultOthersMayIdentify holds the default value on creation for the others_may_identify field.
+	document.DefaultOthersMayIdentify = documentDescOthersMayIdentify.Default.(bool)
 	// documentDescID is the schema descriptor for id field.
 	documentDescID := documentMixinFields0[0].Descriptor()
 	// document.DefaultID holds the default value on creation for the id field.
@@ -975,6 +979,10 @@ func init() {
 			return nil
 		}
 	}()
+	// fileDescPages is the schema descriptor for pages field.
+	fileDescPages := fileFields[4].Descriptor()
+	// file.PagesValidator is a validator for the "pages" field. It is called by the builders before save.
+	file.PagesValidator = fileDescPages.Validators[0].(func(int) error)
 	// fileDescID is the schema descriptor for id field.
 	fileDescID := fileMixinFields0[0].Descriptor()
 	// file.DefaultID holds the default value on creation for the id field.
@@ -1140,19 +1148,19 @@ func init() {
 	// manifestation.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	manifestation.DescriptionValidator = manifestationDescDescription.Validators[0].(func(string) error)
 	// manifestationDescFormat is the schema descriptor for format field.
-	manifestationDescFormat := manifestationFields[7].Descriptor()
+	manifestationDescFormat := manifestationFields[8].Descriptor()
 	// manifestation.FormatValidator is a validator for the "format" field. It is called by the builders before save.
 	manifestation.FormatValidator = manifestationDescFormat.Validators[0].(func(string) error)
 	// manifestationDescReadableWithoutSight is the schema descriptor for readable_without_sight field.
-	manifestationDescReadableWithoutSight := manifestationFields[9].Descriptor()
+	manifestationDescReadableWithoutSight := manifestationFields[10].Descriptor()
 	// manifestation.DefaultReadableWithoutSight holds the default value on creation for the readable_without_sight field.
 	manifestation.DefaultReadableWithoutSight = manifestationDescReadableWithoutSight.Default.(bool)
 	// manifestationDescPrerecordedAudio is the schema descriptor for prerecorded_audio field.
-	manifestationDescPrerecordedAudio := manifestationFields[10].Descriptor()
+	manifestationDescPrerecordedAudio := manifestationFields[11].Descriptor()
 	// manifestation.DefaultPrerecordedAudio holds the default value on creation for the prerecorded_audio field.
 	manifestation.DefaultPrerecordedAudio = manifestationDescPrerecordedAudio.Default.(bool)
 	// manifestationDescHazardFree is the schema descriptor for hazard_free field.
-	manifestationDescHazardFree := manifestationFields[11].Descriptor()
+	manifestationDescHazardFree := manifestationFields[12].Descriptor()
 	// manifestation.DefaultHazardFree holds the default value on creation for the hazard_free field.
 	manifestation.DefaultHazardFree = manifestationDescHazardFree.Default.(bool)
 	// manifestationDescID is the schema descriptor for id field.
@@ -1540,7 +1548,7 @@ func init() {
 		}
 	}()
 	// systemsettingsDescLibraryTemplate is the schema descriptor for library_template field.
-	systemsettingsDescLibraryTemplate := systemsettingsFields[7].Descriptor()
+	systemsettingsDescLibraryTemplate := systemsettingsFields[8].Descriptor()
 	// systemsettings.LibraryTemplateValidator is a validator for the "library_template" field. It is called by the builders before save.
 	systemsettings.LibraryTemplateValidator = func() func(string) error {
 		validators := systemsettingsDescLibraryTemplate.Validators
@@ -1558,11 +1566,11 @@ func init() {
 		}
 	}()
 	// systemsettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	systemsettingsDescReaderFetchAhead := systemsettingsFields[10].Descriptor()
+	systemsettingsDescReaderFetchAhead := systemsettingsFields[11].Descriptor()
 	// systemsettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	systemsettings.ReaderFetchAheadValidator = systemsettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// systemsettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	systemsettingsDescReaderFetchBehind := systemsettingsFields[11].Descriptor()
+	systemsettingsDescReaderFetchBehind := systemsettingsFields[12].Descriptor()
 	// systemsettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	systemsettings.ReaderFetchBehindValidator = systemsettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
@@ -1700,28 +1708,32 @@ func init() {
 	usersettingsDescDefaultDocumentDownloadable := usersettingsFields[2].Descriptor()
 	// usersettings.DefaultDefaultDocumentDownloadable holds the default value on creation for the default_document_downloadable field.
 	usersettings.DefaultDefaultDocumentDownloadable = usersettingsDescDefaultDocumentDownloadable.Default.(bool)
+	// usersettingsDescDefaultDocumentOthersMayIdentify is the schema descriptor for default_document_others_may_identify field.
+	usersettingsDescDefaultDocumentOthersMayIdentify := usersettingsFields[3].Descriptor()
+	// usersettings.DefaultDefaultDocumentOthersMayIdentify holds the default value on creation for the default_document_others_may_identify field.
+	usersettings.DefaultDefaultDocumentOthersMayIdentify = usersettingsDescDefaultDocumentOthersMayIdentify.Default.(bool)
 	// usersettingsDescResumeAbandonedReadings is the schema descriptor for resume_abandoned_readings field.
-	usersettingsDescResumeAbandonedReadings := usersettingsFields[7].Descriptor()
+	usersettingsDescResumeAbandonedReadings := usersettingsFields[8].Descriptor()
 	// usersettings.DefaultResumeAbandonedReadings holds the default value on creation for the resume_abandoned_readings field.
 	usersettings.DefaultResumeAbandonedReadings = usersettingsDescResumeAbandonedReadings.Default.(bool)
 	// usersettingsDescNewCollectionsOfBook is the schema descriptor for new_collections_of_book field.
-	usersettingsDescNewCollectionsOfBook := usersettingsFields[8].Descriptor()
+	usersettingsDescNewCollectionsOfBook := usersettingsFields[9].Descriptor()
 	// usersettings.DefaultNewCollectionsOfBook holds the default value on creation for the new_collections_of_book field.
 	usersettings.DefaultNewCollectionsOfBook = usersettingsDescNewCollectionsOfBook.Default.(bool)
 	// usersettingsDescReaderFetchAhead is the schema descriptor for reader_fetch_ahead field.
-	usersettingsDescReaderFetchAhead := usersettingsFields[9].Descriptor()
+	usersettingsDescReaderFetchAhead := usersettingsFields[10].Descriptor()
 	// usersettings.ReaderFetchAheadValidator is a validator for the "reader_fetch_ahead" field. It is called by the builders before save.
 	usersettings.ReaderFetchAheadValidator = usersettingsDescReaderFetchAhead.Validators[0].(func(int) error)
 	// usersettingsDescReaderFetchBehind is the schema descriptor for reader_fetch_behind field.
-	usersettingsDescReaderFetchBehind := usersettingsFields[10].Descriptor()
+	usersettingsDescReaderFetchBehind := usersettingsFields[11].Descriptor()
 	// usersettings.ReaderFetchBehindValidator is a validator for the "reader_fetch_behind" field. It is called by the builders before save.
 	usersettings.ReaderFetchBehindValidator = usersettingsDescReaderFetchBehind.Validators[0].(func(int) error)
 	// usersettingsDescSingleKeyShortcuts is the schema descriptor for single_key_shortcuts field.
-	usersettingsDescSingleKeyShortcuts := usersettingsFields[11].Descriptor()
+	usersettingsDescSingleKeyShortcuts := usersettingsFields[12].Descriptor()
 	// usersettings.DefaultSingleKeyShortcuts holds the default value on creation for the single_key_shortcuts field.
 	usersettings.DefaultSingleKeyShortcuts = usersettingsDescSingleKeyShortcuts.Default.(bool)
 	// usersettingsDescInterfaceLanguage is the schema descriptor for interface_language field.
-	usersettingsDescInterfaceLanguage := usersettingsFields[16].Descriptor()
+	usersettingsDescInterfaceLanguage := usersettingsFields[18].Descriptor()
 	// usersettings.InterfaceLanguageValidator is a validator for the "interface_language" field. It is called by the builders before save.
 	usersettings.InterfaceLanguageValidator = func() func(string) error {
 		validators := usersettingsDescInterfaceLanguage.Validators
@@ -1822,11 +1834,11 @@ func init() {
 	// work.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	work.DescriptionValidator = workDescDescription.Validators[0].(func(string) error)
 	// workDescOriginCountryID is the schema descriptor for origin_country_id field.
-	workDescOriginCountryID := workFields[3].Descriptor()
+	workDescOriginCountryID := workFields[4].Descriptor()
 	// work.OriginCountryIDValidator is a validator for the "origin_country_id" field. It is called by the builders before save.
 	work.OriginCountryIDValidator = workDescOriginCountryID.Validators[0].(func(string) error)
 	// workDescOriginalLanguage is the schema descriptor for original_language field.
-	workDescOriginalLanguage := workFields[4].Descriptor()
+	workDescOriginalLanguage := workFields[5].Descriptor()
 	// work.OriginalLanguageValidator is a validator for the "original_language" field. It is called by the builders before save.
 	work.OriginalLanguageValidator = func() func(string) error {
 		validators := workDescOriginalLanguage.Validators

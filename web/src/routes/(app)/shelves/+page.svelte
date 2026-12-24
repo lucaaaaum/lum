@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { Library, Plus, Search } from '@lucide/svelte';
 	import { mySettingsQuery, serverQuery } from '#lib/api/queries.js';
@@ -32,8 +33,8 @@
 
 <div class="grid gap-6">
 	<div class="flex items-center justify-between gap-4">
-		<h1 class="text-2xl font-semibold">{m.shelves()}</h1>
-		<Button onclick={() => (creating = true)}><Plus />{m.shelf_new()}</Button>
+		<h1 data-slot="plate" class="text-2xl font-semibold">{m.shelves()}</h1>
+		<Button onclick={() => (creating = true)}><Plus /><SteadyLabel label={m.shelf_new()} /></Button>
 	</div>
 
 	<div class="relative">
@@ -63,7 +64,8 @@
 
 	{#if none}
 		<div
-			class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground"
+			data-slot="panel"
+			class="flex flex-col items-center gap-2 rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground"
 		>
 			<Library class="size-8" aria-hidden="true" />
 			{#if q}

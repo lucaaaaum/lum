@@ -161,9 +161,9 @@ func TestDocumentsGoOnShelvesTheUserMayChange(t *testing.T) {
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
 
-	mine := upload(t, api, capitu, map[string]string{"description": "Diário"})
-	shared := upload(t, api, bentinho, map[string]string{"description": "Dom Casmurro", "visibility": "public"})
-	hidden := upload(t, api, bentinho, map[string]string{"description": "Cartas"})
+	mine := upload(t, api, capitu, map[string]string{"owner_note": "Diário"})
+	shared := upload(t, api, bentinho, map[string]string{"owner_note": "Dom Casmurro", "visibility": "public"})
+	hidden := upload(t, api, bentinho, map[string]string{"owner_note": "Cartas"})
 	shelf := createShelf(t, api, capitu, map[string]any{"name": "Favoritos", "visibility": "public"})
 	documents := "/shelves/" + shelf.Id + "/documents/"
 

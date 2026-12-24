@@ -53,22 +53,24 @@ type SettingsResponse struct {
 
 type UpdateSettingsRequest struct {
 	Body struct {
-		DefaultDocumentVisibility   *sharing.Visibility  `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
-		DefaultDocumentDownloadable *bool                `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
-		ProfileVisibility           *sharing.Visibility  `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
-		DefaultReadingVisibility    *sharing.Visibility  `json:"default_reading_visibility,omitempty" enum:"private,public" doc:"Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (the reading.visibility setting is user_choice)"`
-		DefaultAnnotationVisibility *sharing.Visibility  `json:"default_annotation_visibility,omitempty" enum:"private,public" doc:"Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)"`
-		DefaultShelfVisibility      *sharing.Visibility  `json:"default_shelf_visibility,omitempty" enum:"private,public" doc:"Visibility a new shelf gets when its creation does not choose one: private (the user alone) or public (every user who sees the account)"`
-		ResumeAbandonedReadings     *bool                `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
-		NewCollectionsOfBook        *bool                `json:"new_collections_of_book,omitempty" doc:"Whether a highlight group created while reading belongs to that document alone unless the user says otherwise"`
-		ReaderFetchAhead            *int                 `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
-		ReaderFetchBehind           *int                 `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
-		SingleKeyShortcuts          *bool                `json:"single_key_shortcuts,omitempty" doc:"Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)"`
-		ShortcutKeys                *keyboard.Keys       `json:"shortcut_keys,omitempty" doc:"The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default"`
-		Motion                      *display.Motion      `json:"motion,omitempty" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
-		Theme                       *display.Theme       `json:"theme,omitempty" enum:"paper,desk,plain" doc:"The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, plain is the flat look lum had before its themes"`
-		ColorScheme                 *display.ColorScheme `json:"color_scheme,omitempty" enum:"system,light,dark" doc:"Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says"`
-		InterfaceLanguage           *string              `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
+		DefaultDocumentVisibility        *sharing.Visibility  `json:"default_document_visibility,omitempty" enum:"private,public" doc:"Visibility a new document gets when its upload does not choose one"`
+		DefaultDocumentDownloadable      *bool                `json:"default_document_downloadable,omitempty" doc:"Whether a new document may be downloaded whole by those who see it; applies only when the instance leaves the choice to owners (the documents.download setting is owner_choice)"`
+		DefaultDocumentOthersMayIdentify *bool                `json:"default_document_others_may_identify,omitempty" doc:"Whether the others who see a new document may tell lum which book it is; applies only when the instance leaves the choice to owners (LUM_DOCUMENT_IDENTIFICATION=owner_choice)"`
+		ProfileVisibility                *sharing.Visibility  `json:"profile_visibility,omitempty" enum:"private,public" doc:"Whether other users see this account; applies only when the instance lets users choose (the auth.user_visibility setting is user_choice)"`
+		DefaultReadingVisibility         *sharing.Visibility  `json:"default_reading_visibility,omitempty" enum:"private,public" doc:"Visibility a new reading gets, which says whether the users who see a document see the user's status, rating and progress on it; applies only when the instance lets users choose (the reading.visibility setting is user_choice)"`
+		DefaultAnnotationVisibility      *sharing.Visibility  `json:"default_annotation_visibility,omitempty" enum:"private,public" doc:"Visibility a new highlight gets when its creation does not choose one: private (the user alone) or public (every user who sees the document and the account); applies only when the instance lets users choose (LUM_ANNOTATION_VISIBILITY=user_choice)"`
+		DefaultShelfVisibility           *sharing.Visibility  `json:"default_shelf_visibility,omitempty" enum:"private,public" doc:"Visibility a new shelf gets when its creation does not choose one: private (the user alone) or public (every user who sees the account)"`
+		ResumeAbandonedReadings          *bool                `json:"resume_abandoned_readings,omitempty" doc:"Whether opening a document the user abandoned marks it as being read again"`
+		NewCollectionsOfBook             *bool                `json:"new_collections_of_book,omitempty" doc:"Whether a highlight group created while reading belongs to that document alone unless the user says otherwise"`
+		ReaderFetchAhead                 *int                 `json:"reader_fetch_ahead,omitempty" minimum:"0" doc:"How many pages forward the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		ReaderFetchBehind                *int                 `json:"reader_fetch_behind,omitempty" minimum:"0" doc:"How many pages back the reader fetches beyond the one shown, a page being a screen when scrolling; the reader never fetches more than the instance allows, and the choice is kept as made when the instance lowers its limit"`
+		SingleKeyShortcuts               *bool                `json:"single_key_shortcuts,omitempty" doc:"Whether keyboard shortcuts of a single character (a letter, a digit or a punctuation mark, with no modifier) work; turning them off leaves only those the user gave a modifier, such as Alt+t (WCAG 2.1.4)"`
+		ShortcutKeys                     *keyboard.Keys       `json:"shortcut_keys,omitempty" doc:"The keys the user chose for the interface's actions, by action (lowercase letters and underscores), each 1 to 40 characters with no control character, at most 100; replaces every key chosen before, and an empty object brings every action back to the interface's default"`
+		Motion                           *display.Motion      `json:"motion,omitempty" enum:"system,reduce,full" doc:"How much the interface moves (page turns, transitions, animated decorations): system follows the device's reduced motion setting, reduce keeps changes instant or short fades, full animates"`
+		Theme                            *display.Theme       `json:"theme,omitempty" enum:"paper,desk,cabinet,plain" doc:"The look of the interface, which never changes its layout: paper (the default) is paper on one scale of elevation with glass on the floating bars, desk is a card-catalog desk with felt, folder tabs and catalog cards, cabinet is a reading cabinet with a bookcase of oak by day and walnut at night, stitched leather and paper labels, plain is the flat look lum had before its themes"`
+		ColorScheme                      *display.ColorScheme `json:"color_scheme,omitempty" enum:"system,light,dark" doc:"Whether the interface is drawn light or dark: system (the default) follows the device's setting, light and dark fix it whatever the device says"`
+		BookView                         *display.BookView    `json:"book_view,omitempty" enum:"front,above,above_turned,side,side_perspective" doc:"The angle the books on a shelf are seen from: front (the default) shows the cover alone, above looks down on the top of the pages, above_turned looks down on a book turned a little, showing the top and the side of its pages, side shows the side of the pages with the cover level, side_perspective is side with perspective"`
+		InterfaceLanguage                *string              `json:"interface_language,omitempty" maxLength:"35" doc:"The language the interface speaks to the user, as a BCP 47 tag such as pt-BR, saved in canonical form; an empty string leaves it to each device again"`
 	}
 }
 
@@ -207,22 +209,24 @@ func (h *UsersHandler) UpdateMySettings(ctx context.Context, request *UpdateSett
 		return nil, err
 	}
 	settings, err := users.UpdateSettings(ctx, client, viewer.ID, users.SettingsChanges{
-		DefaultDocumentVisibility:   request.Body.DefaultDocumentVisibility,
-		DefaultDocumentDownloadable: request.Body.DefaultDocumentDownloadable,
-		ProfileVisibility:           request.Body.ProfileVisibility,
-		DefaultReadingVisibility:    request.Body.DefaultReadingVisibility,
-		DefaultAnnotationVisibility: request.Body.DefaultAnnotationVisibility,
-		DefaultShelfVisibility:      request.Body.DefaultShelfVisibility,
-		ResumeAbandonedReadings:     request.Body.ResumeAbandonedReadings,
-		NewCollectionsOfBook:        request.Body.NewCollectionsOfBook,
-		ReaderFetchAhead:            request.Body.ReaderFetchAhead,
-		ReaderFetchBehind:           request.Body.ReaderFetchBehind,
-		SingleKeyShortcuts:          request.Body.SingleKeyShortcuts,
-		ShortcutKeys:                request.Body.ShortcutKeys,
-		Motion:                      request.Body.Motion,
-		Theme:                       request.Body.Theme,
-		ColorScheme:                 request.Body.ColorScheme,
-		InterfaceLanguage:           interfaceLanguage,
+		DefaultDocumentVisibility:        request.Body.DefaultDocumentVisibility,
+		DefaultDocumentDownloadable:      request.Body.DefaultDocumentDownloadable,
+		DefaultDocumentOthersMayIdentify: request.Body.DefaultDocumentOthersMayIdentify,
+		ProfileVisibility:                request.Body.ProfileVisibility,
+		DefaultReadingVisibility:         request.Body.DefaultReadingVisibility,
+		DefaultAnnotationVisibility:      request.Body.DefaultAnnotationVisibility,
+		DefaultShelfVisibility:           request.Body.DefaultShelfVisibility,
+		ResumeAbandonedReadings:          request.Body.ResumeAbandonedReadings,
+		NewCollectionsOfBook:             request.Body.NewCollectionsOfBook,
+		ReaderFetchAhead:                 request.Body.ReaderFetchAhead,
+		ReaderFetchBehind:                request.Body.ReaderFetchBehind,
+		SingleKeyShortcuts:               request.Body.SingleKeyShortcuts,
+		ShortcutKeys:                     request.Body.ShortcutKeys,
+		Motion:                           request.Body.Motion,
+		Theme:                            request.Body.Theme,
+		ColorScheme:                      request.Body.ColorScheme,
+		BookView:                         request.Body.BookView,
+		InterfaceLanguage:                interfaceLanguage,
 	}, instance.ReaderFetch)
 	if errors.Is(err, documents.ErrAboveReaderFetchLimit) || errors.Is(err, keyboard.ErrInvalidKeys) {
 		return nil, huma.Error422UnprocessableEntity(err.Error())

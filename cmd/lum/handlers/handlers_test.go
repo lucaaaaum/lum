@@ -59,16 +59,17 @@ func newTestAPIIn(t *testing.T, dir string, registration auth.Registration, user
 func configuredWith(registration auth.Registration, userVisibility auth.UserVisibility, download sharing.DownloadPolicy) system.Configured {
 	return system.Configured{
 		Settings: system.Settings{
-			InstanceName:         "lum",
-			Registration:         registration,
-			UserVisibility:       userVisibility,
-			DocumentDownload:     download,
-			ReadingVisibility:    sharing.ReadingVisibilityUserChoice,
-			AnnotationVisibility: sharing.AnnotationVisibilityUserChoice,
-			Library:              documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
-			MetadataSources:      []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
-			AgentSources:         []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
-			ReaderFetch:          documents.DefaultReaderFetch(),
+			InstanceName:           "lum",
+			Registration:           registration,
+			UserVisibility:         userVisibility,
+			DocumentDownload:       download,
+			DocumentIdentification: sharing.IdentificationOwnerChoice,
+			ReadingVisibility:      sharing.ReadingVisibilityUserChoice,
+			AnnotationVisibility:   sharing.AnnotationVisibilityUserChoice,
+			Library:                documents.LibrarySettings{Layout: documents.LibraryOrganized, Template: documents.DefaultPathTemplate()},
+			MetadataSources:        []documents.MetadataSourceName{documents.MetadataSourceOpenLibrary},
+			AgentSources:           []catalog.AgentSourceName{catalog.AgentSourceWikimedia},
+			ReaderFetch:            documents.DefaultReaderFetch(),
 		},
 		Locked: map[system.Key]bool{},
 	}
@@ -80,6 +81,22 @@ func newTestAPIFor(t *testing.T, dir string, configured system.Configured, enque
 }
 
 func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error) humatest.TestAPI {
+	t.Helper()
+	return newTestAPIWithFinder(t, dir, configured, enqueueLookup, enqueueArrangement, enqueueProfileLookup, &fakeFinder{})
+}
+
+func newTestAPIWithFinder(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error, finder documents.PublicationFinder) humatest.TestAPI {
+	t.Helper()
+	return newTestAPIWithLocalSecret(t, dir, configured, enqueueLookup, enqueueArrangement, enqueueProfileLookup, finder, "")
+}
+
+func newLocalTestAPI(t *testing.T, secret string) humatest.TestAPI {
+	t.Helper()
+	enqueue := func(context.Context, uuid.UUID) error { return nil }
+	return newTestAPIWithLocalSecret(t, t.TempDir(), configuredWith(auth.RegistrationClosed, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice), enqueue, func(context.Context, documents.LibrarySettings) error { return nil }, enqueue, &fakeFinder{}, secret)
+}
+
+func newTestAPIWithLocalSecret(t *testing.T, dir string, configured system.Configured, enqueueLookup func(context.Context, uuid.UUID) error, enqueueArrangement func(context.Context, documents.LibrarySettings) error, enqueueProfileLookup func(context.Context, uuid.UUID) error, finder documents.PublicationFinder, localSecret string) humatest.TestAPI {
 	t.Helper()
 	path := filepath.Join(dir, "lum.db")
 	if err := database.Migrate(path); err != nil {
@@ -104,9 +121,9 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 	manager := uow.NewManager(db)
 	hashes := argon.NewArgonHashService()
 	NewUsersHandler(manager, hashes, configured).MapEndpoints(api)
-	NewAuthHandler(manager, hashes, tokens, configured).MapEndpoints(api)
+	NewAuthHandler(manager, hashes, tokens, configured, localSecret).MapEndpoints(api)
 	NewInvitationsHandler(manager, configured).MapEndpoints(api)
-	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, 1<<20, configured, enqueueLookup).MapEndpoints(api)
+	NewDocumentsHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, map[documents.MetadataSourceName]documents.PublicationFinder{documents.MetadataSourceOpenLibrary: finder}, 1<<20, configured, enqueueLookup, func(context.Context, uuid.UUID) error { return nil }).MapEndpoints(api)
 	NewCatalogHandler(manager, configured, enqueueProfileLookup).MapEndpoints(api)
 	NewReaderProfilesHandler(manager, configured).MapEndpoints(api)
 	NewShelvesHandler(manager, configured).MapEndpoints(api)
@@ -115,7 +132,7 @@ func newTestAPIWithProfiles(t *testing.T, dir string, configured system.Configur
 	NewAnnotationCollectionsHandler(manager).MapEndpoints(api)
 	NewAnnotationExportHandler(manager, storage, map[string]documents.PublicationFormat{"application/epub+zip": epubformat.NewFormat(), "application/pdf": pdfformat.NewFormat()}, "test", func() time.Time { return exportedAt }).MapEndpoints(api)
 	NewSystemHandler(manager, configured, enqueueArrangement).MapEndpoints(api)
-	NewServerHandler(manager, "test", configured).MapEndpoints(api)
+	NewServerHandler(manager, "test", configured, localSecret != "").MapEndpoints(api)
 	return humatest.Wrap(t, api)
 }
 
@@ -160,12 +177,19 @@ type userBody struct {
 }
 
 type documentBody struct {
-	Id           string
-	Description  string
-	OwnerId      string `json:"owner_id"`
-	Visibility   string
-	Downloadable bool
-	CanDownload  bool `json:"can_download"`
+	Id                string
+	OwnerNote         string `json:"owner_note"`
+	Summaries         []summaryTextBody
+	OwnerId           string `json:"owner_id"`
+	Visibility        string
+	Downloadable      bool
+	CanDownload       bool `json:"can_download"`
+	OthersMayIdentify bool `json:"others_may_identify"`
+	CanIdentify       bool `json:"can_identify"`
+}
+
+type summaryTextBody struct {
+	Text, About, Source string
 }
 
 type page[T any] struct {
@@ -323,7 +347,7 @@ func upload(t *testing.T, api humatest.TestAPI, header string, fields map[string
 	if err != nil {
 		t.Fatal(err)
 	}
-	part.Write([]byte("%PDF-1.4\n" + fields["description"] + "\n%%EOF\n"))
+	part.Write([]byte("%PDF-1.4\n" + fields["owner_note"] + "\n%%EOF\n"))
 	form.Close()
 
 	response := api.Post("/documents", header, "Content-Type: "+form.FormDataContentType(), &body)
@@ -337,7 +361,7 @@ func TestAPrivateDocumentIsSeenByItsOwnerAlone(t *testing.T) {
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
 
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 	if doc.Visibility != "private" {
 		t.Errorf("visibility = %q, want private by default", doc.Visibility)
 	}
@@ -360,11 +384,11 @@ func TestAPublicDocumentIsSeenByEveryUserButChangedByItsOwner(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 
-	updated := api.Patch("/documents/"+doc.Id, capitu, map[string]any{"visibility": "public", "description": ""})
+	updated := api.Patch("/documents/"+doc.Id, capitu, map[string]any{"visibility": "public", "owner_note": ""})
 	expectStatus(t, updated, http.StatusOK)
-	if got := decode[documentBody](t, updated); got.Visibility != "public" || got.Description != "" {
+	if got := decode[documentBody](t, updated); got.Visibility != "public" || got.OwnerNote != "" {
 		t.Errorf("updated to %+v, want public with no description", got)
 	}
 
@@ -385,10 +409,10 @@ func TestUploadsFollowTheDefaultVisibilitySetting(t *testing.T) {
 		t.Errorf("settings = %v, want public documents and a private profile", got)
 	}
 
-	if doc := upload(t, api, machado, map[string]string{"description": "default"}); doc.Visibility != "public" {
+	if doc := upload(t, api, machado, map[string]string{"owner_note": "default"}); doc.Visibility != "public" {
 		t.Errorf("visibility = %q, want the default, public", doc.Visibility)
 	}
-	if doc := upload(t, api, machado, map[string]string{"description": "chosen", "visibility": "private"}); doc.Visibility != "private" {
+	if doc := upload(t, api, machado, map[string]string{"owner_note": "chosen", "visibility": "private"}); doc.Visibility != "private" {
 		t.Errorf("visibility = %q, want the chosen one, private", doc.Visibility)
 	}
 }
@@ -417,7 +441,7 @@ func TestTheInterfaceLanguageIsSavedAsACanonicalTag(t *testing.T) {
 	}
 }
 
-func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
+func TestOnlyEnteringAndDescribingTheServerNeedNoToken(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	openAPI := api.OpenAPI()
 
@@ -426,7 +450,7 @@ func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 			if o == nil {
 				continue
 			}
-			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/invitations/check" || path == "/server"
+			public := path == "/auth/register" || path == "/auth/login" || path == "/auth/local" || path == "/auth/invitations/check" || path == "/server"
 			if requiresToken(o) == public {
 				t.Errorf("%s %s requires a token: %v", o.Method, path, requiresToken(o))
 			}
@@ -438,7 +462,7 @@ func TestRegisterLoginInvitationCheckAndTheServerNeedNoToken(t *testing.T) {
 func TestTheOwnerDownloadsTheFile(t *testing.T) {
 	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
 	machado := registerAndLogin(t, api, "machado", nil)
-	doc := upload(t, api, machado, map[string]string{"description": "Dom Casmurro"})
+	doc := upload(t, api, machado, map[string]string{"owner_note": "Dom Casmurro"})
 
 	response := api.Get("/documents/"+doc.Id+"/file/download", machado)
 	expectStatus(t, response, http.StatusOK)
@@ -468,7 +492,7 @@ func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	if !doc.Downloadable {
 		t.Fatal("downloadable = false, want true by default")
 	}
@@ -486,10 +510,10 @@ func TestOwnersChooseWhetherOthersDownload(t *testing.T) {
 	}
 
 	expectStatus(t, api.Patch("/users/me/settings", capitu, map[string]any{"default_document_downloadable": false}), http.StatusOK)
-	if later := upload(t, api, capitu, map[string]string{"description": "later"}); later.Downloadable {
+	if later := upload(t, api, capitu, map[string]string{"owner_note": "later"}); later.Downloadable {
 		t.Error("downloadable = true, want the owner's default, false")
 	}
-	if chosen := upload(t, api, capitu, map[string]string{"description": "chosen", "downloadable": "true"}); !chosen.Downloadable {
+	if chosen := upload(t, api, capitu, map[string]string{"owner_note": "chosen", "downloadable": "true"}); !chosen.Downloadable {
 		t.Error("downloadable = false, want the upload's choice, true")
 	}
 }
@@ -498,7 +522,7 @@ func TestAForbiddingInstanceBlocksEveryoneButTheOwner(t *testing.T) {
 	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadForbidden)
 	admin := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	download := "/documents/" + doc.Id + "/file/download"
 
 	expectStatus(t, api.Get(download, admin), http.StatusForbidden)
@@ -510,7 +534,7 @@ func TestAHiddenDocumentCannotBeDownloaded(t *testing.T) {
 	registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy"})
 
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/file/download", bentinho), http.StatusNotFound)
 }

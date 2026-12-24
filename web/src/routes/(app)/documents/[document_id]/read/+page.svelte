@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { ariaKeys, shortcut, shownKeys } from '#lib/shortcuts.svelte.js';
 	import { announce, announced } from '#lib/announcer.svelte.js';
@@ -14,7 +15,7 @@
 		Check,
 		ChevronLeft,
 		ChevronRight,
-		Download,
+		FileOutput,
 		Highlighter,
 		List,
 		LoaderCircle,
@@ -34,6 +35,7 @@
 	import {
 		coverQuery,
 		documentQuery,
+		annotationsQuery,
 		meQuery,
 		mySettingsQuery,
 		othersAnnotationsInQuery,
@@ -60,9 +62,12 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import AnnotationCase, { type Tool } from '#lib/reader/annotation-case.svelte';
+	import type { PickedCollection } from '#lib/reader/collection-picker.svelte';
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
+	import NotebookTabs from '#lib/reader/notebook-tabs.svelte';
 	import { Book, flatten, type Heading } from '#lib/reader/book.js';
 	import {
 		deviceProfile,
@@ -231,14 +236,27 @@
 	const othersNearby = createQuery(() =>
 		othersAnnotationsInQuery(documentId, unitIds, showsOthers)
 	);
+	// The user's bookmarks of the whole book, each a ribbon at the book's head:
+	// as many as a head holds, never every one (DESIGN.md R113).
+	const bookmarksOfBook = createQuery(() =>
+		annotationsQuery(documentId, { owner: 'me', motivation: 'bookmarking' }, 0, 50)
+	);
 	const annotations = $derived([
 		...(ownAnnotations.data ?? []),
 		...(showsOthers ? (othersNearby.data ?? []) : [])
 	]);
 
 	let focus = $state.raw<Focus | undefined>();
+	// What the reader took from the annotation case, and the groups in use (O1).
+	let tool = $state<Tool>('none');
+	let caseGroups = $state.raw<PickedCollection[]>([]);
+	let annotationCase: AnnotationCase | undefined = $state();
+	$effect(() => reader?.holdTool(tool));
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
+	let groupTabbed = $state(true);
+	let groupTabs = $state(0);
+	let filteringGroups = $state(false);
 	let annotationsTab = $state('highlights');
 	let exporting = $state(false);
 	let bookmarksShown = $state.raw<Annotation[]>([]);
@@ -256,6 +274,13 @@
 		if (unsaved) {
 			return;
 		}
+		if (target && anchor && tool === 'highlighter') {
+			if ((target.exact?.length ?? 0) <= maxPassageLength && !highlightSelected.isPending) {
+				highlightSelected.mutate(target);
+			}
+			reader?.unselect();
+			return;
+		}
 		if (target && anchor) {
 			hintSelection(focus);
 			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -265,7 +290,7 @@
 				anchor,
 				target,
 				selected: true,
-				writing: false,
+				writing: tool === 'note-pad',
 				same,
 				overlapping
 			};
@@ -362,6 +387,15 @@
 		if (unsaved) {
 			return;
 		}
+		if (tool === 'eraser') {
+			const own = opened.filter(
+				({ motivation, user }) => motivation === 'highlighting' && user.id === me.data?.id
+			);
+			if (own.length > 0) {
+				removeWithUndo(own.slice(0, 1), m.highlight_erased());
+			}
+			return;
+		}
 		focus =
 			opened.length === 1
 				? { kind: 'annotation', anchor, annotation: opened[0] }
@@ -397,6 +431,55 @@
 		onError: (error: unknown) => (bookmarkFailure = error)
 	}));
 	let bookmarkFailure = $state<unknown>();
+
+	// A bookmark taken off by pulling its ribbon back up, or a highlight rubbed
+	// out with the eraser, can be put back (DESIGN.md R80, R114).
+	let removed = $state<{ items: Annotation[]; message: string }>({ items: [], message: '' });
+	let removedTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function removeWithUndo(items: Annotation[], message: string) {
+		bookmarkFailure = undefined;
+		try {
+			await Promise.all(items.map(({ id }) => deleteAnnotation(documentId, id)));
+		} catch (error) {
+			bookmarkFailure = error;
+			return;
+		}
+		removed = { items, message };
+		announce(message);
+		clearTimeout(removedTimer);
+		removedTimer = setTimeout(() => (removed = { items: [], message: '' }), 10_000);
+	}
+
+	const removeBookmarks = (bookmarks: Annotation[]) =>
+		removeWithUndo(bookmarks, m.bookmark_removed());
+
+	async function undoRemoval() {
+		const restored = removed.items;
+		removed = { items: [], message: '' };
+		clearTimeout(removedTimer);
+		try {
+			await Promise.all(
+				restored.map(({ motivation, target, body, visibility, collections }) =>
+					createAnnotation(documentId, {
+						motivation,
+						body: body || undefined,
+						visibility,
+						collection_ids: collections?.length ? collections.map(({ id }) => id) : undefined,
+						target: {
+							unit_id: target.unit_id,
+							cfi: target.cfi || undefined,
+							exact: target.exact || undefined,
+							progression: target.progression,
+							total_progression: target.total_progression
+						}
+					})
+				)
+			);
+		} catch (error) {
+			bookmarkFailure = error;
+		}
+	}
 
 	function placed(reached: Place) {
 		// Opening a phone's keyboard moves the page too, which must not close the
@@ -696,7 +779,11 @@
 
 	const highlightSelected = createMutation(() => ({
 		mutationFn: (target: AnnotationTarget) =>
-			createAnnotation(documentId, { motivation: 'highlighting', target }),
+			createAnnotation(documentId, {
+				motivation: 'highlighting',
+				target,
+				collection_ids: caseGroups.length > 0 ? caseGroups.map(({ id }) => id) : undefined
+			}),
 		onSuccess: () => {
 			unfocus();
 			announce(m.reader_highlighted());
@@ -764,6 +851,9 @@
 		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
 			return;
 		}
+		if (event.key === 'Escape' && !focus && annotationCase?.putBack()) {
+			return;
+		}
 		if (event.key === 'Escape') {
 			const closed = reader?.closePreviews() ?? false;
 			if (target?.closest('[data-preview]')) {
@@ -819,7 +909,7 @@
 <div
 	data-slot="reader"
 	class={[
-		'flex h-svh flex-col bg-(--reader-background) text-(--reader-text)',
+		'flex h-svh flex-col bg-(--bench) text-(--reader-text)',
 		isDark(colors.background) && 'dark'
 	]}
 	style:--reader-background={colors.background}
@@ -837,16 +927,17 @@
 			aria-keyshortcuts={ariaKeys('interface')}
 			onclick={showInterface}
 		>
-			{m.reader_show_interface()}
+			<SteadyLabel label={m.reader_show_interface()} />
 		</Button>
 	{/if}
 	<header
-		class="flex h-14 shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
+		data-slot="reader-bar"
+		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			href={documentPage}
 			onclick={leave}
 			aria-label={m.reader_back()}
@@ -855,7 +946,7 @@
 		</Button>
 		<div class="min-w-0 flex-1 truncate text-sm">
 			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
-			{#if authors.length > 0}<span class="text-current/70">
+			{#if authors.length > 0}<span class="text-current/80">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
 		</div>
@@ -868,7 +959,7 @@
 				<Button
 					{...hint}
 					variant="ghost"
-					size="icon"
+					size="icon-sm"
 					aria-label={bookmarksShown.length > 0 ? m.bookmark_remove() : m.bookmark_add()}
 					aria-pressed={bookmarksShown.length > 0}
 					aria-keyshortcuts={ariaKeys('bookmark')}
@@ -888,7 +979,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.annotations()}
 								aria-keyshortcuts={ariaKeys('annotations')}
 							>
@@ -898,7 +989,7 @@
 					</Sheet.Trigger>
 				{/snippet}
 			</ShortcutTooltip>
-			<Sheet.Content side="left" class="overflow-y-auto sm:max-w-md">
+			<Sheet.Content side="left" class="overflow-y-auto data-[side=left]:sm:max-w-md">
 				<Sheet.Header>
 					<Sheet.Title>{m.annotations()}</Sheet.Title>
 				</Sheet.Header>
@@ -922,19 +1013,40 @@
 							{/if}
 						</Tabs.List>
 						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
-							<CollectionFilter {documentId} bind:chosen={collectionIds} />
-							<div>
-								<AnnotationList
-									{...list}
-									filters={{
-										owner: 'me',
-										motivation: 'highlighting',
-										collection_id: collectionIds.length > 0 ? collectionIds : undefined
-									}}
-									empty={collectionIds.length > 0
-										? m.annotations_none_in_collections()
-										: m.annotations_empty()}
+							<div data-slot="notebook" class="grid gap-0">
+								<NotebookTabs
+									{documentId}
+									bind:chosen={collectionIds}
+									bind:tabbed={groupTabbed}
+									bind:count={groupTabs}
 								/>
+								<div data-slot="notebook-page" class="grid gap-4 rounded-tr-md rounded-b-md p-3">
+									{#if groupTabs > 1 || !groupTabbed}
+										<details
+											bind:open={
+												() => filteringGroups || !groupTabbed, (open) => (filteringGroups = open)
+											}
+										>
+											<summary class="w-fit cursor-pointer py-1 text-muted-foreground">
+												{m.notebook_more_groups()}
+											</summary>
+											<div class="pt-2">
+												<CollectionFilter {documentId} bind:chosen={collectionIds} />
+											</div>
+										</details>
+									{/if}
+									<AnnotationList
+										{...list}
+										filters={{
+											owner: 'me',
+											motivation: 'highlighting',
+											collection_id: collectionIds.length > 0 ? collectionIds : undefined
+										}}
+										empty={collectionIds.length > 0
+											? m.annotations_none_in_collections()
+											: m.annotations_empty()}
+									/>
+								</div>
 							</div>
 						</Tabs.Content>
 						<Tabs.Content value="bookmarks" class="pt-3">
@@ -974,7 +1086,7 @@
 					</Tabs.Root>
 					<div class="border-t px-4 py-3">
 						<Button variant="ghost" size="sm" onclick={() => (exporting = true)}>
-							<Download />{m.annotations_export_book()}
+							<FileOutput /><SteadyLabel label={m.annotations_export_book()} />
 						</Button>
 					</div>
 				{/if}
@@ -986,7 +1098,7 @@
 		<Popover.Root bind:open={readingOpen}>
 			<Popover.Trigger disabled={!reading.data}>
 				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon" aria-label={m.your_reading()}>
+					<Button {...props} variant="ghost" size="icon-sm" aria-label={m.your_reading()}>
 						<BookOpenCheck />
 					</Button>
 				{/snippet}
@@ -1009,7 +1121,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.reader_contents()}
 								aria-keyshortcuts={ariaKeys('contents')}
 							>
@@ -1039,7 +1151,7 @@
 					{...hint}
 					id="reader-interface"
 					variant="ghost"
-					size="icon"
+					size="icon-sm"
 					aria-label={m.reader_hide_interface()}
 					aria-keyshortcuts={ariaKeys('interface')}
 					onclick={() => hideInterface()}
@@ -1057,7 +1169,7 @@
 							<Button
 								{...props}
 								variant="ghost"
-								size="icon"
+								size="icon-sm"
 								aria-label={m.reader_settings()}
 								aria-keyshortcuts={ariaKeys('profiles')}
 							>
@@ -1086,7 +1198,7 @@
 									choosing = true;
 								}}
 							>
-								{m.reader_change_profile()}
+								<SteadyLabel label={m.reader_change_profile()} />
 							</Button>
 						</div>
 						{#key profile.id}
@@ -1139,6 +1251,10 @@
 				onannotations={openAnnotations}
 				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
+				bookmarksOfBook={bookmarksOfBook.data?.items ?? []}
+				{progress}
+				onbookmarkopen={openAnnotation}
+				onbookmarkremove={removeBookmarks}
 				onadjust={saveAdjusted}
 				onadjusting={(dragging) => (draggingEnd = dragging)}
 				start={{ ...start, at: Number.isNaN(start.at) ? undefined : start.at }}
@@ -1177,6 +1293,7 @@
 						shareable={annotationsShareable}
 						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
 						{instance}
+						groupsInUse={caseGroups}
 						onwrite={() => {
 							if (focus?.kind === 'passage') {
 								focus = { ...focus, writing: true };
@@ -1205,6 +1322,15 @@
 					</Alert.Root>
 				</div>
 			{/if}
+			{#if removed.items.length > 0}
+				<div
+					data-slot="undo-bar"
+					class="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit items-center gap-3 rounded-md bg-(--reader-panel) px-4 py-2 text-sm text-(--reader-text) shadow-md"
+				>
+					<span>{removed.message}</span>
+					<Button variant="outline" size="sm" onclick={undoRemoval}>{m.undo()}</Button>
+				</div>
+			{/if}
 			{#if bookmarkFailure}
 				<div class="absolute inset-x-0 top-2 mx-auto w-fit max-w-[calc(100%-2rem)]">
 					<Alert.Root variant="destructive">
@@ -1213,8 +1339,8 @@
 				</div>
 			{/if}
 			{#if !place}
-				<div class="absolute inset-0 grid place-items-center bg-(--reader-background)">
-					<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
+				<div class="absolute inset-0 grid place-items-center bg-(--bench)">
+					<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -1229,9 +1355,11 @@
 							: m.reading_elsewhere(elsewhere)}
 					</p>
 					<div class="flex gap-2">
-						<Button size="sm" onclick={goElsewhere}>{m.reading_elsewhere_go()}</Button>
+						<Button size="sm" onclick={goElsewhere}>
+							<SteadyLabel label={m.reading_elsewhere_go()} />
+						</Button>
 						<Button size="sm" variant="ghost" onclick={() => tracker?.stay()}>
-							{m.reading_elsewhere_stay()}
+							<SteadyLabel label={m.reading_elsewhere_stay()} />
 						</Button>
 					</div>
 				</div>
@@ -1260,13 +1388,13 @@
 						/>
 					</span>
 					<Button size="sm" variant="ghost" onclick={() => tracker?.undoFinished()}>
-						{m.undo()}
+						<SteadyLabel label={m.undo()} />
 					</Button>
 				</div>
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center">
-				<span class="flex items-center gap-2 text-sm text-current/70" {@attach announced()}>
+				<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -1282,18 +1410,26 @@
 	</main>
 
 	<footer
-		class="flex h-12 shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		data-slot="reader-bar"
+		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
 		hidden={bare}
 	>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			onclick={() => reader?.previous()}
 			aria-label={m.reader_previous_page()}
 		>
 			<ChevronLeft />
 		</Button>
-		<span class="min-w-0 flex-1 truncate text-sm text-current/70">{heading?.title ?? ''}</span>
+		<AnnotationCase
+			bind:this={annotationCase}
+			bind:tool
+			bind:groups={caseGroups}
+			{documentId}
+			{instance}
+		/>
+		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
 			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
 			role="progressbar"
@@ -1304,10 +1440,10 @@
 		>
 			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-current/70 tabular-nums">{percent}</span>
+		<span class="w-10 text-right text-sm text-current/80 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
-			size="icon"
+			size="icon-sm"
 			onclick={() => reader?.next()}
 			aria-label={m.reader_next_page()}
 		>

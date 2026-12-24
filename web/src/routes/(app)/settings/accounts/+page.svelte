@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -9,8 +10,10 @@
 		serverQuery,
 		validInvitationsQuery
 	} from '#lib/api/queries.js';
+	import InstanceHeader from '#lib/components/instance-header.svelte';
 	import InvitationRow from '#lib/components/invitation-row.svelte';
 	import Pagination from '#lib/components/pagination.svelte';
+	import Panel from '#lib/components/panel.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -45,13 +48,9 @@
 </svelte:head>
 
 <div class="grid gap-6">
-	<h1 class="text-2xl font-semibold">{m.accounts()}</h1>
+	<InstanceHeader title={m.accounts()} />
 
-	<section class="grid gap-4">
-		<div class="grid gap-1">
-			<h2 class="text-lg font-medium">{m.account_new()}</h2>
-			<p class="text-sm text-muted-foreground">{m.account_new_description()}</p>
-		</div>
+	<Panel title={m.account_new()} description={m.account_new_description()}>
 		<form
 			class="grid max-w-md gap-4"
 			onsubmit={(event) => {
@@ -106,16 +105,14 @@
 				</p>
 			{/if}
 			<div>
-				<Button type="submit" disabled={create.isPending}>{m.account_create()}</Button>
+				<Button type="submit" disabled={create.isPending}>
+					<SteadyLabel label={m.account_create()} />
+				</Button>
 			</div>
 		</form>
-	</section>
+	</Panel>
 
-	<section class="grid gap-3 border-t pt-6">
-		<div class="grid gap-1">
-			<h2 class="text-lg font-medium">{m.invitations_valid()}</h2>
-			<p class="text-sm text-muted-foreground">{m.invitations_valid_description({ instance })}</p>
-		</div>
+	<Panel title={m.invitations_valid()} description={m.invitations_valid_description({ instance })}>
 		{#if invitations.error}
 			<Alert.Root variant="destructive">
 				<Alert.Description>
@@ -132,5 +129,5 @@
 			</ul>
 			<Pagination bind:page {pages} />
 		{/if}
-	</section>
+	</Panel>
 </div>

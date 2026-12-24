@@ -30,6 +30,7 @@ type AuthHandler struct {
 	hashService        hashing.HashService
 	tokenService       auth.TokenService
 	configured         system.Configured
+	localSecret        string
 	invitationAttempts *attempts
 }
 
@@ -40,12 +41,13 @@ const (
 	invitationAttemptWindow = 15 * time.Minute
 )
 
-func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService, configured system.Configured) *AuthHandler {
+func NewAuthHandler(uow *uow.Manager, hashService hashing.HashService, tokenService auth.TokenService, configured system.Configured, localSecret string) *AuthHandler {
 	return &AuthHandler{
 		uow:                uow,
 		hashService:        hashService,
 		tokenService:       tokenService,
 		configured:         configured,
+		localSecret:        localSecret,
 		invitationAttempts: newAttempts(invitationAttemptLimit, invitationAttemptWindow, time.Now),
 	}
 }
@@ -120,6 +122,10 @@ func (h *AuthHandler) MapEndpoints(api huma.API) {
 	})
 	post(read, "/login", h.Login, public, func(o *huma.Operation) {
 		o.Errors = append(o.Errors, http.StatusUnauthorized)
+	})
+	post(write, "/local", h.OpenLocally, public, func(o *huma.Operation) {
+		o.Description = "Enters a lum in local mode, as the desktop app runs it, with the secret it was started with instead of a username and password. The first time creates the administrator's account. A wrong secret answers 401, and a lum that is not in local mode 403."
+		o.Errors = append(o.Errors, http.StatusUnauthorized, http.StatusForbidden)
 	})
 }
 

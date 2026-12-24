@@ -8,7 +8,7 @@ const clarice = { username: 'clarice', password: 'a-hora-da-estrela-1977' };
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: 'serial' });
 
-const baseURL = 'http://127.0.0.1:4180/api/v1/';
+const baseURL = `http://127.0.0.1:${process.env.LUM_E2E_PORT ?? 4180}/api/v1/`;
 let token = '';
 let profileId = '';
 
@@ -62,6 +62,45 @@ async function openBook(page: Page, unit = 'c1', profile = profileId) {
 	await expect(book.locator('h1')).toBeVisible();
 	await page.locator('#book').focus();
 	return book;
+}
+
+for (const palette of ['paper', 'white', 'sepia', 'night'] as const) {
+	test(`the page takes the ${palette} palette's color, whatever the book paints itself`, async ({
+		page
+	}) => {
+		const context = await api();
+		const profile = await (
+			await context.post('users/me/reader-profiles', {
+				data: { name: `Página ${palette}`, palette }
+			})
+		).json();
+		await context.dispose();
+		const book = await openBook(page, 'c1', profile.id);
+		// As Project Gutenberg's books do, unlayered and with their own wrapper.
+		await book.locator('body').evaluate((body) => {
+			const style = document.createElement('style');
+			style.textContent = 'html, body, body > * { background: white; color: black; }';
+			document.head.append(style);
+			const wrapper = document.createElement('div');
+			wrapper.append(...body.childNodes);
+			body.append(wrapper);
+		});
+		const painted = await book.locator('html').evaluate((html) =>
+			[html, document.body, document.body.firstElementChild!].map((element) => ({
+				background: getComputedStyle(element).backgroundColor,
+				color: getComputedStyle(element).color
+			}))
+		);
+		const paper = await page
+			.locator('[data-slot="book"]')
+			.evaluate((element) => getComputedStyle(element).backgroundColor);
+		expect(painted.map(({ background }) => background)).toEqual([
+			paper,
+			'rgba(0, 0, 0, 0)',
+			'rgba(0, 0, 0, 0)'
+		]);
+		expect(new Set(painted.map(({ color }) => color)).size).toBe(1);
+	});
 }
 
 test('keeps the book semantics screen readers read', async ({ page }) => {
@@ -241,6 +280,19 @@ test('hides the interface and brings it back every way, never trapping focus', a
 	await expect(book.locator('h1')).toBeVisible();
 });
 
+test('keeps the lines as long as the profile asks in every theme', async ({ page }) => {
+	await openBook(page);
+	const widthIn = (theme: string) =>
+		page.evaluate((theme) => {
+			document.documentElement.dataset.theme = theme;
+			return document.querySelector('#book')!.getBoundingClientRect().width;
+		}, theme);
+	const plain = await widthIn('plain');
+	for (const theme of ['paper', 'desk', 'cabinet']) {
+		expect(await widthIn(theme), theme).toBeCloseTo(plain, 0);
+	}
+});
+
 test('opens with the interface hidden when the profile says so', async ({ page }) => {
 	const context = await api();
 	await context.patch(`users/me/reader-profiles/${profileId}`, { data: { hide_interface: true } });
@@ -285,7 +337,7 @@ async function textContrast(page: Page, text: string, paper: string) {
 	);
 }
 
-for (const theme of ['paper', 'desk'] as const) {
+for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 	test(`marks bookmarks, notes and highlights in the ${theme} theme, legible in light and dark`, async ({
 		page
 	}) => {
@@ -312,7 +364,7 @@ for (const theme of ['paper', 'desk'] as const) {
 		for (const [scheme, profile] of Object.entries(ownPalettes)) {
 			const book = await openBook(page, 'c1', profile);
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-			await expect(page.locator('[data-slot="bookmark"]')).toBeVisible();
+			await expect(page.locator('[data-slot="bookmark"]:not([data-tip])')).toBeVisible();
 			await expect(page.locator('[data-note]').first()).toBeVisible();
 			expect(
 				await textContrast(
@@ -329,8 +381,19 @@ for (const theme of ['paper', 'desk'] as const) {
 						rule.cssText.includes('underline')
 					)
 				);
-			expect(underlined).toBe(theme === 'desk');
+			// The same mark in every theme: ink, and a line only for a group more (R113).
+			expect(underlined).toBe(false);
 			expect(await axeViolations(page)).toEqual([]);
+
+			await page.keyboard.press('e');
+			await page.keyboard.press(' ');
+			const taken = '[data-slot="case-cavity"][data-empty]';
+			await expect(page.locator(taken)).toBeVisible();
+			expect(
+				await textContrast(page, taken, taken),
+				`tool in hand in ${scheme}`
+			).toBeGreaterThanOrEqual(4.5);
+			await page.keyboard.press('Escape');
 		}
 		await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);
 		await context.delete(`users/me/reader-profiles/${ownPalettes.dark}`);
@@ -338,3 +401,79 @@ for (const theme of ['paper', 'desk'] as const) {
 		await context.dispose();
 	});
 }
+
+test('the annotation case opens with its key, holds a tool and puts it back with Escape', async ({
+	page
+}) => {
+	await openBook(page);
+	await page.keyboard.press('e');
+	const toolbar = page.getByRole('toolbar', { name: en.case });
+	await expect(toolbar).toBeVisible();
+	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeFocused();
+	await page.keyboard.press(' ');
+	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeChecked();
+	await expect(polite(page)).toContainText(en.tool_highlighter);
+	await page.keyboard.press('Escape');
+	await expect(toolbar).toBeHidden();
+	await page.locator('#book').focus();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: en.case_put_back })).toBeHidden();
+	expect(await axeViolations(page)).toEqual([]);
+});
+
+test('the annotation case keeps focus on the group pressed, and Escape then shuts it', async ({
+	page
+}) => {
+	await openBook(page);
+	await page.keyboard.press('e');
+	const toolbar = page.getByRole('toolbar', { name: en.case });
+	await page.keyboard.press(' ');
+	const group = toolbar.getByRole('button', { name: 'Personagens' });
+	for (const pressed of ['true', 'false', 'true']) {
+		await group.press('Enter');
+		await expect(group).toHaveAttribute('aria-pressed', pressed);
+		await expect(group).toBeFocused();
+	}
+	await page.keyboard.press('Escape');
+	await expect(toolbar).toBeHidden();
+	await expect(page.getByRole('button', { name: en.case_put_back })).toBeVisible();
+});
+
+test('the notebook names each group once, and unfolds the search to combine them', async ({
+	page
+}) => {
+	const context = await api();
+	const { documentId } = created();
+	const irony = await (
+		await context.post('users/me/annotation-collections', {
+			data: { name: 'Ironia', color: '#4fc3f7' }
+		})
+	).json();
+	const highlight = await (
+		await context.post(`documents/${documentId}/annotations`, {
+			data: {
+				motivation: 'highlighting',
+				target: { unit_id: 'c1', exact: 'nomes feios', progression: 0.7, total_progression: 0.2 },
+				collection_ids: [irony.id]
+			}
+		})
+	).json();
+	await openBook(page);
+	await page.keyboard.press('a');
+	const panel = page.getByRole('dialog', { name: en.annotations });
+	await expect(panel.getByRole('radio', { name: 'Ironia' })).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Ironia', exact: true })).toBeHidden();
+
+	await panel.getByText(en.notebook_more_groups).click();
+	await panel.getByRole('button', { name: 'Ironia', exact: true }).click();
+	await expect(panel.getByRole('radio', { name: 'Ironia' })).toBeChecked();
+	await panel.getByRole('button', { name: 'Personagens', exact: true }).click();
+	await expect(panel.getByRole('radio', { checked: true })).toHaveCount(0);
+	await expect(panel.getByText('nomes feios')).toBeVisible();
+	await expect(panel.getByText('Cumprimentou-me, sentou-se ao pé de mim')).toBeVisible();
+	expect(await axeViolations(page)).toEqual([]);
+
+	await context.delete(`documents/${documentId}/annotations/${highlight.id}`);
+	await context.delete(`users/me/annotation-collections/${irony.id}`);
+	await context.dispose();
+});

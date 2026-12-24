@@ -91,16 +91,16 @@ func (_c *DocumentCreate) SetNillableOwnerID(v *uuid.UUID) *DocumentCreate {
 	return _c
 }
 
-// SetDescription sets the "description" field.
-func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
-	_c.mutation.SetDescription(v)
+// SetOwnerNote sets the "owner_note" field.
+func (_c *DocumentCreate) SetOwnerNote(v string) *DocumentCreate {
+	_c.mutation.SetOwnerNote(v)
 	return _c
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *DocumentCreate) SetNillableDescription(v *string) *DocumentCreate {
+// SetNillableOwnerNote sets the "owner_note" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOwnerNote(v *string) *DocumentCreate {
 	if v != nil {
-		_c.SetDescription(*v)
+		_c.SetOwnerNote(*v)
 	}
 	return _c
 }
@@ -143,6 +143,20 @@ func (_c *DocumentCreate) SetDownloadable(v bool) *DocumentCreate {
 func (_c *DocumentCreate) SetNillableDownloadable(v *bool) *DocumentCreate {
 	if v != nil {
 		_c.SetDownloadable(*v)
+	}
+	return _c
+}
+
+// SetOthersMayIdentify sets the "others_may_identify" field.
+func (_c *DocumentCreate) SetOthersMayIdentify(v bool) *DocumentCreate {
+	_c.mutation.SetOthersMayIdentify(v)
+	return _c
+}
+
+// SetNillableOthersMayIdentify sets the "others_may_identify" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOthersMayIdentify(v *bool) *DocumentCreate {
+	if v != nil {
+		_c.SetOthersMayIdentify(*v)
 	}
 	return _c
 }
@@ -287,6 +301,10 @@ func (_c *DocumentCreate) defaults() {
 		v := document.DefaultDownloadable
 		_c.mutation.SetDownloadable(v)
 	}
+	if _, ok := _c.mutation.OthersMayIdentify(); !ok {
+		v := document.DefaultOthersMayIdentify
+		_c.mutation.SetOthersMayIdentify(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := document.DefaultID()
 		_c.mutation.SetID(v)
@@ -304,9 +322,9 @@ func (_c *DocumentCreate) check() error {
 	if _, ok := _c.mutation.FileID(); !ok {
 		return &ValidationError{Name: "file_id", err: errors.New(`ent: missing required field "Document.file_id"`)}
 	}
-	if v, ok := _c.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+	if v, ok := _c.mutation.OwnerNote(); ok {
+		if err := document.OwnerNoteValidator(v); err != nil {
+			return &ValidationError{Name: "owner_note", err: fmt.Errorf(`ent: validator failed for field "Document.owner_note": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.OriginalFilename(); ok {
@@ -324,6 +342,9 @@ func (_c *DocumentCreate) check() error {
 	}
 	if _, ok := _c.mutation.Downloadable(); !ok {
 		return &ValidationError{Name: "downloadable", err: errors.New(`ent: missing required field "Document.downloadable"`)}
+	}
+	if _, ok := _c.mutation.OthersMayIdentify(); !ok {
+		return &ValidationError{Name: "others_may_identify", err: errors.New(`ent: missing required field "Document.others_may_identify"`)}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`ent: missing required edge "Document.file"`)}
@@ -371,9 +392,9 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
-		_node.Description = value
+	if value, ok := _c.mutation.OwnerNote(); ok {
+		_spec.SetField(document.FieldOwnerNote, field.TypeString, value)
+		_node.OwnerNote = value
 	}
 	if value, ok := _c.mutation.OriginalFilename(); ok {
 		_spec.SetField(document.FieldOriginalFilename, field.TypeString, value)
@@ -386,6 +407,10 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Downloadable(); ok {
 		_spec.SetField(document.FieldDownloadable, field.TypeBool, value)
 		_node.Downloadable = value
+	}
+	if value, ok := _c.mutation.OthersMayIdentify(); ok {
+		_spec.SetField(document.FieldOthersMayIdentify, field.TypeBool, value)
+		_node.OthersMayIdentify = value
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

@@ -46,6 +46,6 @@ func TestEveryOperationRefusesADeletedAccount(t *testing.T) {
 	}
 	expectStatus(t, api.Post("/users", header, map[string]any{"username": "capitu", "password": testPassword}), http.StatusUnauthorized)
 	expectStatus(t, api.Patch("/users/me/settings", header, map[string]any{"profile_visibility": "public"}), http.StatusUnauthorized)
-	expectStatus(t, api.Patch("/documents/"+id, header, map[string]any{"description": "Capitu's copy"}), http.StatusUnauthorized)
+	expectStatus(t, api.Patch("/documents/"+id, header, map[string]any{"owner_note": "Capitu's copy"}), http.StatusUnauthorized)
 	expectStatus(t, api.Post("/documents", header, "Content-Type: "+writer.FormDataContentType(), &form), http.StatusUnauthorized)
 }

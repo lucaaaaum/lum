@@ -239,6 +239,11 @@
 - [x] Drop placeholder values ("Unknown", "Desconhecido"…) when cleaning metadata.
 - [ ] Similar Agent names as suggestions in the review queue, never merged automatically.
 - [x] Fill missing data from external metadata APIs.
+- [x] Identify a document by hand through the metadata sources, cataloged or not (`LUM_DOCUMENT_IDENTIFICATION`: `admin`, `owner`, `owner_choice` by default, `everyone`, with a per-Document `others_may_identify`).
+- [ ] Undo an identification, or go back to what the file says (DESIGN.md R80).
+- [ ] Edit a document's catalog data by hand, for books no source has (DESIGN.md R98).
+- [ ] Covers in the results of an identification, served through lum.
+- [ ] Identify several documents at once.
 - [ ] Review queue for files that cannot be matched.
 - [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
@@ -319,12 +324,12 @@
 - [x] Interface in English and Portuguese, following the browser's language.
 - [x] Language choice, as a user setting.
 - [x] "Paper and light" theme for the library, menus and bars, the default look: light skeuomorphism with paper sheets on one scale of elevation, a single light from above, frosted glass only on the top bar, covers with a spine, and the accent only on the main action (DESIGN.md R21, R24, R32–R38, R42).
-- [x] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as paper bubbles with a point, and a soft highlighter (DESIGN.md R22, R29, R36).
+- [x] "Paper and light" in the reader: a thin ribbon bookmark in the cover's color, notes as raised paper, and a soft highlighter (DESIGN.md R22, R29, R36).
 - [x] "Card-catalog desk" theme for the library, menus and bars, optional: medium skeuomorphism after a 1950s public library, with the screen's content in a manila folder on a felt desk, the navigation as its cardboard tabs and cards as catalog cards (DESIGN.md R24, R28, R29).
-- [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil underlines (DESIGN.md R22, R29).
+- [x] "Card-catalog desk" in the reader: a card bookmark on a string, sticky notes, colored-pencil highlights (DESIGN.md R22, R29).
 - [ ] "Card-catalog desk" in the documents grid: typed catalog cards beside the covers (DESIGN.md R29).
-- [ ] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
-- [ ] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
+- [x] "Reading cabinet" theme, optional and never the default: strong skeuomorphism after a 19th-century study, with wood, stitched leather, paper labels, a satin ribbon bookmark and ruled index cards for notes (DESIGN.md R24, R28, R29).
+- [x] Study of real wood, leather and binding before building the "Reading cabinet" theme: grain, color, wear and how light falls on them, from photographs of furniture and bookbinding, so its materials do not look artificial (DESIGN.md R9, R43).
 - [x] Theme choice, as a user setting.
 - [ ] Default theme, as an instance setting.
 - [ ] Instance setting that lets users choose their theme (allowed by default) or holds everyone to the default.
@@ -333,6 +338,17 @@
 - [x] The previous version of a theme that changed much in a release offered for a while (DESIGN.md R31): the plain theme keeps the look lum had before its themes.
 - [ ] The plain theme removed once the themes have settled (DESIGN.md R31).
 - [x] Covers with a spine drawn on their left edge and a shadow that lifts them off the screen (DESIGN.md R42).
+- [x] The angle the books on a shelf are seen from, as a user setting: from the front, from above, from above and turned, and from the side with or without perspective, with the shelf at the same angle (DESIGN.md R125).
+- [x] Books as thick as their pages make them (DESIGN.md R125).
+- [ ] The page count of the printed edition from the external catalogs, before the one counted from the file.
+- [ ] Default angle of the books, as an instance setting.
+- [ ] Books bound on the right, for scripts read from right to left, turned the other way (DESIGN.md R125).
+- [x] One shelf under each row of books, from wall to wall of the case, in every theme (DESIGN.md R95, R107).
+- [x] Text on a panel or label of the theme's material, never straight on its background (DESIGN.md R109).
+- [x] The page of the reader in its profile's color whatever the book paints itself.
+- [ ] The weaker themes brought to the level of the reading cabinet.
+- [x] The book laid on a bench in the reader, with room around the page and the bench in the theme's material, following the reader's palette (DESIGN.md R22, R108).
+- [x] Portraits drawn as objects, as covers are, with the author's initials when there is no picture (DESIGN.md R29, R42).
 - [x] Reader profile settings in two levels: colors, typeface and size up front, every setting in an advanced mode (DESIGN.md R12).
 - [ ] Ready-made suggestions beside the simple level's settings (DESIGN.md R12).
 - [ ] Live preview of every setting, also while its control is dragged (DESIGN.md R13).
@@ -345,6 +361,7 @@
 - [x] Documents screen as a grid of covers.
 - [x] Author screen (portrait, biography, quote, identifiers, works) and a card that previews an author when their link is pointed at or focused.
 - [x] Author links and cards in the documents grid, annotation groups and the reader, where the name now sits inside another link.
+- [x] Author screen laid out as a document's: the portrait in the cover's place, sections between rules, and the author's books on shelves as in the list, a page at a time (DESIGN.md R21, R102).
 - [ ] Agents' works on the author screen as links, once works have screens of their own.
 - [ ] "Continue reading" at the top of the documents screen: the books the user opened last, each opening where they stopped.
 - [ ] How many books "Continue reading" shows, or none, as a user setting.
@@ -364,16 +381,45 @@
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
 - [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
 - [ ] Other users' readings on a document's screen paged, instead of the first 100.
-- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
+- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (owner's note, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
 - [x] Upload icon and message only while the user has no documents.
 - [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
+- [x] Book's summary on the document screen, from its file or an external source, with where it came from.
+- [x] Owner's note on a document, shown as a slip of paper on its screen.
+- [x] Controls in the same place in every theme, checked in CI (DESIGN.md R21).
+- [x] Navigation at the foot of the screen on a phone (DESIGN.md R112).
+- [ ] Metadata chooser: which source's summary, and other fields, a document shows.
 - [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
 - [x] System settings screen, for the administrator.
+- [x] One Settings entry in the top bar, from which the administrator reaches the instance's settings and accounts.
+- [x] Document screen in panels and tabs: reading, shelves, details and settings, with the book's accessibility behind a button (DESIGN.md R105).
+- [x] Settings as menus and switches beside their text, side by side where there is room (DESIGN.md R110, R111).
+- [x] Settings saved from a bar that follows the user and with `Ctrl+S` (DESIGN.md R111).
+- [ ] Warning before leaving a settings screen with unsaved changes.
+
+### Physical objects
+
+The same object for each action in every theme, which changes only its material (DESIGN.md R113–R124).
+
+- [x] The rules for objects in DESIGN.md (R113–R124).
+- [x] One mark on the page in every theme: ink under the letters in the first group's color and a line under it for each group more, with the theme changing only the ink's tone (R113).
+- [x] One bookmark in every theme, the plain one included: a ribbon whose page's ribbon hangs long in the right margin with its name near the tip, the others short tips at the book's head where they are in the book, followed by a click and removed by pulling the long one back up, with undo (R113, R114, R117).
+- [x] One note in every theme: a sticky note with no point, stuck in the margin with its top at the passage's first line, beside a line drawn in the margin along the passage in the group's color; pointing at either brings out the other, and a note moved down names the start of its passage (R113, R120).
+- [x] Annotation case: a shallow tin in the reader's bar with the highlighter, eraser and note pad, and the groups' color pans with their names; a tool taken marks the text straight away, the pointer takes its shape, Esc puts it back, `e` opens the case (R113–R118).
+- [ ] Pencil and pen in the annotation case, between the highlighter and the eraser, once drawing by hand is built (R113).
+- [x] Group palette under a selected passage: the case's color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [x] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
+- [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
+- [ ] Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113).
+- [x] Reader profile with type specimen cards showing the open book's text, and a printer's ruler for the line length, the values still typed by those who want to (R12, R13).
+- [ ] Uploads through an inbox tray, each file a sheet with its state written (R79, R97).
+- [x] Progress as the edges of the leaves at each side of the reader, the bookmarks' tips on the same scale (R70).
+- [ ] Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94).
 
 ### MCP
 
@@ -460,6 +506,8 @@
 - [ ] "Previously" summary when a book is reopened after a pause.
 - [x] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
 - [x] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
+- [ ] Hiding the interface leaves the text where it is, without taking the room the bars had.
+- [ ] Notes beside the page still shown while the interface is hidden.
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).
@@ -467,15 +515,29 @@
 
 ### Desktop and mobile apps
 
-- [ ] Desktop apps (Windows, macOS, Linux) with Tauri 2, sharing the web interface.
-- [ ] lum as the desktop app's sidecar: a local library with no server to set up.
-- [ ] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [x] Desktop app for Linux with Tauri 2, sharing the web interface.
+- [ ] Desktop app for Windows, with an installer built with kita.
+- [ ] Desktop app for macOS.
+- [x] lum as the desktop app's sidecar: a local library with no server to set up.
+- [x] Local mode for the sidecar: listening only on the computer, with no sign-up.
+- [ ] Settings about other users left out of the interface in local mode.
 - [ ] Android and iOS apps with Tauri 2, as clients.
-- [ ] Choosing among several saved servers in the apps.
-- [ ] CORS for the apps' origins, and further allowed origins as a setting.
+- [x] Choosing among several saved servers in the desktop app.
+- [x] EPUB and PDF files opened with the desktop app, into the local library.
+- [x] Downloads placed through the system's dialog, and links to other sites in the browser, in the desktop app.
+- [ ] Choosing which library receives the files opened with the desktop app.
+- [ ] Choosing among several saved servers in the mobile apps.
+- [ ] CORS for the origin of an app with the interface bundled, and further allowed origins as a setting.
 - [ ] Choosing another server from the browser too.
+- [ ] The interface bundled in the desktop app, so it opens without reaching the server.
+- [ ] Offline mode in the desktop app: books kept on the computer, read and annotated without a connection.
+- [ ] Reading positions, annotations and other changes made offline saved on the computer and sent on their own once the server is reachable again.
 - [ ] Offline reading on mobile, once Readium LCP exists.
-- [ ] Builds and signing of the apps in CI.
+- [x] The desktop app as an AppImage, a `.deb` and a Nix package, built in CI and attached to each release.
+- [ ] Signed packages of the desktop app.
+- [ ] The desktop app on Flathub.
+- [ ] Updates of the AppImage from inside the app.
+- [ ] Builds and signing of the mobile apps in CI.
 
 ## Accessibility
 
@@ -509,6 +571,7 @@
 - [ ] calibre's viewer keys offered in the settings as an alternative map, which the user's own changes still override.
 - [x] Single-character shortcuts turned off as a user setting (on by default).
 - [x] Every shortcut remappable, as a user setting.
+- [x] Shortcuts changed in a dialog of their own, out of the way of the other settings.
 - [x] Shortcuts declared with `aria-keyshortcuts` on their controls and shown in their tooltips.
 - [x] Keys pressed inside the book's frame passed on to the page, so shortcuts work wherever focus is.
 - [x] Roving focus with the arrow keys in the documents grid and the shelves.
@@ -518,7 +581,7 @@
 
 ### 3. Themes and motion
 
-Items marked *with the theme* wait for lum's own theme and its design guide.
+Items marked _with the theme_ wait for lum's own theme and its design guide.
 
 - [x] Motion as a user setting: follow the system (default), reduce, or full.
 - [x] Reduced motion: instant page turns, and no transition or animation anywhere in the interface.

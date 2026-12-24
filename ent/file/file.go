@@ -27,6 +27,8 @@ const (
 	FieldSize = "size"
 	// FieldMediaType holds the string denoting the media_type field in the database.
 	FieldMediaType = "media_type"
+	// FieldPages holds the string denoting the pages field in the database.
+	FieldPages = "pages"
 	// EdgeDocuments holds the string denoting the documents edge name in mutations.
 	EdgeDocuments = "documents"
 	// Table holds the table name of the file in the database.
@@ -49,6 +51,7 @@ var Columns = []string{
 	FieldSha256,
 	FieldSize,
 	FieldMediaType,
+	FieldPages,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -76,6 +79,8 @@ var (
 	SizeValidator func(int64) error
 	// MediaTypeValidator is a validator for the "media_type" field. It is called by the builders before save.
 	MediaTypeValidator func(string) error
+	// PagesValidator is a validator for the "pages" field. It is called by the builders before save.
+	PagesValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -116,6 +121,11 @@ func BySize(opts ...sql.OrderTermOption) OrderOption {
 // ByMediaType orders the results by the media_type field.
 func ByMediaType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMediaType, opts...).ToFunc()
+}
+
+// ByPages orders the results by the pages field.
+func ByPages(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPages, opts...).ToFunc()
 }
 
 // ByDocumentsCount orders the results by documents count.

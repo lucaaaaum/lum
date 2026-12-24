@@ -38,6 +38,9 @@ func (File) Fields() []ent.Field {
 		field.Int64("size").NonNegative().Immutable(),
 		// RFC 6838 caps type and subtype at 127 characters each.
 		field.String("media_type").NotEmpty().MaxLen(255),
+		// How many pages the content would have in print; NULL until they are
+		// counted, and zero when the file does not let them be.
+		field.Int("pages").NonNegative().Optional().Nillable(),
 	}
 }
 

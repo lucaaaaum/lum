@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -11,9 +12,10 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
-	import ChoiceField from '#lib/components/choice-field.svelte';
+	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import StepperField from '#lib/components/stepper-field.svelte';
+	import TypefaceSpecimens from './typeface-specimens.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -271,7 +273,7 @@
 				disabled={save.isPending}
 				onclick={() => restore([setting])}
 			>
-				{m.reader_restore_default()}
+				<SteadyLabel label={m.reader_restore_default()} />
 			</Button>
 		{:else}
 			<p class="text-sm text-muted-foreground">{m.reader_setting_not_customized()}</p>
@@ -292,6 +294,7 @@
 		style:text-align={draft.text_align}
 		style:hyphens={draft.hyphenation || draft.text_align === 'justify' ? 'auto' : 'manual'}
 		style:padding="1rem"
+		style:max-width="calc({draft.line_length}ch + 2rem)"
 	>
 		{m.reader_text_sample()}
 	</p>
@@ -353,10 +356,9 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{/if}
 		</div>
 		<div class="grid gap-2">
-			<ChoiceField
+			<TypefaceSpecimens
 				bind:value={draft.typeface}
-				name="profile-typeface"
-				legend={m.reader_typeface()}
+				id="profile-typeface-{advanced ? 'advanced' : 'simple'}"
 				options={typefaceOptions}
 			/>
 			{#if profile?.typeface.customized}{@render restoreButton('typeface')}{/if}
@@ -422,16 +424,30 @@ level holds every setting, those included, so nothing is hidden there. -->
 								min={field.min}
 								step={field.step}
 							/>
+							{#if field.setting === 'line_length'}
+								<!-- A printer's ruler: dragging it sets the line as the sample reflows; the value stays typed above (R12, R13). -->
+								<input
+									type="range"
+									data-slot="ruler"
+									class="w-48"
+									min={20}
+									max={120}
+									step={1}
+									bind:value={draft.line_length}
+									aria-label={field.label}
+									aria-valuetext="{draft.line_length} {field.unit}"
+								/>
+							{/if}
 							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
 						</div>
 					{/each}
 				</div>
 			</fieldset>
 			<div class="grid gap-2">
-				<ChoiceField
+				<SelectField
 					bind:value={draft.text_align}
-					name="profile-text-align"
-					legend={m.reader_text_align()}
+					id="profile-text-align"
+					label={m.reader_text_align()}
 					options={alignOptions}
 				/>
 				{#if profile?.text_align.customized}{@render restoreButton('text_align')}{/if}
@@ -450,10 +466,10 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{@render sampleText()}
 			{#if draft.flow === 'paged'}
 				<div class="grid gap-2">
-					<ChoiceField
+					<SelectField
 						bind:value={draft.wheel_paging}
-						name="profile-wheel-paging"
-						legend={m.reader_wheel_paging()}
+						id="profile-wheel-paging"
+						label={m.reader_wheel_paging()}
 						description={m.reader_wheel_paging_hint()}
 						options={wheelOptions}
 					/>
@@ -534,7 +550,9 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{profile ? m.save() : m.reader_profile_create()}
 		</Button>
 		{#if oncancel}
-			<Button variant="ghost" onclick={oncancel} disabled={save.isPending}>{m.cancel()}</Button>
+			<Button variant="ghost" onclick={oncancel} disabled={save.isPending}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 		{/if}
 		{#if customized.length > 0}
 			<Button
@@ -543,7 +561,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 				disabled={save.isPending}
 				onclick={() => restore(customized)}
 			>
-				{m.reader_restore_defaults()}
+				<SteadyLabel label={m.reader_restore_defaults()} />
 			</Button>
 		{/if}
 	</div>

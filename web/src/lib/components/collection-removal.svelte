@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { type AnnotationCollection, deleteCollection } from '#lib/annotation-collections.js';
 	import { describe } from '#lib/api/errors.js';
@@ -46,9 +47,11 @@
 			</Alert.Root>
 		{/if}
 		<Dialog.Footer>
-			<Button variant="ghost" onclick={() => (open = false)}>{m.cancel()}</Button>
+			<Button variant="ghost" onclick={() => (open = false)}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 			<Button variant="destructive" onclick={() => remove.mutate()} disabled={remove.isPending}>
-				{m.delete()}
+				<SteadyLabel label={m.delete()} />
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
