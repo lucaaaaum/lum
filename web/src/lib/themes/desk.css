@@ -472,3 +472,37 @@
 	font-weight: 500;
 	font-size-adjust: 0.5747;
 }
+
+/* On a phone the tabs stand along the foot of the desk, drawn down to the screen's edge. */
+@media (width < 40rem) and (height >= 24rem) {
+	[data-theme='desk'] [data-slot='app-nav'] {
+		border-top-color: transparent;
+		background-color: var(--desk);
+		background-image:
+			repeating-linear-gradient(0deg, var(--desk-weave) 0 1px, transparent 1px 3px),
+			repeating-linear-gradient(90deg, var(--desk-weave) 0 1px, transparent 1px 3px);
+		box-shadow: 0 -2px 6px rgb(40 40 30 / 0.25);
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a,
+	[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page'] {
+		position: relative;
+		isolation: isolate;
+		background: none;
+		box-shadow: none;
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a::before {
+		content: '';
+		position: absolute;
+		inset: 0 1px -0.5rem;
+		z-index: -1;
+		border-radius: 0.5rem 0.5rem 0 0;
+		background: var(--tab);
+	}
+
+	[data-theme='desk'] [data-slot='app-bar'] nav a[aria-current='page']::before {
+		background: var(--background);
+		box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
+	}
+}

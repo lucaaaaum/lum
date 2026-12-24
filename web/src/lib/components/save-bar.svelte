@@ -37,7 +37,11 @@
 
 <div
 	data-slot="save-bar"
-	class="sticky bottom-0 z-10 grid gap-3 rounded-t-lg border bg-card p-3 text-card-foreground"
+	class={[
+		'sticky bottom-(--bottom-bar) z-10 grid gap-3 rounded-t-lg border bg-card p-3 text-card-foreground',
+		// On a phone, where the navigation is a bar of its own, it takes room only when it has something to say.
+		!changed && !pending && !saved && !error && 'max-sm:hidden'
+	]}
 >
 	{#if error}
 		<Alert.Root variant="destructive">

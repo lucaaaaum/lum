@@ -21,6 +21,7 @@
 </script>
 
 <fieldset
+	data-slot="choice"
 	class="grid gap-3"
 	{disabled}
 	aria-describedby={description ? `${name}-description` : undefined}
@@ -33,7 +34,7 @@
 	{/if}
 	<RadioGroup.Root
 		bind:value={() => value, (chosen) => (value = chosen as T)}
-		class="grid gap-3"
+		class="grid gap-3 pointer-coarse:gap-6"
 		{disabled}
 	>
 		{#each options as option (option.value)}
