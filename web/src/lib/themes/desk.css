@@ -43,6 +43,14 @@
 	--elevation-2: 0 1px 2px rgb(60 62 50 / 0.3), 0 6px 12px rgb(60 62 50 / 0.22);
 	--elevation-3: 0 2px 4px rgb(60 62 50 / 0.2), 0 10px 24px rgb(60 62 50 / 0.18);
 	--inset: inset 0 2px 3px rgb(40 40 30 / 0.25);
+	/* An icon button is a piece of thick card: its lower edge shows, and a press pushes it down level with it. */
+	--key: #f2e8cf;
+	--key-hover: #f8f1df;
+	--key-edge: #8f7a52;
+	--key-shadow: 0 2px 0 #a68b5b, 0 3px 5px rgb(60 62 50 / 0.3);
+	--key-pressed: #e2d4ae;
+	--key-pressed-shadow: inset 0 1px 2px rgb(60 50 30 / 0.35);
+	--key-depth: 2px;
 	--spine: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.14) 70%, rgb(0 0 0 / 0.1));
 }
 
@@ -80,6 +88,12 @@
 	--elevation-2: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 12px rgb(0 0 0 / 0.4);
 	--elevation-3: 0 2px 4px rgb(0 0 0 / 0.4), 0 10px 24px rgb(0 0 0 / 0.35);
 	--inset: inset 0 2px 3px rgb(0 0 0 / 0.45);
+	--key: #594c3b;
+	--key-hover: #625441;
+	--key-edge: #2b241b;
+	--key-shadow: 0 2px 0 #2b241b, 0 3px 5px rgb(0 0 0 / 0.4);
+	--key-pressed: #493e30;
+	--key-pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
 }
 
 /* Felt, woven by two fine gradients rather than an image, so it costs what a flat color does (R43). */
@@ -248,6 +262,14 @@
 	--card-stock: #dcc892;
 	--string: #8a3b2e;
 	--sticky-shadow: drop-shadow(0 3px 4px rgb(40 40 30 / 0.35));
+	--key: color-mix(in srgb, var(--card-stock) 45%, var(--reader-panel));
+	--key-hover: color-mix(in srgb, var(--card-stock) 30%, var(--reader-panel));
+	--key-edge: color-mix(in srgb, var(--card-stock), var(--reader-text) 45%);
+	--key-shadow:
+		0 2px 0 color-mix(in srgb, var(--card-stock), var(--reader-text) 35%),
+		0 3px 5px rgb(40 40 30 / 0.3);
+	--key-pressed: color-mix(in srgb, var(--card-stock) 70%, var(--reader-panel));
+	--key-pressed-shadow: inset 0 1px 2px rgb(60 50 30 / 0.35);
 }
 
 [data-theme='desk'] [data-slot='reader'].dark {
@@ -257,6 +279,13 @@
 	--card-stock: #7d6f4c;
 	--string: #b0574a;
 	--sticky-shadow: drop-shadow(0 3px 4px rgb(0 0 0 / 0.5));
+	--key: color-mix(in srgb, var(--card-stock) 55%, var(--reader-background));
+	--key-hover: color-mix(in srgb, var(--card-stock) 65%, var(--reader-background));
+	--key-edge: color-mix(in srgb, var(--reader-background), black 40%);
+	--key-shadow:
+		0 2px 0 color-mix(in srgb, var(--reader-background), black 40%), 0 3px 5px rgb(0 0 0 / 0.4);
+	--key-pressed: color-mix(in srgb, var(--card-stock) 40%, var(--reader-background));
+	--key-pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
 }
 
 [data-theme='desk'] [data-slot='bookmark'] [data-tag] {

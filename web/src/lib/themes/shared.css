@@ -68,6 +68,37 @@
 	box-shadow: var(--inset);
 }
 
+/*
+ * An icon button stands off the page as the theme's piece of material, and a
+ * press pushes it down, darker and lower, so the press shows without its
+ * shadow (R40, R41). A toggle that is on, or a menu that is open, stays down.
+ * The button component names its size only by its classes. Only position
+ * and color move; the shadows change at once (R55).
+ */
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
+	border-color: var(--key-edge);
+	background: var(--key);
+	box-shadow: var(--key-shadow);
+	transition-property: translate, background-color, color, opacity;
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):hover {
+	background: var(--key-hover);
+}
+
+:is([data-theme='paper'], [data-theme='desk'])
+	.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
+		:active:not(:disabled),
+		[aria-pressed='true'],
+		[aria-expanded='true']
+	) {
+	background: var(--key-pressed);
+	box-shadow: var(--key-pressed-shadow);
+	translate: 0 var(--key-depth);
+}
+
 /* Forced colors drop shadows, so what depth drew keeps a border. */
 @media (forced-colors: active) {
 	:is([data-theme='paper'], [data-theme='desk'])
@@ -80,6 +111,19 @@
 	:is([data-theme='paper'], [data-theme='desk'])
 		:is([data-slot='sheet'], [data-slot='shelf-card']) {
 		border: 1px solid CanvasText;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10) {
+		border-color: ButtonText;
+	}
+	:is([data-theme='paper'], [data-theme='desk'])
+		.group\/button:is(.size-6, .size-7, .size-8, .size-9, .size-10):is(
+			:active:not(:disabled),
+			[aria-pressed='true'],
+			[aria-expanded='true']
+		) {
+		background: Highlight;
+		color: HighlightText;
 	}
 }
 
