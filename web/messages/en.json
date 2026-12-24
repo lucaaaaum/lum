@@ -772,5 +772,19 @@
 	"identification_admin": "Only the administrator",
 	"identification_admin_hint": "Only you, and only the documents you see: other users’ private ones stay as lum identified them.",
 	"local_title": "Open this library in the lum app",
-	"local_description": "It belongs to the lum app on this computer, which opens it without a password."
+	"local_description": "It belongs to the lum app on this computer, which opens it without a password.",
+	"collections_of_highlight_new": "Groups of the highlight",
+	"collection_new_color": "New color",
+	"case": "Annotation case",
+	"case_empty_hand": "Nothing in hand",
+	"case_tools": "Tools",
+	"case_groups": "Groups in use",
+	"case_put_back": "Put the tool back",
+	"tool_highlighter": "Highlighter",
+	"tool_eraser": "Eraser",
+	"tool_note_pad": "Note pad",
+	"tool_taken": "{tool} in hand. Select a passage to use it; Escape puts it back.",
+	"tool_put_back": "{tool} put back in the case",
+	"highlight_erased": "Highlight erased",
+	"shortcut_case": "Open the annotation case"
 }

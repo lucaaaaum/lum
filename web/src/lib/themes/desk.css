@@ -529,3 +529,42 @@
 		box-shadow: 0 -1px 2px rgb(40 40 30 / 0.12);
 	}
 }
+
+/* A pan is paint in a well stamped into the tin of a palette. */
+[data-theme='desk'] [data-slot='color-pan']:not([data-new]) [data-well] {
+	border-radius: 3px;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in srgb, var(--pan), black 28%),
+		inset 0 2px 2px rgb(0 0 0 / 0.25);
+}
+
+/* The case is a tin painted the filing cabinet's grey-green, its label in a brass frame. */
+[data-theme='desk'] [data-slot='case-panel'] {
+	background: var(--metal);
+	border: 2px solid color-mix(in srgb, var(--popover), black 35%);
+	border-radius: 6px;
+}
+
+[data-theme='desk'] [data-slot='case-lid'] {
+	background: var(--card-stock);
+	border: 2px solid var(--brass);
+	font-family: var(--font-catalog);
+	font-size-adjust: var(--catalog-adjust);
+	border-radius: 2px;
+}
+
+[data-theme='desk'] [data-slot='case-cavity'] {
+	background: rgb(0 0 0 / 0.1);
+}
+
+/* The palette of a selection is the same tin as the case. */
+[data-theme='desk'] [data-slot='palette'] {
+	background: var(--metal);
+	border: 2px solid color-mix(in srgb, var(--popover), black 35%);
+}
+
+[data-theme='desk']
+	:is([data-slot='palette'], [data-slot='case-panel'])
+	[data-slot='color-pan'][data-new] {
+	color: inherit;
+}

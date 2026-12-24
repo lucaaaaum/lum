@@ -281,3 +281,93 @@
 	height: 8px;
 	background: var(--group);
 }
+
+/*
+ * A group's color is a pan, as in a box of watercolors, the same in every
+ * theme (R113); pressed, it bears a brush's mark beside its check (R117).
+ */
+[data-slot='color-pan'] [data-well] {
+	border-radius: 4px;
+	background: var(--pan);
+	box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+[data-slot='color-pan'][aria-pressed='true'] [data-well]::before {
+	content: '';
+	position: absolute;
+	inset: 30% 18%;
+	border-radius: 50%;
+	background: rgb(255 255 255 / 0.4);
+	rotate: -12deg;
+}
+
+[data-slot='color-pan'][data-new] [data-well] {
+	background: none;
+	box-shadow: none;
+	border: 1.5px dashed currentColor;
+}
+
+[data-slot='color-pan']:not(:disabled):hover [data-well] {
+	filter: brightness(1.06);
+}
+
+[data-slot='color-pan']:active [data-well] {
+	translate: 0 1px;
+}
+
+@media (forced-colors: active) {
+	[data-slot='color-pan'] [data-well] {
+		border: 1px solid CanvasText;
+	}
+}
+
+/*
+ * The annotation case, the same tin in every theme (R113–R118): its tools lie
+ * in cavities, and the one in hand rises out of its place, which stays empty.
+ */
+[data-slot='case-panel'] {
+	background: var(--popover);
+	color: var(--popover-foreground);
+	border: 1px solid var(--border);
+}
+
+[data-slot='case-lid'] {
+	background: color-mix(in srgb, var(--popover), var(--foreground) 6%);
+}
+
+[data-slot='case-cavity'] {
+	box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
+}
+
+[data-slot='case-cavity']:has(input:focus-visible) {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+[data-slot='case-cavity'][data-empty] {
+	background: color-mix(in srgb, var(--popover), black 6%);
+}
+
+[data-slot='case-tool'] {
+	display: inline-grid;
+	place-items: center;
+}
+
+[data-slot='case-tool'][data-out] {
+	translate: 0 -3px;
+	filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3));
+}
+
+[data-slot='case'] {
+	border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+[data-slot='case'][data-holding] {
+	font-weight: 600;
+}
+
+@media (forced-colors: active) {
+	[data-slot='case-cavity'][data-empty] {
+		border: 1px dashed CanvasText;
+	}
+}

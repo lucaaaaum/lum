@@ -484,6 +484,11 @@ ${layout}
 	const previewElements = $state<HTMLElement[]>([]);
 
 	/** Makes an annotation's passage stand out, or none with null. */
+	/** Shows what the reader holds, as the pointer over the text. */
+	export function holdTool(tool: string) {
+		post({ type: 'tool', tool });
+	}
+
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
 	}

@@ -772,5 +772,19 @@
 	"identification_admin": "Só o administrador",
 	"identification_admin_hint": "Só você, e só os documentos que você vê: os privados dos outros usuários ficam como o lum os identificou.",
 	"local_title": "Abra esta biblioteca no aplicativo do lum",
-	"local_description": "Ela pertence ao aplicativo do lum neste computador, que a abre sem senha."
+	"local_description": "Ela pertence ao aplicativo do lum neste computador, que a abre sem senha.",
+	"collections_of_highlight_new": "Grupos do destaque",
+	"collection_new_color": "Nova cor",
+	"case": "Estojo de anotação",
+	"case_empty_hand": "Nada na mão",
+	"case_tools": "Ferramentas",
+	"case_groups": "Grupos em uso",
+	"case_put_back": "Devolver a ferramenta",
+	"tool_highlighter": "Marca-texto",
+	"tool_eraser": "Borracha",
+	"tool_note_pad": "Bloco de notas",
+	"tool_taken": "{tool} na mão. Selecione um trecho para usar; Esc devolve ao estojo.",
+	"tool_put_back": "{tool} de volta no estojo",
+	"highlight_erased": "Destaque apagado",
+	"shortcut_case": "Abrir o estojo de anotação"
 }

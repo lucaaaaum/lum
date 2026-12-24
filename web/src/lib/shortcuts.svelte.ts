@@ -32,6 +32,7 @@ export const actions = {
 	open_annotation: { keys: 'o', where: 'reader', label: () => m.shortcut_open_annotation() },
 	highlight: { keys: 'h', where: 'reader', label: () => m.shortcut_highlight() },
 	note: { keys: 'n', where: 'reader', label: () => m.shortcut_note() },
+	case: { keys: 'e', where: 'reader', label: () => m.shortcut_case() },
 	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() },
 	interface: { keys: 'i', where: 'reader', label: () => m.shortcut_interface() }
 } as const satisfies Record<string, Definition>;
