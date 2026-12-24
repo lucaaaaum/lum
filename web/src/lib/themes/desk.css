@@ -568,3 +568,16 @@
 	[data-slot='color-pan'][data-new] {
 	color: inherit;
 }
+
+/* The notebook is manila card: tabs of manila board, each annotation a catalog card. */
+[data-theme='desk'] [data-slot='notebook-tab'][aria-checked='true'],
+[data-theme='desk'] [data-slot='notebook-page'] {
+	background: var(--card-stock, var(--card));
+}
+
+[data-theme='desk'] [data-slot='annotation-card'] {
+	background:
+		linear-gradient(transparent 1.6rem, var(--card-rule) 1.6rem calc(1.6rem + 1px), transparent 0)
+			no-repeat,
+		var(--card);
+}

@@ -786,5 +786,7 @@
 	"tool_taken": "{tool} in hand. Select a passage to use it; Escape puts it back.",
 	"tool_put_back": "{tool} put back in the case",
 	"highlight_erased": "Highlight erased",
-	"shortcut_case": "Open the annotation case"
+	"shortcut_case": "Open the annotation case",
+	"notebook_tabs": "Groups of the notebook",
+	"notebook_all": "All"
 }

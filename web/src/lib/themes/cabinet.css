@@ -878,3 +878,18 @@
 	[data-slot='color-pan'][data-new] {
 	color: var(--leather-muted);
 }
+
+/* The notebook is bound in leather, its tabs gilt-edged. */
+[data-theme='cabinet'] [data-slot='notebook-tab'] {
+	border-color: var(--gilt);
+}
+
+[data-theme='cabinet'] [data-slot='notebook-tab']:not([aria-checked='true']) {
+	background: var(--leather);
+	color: var(--leather-foreground);
+}
+
+[data-theme='cabinet'] [data-slot='annotation-card'] {
+	background: var(--card-stock, var(--card));
+	color: var(--card-ink, var(--card-foreground));
+}

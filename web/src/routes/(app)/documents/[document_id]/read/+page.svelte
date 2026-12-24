@@ -67,6 +67,7 @@
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
+	import NotebookTabs from '#lib/reader/notebook-tabs.svelte';
 	import { Book, flatten, type Heading } from '#lib/reader/book.js';
 	import {
 		deviceProfile,
@@ -1009,19 +1010,22 @@
 							{/if}
 						</Tabs.List>
 						<Tabs.Content value="highlights" class="grid gap-5 pt-3">
-							<CollectionFilter {documentId} bind:chosen={collectionIds} />
-							<div>
-								<AnnotationList
-									{...list}
-									filters={{
-										owner: 'me',
-										motivation: 'highlighting',
-										collection_id: collectionIds.length > 0 ? collectionIds : undefined
-									}}
-									empty={collectionIds.length > 0
-										? m.annotations_none_in_collections()
-										: m.annotations_empty()}
-								/>
+							<div data-slot="notebook" class="grid gap-0">
+								<NotebookTabs {documentId} bind:chosen={collectionIds} />
+								<div data-slot="notebook-page" class="grid gap-4 rounded-tr-md rounded-b-md p-3">
+									<CollectionFilter {documentId} bind:chosen={collectionIds} />
+									<AnnotationList
+										{...list}
+										filters={{
+											owner: 'me',
+											motivation: 'highlighting',
+											collection_id: collectionIds.length > 0 ? collectionIds : undefined
+										}}
+										empty={collectionIds.length > 0
+											? m.annotations_none_in_collections()
+											: m.annotations_empty()}
+									/>
+								</div>
 							</div>
 						</Tabs.Content>
 						<Tabs.Content value="bookmarks" class="pt-3">
@@ -1227,6 +1231,7 @@
 				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
 				bookmarksOfBook={bookmarksOfBook.data?.items ?? []}
+				{progress}
 				onbookmarkopen={openAnnotation}
 				onbookmarkremove={removeBookmarks}
 				onadjust={saveAdjusted}
