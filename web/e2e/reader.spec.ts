@@ -391,3 +391,22 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 		await context.dispose();
 	});
 }
+
+test('the annotation case opens with its key, holds a tool and puts it back with Escape', async ({
+	page
+}) => {
+	await openBook(page);
+	await page.keyboard.press('e');
+	const toolbar = page.getByRole('toolbar', { name: en.case });
+	await expect(toolbar).toBeVisible();
+	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeFocused();
+	await page.keyboard.press(' ');
+	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeChecked();
+	await expect(polite(page)).toContainText(en.tool_highlighter);
+	await page.keyboard.press('Escape');
+	await expect(toolbar).toBeHidden();
+	await page.locator('#book').focus();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: en.case_put_back })).toBeHidden();
+	expect(await axeViolations(page)).toEqual([]);
+});

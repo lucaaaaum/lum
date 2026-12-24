@@ -821,3 +821,43 @@
 			0 -3px 6px rgb(30 15 5 / 0.45);
 	}
 }
+
+/* A pan is a cake of watercolor, worn pale in the middle where the brush goes. */
+[data-theme='cabinet'] [data-slot='color-pan']:not([data-new]) [data-well] {
+	border-radius: 2px;
+	background:
+		radial-gradient(
+			ellipse 60% 55% at 50% 55%,
+			color-mix(in srgb, var(--pan), white 28%),
+			transparent
+		),
+		var(--pan);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--pan), black 30%),
+		0 1px 0 rgb(255 255 255 / 0.15);
+}
+
+/* The case is a walnut box lined with green leather, a gilt rule between tools and pans. */
+[data-theme='cabinet'] [data-slot='case-panel'] {
+	background: var(--leather);
+	color: var(--leather-foreground);
+	border: 6px solid var(--wood);
+	box-shadow:
+		inset 0 0 0 1px var(--gilt),
+		var(--elevation-2);
+}
+
+[data-theme='cabinet'] [data-slot='case-lid'] {
+	background: transparent;
+	border: 1px solid var(--gilt);
+	color: var(--gilt);
+}
+
+[data-theme='cabinet'] [data-slot='case-cavity'] {
+	background: color-mix(in srgb, var(--leather), black 18%);
+	box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+[data-theme='cabinet'] [data-slot='case-panel'] :is(legend, p.text-xs) {
+	color: var(--leather-muted);
+}

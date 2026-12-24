@@ -62,6 +62,8 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
+	import AnnotationCase, { type Tool } from '#lib/reader/annotation-case.svelte';
+	import type { PickedCollection } from '#lib/reader/collection-picker.svelte';
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
 	import CollectionFilter from '#lib/reader/collection-filter.svelte';
@@ -244,6 +246,11 @@
 	]);
 
 	let focus = $state.raw<Focus | undefined>();
+	// What the reader took from the annotation case, and the groups in use (O1).
+	let tool = $state<Tool>('none');
+	let caseGroups = $state.raw<PickedCollection[]>([]);
+	let annotationCase: AnnotationCase | undefined = $state();
+	$effect(() => reader?.holdTool(tool));
 	let annotationsOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
 	let annotationsTab = $state('highlights');
@@ -263,6 +270,13 @@
 		if (unsaved) {
 			return;
 		}
+		if (target && anchor && tool === 'highlighter') {
+			if ((target.exact?.length ?? 0) <= maxPassageLength && !highlightSelected.isPending) {
+				highlightSelected.mutate(target);
+			}
+			reader?.unselect();
+			return;
+		}
 		if (target && anchor) {
 			hintSelection(focus);
 			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -272,7 +286,7 @@
 				anchor,
 				target,
 				selected: true,
-				writing: false,
+				writing: tool === 'note-pad',
 				same,
 				overlapping
 			};
@@ -369,6 +383,15 @@
 		if (unsaved) {
 			return;
 		}
+		if (tool === 'eraser') {
+			const own = opened.filter(
+				({ motivation, user }) => motivation === 'highlighting' && user.id === me.data?.id
+			);
+			if (own.length > 0) {
+				removeWithUndo(own.slice(0, 1), m.highlight_erased());
+			}
+			return;
+		}
 		focus =
 			opened.length === 1
 				? { kind: 'annotation', anchor, annotation: opened[0] }
@@ -405,36 +428,40 @@
 	}));
 	let bookmarkFailure = $state<unknown>();
 
-	// A bookmark taken off by pulling its ribbon back up can be put back
-	// (DESIGN.md R80, R114).
-	let unbookmarked = $state<Annotation[]>([]);
-	let unbookmarkTimer: ReturnType<typeof setTimeout> | undefined;
+	// A bookmark taken off by pulling its ribbon back up, or a highlight rubbed
+	// out with the eraser, can be put back (DESIGN.md R80, R114).
+	let removed = $state<{ items: Annotation[]; message: string }>({ items: [], message: '' });
+	let removedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	async function removeBookmarks(removed: Annotation[]) {
+	async function removeWithUndo(items: Annotation[], message: string) {
 		bookmarkFailure = undefined;
 		try {
-			await Promise.all(removed.map(({ id }) => deleteAnnotation(documentId, id)));
+			await Promise.all(items.map(({ id }) => deleteAnnotation(documentId, id)));
 		} catch (error) {
 			bookmarkFailure = error;
 			return;
 		}
-		unbookmarked = removed;
-		announce(m.bookmark_removed());
-		clearTimeout(unbookmarkTimer);
-		unbookmarkTimer = setTimeout(() => (unbookmarked = []), 10_000);
+		removed = { items, message };
+		announce(message);
+		clearTimeout(removedTimer);
+		removedTimer = setTimeout(() => (removed = { items: [], message: '' }), 10_000);
 	}
 
-	async function undoUnbookmark() {
-		const restored = unbookmarked;
-		unbookmarked = [];
-		clearTimeout(unbookmarkTimer);
+	const removeBookmarks = (bookmarks: Annotation[]) =>
+		removeWithUndo(bookmarks, m.bookmark_removed());
+
+	async function undoRemoval() {
+		const restored = removed.items;
+		removed = { items: [], message: '' };
+		clearTimeout(removedTimer);
 		try {
 			await Promise.all(
-				restored.map(({ target, body, visibility }) =>
+				restored.map(({ motivation, target, body, visibility, collections }) =>
 					createAnnotation(documentId, {
-						motivation: 'bookmarking',
+						motivation,
 						body: body || undefined,
 						visibility,
+						collection_ids: collections?.length ? collections.map(({ id }) => id) : undefined,
 						target: {
 							unit_id: target.unit_id,
 							cfi: target.cfi || undefined,
@@ -748,7 +775,11 @@
 
 	const highlightSelected = createMutation(() => ({
 		mutationFn: (target: AnnotationTarget) =>
-			createAnnotation(documentId, { motivation: 'highlighting', target }),
+			createAnnotation(documentId, {
+				motivation: 'highlighting',
+				target,
+				collection_ids: caseGroups.length > 0 ? caseGroups.map(({ id }) => id) : undefined
+			}),
 		onSuccess: () => {
 			unfocus();
 			announce(m.reader_highlighted());
@@ -814,6 +845,9 @@
 		// A key handed on by the book's frame comes from the window itself.
 		const target = event.target instanceof Element ? event.target : null;
 		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
+			return;
+		}
+		if (event.key === 'Escape' && !focus && annotationCase?.putBack()) {
 			return;
 		}
 		if (event.key === 'Escape') {
@@ -1233,6 +1267,7 @@
 						shareable={annotationsShareable}
 						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
 						{instance}
+						groupsInUse={caseGroups}
 						onwrite={() => {
 							if (focus?.kind === 'passage') {
 								focus = { ...focus, writing: true };
@@ -1261,13 +1296,13 @@
 					</Alert.Root>
 				</div>
 			{/if}
-			{#if unbookmarked.length > 0}
+			{#if removed.items.length > 0}
 				<div
 					data-slot="undo-bar"
 					class="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit items-center gap-3 rounded-md bg-(--reader-panel) px-4 py-2 text-sm text-(--reader-text) shadow-md"
 				>
-					<span>{m.bookmark_removed()}</span>
-					<Button variant="outline" size="sm" onclick={undoUnbookmark}>{m.undo()}</Button>
+					<span>{removed.message}</span>
+					<Button variant="outline" size="sm" onclick={undoRemoval}>{m.undo()}</Button>
 				</div>
 			{/if}
 			{#if bookmarkFailure}
@@ -1361,6 +1396,13 @@
 		>
 			<ChevronLeft />
 		</Button>
+		<AnnotationCase
+			bind:this={annotationCase}
+			bind:tool
+			bind:groups={caseGroups}
+			{documentId}
+			{instance}
+		/>
 		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
 			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
