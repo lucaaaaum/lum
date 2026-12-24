@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project
 
-lum is a multi-user library manager written in Go: an HTTP API built with [Huma v2](https://huma.rocks) on `net/http`, persisted with [Ent](https://entgo.io) on SQLite, with background jobs on River and a SvelteKit web interface in `web/` that the same binary serves. The full list of endpoints and of what the tests cover is in `cmd/lum/AGENTS.md`.
+lum is a multi-user library manager written in Go: an HTTP API built with [Huma v2](https://huma.rocks) on `net/http`, persisted with [Ent](https://entgo.io) on SQLite, with background jobs on River and a SvelteKit web interface in `web/` that the same binary serves. `desktop/` holds the desktop app, a Tauri shell around that interface. The full list of endpoints and of what the tests cover is in `cmd/lum/AGENTS.md`.
 
 Every behavior a user could reasonably want another way is configurable, but ships with a default good enough that an ordinary user never has to touch it. When a behavior is decided, pick that default first, and add the setting that changes it to the roadmap when it is not built at once.
 
@@ -33,6 +33,7 @@ This file holds what applies to every change. The rest lives in an `AGENTS.md` i
 | `internal/infra/config/AGENTS.md` | Settings: file, environment, precedence, locking, the table of every variable, and how to add one. |
 | `ent/AGENTS.md` | What to edit under `ent/`, schema conventions, hooks, dates and times, deletion rules. |
 | `web/AGENTS.md` | The web interface: SPA, API client, queries, reader, annotations, Markdown, imports, messages, routes. |
+| `desktop/AGENTS.md` | The desktop app: what the Tauri shell does and leaves to lum, its security rules and its tests. |
 | `nix/AGENTS.md` | The flake's shells and packages, the NixOS module and its VM test. |
 | `.agents/skills/change-schema/SKILL.md` | The steps after changing `ent/schema/` or `go.mod`: generate, vendor, migrate. |
 | `.agents/skills/release/SKILL.md` | Branches, versions, CI and the release workflow. |
@@ -76,6 +77,7 @@ nix build .#lum                    # build the static lum binary, interface incl
 cd web && npm run dev              # serve the interface with live reload, sending /api to LUM_DEV_API (http://localhost:8080)
 cd web && npm run check            # check the interface's types (npm run lint the formatting, npm run format fixes it)
 cd web && npm test                 # run the interface's unit tests (Vitest)
+desktop/e2e/run.sh                 # build the desktop app and run its end-to-end tests without a screen (in `nix develop .#desktop`)
 cd web && npm run build            # write the interface to web/build/site, where go build embeds it
 ```
 

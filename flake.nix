@@ -62,6 +62,32 @@
             PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers-chromium;
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           };
+          # The desktop app: Tauri's toolchain, WebKitGTK and what drives the
+          # app in its tests, without a screen.
+          desktop = pkgs.mkShell {
+            nativeBuildInputs = with pkgs; [
+              cargo
+              cargo-tauri
+              dbus
+              clippy
+              pkg-config
+              rustc
+              rustfmt
+              wrapGAppsHook3
+              xvfb-run
+              go
+              nodejs
+            ];
+            buildInputs = with pkgs; [
+              glib-networking
+              gtk3
+              librsvg
+              libsoup_3
+              webkitgtk_4_1
+            ];
+            DBUS_SESSION_CONFIG = "${pkgs.dbus}/share/dbus-1/session.conf";
+            GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
+          };
         };
       }
     )
