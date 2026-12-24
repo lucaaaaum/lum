@@ -371,12 +371,16 @@
 - [x] Choosing a shelf's Documents from the shelf's own screen, searched and a page at a time.
 - [x] Every list the interface offers to choose from (authors, shelves, documents) searched on the server and paged, never loaded whole.
 - [ ] Other users' readings on a document's screen paged, instead of the first 100.
-- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (description, visibility, downloadable), starting from the user's defaults, and an "apply to all".
+- [ ] Upload prompt on every upload, listing every file sent at once, with each file's choices (owner's note, visibility, downloadable), starting from the user's defaults, and an "apply to all".
 - [x] Drag and drop over the whole documents screen, with a drop overlay shown only while dragging.
 - [x] Upload button at the top of the screen.
 - [x] Upload icon and message only while the user has no documents.
 - [ ] Upload controls hidden from users who may not upload.
 - [x] Document screen: detail, edit and download.
+- [x] Book's summary on the document screen, from its file or an external source, with where it came from.
+- [x] Owner's note on a document, shown as a slip of paper on its screen.
+- [x] Controls in the same place in every theme, checked in CI (DESIGN.md R21).
+- [ ] Metadata chooser: which source's summary, and other fields, a document shows.
 - [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
 - [x] User settings screen.
@@ -472,6 +476,8 @@
 - [ ] "Previously" summary when a book is reopened after a pause.
 - [x] Reader option to hide every element of the interface (bars, buttons, progress, margin notes' markers), leaving only the book, brought back by a key, a click or a touch and never trapping keyboard or screen reader users (DESIGN.md R1, R22, R56, R89).
 - [x] Whether the reader opens with the interface hidden, as a profile setting (DESIGN.md R10).
+- [ ] Hiding the interface leaves the text where it is, without taking the room the bars had.
+- [ ] Notes beside the page still shown while the interface is hidden.
 - [ ] Focus mode: the interface hidden, and everything but the current paragraph dimmed.
 - [ ] Line ruler, as an option.
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).

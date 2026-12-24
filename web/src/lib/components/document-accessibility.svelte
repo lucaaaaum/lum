@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { Accessibility as AccessibilityIcon } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -147,7 +148,7 @@
 	<Dialog.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} data-slot="button" variant="outline">
-				<AccessibilityIcon aria-hidden="true" />{m.a11y_title()}
+				<AccessibilityIcon aria-hidden="true" /><SteadyLabel label={m.a11y_title()} />
 			</Button>
 		{/snippet}
 	</Dialog.Trigger>

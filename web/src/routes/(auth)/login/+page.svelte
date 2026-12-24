@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -96,7 +97,7 @@
 					</Alert.Description>
 				</Alert.Root>
 			{/if}
-			<Button type="submit" disabled={login.isPending}>{m.sign_in()}</Button>
+			<Button type="submit" disabled={login.isPending}><SteadyLabel label={m.sign_in()} /></Button>
 		</form>
 	</Card.Content>
 	{#if server.data?.registration === 'open'}

@@ -46,6 +46,8 @@ func (Manifestation) Fields() []ent.Field {
 		// Edition statement as printed, e.g. "2nd revised edition" (RDA; MARC 250).
 		field.String("edition_statement").MaxLen(500).Optional(),
 		field.String("description").MaxLen(4000).Optional(),
+		// Where the description came from; unset when lum did not record it.
+		field.String("description_source").GoType(documents.DescriptionSource("")).Optional(),
 		field.String("format").MaxLen(100).Optional(),
 		// How the edition can be read, as its file says (EPUB Accessibility
 		// 1.1), in the schema.org vocabularies' own terms.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
 	import { describe } from '#lib/api/errors.js';
@@ -149,7 +150,9 @@
 				</Alert.Root>
 			{/if}
 			<Dialog.Footer>
-				<Button variant="ghost" onclick={() => (open = false)}>{m.cancel()}</Button>
+				<Button variant="ghost" onclick={() => (open = false)}>
+					<SteadyLabel label={m.cancel()} />
+				</Button>
 				<Button type="submit" disabled={save.isPending || name.trim() === ''}>
 					{shelf ? m.save() : m.shelf_create()}
 				</Button>

@@ -11953,7 +11953,7 @@ type DocumentMutation struct {
 	id                            *uuid.UUID
 	created_at                    *time.Time
 	updated_at                    *time.Time
-	description                   *string
+	owner_note                    *string
 	original_filename             *string
 	visibility                    *sharing.Visibility
 	downloadable                  *bool
@@ -12291,53 +12291,53 @@ func (m *DocumentMutation) ResetOwnerID() {
 	delete(m.clearedFields, document.FieldOwnerID)
 }
 
-// SetDescription sets the "description" field.
-func (m *DocumentMutation) SetDescription(s string) {
-	m.description = &s
+// SetOwnerNote sets the "owner_note" field.
+func (m *DocumentMutation) SetOwnerNote(s string) {
+	m.owner_note = &s
 }
 
-// Description returns the value of the "description" field in the mutation.
-func (m *DocumentMutation) Description() (r string, exists bool) {
-	v := m.description
+// OwnerNote returns the value of the "owner_note" field in the mutation.
+func (m *DocumentMutation) OwnerNote() (r string, exists bool) {
+	v := m.owner_note
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDescription returns the old "description" field's value of the Document entity.
+// OldOwnerNote returns the old "owner_note" field's value of the Document entity.
 // If the Document object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DocumentMutation) OldDescription(ctx context.Context) (v string, err error) {
+func (m *DocumentMutation) OldOwnerNote(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+		return v, errors.New("OldOwnerNote is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDescription requires an ID field in the mutation")
+		return v, errors.New("OldOwnerNote requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+		return v, fmt.Errorf("querying old value for OldOwnerNote: %w", err)
 	}
-	return oldValue.Description, nil
+	return oldValue.OwnerNote, nil
 }
 
-// ClearDescription clears the value of the "description" field.
-func (m *DocumentMutation) ClearDescription() {
-	m.description = nil
-	m.clearedFields[document.FieldDescription] = struct{}{}
+// ClearOwnerNote clears the value of the "owner_note" field.
+func (m *DocumentMutation) ClearOwnerNote() {
+	m.owner_note = nil
+	m.clearedFields[document.FieldOwnerNote] = struct{}{}
 }
 
-// DescriptionCleared returns if the "description" field was cleared in this mutation.
-func (m *DocumentMutation) DescriptionCleared() bool {
-	_, ok := m.clearedFields[document.FieldDescription]
+// OwnerNoteCleared returns if the "owner_note" field was cleared in this mutation.
+func (m *DocumentMutation) OwnerNoteCleared() bool {
+	_, ok := m.clearedFields[document.FieldOwnerNote]
 	return ok
 }
 
-// ResetDescription resets all changes to the "description" field.
-func (m *DocumentMutation) ResetDescription() {
-	m.description = nil
-	delete(m.clearedFields, document.FieldDescription)
+// ResetOwnerNote resets all changes to the "owner_note" field.
+func (m *DocumentMutation) ResetOwnerNote() {
+	m.owner_note = nil
+	delete(m.clearedFields, document.FieldOwnerNote)
 }
 
 // SetOriginalFilename sets the "original_filename" field.
@@ -12808,8 +12808,8 @@ func (m *DocumentMutation) Fields() []string {
 	if m.owner != nil {
 		fields = append(fields, document.FieldOwnerID)
 	}
-	if m.description != nil {
-		fields = append(fields, document.FieldDescription)
+	if m.owner_note != nil {
+		fields = append(fields, document.FieldOwnerNote)
 	}
 	if m.original_filename != nil {
 		fields = append(fields, document.FieldOriginalFilename)
@@ -12838,8 +12838,8 @@ func (m *DocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.ManifestationID()
 	case document.FieldOwnerID:
 		return m.OwnerID()
-	case document.FieldDescription:
-		return m.Description()
+	case document.FieldOwnerNote:
+		return m.OwnerNote()
 	case document.FieldOriginalFilename:
 		return m.OriginalFilename()
 	case document.FieldVisibility:
@@ -12865,8 +12865,8 @@ func (m *DocumentMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldManifestationID(ctx)
 	case document.FieldOwnerID:
 		return m.OldOwnerID(ctx)
-	case document.FieldDescription:
-		return m.OldDescription(ctx)
+	case document.FieldOwnerNote:
+		return m.OldOwnerNote(ctx)
 	case document.FieldOriginalFilename:
 		return m.OldOriginalFilename(ctx)
 	case document.FieldVisibility:
@@ -12917,12 +12917,12 @@ func (m *DocumentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetOwnerID(v)
 		return nil
-	case document.FieldDescription:
+	case document.FieldOwnerNote:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDescription(v)
+		m.SetOwnerNote(v)
 		return nil
 	case document.FieldOriginalFilename:
 		v, ok := value.(string)
@@ -12981,8 +12981,8 @@ func (m *DocumentMutation) ClearedFields() []string {
 	if m.FieldCleared(document.FieldOwnerID) {
 		fields = append(fields, document.FieldOwnerID)
 	}
-	if m.FieldCleared(document.FieldDescription) {
-		fields = append(fields, document.FieldDescription)
+	if m.FieldCleared(document.FieldOwnerNote) {
+		fields = append(fields, document.FieldOwnerNote)
 	}
 	if m.FieldCleared(document.FieldOriginalFilename) {
 		fields = append(fields, document.FieldOriginalFilename)
@@ -13007,8 +13007,8 @@ func (m *DocumentMutation) ClearField(name string) error {
 	case document.FieldOwnerID:
 		m.ClearOwnerID()
 		return nil
-	case document.FieldDescription:
-		m.ClearDescription()
+	case document.FieldOwnerNote:
+		m.ClearOwnerNote()
 		return nil
 	case document.FieldOriginalFilename:
 		m.ClearOriginalFilename()
@@ -13036,8 +13036,8 @@ func (m *DocumentMutation) ResetField(name string) error {
 	case document.FieldOwnerID:
 		m.ResetOwnerID()
 		return nil
-	case document.FieldDescription:
-		m.ResetDescription()
+	case document.FieldOwnerNote:
+		m.ResetOwnerNote()
 		return nil
 	case document.FieldOriginalFilename:
 		m.ResetOriginalFilename()
@@ -17134,6 +17134,7 @@ type ManifestationMutation struct {
 	sort_title               *string
 	edition_statement        *string
 	description              *string
+	description_source       *documents.DescriptionSource
 	format                   *string
 	accessibility            *documents.Accessibility
 	readable_without_sight   *bool
@@ -17880,6 +17881,55 @@ func (m *ManifestationMutation) ResetDescription() {
 	delete(m.clearedFields, manifestation.FieldDescription)
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (m *ManifestationMutation) SetDescriptionSource(ds documents.DescriptionSource) {
+	m.description_source = &ds
+}
+
+// DescriptionSource returns the value of the "description_source" field in the mutation.
+func (m *ManifestationMutation) DescriptionSource() (r documents.DescriptionSource, exists bool) {
+	v := m.description_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescriptionSource returns the old "description_source" field's value of the Manifestation entity.
+// If the Manifestation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ManifestationMutation) OldDescriptionSource(ctx context.Context) (v documents.DescriptionSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescriptionSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescriptionSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescriptionSource: %w", err)
+	}
+	return oldValue.DescriptionSource, nil
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (m *ManifestationMutation) ClearDescriptionSource() {
+	m.description_source = nil
+	m.clearedFields[manifestation.FieldDescriptionSource] = struct{}{}
+}
+
+// DescriptionSourceCleared returns if the "description_source" field was cleared in this mutation.
+func (m *ManifestationMutation) DescriptionSourceCleared() bool {
+	_, ok := m.clearedFields[manifestation.FieldDescriptionSource]
+	return ok
+}
+
+// ResetDescriptionSource resets all changes to the "description_source" field.
+func (m *ManifestationMutation) ResetDescriptionSource() {
+	m.description_source = nil
+	delete(m.clearedFields, manifestation.FieldDescriptionSource)
+}
+
 // SetFormat sets the "format" field.
 func (m *ManifestationMutation) SetFormat(s string) {
 	m.format = &s
@@ -18336,7 +18386,7 @@ func (m *ManifestationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ManifestationMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, manifestation.FieldCreatedAt)
 	}
@@ -18375,6 +18425,9 @@ func (m *ManifestationMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, manifestation.FieldDescription)
+	}
+	if m.description_source != nil {
+		fields = append(fields, manifestation.FieldDescriptionSource)
 	}
 	if m.format != nil {
 		fields = append(fields, manifestation.FieldFormat)
@@ -18425,6 +18478,8 @@ func (m *ManifestationMutation) Field(name string) (ent.Value, bool) {
 		return m.EditionStatement()
 	case manifestation.FieldDescription:
 		return m.Description()
+	case manifestation.FieldDescriptionSource:
+		return m.DescriptionSource()
 	case manifestation.FieldFormat:
 		return m.Format()
 	case manifestation.FieldAccessibility:
@@ -18470,6 +18525,8 @@ func (m *ManifestationMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldEditionStatement(ctx)
 	case manifestation.FieldDescription:
 		return m.OldDescription(ctx)
+	case manifestation.FieldDescriptionSource:
+		return m.OldDescriptionSource(ctx)
 	case manifestation.FieldFormat:
 		return m.OldFormat(ctx)
 	case manifestation.FieldAccessibility:
@@ -18579,6 +18636,13 @@ func (m *ManifestationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case manifestation.FieldDescriptionSource:
+		v, ok := value.(documents.DescriptionSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescriptionSource(v)
 		return nil
 	case manifestation.FieldFormat:
 		v, ok := value.(string)
@@ -18690,6 +18754,9 @@ func (m *ManifestationMutation) ClearedFields() []string {
 	if m.FieldCleared(manifestation.FieldDescription) {
 		fields = append(fields, manifestation.FieldDescription)
 	}
+	if m.FieldCleared(manifestation.FieldDescriptionSource) {
+		fields = append(fields, manifestation.FieldDescriptionSource)
+	}
 	if m.FieldCleared(manifestation.FieldFormat) {
 		fields = append(fields, manifestation.FieldFormat)
 	}
@@ -18739,6 +18806,9 @@ func (m *ManifestationMutation) ClearField(name string) error {
 		return nil
 	case manifestation.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case manifestation.FieldDescriptionSource:
+		m.ClearDescriptionSource()
 		return nil
 	case manifestation.FieldFormat:
 		m.ClearFormat()
@@ -18792,6 +18862,9 @@ func (m *ManifestationMutation) ResetField(name string) error {
 		return nil
 	case manifestation.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case manifestation.FieldDescriptionSource:
+		m.ResetDescriptionSource()
 		return nil
 	case manifestation.FieldFormat:
 		m.ResetFormat()
@@ -31767,6 +31840,7 @@ type WorkMutation struct {
 	title                 *string
 	sort_title            *string
 	description           *string
+	description_source    *documents.DescriptionSource
 	original_language     *string
 	clearedFields         map[string]struct{}
 	contributions         map[uuid.UUID]struct{}
@@ -32309,6 +32383,55 @@ func (m *WorkMutation) ResetDescription() {
 	delete(m.clearedFields, work.FieldDescription)
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (m *WorkMutation) SetDescriptionSource(ds documents.DescriptionSource) {
+	m.description_source = &ds
+}
+
+// DescriptionSource returns the value of the "description_source" field in the mutation.
+func (m *WorkMutation) DescriptionSource() (r documents.DescriptionSource, exists bool) {
+	v := m.description_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescriptionSource returns the old "description_source" field's value of the Work entity.
+// If the Work object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkMutation) OldDescriptionSource(ctx context.Context) (v documents.DescriptionSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescriptionSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescriptionSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescriptionSource: %w", err)
+	}
+	return oldValue.DescriptionSource, nil
+}
+
+// ClearDescriptionSource clears the value of the "description_source" field.
+func (m *WorkMutation) ClearDescriptionSource() {
+	m.description_source = nil
+	m.clearedFields[work.FieldDescriptionSource] = struct{}{}
+}
+
+// DescriptionSourceCleared returns if the "description_source" field was cleared in this mutation.
+func (m *WorkMutation) DescriptionSourceCleared() bool {
+	_, ok := m.clearedFields[work.FieldDescriptionSource]
+	return ok
+}
+
+// ResetDescriptionSource resets all changes to the "description_source" field.
+func (m *WorkMutation) ResetDescriptionSource() {
+	m.description_source = nil
+	delete(m.clearedFields, work.FieldDescriptionSource)
+}
+
 // SetOriginCountryID sets the "origin_country_id" field.
 func (m *WorkMutation) SetOriginCountryID(s string) {
 	m.origin_country = &s
@@ -32576,7 +32699,7 @@ func (m *WorkMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, work.FieldCreatedAt)
 	}
@@ -32603,6 +32726,9 @@ func (m *WorkMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, work.FieldDescription)
+	}
+	if m.description_source != nil {
+		fields = append(fields, work.FieldDescriptionSource)
 	}
 	if m.origin_country != nil {
 		fields = append(fields, work.FieldOriginCountryID)
@@ -32636,6 +32762,8 @@ func (m *WorkMutation) Field(name string) (ent.Value, bool) {
 		return m.SortTitle()
 	case work.FieldDescription:
 		return m.Description()
+	case work.FieldDescriptionSource:
+		return m.DescriptionSource()
 	case work.FieldOriginCountryID:
 		return m.OriginCountryID()
 	case work.FieldOriginalLanguage:
@@ -32667,6 +32795,8 @@ func (m *WorkMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSortTitle(ctx)
 	case work.FieldDescription:
 		return m.OldDescription(ctx)
+	case work.FieldDescriptionSource:
+		return m.OldDescriptionSource(ctx)
 	case work.FieldOriginCountryID:
 		return m.OldOriginCountryID(ctx)
 	case work.FieldOriginalLanguage:
@@ -32742,6 +32872,13 @@ func (m *WorkMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDescription(v)
+		return nil
+	case work.FieldDescriptionSource:
+		v, ok := value.(documents.DescriptionSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescriptionSource(v)
 		return nil
 	case work.FieldOriginCountryID:
 		v, ok := value.(string)
@@ -32820,6 +32957,9 @@ func (m *WorkMutation) ClearedFields() []string {
 	if m.FieldCleared(work.FieldDescription) {
 		fields = append(fields, work.FieldDescription)
 	}
+	if m.FieldCleared(work.FieldDescriptionSource) {
+		fields = append(fields, work.FieldDescriptionSource)
+	}
 	if m.FieldCleared(work.FieldOriginCountryID) {
 		fields = append(fields, work.FieldOriginCountryID)
 	}
@@ -32857,6 +32997,9 @@ func (m *WorkMutation) ClearField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case work.FieldDescriptionSource:
+		m.ClearDescriptionSource()
 		return nil
 	case work.FieldOriginCountryID:
 		m.ClearOriginCountryID()
@@ -32898,6 +33041,9 @@ func (m *WorkMutation) ResetField(name string) error {
 		return nil
 	case work.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case work.FieldDescriptionSource:
+		m.ResetDescriptionSource()
 		return nil
 	case work.FieldOriginCountryID:
 		m.ResetOriginCountryID()

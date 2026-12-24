@@ -75,7 +75,7 @@ func NewMetadataLookupWorker(uow *uow.Manager, sources map[documents.MetadataSou
 // source knows the publication.
 func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[MetadataLookupArgs]) error {
 	var query documents.MetadataQuery
-	var sources []documents.MetadataSource
+	var sources []namedSource
 	err := w.uow.Read(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
@@ -87,7 +87,7 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 		}
 		for _, name := range settings.MetadataSources {
 			if source, ok := w.sources[name]; ok {
-				sources = append(sources, source)
+				sources = append(sources, namedSource{name, source})
 			}
 		}
 		query, err = appdocuments.LookupQuery(ctx, client, job.Args.ManifestationId)
@@ -128,9 +128,14 @@ func (w *MetadataLookupWorker) Work(ctx context.Context, job *river.Job[Metadata
 	return err
 }
 
+type namedSource struct {
+	name documents.MetadataSourceName
+	documents.MetadataSource
+}
+
 // lookup asks each source in turn, each filling only what the ones before it
 // left empty, and stops once nothing is missing.
-func lookup(ctx context.Context, sources []documents.MetadataSource, query documents.MetadataQuery) (documents.Metadata, error) {
+func lookup(ctx context.Context, sources []namedSource, query documents.MetadataQuery) (documents.Metadata, error) {
 	var merged documents.Metadata
 	found := false
 	for _, source := range sources {
@@ -142,6 +147,8 @@ func lookup(ctx context.Context, sources []documents.MetadataSource, query docum
 			return documents.Metadata{}, err
 		}
 		found = true
+		meta.DescriptionSource = documents.DescriptionSource(source.name)
+		meta.WorkDescriptionSource = documents.DescriptionSource(source.name)
 		merged.FillMissingProperties(*meta)
 		if !merged.HasMissingProperties() {
 			break

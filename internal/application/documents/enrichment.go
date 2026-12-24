@@ -81,7 +81,8 @@ func enrichManifestation(ctx context.Context, client *ent.Client, m *ent.Manifes
 		update.SetSubtitle(meta.Subtitle)
 	}
 	if m.Description == "" && meta.Description != "" {
-		update.SetDescription(truncate(meta.Description, maxDescriptionLength))
+		update.SetDescription(truncate(meta.Description, maxDescriptionLength)).
+			SetNillableDescriptionSource(knownSource(meta.DescriptionSource))
 	}
 	if m.PublicationDate == "" && meta.Date != "" {
 		update.SetPublicationDate(meta.Date)
@@ -93,6 +94,13 @@ func enrichManifestation(ctx context.Context, client *ent.Client, m *ent.Manifes
 		return err
 	}
 	return addMissingPublisher(ctx, client, m, meta.Publisher)
+}
+
+func knownSource(source documentsdomain.DescriptionSource) *documentsdomain.DescriptionSource {
+	if source == "" {
+		return nil
+	}
+	return &source
 }
 
 // An identifier another Manifestation already carries is left alone: the
@@ -167,7 +175,8 @@ func enrichWork(ctx context.Context, client *ent.Client, w *ent.Work, meta docum
 		update.SetOriginDate(meta.OriginDate)
 	}
 	if w.Description == "" && meta.WorkDescription != "" {
-		update.SetDescription(truncate(meta.WorkDescription, maxDescriptionLength))
+		update.SetDescription(truncate(meta.WorkDescription, maxDescriptionLength)).
+			SetNillableDescriptionSource(knownSource(meta.WorkDescriptionSource))
 	}
 	if err := update.Exec(ctx); err != nil {
 		return fmt.Errorf("failed to enrich work %q: %w", w.Title, err)

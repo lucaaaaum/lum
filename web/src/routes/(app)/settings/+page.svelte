@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import ShortcutSettings from '#lib/components/shortcut-settings.svelte';
 	import { resolve } from '$app/paths';
 	import { Settings2 } from '@lucide/svelte';
@@ -110,7 +111,7 @@
 		<h1 data-slot="plate" class="text-2xl font-semibold">{m.settings()}</h1>
 		{#if me.data?.role === 'admin'}
 			<Button variant="outline" href={resolve('/(app)/settings/system')}>
-				<Settings2 aria-hidden="true" />{m.system_settings()}
+				<Settings2 aria-hidden="true" /><SteadyLabel label={m.system_settings()} />
 			</Button>
 		{/if}
 	</div>

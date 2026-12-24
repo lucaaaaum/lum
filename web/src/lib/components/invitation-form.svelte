@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import FieldError from '#lib/components/field-error.svelte';
 	import { describedBy, fieldErrorsOf, focusFirstInvalid } from '#lib/field-errors.js';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -108,7 +109,7 @@
 					</div>
 				</div>
 				<Dialog.Footer>
-					<Button onclick={() => (open = false)}>{m.done()}</Button>
+					<Button onclick={() => (open = false)}><SteadyLabel label={m.done()} /></Button>
 				</Dialog.Footer>
 			</div>
 		{:else}
@@ -182,8 +183,12 @@
 					</Alert.Root>
 				{/if}
 				<Dialog.Footer>
-					<Button variant="ghost" onclick={() => (open = false)}>{m.cancel()}</Button>
-					<Button type="submit" disabled={create.isPending}>{m.invitation_create()}</Button>
+					<Button variant="ghost" onclick={() => (open = false)}>
+						<SteadyLabel label={m.cancel()} />
+					</Button>
+					<Button type="submit" disabled={create.isPending}>
+						<SteadyLabel label={m.invitation_create()} />
+					</Button>
 				</Dialog.Footer>
 			</form>
 		{/if}

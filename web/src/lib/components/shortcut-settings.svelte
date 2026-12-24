@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { Keyboard } from '@lucide/svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -100,7 +101,7 @@
 			<p class="text-sm text-muted-foreground">{m.shortcuts_settings_hint()}</p>
 		</div>
 		<Button variant="outline" onclick={() => (open = true)}>
-			<Keyboard aria-hidden="true" />{m.shortcuts_customize()}
+			<Keyboard aria-hidden="true" /><SteadyLabel label={m.shortcuts_customize()} />
 		</Button>
 	</div>
 </Panel>
@@ -170,7 +171,7 @@
 										disabled={save.isPending}
 										onclick={() => keep(action, undefined)}
 									>
-										{m.shortcut_reset()}
+										<SteadyLabel label={m.shortcut_reset()} />
 									</Button>
 								{/if}
 							</div>
@@ -197,7 +198,7 @@
 				disabled={save.isPending}
 				onclick={() => save.mutate({ shortcut_keys: {} })}
 			>
-				{m.shortcuts_reset_all()}
+				<SteadyLabel label={m.shortcuts_reset_all()} />
 			</Button>
 		{/if}
 		{#if save.error}

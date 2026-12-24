@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -271,7 +272,7 @@
 				disabled={save.isPending}
 				onclick={() => restore([setting])}
 			>
-				{m.reader_restore_default()}
+				<SteadyLabel label={m.reader_restore_default()} />
 			</Button>
 		{:else}
 			<p class="text-sm text-muted-foreground">{m.reader_setting_not_customized()}</p>
@@ -534,7 +535,9 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{profile ? m.save() : m.reader_profile_create()}
 		</Button>
 		{#if oncancel}
-			<Button variant="ghost" onclick={oncancel} disabled={save.isPending}>{m.cancel()}</Button>
+			<Button variant="ghost" onclick={oncancel} disabled={save.isPending}>
+				<SteadyLabel label={m.cancel()} />
+			</Button>
 		{/if}
 		{#if customized.length > 0}
 			<Button
@@ -543,7 +546,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 				disabled={save.isPending}
 				onclick={() => restore(customized)}
 			>
-				{m.reader_restore_defaults()}
+				<SteadyLabel label={m.reader_restore_defaults()} />
 			</Button>
 		{/if}
 	</div>

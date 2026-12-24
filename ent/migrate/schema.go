@@ -495,7 +495,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "owner_note", Type: field.TypeString, Nullable: true, Size: 4000},
 		{Name: "original_filename", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"private", "public"}, Default: "private"},
 		{Name: "downloadable", Type: field.TypeBool, Default: true},
@@ -674,6 +674,7 @@ var (
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "edition_statement", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "description_source", Type: field.TypeString, Nullable: true},
 		{Name: "format", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "accessibility", Type: field.TypeJSON, Nullable: true},
 		{Name: "readable_without_sight", Type: field.TypeBool, Default: false},
@@ -1094,6 +1095,7 @@ var (
 		{Name: "title", Type: field.TypeString, Size: 1000},
 		{Name: "sort_title", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4000},
+		{Name: "description_source", Type: field.TypeString, Nullable: true},
 		{Name: "original_language", Type: field.TypeString, Nullable: true, Size: 35},
 		{Name: "origin_country_id", Type: field.TypeString, Nullable: true, Size: 2},
 	}
@@ -1105,7 +1107,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "works_countries_origin_works",
-				Columns:    []*schema.Column{WorksColumns[11]},
+				Columns:    []*schema.Column{WorksColumns[12]},
 				RefColumns: []*schema.Column{CountriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},

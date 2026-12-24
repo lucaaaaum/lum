@@ -756,10 +756,10 @@ func init() {
 	document.DefaultUpdatedAt = documentDescUpdatedAt.Default.(func() time.Time)
 	// document.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	document.UpdateDefaultUpdatedAt = documentDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// documentDescDescription is the schema descriptor for description field.
-	documentDescDescription := documentFields[3].Descriptor()
-	// document.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	document.DescriptionValidator = documentDescDescription.Validators[0].(func(string) error)
+	// documentDescOwnerNote is the schema descriptor for owner_note field.
+	documentDescOwnerNote := documentFields[3].Descriptor()
+	// document.OwnerNoteValidator is a validator for the "owner_note" field. It is called by the builders before save.
+	document.OwnerNoteValidator = documentDescOwnerNote.Validators[0].(func(string) error)
 	// documentDescOriginalFilename is the schema descriptor for original_filename field.
 	documentDescOriginalFilename := documentFields[4].Descriptor()
 	// document.OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
@@ -1140,19 +1140,19 @@ func init() {
 	// manifestation.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	manifestation.DescriptionValidator = manifestationDescDescription.Validators[0].(func(string) error)
 	// manifestationDescFormat is the schema descriptor for format field.
-	manifestationDescFormat := manifestationFields[7].Descriptor()
+	manifestationDescFormat := manifestationFields[8].Descriptor()
 	// manifestation.FormatValidator is a validator for the "format" field. It is called by the builders before save.
 	manifestation.FormatValidator = manifestationDescFormat.Validators[0].(func(string) error)
 	// manifestationDescReadableWithoutSight is the schema descriptor for readable_without_sight field.
-	manifestationDescReadableWithoutSight := manifestationFields[9].Descriptor()
+	manifestationDescReadableWithoutSight := manifestationFields[10].Descriptor()
 	// manifestation.DefaultReadableWithoutSight holds the default value on creation for the readable_without_sight field.
 	manifestation.DefaultReadableWithoutSight = manifestationDescReadableWithoutSight.Default.(bool)
 	// manifestationDescPrerecordedAudio is the schema descriptor for prerecorded_audio field.
-	manifestationDescPrerecordedAudio := manifestationFields[10].Descriptor()
+	manifestationDescPrerecordedAudio := manifestationFields[11].Descriptor()
 	// manifestation.DefaultPrerecordedAudio holds the default value on creation for the prerecorded_audio field.
 	manifestation.DefaultPrerecordedAudio = manifestationDescPrerecordedAudio.Default.(bool)
 	// manifestationDescHazardFree is the schema descriptor for hazard_free field.
-	manifestationDescHazardFree := manifestationFields[11].Descriptor()
+	manifestationDescHazardFree := manifestationFields[12].Descriptor()
 	// manifestation.DefaultHazardFree holds the default value on creation for the hazard_free field.
 	manifestation.DefaultHazardFree = manifestationDescHazardFree.Default.(bool)
 	// manifestationDescID is the schema descriptor for id field.
@@ -1822,11 +1822,11 @@ func init() {
 	// work.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	work.DescriptionValidator = workDescDescription.Validators[0].(func(string) error)
 	// workDescOriginCountryID is the schema descriptor for origin_country_id field.
-	workDescOriginCountryID := workFields[3].Descriptor()
+	workDescOriginCountryID := workFields[4].Descriptor()
 	// work.OriginCountryIDValidator is a validator for the "origin_country_id" field. It is called by the builders before save.
 	work.OriginCountryIDValidator = workDescOriginCountryID.Validators[0].(func(string) error)
 	// workDescOriginalLanguage is the schema descriptor for original_language field.
-	workDescOriginalLanguage := workFields[4].Descriptor()
+	workDescOriginalLanguage := workFields[5].Descriptor()
 	// work.OriginalLanguageValidator is a validator for the "original_language" field. It is called by the builders before save.
 	work.OriginalLanguageValidator = func() func(string) error {
 		validators := workDescOriginalLanguage.Validators

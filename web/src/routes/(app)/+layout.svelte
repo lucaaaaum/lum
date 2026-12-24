@@ -107,22 +107,27 @@
 	<div data-slot="app-frame" class="flex min-h-svh flex-col">
 		<header data-slot="app-bar" class="border-b">
 			<div
-				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 sm:h-(--bar-height) sm:flex-nowrap"
+				class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 pt-2 sm:h-(--bar-height) sm:flex-nowrap sm:pt-0"
 			>
-				<a href={resolve('/(app)/documents')} class="min-w-12 flex-1 truncate py-3 font-semibold">
-					<span data-slot="app-name">{server.data?.name ?? 'lum'}</span>
+				<a
+					href={resolve('/(app)/documents')}
+					class="flex h-12 min-w-12 flex-1 items-center font-semibold"
+				>
+					<span data-slot="app-name" class="truncate">{server.data?.name ?? 'lum'}</span>
 				</a>
 				<!-- On a phone the links take lines of their own, wrapping rather than
 				scrolling sideways (WCAG 1.4.10). -->
 				<nav
-					class="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center gap-0.5 pb-2 text-sm sm:order-none sm:mx-0 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-3 sm:pb-0"
+					class="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center gap-0.5 pb-2 text-sm sm:order-none sm:mx-0 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:pb-0"
 				>
 					{#each links as link (link.href)}
 						{#snippet anchor(hint: Record<string, unknown>)}
 							<a
 								{...hint}
 								href={link.href}
-								class="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+								data-slot="nav-link"
+								data-label={link.label}
+								class="same-width flex h-8 flex-col justify-center rounded-md px-2 text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 								aria-current={link.href === current ? 'page' : undefined}
 							>
 								{link.label}
@@ -152,7 +157,9 @@
 				</ShortcutTooltip>
 				<Button variant="outline" size="sm" onclick={signOut} aria-label={m.sign_out()}>
 					<LogOut class="sm:hidden" aria-hidden="true" />
-					<span class="hidden sm:inline">{m.sign_out()}</span>
+					<span data-label={m.sign_out()} class="same-width hidden flex-col sm:flex">
+						{m.sign_out()}
+					</span>
 				</Button>
 			</div>
 		</header>

@@ -26,7 +26,9 @@ func (Document) Fields() []ent.Field {
 		field.UUID("file_id", uuid.UUID{}),
 		field.UUID("manifestation_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("owner_id", uuid.UUID{}).Optional().Nillable(),
-		field.String("description").MaxLen(4000).Optional(),
+		// What whoever keeps the Document says of this copy, such as a missing
+		// page; what the book is about belongs to the Manifestation and the Work.
+		field.String("owner_note").MaxLen(4000).Optional(),
 		field.String("original_filename").MaxLen(255).Optional().Immutable(),
 		// Who besides the owner sees the Document. A Document without an
 		// owner is seen by no one, whatever its visibility.

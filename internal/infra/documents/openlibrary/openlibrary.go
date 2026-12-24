@@ -114,7 +114,7 @@ func (s *Source) lookupEdition(ctx context.Context, isbn string) (*documents.Met
 	meta := &documents.Metadata{
 		Subtitle:    e.Subtitle,
 		Date:        edtfDate(e.PublishDate),
-		Description: string(e.Description),
+		Description: plain(e.Description),
 	}
 	if e.Title != "" {
 		meta.Titles = []string{e.Title}
@@ -138,7 +138,7 @@ func (s *Source) lookupEdition(ctx context.Context, isbn string) (*documents.Met
 		if err := s.get(ctx, e.Works[0].Key+".json", &w); err != nil && !errors.Is(err, documents.ErrNotFound) {
 			return nil, err
 		}
-		meta.WorkDescription = string(w.Description)
+		meta.WorkDescription = plain(w.Description)
 		meta.OriginDate = edtfDate(w.FirstPublishDate)
 		if len(authors) == 0 {
 			for _, a := range w.Authors {
@@ -217,7 +217,7 @@ func (s *Source) searchWork(ctx context.Context, title, authorName string) (*doc
 		if err := s.get(ctx, doc.Key+".json", &w); err != nil && !errors.Is(err, documents.ErrNotFound) {
 			return nil, err
 		}
-		meta.WorkDescription = string(w.Description)
+		meta.WorkDescription = plain(w.Description)
 	}
 	return meta, nil
 }

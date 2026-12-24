@@ -28,6 +28,7 @@
 	--action: #2b5482;
 	--action-foreground: #ffffff;
 	--font-interface: 'Atkinson Hyperlegible', system-ui, sans-serif;
+	--interface-adjust: 0.5362;
 	--font-title: 'Source Serif 4 Variable', Georgia, serif;
 	/* Shadows take the warm gray of the page, never black (R35). */
 	--elevation-1: 0 1px 1px rgb(80 74 64 / 0.12), 0 2px 5px rgb(80 74 64 / 0.1);
@@ -102,7 +103,16 @@
 
 /* The bar floats over the page as frosted glass, the one material of the navigation layer (R37). */
 [data-theme='paper'] [data-slot='app-bar'] {
-	margin: 0.75rem 0.75rem 0;
+	position: relative;
+	isolation: isolate;
+	border-color: transparent;
+}
+
+[data-theme='paper'] [data-slot='app-bar']::before {
+	content: '';
+	position: absolute;
+	inset: 0.25rem 0.375rem 0;
+	z-index: -1;
 	border: 1px solid var(--glass-edge);
 	border-radius: calc(var(--radius) + 0.25rem);
 	background: var(--glass);
@@ -111,7 +121,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-	[data-theme='paper'] [data-slot='app-bar'] {
+	[data-theme='paper'] [data-slot='app-bar']::before {
 		background: var(--card);
 	}
 }
@@ -123,16 +133,24 @@
 }
 
 /* The navigation sits in a groove of the bar, and the screen shown is raised out of it. */
-[data-theme='paper'] [data-slot='app-bar'] nav {
-	gap: 2px;
-	padding: 3px;
-	border-radius: 0.625rem;
-	background: var(--track);
-	box-shadow: var(--inset);
+@media (width >= 40rem) {
+	[data-theme='paper'] [data-slot='app-bar'] nav {
+		position: relative;
+		isolation: isolate;
+	}
+
+	[data-theme='paper'] [data-slot='app-bar'] nav::before {
+		content: '';
+		position: absolute;
+		inset: -3px;
+		z-index: -1;
+		border-radius: 0.625rem;
+		background: var(--track);
+		box-shadow: var(--inset);
+	}
 }
 
 [data-theme='paper'] [data-slot='app-bar'] nav a {
-	padding: 0.375rem 0.875rem;
 	border-radius: 0.5rem;
 }
 
@@ -185,7 +203,6 @@
 }
 
 [data-theme='paper'] [data-slot='progress'] {
-	height: 0.5rem;
 	border-radius: 0.25rem;
 	background: var(--track);
 	box-shadow: var(--inset);
@@ -336,4 +353,24 @@
 	[data-theme='paper'] [data-slot='margin-note']::before {
 		display: none;
 	}
+}
+
+/* The owner's note is a pale yellow slip stuck to the sheet. */
+[data-theme='paper'] {
+	--slip: #fbf0a8;
+	--slip-text: #3a3413;
+}
+
+[data-theme='paper'].dark {
+	--slip: #57502a;
+	--slip-text: #f6efcd;
+}
+
+[data-theme='paper'] [data-slot='owner-note-paper'] {
+	--focus-ring: var(--slip-text);
+	border-color: transparent;
+	border-radius: 2px 2px 10px;
+	background: var(--slip);
+	color: var(--slip-text);
+	box-shadow: var(--elevation-2);
 }

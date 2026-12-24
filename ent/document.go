@@ -32,8 +32,8 @@ type Document struct {
 	ManifestationID *uuid.UUID `json:"manifestation_id,omitempty"`
 	// OwnerID holds the value of the "owner_id" field.
 	OwnerID *uuid.UUID `json:"owner_id,omitempty"`
-	// Description holds the value of the "description" field.
-	Description string `json:"description,omitempty"`
+	// OwnerNote holds the value of the "owner_note" field.
+	OwnerNote string `json:"owner_note,omitempty"`
 	// OriginalFilename holds the value of the "original_filename" field.
 	OriginalFilename string `json:"original_filename,omitempty"`
 	// Visibility holds the value of the "visibility" field.
@@ -145,7 +145,7 @@ func (*Document) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case document.FieldDownloadable:
 			values[i] = new(sql.NullBool)
-		case document.FieldDescription, document.FieldOriginalFilename, document.FieldVisibility:
+		case document.FieldOwnerNote, document.FieldOriginalFilename, document.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case document.FieldCreatedAt, document.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -204,11 +204,11 @@ func (_m *Document) assignValues(columns []string, values []any) error {
 				_m.OwnerID = new(uuid.UUID)
 				*_m.OwnerID = *value.S.(*uuid.UUID)
 			}
-		case document.FieldDescription:
+		case document.FieldOwnerNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field description", values[i])
+				return fmt.Errorf("unexpected type %T for field owner_note", values[i])
 			} else if value.Valid {
-				_m.Description = value.String
+				_m.OwnerNote = value.String
 			}
 		case document.FieldOriginalFilename:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -318,8 +318,8 @@ func (_m *Document) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("description=")
-	builder.WriteString(_m.Description)
+	builder.WriteString("owner_note=")
+	builder.WriteString(_m.OwnerNote)
 	builder.WriteString(", ")
 	builder.WriteString("original_filename=")
 	builder.WriteString(_m.OriginalFilename)

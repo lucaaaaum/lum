@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { announced } from '#lib/announcer.svelte.js';
 	import { Pencil, Plus, Trash2 } from '@lucide/svelte';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -115,7 +116,7 @@
 	<div class="flex items-center justify-between gap-2">
 		<h3 id="book-collections-own" class="font-medium">{m.collections_of_this_book()}</h3>
 		<Button variant="outline" size="sm" onclick={() => (creating = true)}>
-			<Plus />{m.collection_new()}
+			<Plus /><SteadyLabel label={m.collection_new()} />
 		</Button>
 	</div>
 	{@render rows(own, m.collections_of_this_book_empty(), ownPage, (page) => (ownPage = page))}

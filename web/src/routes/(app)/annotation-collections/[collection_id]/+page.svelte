@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
@@ -120,10 +121,10 @@
 				</div>
 				<div class="flex items-center gap-2">
 					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
-						<Pencil />{m.collection_edit()}
+						<Pencil /><SteadyLabel label={m.collection_edit()} />
 					</Button>
 					<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
-						<Trash2 />{m.delete()}
+						<Trash2 /><SteadyLabel label={m.delete()} />
 					</Button>
 				</div>
 			</header>

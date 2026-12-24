@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { components } from '#lib/api/schema.js';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -61,7 +62,9 @@
 				oncancel={firstProfile ? oncancel : () => (creating = false)}
 			/>
 			{#if firstProfile && !oncancel}
-				<Button variant="ghost" class="justify-self-start" href={back}>{m.reader_back()}</Button>
+				<Button variant="ghost" class="justify-self-start" href={back}>
+					<SteadyLabel label={m.reader_back()} />
+				</Button>
 			{/if}
 		{:else}
 			<Dialog.Header>
@@ -89,12 +92,12 @@
 			</ul>
 			<div class="flex flex-wrap gap-3">
 				<Button variant="outline" onclick={() => (creating = true)}>
-					{m.reader_new_profile()}
+					<SteadyLabel label={m.reader_new_profile()} />
 				</Button>
 				{#if oncancel}
-					<Button variant="ghost" onclick={oncancel}>{m.cancel()}</Button>
+					<Button variant="ghost" onclick={oncancel}><SteadyLabel label={m.cancel()} /></Button>
 				{:else}
-					<Button variant="ghost" href={back}>{m.reader_back()}</Button>
+					<Button variant="ghost" href={back}><SteadyLabel label={m.reader_back()} /></Button>
 				{/if}
 			</div>
 		{/if}

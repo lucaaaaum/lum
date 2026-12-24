@@ -1,5 +1,6 @@
 <!-- @component One choice among a few, in the space of a line: the list explains every option, and the explanation of the chosen one stays under the field once the list closes. -->
 <script lang="ts" generics="T extends string">
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import SavedMark from '#lib/components/saved-mark.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -24,6 +25,7 @@
 	} = $props();
 
 	const chosen = $derived(options.find((option) => option.value === value));
+	const hints = $derived(options.flatMap((option) => option.hint ?? []));
 	const describedBy = $derived(
 		[description && `${id}-description`, chosen?.hint && `${id}-hint`].filter(Boolean).join(' ')
 	);
@@ -39,11 +41,13 @@
 <div class="grid max-w-md min-w-0 content-start gap-2">
 	<div class="grid gap-1">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<Label for={id}>{label}</Label>
+			<Label for={id}><SteadyText text={label} /></Label>
 			{#if saved}<SavedMark />{/if}
 		</div>
 		{#if description}
-			<p id="{id}-description" class="text-sm text-muted-foreground">{description}</p>
+			<p id="{id}-description" class="text-sm text-muted-foreground">
+				<SteadyText text={description} />
+			</p>
 		{/if}
 	</div>
 	<Select.Root
@@ -78,7 +82,9 @@
 			{/each}
 		</Select.Content>
 	</Select.Root>
-	{#if chosen?.hint}
-		<p id="{id}-hint" class="text-sm text-muted-foreground">{chosen.hint}</p>
+	{#if hints.length > 0}
+		<p id="{id}-hint" class="text-sm text-muted-foreground">
+			<SteadyText text={chosen?.hint} among={hints} />
+		</p>
 	{/if}
 </div>

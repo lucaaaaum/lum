@@ -1,5 +1,6 @@
 <!-- @component The head of the administrator's screens: the way back to their own settings, and between the instance's. -->
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ChevronLeft } from '@lucide/svelte';
@@ -33,7 +34,7 @@
 				class="flex items-center rounded-md px-4 py-1.5 text-sm font-medium text-foreground/75 hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-card-foreground aria-[current=page]:shadow-sm"
 				aria-current={page.url.pathname === screen.href ? 'page' : undefined}
 			>
-				{screen.label}
+				<SteadyLabel label={screen.label} />
 			</a>
 		{/each}
 	</nav>

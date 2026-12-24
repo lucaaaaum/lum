@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
 	import { Lock } from '@lucide/svelte';
 	import { api, bodyOf } from '#lib/api/client.js';
@@ -178,7 +179,7 @@
 						aria-describedby="instance-name-hint"
 					/>
 					<p id="instance-name-hint" class="text-sm text-muted-foreground">
-						{m.instance_name_hint()}
+						<SteadyText text={m.instance_name_hint()} />
 					</p>
 					{@render lockedNote(current.instance.name.locked)}
 				</div>
@@ -216,7 +217,9 @@
 							]}
 						/>
 						{#if draft.registration !== current.auth.registration.value}
-							<p class="text-sm text-muted-foreground">{m.registration_links_note()}</p>
+							<p class="text-sm text-muted-foreground">
+								<SteadyText text={m.registration_links_note()} />
+							</p>
 						{/if}
 						{@render lockedNote(current.auth.registration.locked)}
 					</div>
@@ -352,7 +355,7 @@
 							aria-describedby="template-hint"
 						/>
 						<p id="template-hint" class="text-sm text-muted-foreground">
-							{m.library_template_hint()}
+							<SteadyText text={m.library_template_hint()} />
 							<code class="text-xs break-words">
 								{'{author} {authors} {work} {title} {subtitle} {part} {language} {publisher} {year} {isbn} {translator}'}
 							</code>

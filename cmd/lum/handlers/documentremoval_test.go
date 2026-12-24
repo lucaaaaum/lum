@@ -58,7 +58,7 @@ func TestTheSummaryNeverCountsWhatOthersKeepPrivate(t *testing.T) {
 	if got, want := summaryOf(t, api, machado, doc.Id), (annotationsSummaryBody{OwnCount: 2, OthersCount: 3, OtherUsersCount: 2}); got != want {
 		t.Errorf("summary = %+v, want %+v, without private notes or hidden accounts", got, want)
 	}
-	private := upload(t, api, machado, map[string]string{"description": "private"})
+	private := upload(t, api, machado, map[string]string{"owner_note": "private"})
 	expectStatus(t, api.Get(annotationsOf(private.Id)+"/summary", capitu), http.StatusNotFound)
 }
 

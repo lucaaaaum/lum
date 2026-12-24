@@ -200,6 +200,20 @@ func (_c *ManifestationCreate) SetNillableDescription(v *string) *ManifestationC
 	return _c
 }
 
+// SetDescriptionSource sets the "description_source" field.
+func (_c *ManifestationCreate) SetDescriptionSource(v documents.DescriptionSource) *ManifestationCreate {
+	_c.mutation.SetDescriptionSource(v)
+	return _c
+}
+
+// SetNillableDescriptionSource sets the "description_source" field if the given value is not nil.
+func (_c *ManifestationCreate) SetNillableDescriptionSource(v *documents.DescriptionSource) *ManifestationCreate {
+	if v != nil {
+		_c.SetDescriptionSource(*v)
+	}
+	return _c
+}
+
 // SetFormat sets the "format" field.
 func (_c *ManifestationCreate) SetFormat(v string) *ManifestationCreate {
 	_c.mutation.SetFormat(v)
@@ -578,6 +592,10 @@ func (_c *ManifestationCreate) createSpec() (*Manifestation, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(manifestation.FieldDescription, field.TypeString, value)
 		_node.Description = value
+	}
+	if value, ok := _c.mutation.DescriptionSource(); ok {
+		_spec.SetField(manifestation.FieldDescriptionSource, field.TypeString, value)
+		_node.DescriptionSource = value
 	}
 	if value, ok := _c.mutation.Format(); ok {
 		_spec.SetField(manifestation.FieldFormat, field.TypeString, value)

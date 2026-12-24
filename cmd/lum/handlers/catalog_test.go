@@ -3,6 +3,7 @@ package handlers
 import (
 	"archive/zip"
 	"bytes"
+	"html"
 	"io/fs"
 	"mime/multipart"
 	"net/http"
@@ -22,6 +23,11 @@ import (
 // epub builds an EPUB 3 whose package declares a title, an author and an
 // ISBN, which the upload catalogs.
 func epub(t *testing.T, title, author, isbn string) []byte {
+	t.Helper()
+	return describedEPUB(t, title, author, isbn, "")
+}
+
+func describedEPUB(t *testing.T, title, author, isbn, description string) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	archive := zip.NewWriter(&buf)
@@ -44,6 +50,7 @@ func epub(t *testing.T, title, author, isbn string) []byte {
     <dc:title>` + title + `</dc:title>
     <dc:creator>` + author + `</dc:creator>
     <dc:language>pt-BR</dc:language>
+    <dc:description>` + html.EscapeString(description) + `</dc:description>
   </metadata>
 </package>`,
 	} {
@@ -83,6 +90,21 @@ func uploadEPUB(t *testing.T, api humatest.TestAPI, header string, contents []by
 	response := api.Post("/documents", header, "Content-Type: "+form.FormDataContentType(), &body)
 	expectStatus(t, response, http.StatusCreated)
 	return decode[cataloguedDocument](t, response)
+}
+
+func TestADocumentTellsWhatItsBookIsAbout(t *testing.T) {
+	api := newTestAPI(t, auth.RegistrationClosed, auth.UserVisibilityUserChoice)
+	machado := registerAndLogin(t, api, "machado", nil)
+	id := uploadEPUB(t, api, machado, describedEPUB(t, "Dom Casmurro", "Machado de Assis", "9780000000002", "<p>Bento tells of <i>Capitu</i>.</p><p>He may be wrong.</p>")).Id
+
+	shown := decode[documentBody](t, api.Get("/documents/"+id, machado))
+	want := []summaryTextBody{{Text: "Bento tells of Capitu.\n\nHe may be wrong.", About: "edition", Source: "file"}}
+	if !slices.Equal(shown.Summaries, want) {
+		t.Errorf("summaries = %+v, want %+v", shown.Summaries, want)
+	}
+	if listed := decode[page[documentBody]](t, api.Get("/documents", machado)); len(listed.Items) != 1 || listed.Items[0].Summaries != nil {
+		t.Errorf("the list holds %+v, want one document without its summaries", listed.Items)
+	}
 }
 
 type idBody struct {

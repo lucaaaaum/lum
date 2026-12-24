@@ -280,6 +280,19 @@ test('hides the interface and brings it back every way, never trapping focus', a
 	await expect(book.locator('h1')).toBeVisible();
 });
 
+test('keeps the lines as long as the profile asks in every theme', async ({ page }) => {
+	await openBook(page);
+	const widthIn = (theme: string) =>
+		page.evaluate((theme) => {
+			document.documentElement.dataset.theme = theme;
+			return document.querySelector('#book')!.getBoundingClientRect().width;
+		}, theme);
+	const plain = await widthIn('plain');
+	for (const theme of ['paper', 'desk', 'cabinet']) {
+		expect(await widthIn(theme), theme).toBeCloseTo(plain, 0);
+	}
+});
+
 test('opens with the interface hidden when the profile says so', async ({ page }) => {
 	const context = await api();
 	await context.patch(`users/me/reader-profiles/${profileId}`, { data: { hide_interface: true } });

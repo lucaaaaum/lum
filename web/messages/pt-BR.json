@@ -693,8 +693,6 @@
 	"a11y_tts_markup": "Dicas de pronúncia para a leitura em voz alta",
 	"a11y_summary": "Resumo de acessibilidade",
 	"document_details": "Detalhes",
-	"description_add": "Adicionar descrição",
-	"description_edit": "Editar descrição",
 	"sharing": "Compartilhamento",
 	"sharing_description": "O que quem usa {instance} vê do que é seu. Cada escolha vale para o que você adicionar daqui em diante, menos a da sua conta.",
 	"instance_sharing_description": "O que os usuários podem mostrar uns aos outros.",
@@ -703,5 +701,16 @@
 	"changes_unsaved": "Alterações não salvas",
 	"changes_none": "Nada para salvar",
 	"shortcut_save": "Salvar as configurações",
-	"shortcuts_customize": "Personalizar atalhos"
+	"shortcuts_customize": "Personalizar atalhos",
+	"summary": "Resumo",
+	"summary_source_file": "Resumo do arquivo",
+	"summary_source_openlibrary": "Resumo da Open Library",
+	"read_more": "Ler mais",
+	"read_less": "Ler menos",
+	"read_whole_note": "Ler tudo",
+	"owner_note": "Aviso do dono",
+	"owner_note_hint": "Sobre esta cópia do livro, como uma página que falta. Todos que veem o documento leem o aviso.",
+	"owner_note_text": "Aviso",
+	"owner_note_add": "Escrever um aviso",
+	"owner_note_edit": "Editar o aviso do dono"
 }

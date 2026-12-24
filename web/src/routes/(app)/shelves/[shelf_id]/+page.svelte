@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page as currentPage } from '$app/state';
@@ -98,13 +99,13 @@
 				{#if shown.can_edit}
 					<div class="flex flex-wrap items-center gap-2">
 						<Button size="sm" onclick={() => (choosing = true)}>
-							<ListPlus />{m.shelf_add_documents()}
+							<ListPlus /><SteadyLabel label={m.shelf_add_documents()} />
 						</Button>
 						<Button variant="outline" size="sm" onclick={() => (editing = true)}>
-							<Pencil />{m.shelf_edit()}
+							<Pencil /><SteadyLabel label={m.shelf_edit()} />
 						</Button>
 						<Button variant="outline" size="sm" onclick={() => (deleting = true)}>
-							<Trash2 />{m.delete()}
+							<Trash2 /><SteadyLabel label={m.delete()} />
 						</Button>
 					</div>
 				{/if}
@@ -123,7 +124,7 @@
 				<p>{shown.can_edit ? m.shelf_empty_yours() : m.shelf_empty()}</p>
 				{#if shown.can_edit}
 					<Button variant="outline" size="sm" onclick={() => (choosing = true)}>
-						<ListPlus />{m.shelf_add_documents()}
+						<ListPlus /><SteadyLabel label={m.shelf_add_documents()} />
 					</Button>
 				{/if}
 			</div>
@@ -149,9 +150,11 @@
 					</Alert.Root>
 				{/if}
 				<Dialog.Footer>
-					<Button variant="ghost" onclick={() => (deleting = false)}>{m.cancel()}</Button>
+					<Button variant="ghost" onclick={() => (deleting = false)}>
+						<SteadyLabel label={m.cancel()} />
+					</Button>
 					<Button variant="destructive" onclick={() => remove.mutate()} disabled={remove.isPending}>
-						{m.delete()}
+						<SteadyLabel label={m.delete()} />
 					</Button>
 				</Dialog.Footer>
 			</Dialog.Content>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import SavedMark from '#lib/components/saved-mark.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
@@ -31,11 +32,11 @@
 	/>
 	<div class="grid gap-1">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<Label for={id}>{label}</Label>
+			<Label for={id}><SteadyText text={label} /></Label>
 			{#if saved}<SavedMark />{/if}
 		</div>
 		{#if hint}
-			<p id="{id}-hint" class="text-sm text-muted-foreground">{hint}</p>
+			<p id="{id}-hint" class="text-sm text-muted-foreground"><SteadyText text={hint} /></p>
 		{/if}
 	</div>
 </div>

@@ -27,8 +27,8 @@ const (
 	FieldManifestationID = "manifestation_id"
 	// FieldOwnerID holds the string denoting the owner_id field in the database.
 	FieldOwnerID = "owner_id"
-	// FieldDescription holds the string denoting the description field in the database.
-	FieldDescription = "description"
+	// FieldOwnerNote holds the string denoting the owner_note field in the database.
+	FieldOwnerNote = "owner_note"
 	// FieldOriginalFilename holds the string denoting the original_filename field in the database.
 	FieldOriginalFilename = "original_filename"
 	// FieldVisibility holds the string denoting the visibility field in the database.
@@ -110,7 +110,7 @@ var Columns = []string{
 	FieldFileID,
 	FieldManifestationID,
 	FieldOwnerID,
-	FieldDescription,
+	FieldOwnerNote,
 	FieldOriginalFilename,
 	FieldVisibility,
 	FieldDownloadable,
@@ -133,8 +133,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	DescriptionValidator func(string) error
+	// OwnerNoteValidator is a validator for the "owner_note" field. It is called by the builders before save.
+	OwnerNoteValidator func(string) error
 	// OriginalFilenameValidator is a validator for the "original_filename" field. It is called by the builders before save.
 	OriginalFilenameValidator func(string) error
 	// DefaultDownloadable holds the default value on creation for the "downloadable" field.
@@ -188,9 +188,9 @@ func ByOwnerID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOwnerID, opts...).ToFunc()
 }
 
-// ByDescription orders the results by the description field.
-func ByDescription(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+// ByOwnerNote orders the results by the owner_note field.
+func ByOwnerNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOwnerNote, opts...).ToFunc()
 }
 
 // ByOriginalFilename orders the results by the original_filename field.

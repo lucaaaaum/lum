@@ -83,7 +83,7 @@ func TestChangedSettingsApplyAtOnce(t *testing.T) {
 	admin := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 	bentinho := registerAndLogin(t, api, "bentinho", nil)
-	doc := upload(t, api, capitu, map[string]string{"description": "Capitu's copy", "visibility": "public"})
+	doc := upload(t, api, capitu, map[string]string{"owner_note": "Capitu's copy", "visibility": "public"})
 	download := "/documents/" + doc.Id + "/file/download"
 	expectStatus(t, api.Get(download, bentinho), http.StatusOK)
 

@@ -91,16 +91,16 @@ func (_c *DocumentCreate) SetNillableOwnerID(v *uuid.UUID) *DocumentCreate {
 	return _c
 }
 
-// SetDescription sets the "description" field.
-func (_c *DocumentCreate) SetDescription(v string) *DocumentCreate {
-	_c.mutation.SetDescription(v)
+// SetOwnerNote sets the "owner_note" field.
+func (_c *DocumentCreate) SetOwnerNote(v string) *DocumentCreate {
+	_c.mutation.SetOwnerNote(v)
 	return _c
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *DocumentCreate) SetNillableDescription(v *string) *DocumentCreate {
+// SetNillableOwnerNote sets the "owner_note" field if the given value is not nil.
+func (_c *DocumentCreate) SetNillableOwnerNote(v *string) *DocumentCreate {
 	if v != nil {
-		_c.SetDescription(*v)
+		_c.SetOwnerNote(*v)
 	}
 	return _c
 }
@@ -304,9 +304,9 @@ func (_c *DocumentCreate) check() error {
 	if _, ok := _c.mutation.FileID(); !ok {
 		return &ValidationError{Name: "file_id", err: errors.New(`ent: missing required field "Document.file_id"`)}
 	}
-	if v, ok := _c.mutation.Description(); ok {
-		if err := document.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "Document.description": %w`, err)}
+	if v, ok := _c.mutation.OwnerNote(); ok {
+		if err := document.OwnerNoteValidator(v); err != nil {
+			return &ValidationError{Name: "owner_note", err: fmt.Errorf(`ent: validator failed for field "Document.owner_note": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.OriginalFilename(); ok {
@@ -371,9 +371,9 @@ func (_c *DocumentCreate) createSpec() (*Document, *sqlgraph.CreateSpec) {
 		_spec.SetField(document.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.Description(); ok {
-		_spec.SetField(document.FieldDescription, field.TypeString, value)
-		_node.Description = value
+	if value, ok := _c.mutation.OwnerNote(); ok {
+		_spec.SetField(document.FieldOwnerNote, field.TypeString, value)
+		_node.OwnerNote = value
 	}
 	if value, ok := _c.mutation.OriginalFilename(); ok {
 		_spec.SetField(document.FieldOriginalFilename, field.TypeString, value)

@@ -35,7 +35,7 @@ These rules say how lum should look, move and behave, for every screen and every
 ## Themes and metaphors
 
 - **R20.** Light and dark follow the system by default, and the user can fix either one; no theme changes with the time of day.
-- **R21.** The look may change, the layout may not: theme and layout are separate layers.
+- **R21.** The look may change, the layout may not: theme and layout are separate layers. A control stands in the same place, at the same size, in every theme, whatever its typeface.
 - **R22.** The reading page is calm: fun, ornaments and festive themes live on the shelves, the library, the menus and the transitions, never over the text.
 - **R23.** Seasonal festive themes (Christmas, Halloween and others) appear on their own in their season and can be turned off in the settings.
 - **R24.** Strong skeuomorphism, such as a wooden bookcase, is an optional theme, never the default.

@@ -16,7 +16,8 @@
 	import AuthorLinks from '#lib/components/author-links.svelte';
 	import DocumentAccessibility from '#lib/components/document-accessibility.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
-	import DocumentDescription from '#lib/components/document-description.svelte';
+	import BookSummary from '#lib/components/book-summary.svelte';
+	import OwnerNote from '#lib/components/owner-note.svelte';
 	import DocumentSettings from '#lib/components/document-settings.svelte';
 	import DocumentShelves from '#lib/components/document-shelves.svelte';
 	import Panel from '#lib/components/panel.svelte';
@@ -24,6 +25,7 @@
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		type Document,
@@ -82,10 +84,9 @@
 	{:else if document.data}
 		{@const shown = document.data}
 		<Panel>
-			<div
-				class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-rows-[auto_1fr] sm:gap-x-8 sm:gap-y-5"
-			>
-				<DocumentCover document={shown} class="w-28 self-start sm:row-span-2 sm:w-48" />
+			{@const summary = shown.summaries?.[0]}
+			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
+				<DocumentCover document={shown} class="w-28 self-start sm:w-48" />
 				<header class="grid content-start gap-1">
 					<h1 class="text-2xl font-semibold break-words sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
@@ -95,36 +96,41 @@
 						<p class="break-words"><AuthorLinks authors={shown.manifestation.authors} /></p>
 					{/if}
 				</header>
-				<div class="col-span-2 grid content-start gap-5 sm:col-span-1">
-					<div class="flex flex-wrap items-center gap-3">
-						{#if shown.readable}
-							<Button
-								href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
-							>
-								<BookOpen />{position
+				{#if shown.owner_note}
+					<OwnerNote document={shown} {owned} {instance} />
+				{/if}
+				<div data-slot="record-actions" class="flex flex-wrap items-center gap-2">
+					{#if shown.readable}
+						<Button
+							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+						>
+							<BookOpen /><SteadyLabel
+								label={position
 									? m.continue_reading({ progress: formatProgress(position.total_progression) })
 									: m.read()}
-							</Button>
-						{/if}
-						{#if shown.can_download}
-							<Button
-								variant={shown.readable ? 'outline' : 'default'}
-								onclick={() => fetchFile.mutate(shown)}
-								disabled={fetchFile.isPending}
-							>
-								{#if fetchFile.isPending}
-									<LoaderCircle class="animate-spin" />{m.downloading()}
-								{:else}
-									<Download />{m.download()}
-								{/if}
-							</Button>
-						{/if}
-						{#if shown.manifestation}
-							<DocumentAccessibility accessibility={shown.manifestation.accessibility} />
-						{/if}
-					</div>
-					<DocumentDescription document={shown} {owned} {instance} />
+							/>
+						</Button>
+					{/if}
+					{#if shown.can_download}
+						<Button
+							variant={shown.readable ? 'outline' : 'default'}
+							onclick={() => fetchFile.mutate(shown)}
+							disabled={fetchFile.isPending}
+						>
+							{#if fetchFile.isPending}
+								<LoaderCircle class="animate-spin" />{m.downloading()}
+							{:else}
+								<Download /><SteadyLabel label={m.download()} />
+							{/if}
+						</Button>
+					{/if}
+					{#if shown.manifestation}
+						<DocumentAccessibility accessibility={shown.manifestation.accessibility} />
+					{/if}
 				</div>
+				{#if summary}
+					<div data-slot="record-summary"><BookSummary {summary} /></div>
+				{/if}
 			</div>
 			{#if pdf && publication.data?.textless}
 				<Alert.Root>
@@ -146,12 +152,20 @@
 			<Tabs.Root bind:value={tab} class="gap-6">
 				<Tabs.List class="grid h-auto! w-full grid-cols-2 sm:inline-flex sm:w-fit">
 					{#if reading.data}
-						<Tabs.Trigger value="reading" class="h-8 px-4">{m.your_reading()}</Tabs.Trigger>
+						<Tabs.Trigger value="reading" class="h-8 px-4">
+							<SteadyLabel label={m.your_reading()} />
+						</Tabs.Trigger>
 					{/if}
-					<Tabs.Trigger value="shelves" class="h-8 px-4">{m.shelves()}</Tabs.Trigger>
-					<Tabs.Trigger value="details" class="h-8 px-4">{m.document_details()}</Tabs.Trigger>
+					<Tabs.Trigger value="shelves" class="h-8 px-4">
+						<SteadyLabel label={m.shelves()} />
+					</Tabs.Trigger>
+					<Tabs.Trigger value="details" class="h-8 px-4">
+						<SteadyLabel label={m.document_details()} />
+					</Tabs.Trigger>
 					{#if owned || (shareable && reading.data)}
-						<Tabs.Trigger value="settings" class="h-8 px-4">{m.settings()}</Tabs.Trigger>
+						<Tabs.Trigger value="settings" class="h-8 px-4">
+							<SteadyLabel label={m.settings()} />
+						</Tabs.Trigger>
 					{/if}
 				</Tabs.List>
 				{#if reading.data}

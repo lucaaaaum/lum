@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { Plus } from '@lucide/svelte';
 	import { describe } from '#lib/api/errors.js';
@@ -39,7 +40,9 @@
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<h1 data-slot="plate" class="text-2xl font-semibold">{m.invitations()}</h1>
 		{#if allowed}
-			<Button onclick={() => (creating = true)}><Plus />{m.invitation_new()}</Button>
+			<Button onclick={() => (creating = true)}>
+				<Plus /><SteadyLabel label={m.invitation_new()} />
+			</Button>
 		{/if}
 	</div>
 	<Panel>
