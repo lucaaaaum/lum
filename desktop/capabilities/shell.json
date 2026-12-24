@@ -3,5 +3,10 @@
   "identifier": "shell",
   "description": "What the shell's own pages may do. The pages of a server get nothing: never add `remote` here.",
   "windows": ["main"],
-  "permissions": ["allow-open-local-library"]
+  "permissions": [
+    "allow-saved-libraries",
+    "allow-open-local-library",
+    "allow-open-server",
+    "allow-forget-server"
+  ]
 }

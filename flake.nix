@@ -74,9 +74,11 @@
               rustc
               rustfmt
               wrapGAppsHook3
+              xdotool
               xvfb-run
               go
               nodejs
+              openbox
             ];
             buildInputs = with pkgs; [
               glib-networking

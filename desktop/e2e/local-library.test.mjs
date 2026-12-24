@@ -29,6 +29,7 @@ after(async () => {
 
 test('opens a library of its own with nobody signing up or in', async () => {
 	await open();
+	await window.click(await window.find('#local'));
 	await inLibrary();
 	assert.equal(new URL(await window.url()).hash, '', 'the secret stays in the address');
 	await window.type(await window.find('input[type=file]'), join(books, 'dom-casmurro.epub'));
@@ -74,8 +75,9 @@ test('says why when lum does not start, and tries again', async () => {
 	await open();
 	const reason = await window.find('#reason');
 	await until('the reason', async () => (await window.text(reason)).includes('lum.log'));
+	assert.match(await window.text(await window.find('#failure')), /could not be opened/);
 
 	writeFileSync(settings, '');
-	await window.click(await window.named('Try again'));
+	await window.click(await window.find('#local'));
 	await inLibrary();
 });

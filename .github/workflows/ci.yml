@@ -168,5 +168,9 @@ jobs:
       - name: Test
         working-directory: desktop
         run: nix develop ..#desktop --command cargo test
+      # axe-core, which the end-to-end tests check the app's own pages with.
+      - name: Install the interface's packages
+        working-directory: web
+        run: nix develop ..#desktop --command npm ci
       - name: End-to-end tests
         run: nix develop .#desktop --command desktop/e2e/run.sh
