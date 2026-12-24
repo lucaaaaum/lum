@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { Tooltip } from 'bits-ui';
 	import { queryClient } from '#lib/api/queries.js';
@@ -28,6 +28,29 @@
 		if (type !== 'enter' && from && to && from.url.pathname !== to.url.pathname) {
 			focusHeading(() => document.getElementById('content'));
 		}
+	});
+
+	// A book taken off its shelf leaves its place empty, and goes back to the
+	// same place (DESIGN.md R50, R95, R113): its cover moves between the shelf
+	// and its own screen, which share the cover's name. Reduced motion skips it.
+	onNavigate((navigation) => {
+		const routes = [navigation.from?.route.id ?? '', navigation.to?.route.id ?? ''];
+		const book = '/(app)/documents/[document_id]';
+		const shelf = (id: string) => id === '/(app)/documents' || id.startsWith('/(app)/shelves');
+		if (
+			!routes.includes(book) ||
+			!routes.some(shelf) ||
+			!globalThis.document.startViewTransition ||
+			globalThis.document.documentElement.dataset.motion === 'reduce'
+		) {
+			return;
+		}
+		return new Promise((resolve) => {
+			globalThis.document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
 	});
 </script>
 

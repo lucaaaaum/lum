@@ -556,3 +556,9 @@ html {
 		text-underline-offset: 4px;
 	}
 }
+
+/* Only the book taken off its shelf moves; the rest of the screen changes at once (R53, R113). */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+}

@@ -15,6 +15,7 @@
 	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import StepperField from '#lib/components/stepper-field.svelte';
+	import TypefaceSpecimens from './typeface-specimens.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -293,6 +294,7 @@
 		style:text-align={draft.text_align}
 		style:hyphens={draft.hyphenation || draft.text_align === 'justify' ? 'auto' : 'manual'}
 		style:padding="1rem"
+		style:max-width="calc({draft.line_length}ch + 2rem)"
 	>
 		{m.reader_text_sample()}
 	</p>
@@ -354,10 +356,9 @@ level holds every setting, those included, so nothing is hidden there. -->
 			{/if}
 		</div>
 		<div class="grid gap-2">
-			<SelectField
+			<TypefaceSpecimens
 				bind:value={draft.typeface}
 				id="profile-typeface-{advanced ? 'advanced' : 'simple'}"
-				label={m.reader_typeface()}
 				options={typefaceOptions}
 			/>
 			{#if profile?.typeface.customized}{@render restoreButton('typeface')}{/if}
@@ -423,6 +424,20 @@ level holds every setting, those included, so nothing is hidden there. -->
 								min={field.min}
 								step={field.step}
 							/>
+							{#if field.setting === 'line_length'}
+								<!-- A printer's ruler: dragging it sets the line as the sample reflows; the value stays typed above (R12, R13). -->
+								<input
+									type="range"
+									data-slot="ruler"
+									class="w-48"
+									min={20}
+									max={120}
+									step={1}
+									bind:value={draft.line_length}
+									aria-label={field.label}
+									aria-valuetext="{draft.line_length} {field.unit}"
+								/>
+							{/if}
 							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
 						</div>
 					{/each}
