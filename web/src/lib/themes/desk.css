@@ -556,3 +556,15 @@
 [data-theme='desk'] [data-slot='case-cavity'] {
 	background: rgb(0 0 0 / 0.1);
 }
+
+/* The palette of a selection is the same tin as the case. */
+[data-theme='desk'] [data-slot='palette'] {
+	background: var(--metal);
+	border: 2px solid color-mix(in srgb, var(--popover), black 35%);
+}
+
+[data-theme='desk']
+	:is([data-slot='palette'], [data-slot='case-panel'])
+	[data-slot='color-pan'][data-new] {
+	color: inherit;
+}

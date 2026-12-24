@@ -310,30 +310,35 @@
 			<p>{m.annotation_passage_too_long()}</p>
 		{:else}
 			{@const target = focus.target}
-			<div class="w-[min(22rem,calc(100vw-3rem))]">
-				<p class="mb-2 text-xs text-muted-foreground">{m.collections_of_highlight_new()}</p>
-				<CollectionPicker
-					{documentId}
-					chosen={picked}
-					disabled={highlight.isPending}
-					{instance}
-					onpick={pick}
-				/>
-			</div>
-			<div class="-mx-1.5 mt-3 -mb-1.5 flex flex-wrap gap-1 border-t pt-2">
-				<Button
-					size="sm"
-					disabled={highlight.isPending}
-					onclick={() => highlight.mutate({ target, collections: picked })}
-				>
-					<Highlighter /><SteadyLabel label={m.annotation_highlight()} />
-				</Button>
-				<Button size="sm" variant="ghost" disabled={highlight.isPending} onclick={onwrite}>
-					<NotebookPen /><SteadyLabel label={m.annotation_write_note()} />
-				</Button>
-				<Button size="sm" variant="ghost" onclick={() => copy(target.exact ?? '')}>
-					<Copy /><SteadyLabel label={copied ? m.copied() : m.copy()} />
-				</Button>
+			<div
+				data-slot="palette"
+				class="-m-1.5 grid w-[min(23rem,calc(100vw-2rem))] gap-3 rounded-md p-1.5"
+			>
+				<div>
+					<p class="mb-2 text-xs text-muted-foreground">{m.collections_of_highlight_new()}</p>
+					<CollectionPicker
+						{documentId}
+						chosen={picked}
+						disabled={highlight.isPending}
+						{instance}
+						onpick={pick}
+					/>
+				</div>
+				<div class="flex flex-wrap gap-1 border-t pt-2">
+					<Button
+						size="sm"
+						disabled={highlight.isPending}
+						onclick={() => highlight.mutate({ target, collections: picked })}
+					>
+						<Highlighter /><SteadyLabel label={m.annotation_highlight()} />
+					</Button>
+					<Button size="sm" variant="ghost" disabled={highlight.isPending} onclick={onwrite}>
+						<NotebookPen /><SteadyLabel label={m.annotation_write_note()} />
+					</Button>
+					<Button size="sm" variant="ghost" onclick={() => copy(target.exact ?? '')}>
+						<Copy /><SteadyLabel label={copied ? m.copied() : m.copy()} />
+					</Button>
+				</div>
 			</div>
 			{#if focus.overlapping.length > 0}
 				<div class="mt-3 w-[min(22rem,calc(100vw-3rem))] border-t pt-3">
