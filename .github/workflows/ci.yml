@@ -60,6 +60,18 @@ jobs:
       - name: Build
         if: needs.changes.outputs.code == 'true'
         run: nix build .#lum --print-build-logs
+      - uses: actions/upload-artifact@v7
+        if: needs.changes.outputs.code == 'true'
+        with:
+          name: lum-${{ matrix.system }}
+          path: result/bin/lum
+
+  # The desktop app's packages, as a release would carry them.
+  packages:
+    name: Desktop packages
+    needs: [changes, build]
+    if: needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/desktop-packages.yml
 
   nixos:
     name: NixOS module
@@ -174,3 +186,5 @@ jobs:
         run: nix develop ..#desktop --command npm ci
       - name: End-to-end tests
         run: nix develop .#desktop --command desktop/e2e/run.sh
+      - name: Build the Nix package
+        run: nix build .#lum-desktop --print-build-logs

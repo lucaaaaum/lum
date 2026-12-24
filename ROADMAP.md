@@ -509,7 +509,11 @@
 - [ ] Offline mode in the desktop app: books kept on the computer, read and annotated without a connection.
 - [ ] Reading positions, annotations and other changes made offline saved on the computer and sent on their own once the server is reachable again.
 - [ ] Offline reading on mobile, once Readium LCP exists.
-- [ ] Builds and signing of the apps in CI.
+- [x] The desktop app as an AppImage, a `.deb` and a Nix package, built in CI and attached to each release.
+- [ ] Signed packages of the desktop app.
+- [ ] The desktop app on Flathub.
+- [ ] Updates of the AppImage from inside the app.
+- [ ] Builds and signing of the mobile apps in CI.
 
 ## Accessibility
 
