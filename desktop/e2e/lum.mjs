@@ -35,7 +35,8 @@ export function temporaryHome() {
 			LANG: 'en_US.UTF-8',
 			LC_ALL: 'en_US.UTF-8'
 		},
-		remove: () => rmSync(path, { recursive: true, force: true })
+		// lum may still be finishing its jobs, and writing, as the app closes.
+		remove: () => rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 	};
 }
 
