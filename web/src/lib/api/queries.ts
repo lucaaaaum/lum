@@ -237,19 +237,6 @@ export const agentPortraitQuery = (agentId: string) => ({
 	}
 });
 
-/** The works an agent is credited on as author, a page at a time. */
-export const agentWorksQuery = (agentId: string, page = 0, perPage = 20) => ({
-	queryKey: ['agents', agentId, 'works', { page, perPage }],
-	queryFn: () =>
-		bodyOf(
-			api.GET('/works', {
-				params: {
-					query: { agent_id: agentId, role: 'author', limit: perPage, offset: page * perPage }
-				}
-			})
-		)
-});
-
 /** Every query of a document's annotations starts with this key. */
 export const annotationsKey = (documentId: string) => [
 	'documents',

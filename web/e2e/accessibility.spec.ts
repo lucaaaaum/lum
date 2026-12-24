@@ -25,7 +25,7 @@ test.describe('themes', () => {
 
 	// Paper, the default, goes through every screen above.
 	for (const theme of ['desk', 'cabinet', 'plain']) {
-		for (const name of ['documents', 'document', 'shelves', 'settings']) {
+		for (const name of ['documents', 'document', 'shelves', 'author', 'settings']) {
 			test(`${name} in the ${theme} theme meets WCAG 2.2 AA @axe`, async ({ page }) => {
 				await page.addInitScript((theme) => localStorage.setItem('lum.theme', theme), theme);
 				await page.route('**/api/v1/users/me/settings', async (route) => {
@@ -58,6 +58,34 @@ test.describe('reader', () => {
 			await expect(page.frameLocator('#book').locator('h1')).toBeVisible();
 			expect(await axeViolations(page)).toEqual([]);
 		});
+	}
+
+	// The book lies on each theme's bench, whose bars must read as well as the page.
+	for (const theme of ['desk', 'cabinet', 'plain']) {
+		for (const palette of ['paper', 'night']) {
+			test(`the ${palette} palette on the ${theme} theme's bench meets WCAG 2.2 AA @axe`, async ({
+				page
+			}) => {
+				await page.addInitScript(
+					([theme, profile]) => {
+						localStorage.setItem('lum.theme', theme);
+						localStorage.setItem('lum.reader.profile', profile);
+					},
+					[theme, created().palettes[palette]]
+				);
+				await page.route('**/api/v1/users/me/settings', async (route) => {
+					const response = await route.fetch();
+					if (route.request().method() !== 'GET') {
+						return route.fulfill({ response });
+					}
+					route.fulfill({ response, json: { ...(await response.json()), theme } });
+				});
+				await open(page, screens.reader);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				await expect(page.frameLocator('#book').locator('h1')).toBeVisible();
+				expect(await axeViolations(page)).toEqual([]);
+			});
+		}
 	}
 
 	for (const panel of ['annotations', 'your_reading', 'reader_contents', 'reader_settings']) {

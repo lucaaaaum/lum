@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { roving } from '#lib/roving.js';
@@ -12,6 +13,17 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { documents }: { documents: Document[] } = $props();
+
+	// Each row of books stands on one shelf that runs the width of the case,
+	// so the first book of a row carries the board for all of them.
+	let columns = $state(1);
+	const countColumns: Attachment<HTMLElement> = (list) => {
+		const observer = new ResizeObserver(() => {
+			columns = getComputedStyle(list).gridTemplateColumns.split(' ').length;
+		});
+		observer.observe(list);
+		return () => observer.disconnect();
+	};
 
 	// Reads the document whose card has focus.
 	$effect(() =>
@@ -31,11 +43,19 @@
 <ul
 	class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
 	{@attach roving('a[data-document]')}
+	{@attach countColumns}
 >
-	{#each documents as document (document.id)}
+	{#each documents as document, index (document.id)}
 		{@const authors = authorListOf(document)}
-		<li class="group relative grid gap-2">
+		<li class="group relative grid content-start gap-2">
 			<div data-slot="cover-stand" class="relative">
+				{#if index % columns === 0}
+					<span
+						data-slot="shelf-board"
+						aria-hidden="true"
+						class="pointer-events-none absolute top-full -left-[100vw] w-[300vw]"
+					></span>
+				{/if}
 				<DocumentCover
 					{document}
 					class="transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md"

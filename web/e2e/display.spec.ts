@@ -257,3 +257,41 @@ test.describe('reader palettes', () => {
 		});
 	}
 });
+
+test.describe('reader bench', () => {
+	test.use({ storageState: library.storageState });
+
+	for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
+		for (const palette of ['paper', 'white', 'sepia', 'night']) {
+			test(`the ${theme} theme's bench under the ${palette} palette carries its bars' text`, async ({
+				page
+			}) => {
+				await page.addInitScript(
+					([theme, profile]) => {
+						localStorage.setItem('lum.theme', theme);
+						localStorage.setItem('lum.reader.profile', profile);
+					},
+					[theme, created().palettes[palette]]
+				);
+				await page.route('**/api/v1/users/me/settings', async (route) => {
+					const response = await route.fetch();
+					if (route.request().method() !== 'GET') {
+						return route.fulfill({ response });
+					}
+					route.fulfill({ response, json: { ...(await response.json()), theme } });
+				});
+				await open(page, screens.reader);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				const found = await contrastOf(
+					page,
+					[
+						['--bench-foreground', '--bench', 4.5],
+						['--reader-text', '--reader-background', 4.5]
+					],
+					'#content'
+				);
+				expect(found.filter(({ contrast, minimum }) => contrast < minimum)).toEqual([]);
+			});
+		}
+	}
+});

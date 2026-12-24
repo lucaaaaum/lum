@@ -69,3 +69,14 @@ export function summaryOf(text: string, limit = 280) {
 	const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
 	return end > 0 ? cut.slice(0, end + 1) : `${cut.trimEnd()}…`;
 }
+
+/**
+ * The letters a portrait drawn without a picture shows: the first letters of
+ * the first and last words of the name that start with a capital, so
+ * "Machado de Assis" is "MA" and "Platão" is "P".
+ */
+export function initialsOf(name: string) {
+	const words = name.split(/[\s,.]+/).filter((word) => /^\p{Lu}/u.test(word));
+	const chosen = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+	return chosen.map((word) => [...word][0]).join('') || [...name.trim()][0] || '';
+}
