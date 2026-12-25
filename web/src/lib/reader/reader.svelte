@@ -29,6 +29,7 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { on } from 'svelte/events';
 	import type { Book } from './book.js';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import type { Annotation, AnnotationTarget } from '#lib/annotations.js';
@@ -49,7 +50,7 @@
 		type Typography
 	} from './typography.js';
 	import { loadTypeface } from './typefaces.js';
-	import BookmarkRibbons from './bookmark-ribbons.svelte';
+	import BookmarkRibbon from './bookmark-ribbon.svelte';
 	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 	import { display } from '#lib/display.svelte.js';
@@ -73,9 +74,7 @@
 		onannotations,
 		onreach,
 		onbookmarks,
-		bookmarksOfBook,
 		progress = 0,
-		onbookmarkopen,
 		onbookmarkremove,
 		onadjust,
 		onadjusting,
@@ -122,10 +121,6 @@
 		onbookmarks: (bookmarks: Annotation[]) => void;
 		/** How much of the book is behind the reader, from 0 to 1, shown by the edges of its leaves. */
 		progress?: number;
-		/** The user's bookmarks of the whole book, or as many as the head holds. */
-		bookmarksOfBook: Annotation[];
-		/** Called when the reader follows the ribbon of a bookmark elsewhere in the book. */
-		onbookmarkopen: (bookmark: Annotation) => void;
 		/** Called when the reader pulls back up the ribbon of the page on screen. */
 		onbookmarkremove: (bookmarks: Annotation[]) => void;
 		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
@@ -225,6 +220,14 @@
 <script src="${frameScript}"><\/script>
 </head><body></body></html>`);
 
+	/**
+	 * WebKit stops handing wheel events to a page whose root hides its overflow
+	 * once it is scrolled, as turning a page does, so the root scrolls, with no
+	 * scrollbar, and leaves no gesture to scroll it.
+	 */
+	const turnedByScrolling =
+		'overflow: auto hidden; scrollbar-width: none; touch-action: pinch-zoom;';
+
 	const PROSE = ':where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *)';
 
 	function readerStyles(flow: Flow): string {
@@ -234,7 +237,7 @@
 		const edge = `min(${margin_block}px, 35vh)`;
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; overflow: hidden; }`
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; ${turnedByScrolling} }`
 				: `:root { padding: ${edge} ${side}; overflow-y: auto; ${scrollbar()} }`;
 		// Headings are never justified, though the book may center them.
 		return `@layer defaults { h1, h2, h3, h4, h5, h6, pre { text-align: start; } }
@@ -378,6 +381,21 @@ ${layout}
 			sentTypefaces.add(typeface);
 			post({ type: 'typeface', faces });
 		}
+	}
+
+	function rolledOnBench(event: WheelEvent) {
+		if (event.ctrlKey || scrollsItself(event)) {
+			return;
+		}
+		event.preventDefault();
+		const inPixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+		post({ type: 'wheel', inPixels, deltaX: event.deltaX, deltaY: event.deltaY });
+	}
+
+	/** Whether the wheel is over a note too long for its paper, which it scrolls. */
+	function scrollsItself({ target }: WheelEvent): boolean {
+		const paper = (target as Element).closest('[data-slot="margin-note-paper"]');
+		return paper !== null && paper.scrollHeight > paper.clientHeight;
 	}
 
 	/** Turns to the next page, or the next unit at the end of one. */
@@ -540,10 +558,6 @@ ${layout}
 		)
 	);
 	$effect(() => onbookmarks(bookmarks));
-	/** The user's bookmarks of other pages, each a short ribbon at the book's head. */
-	const bookmarksElsewhere = $derived(
-		bookmarksOfBook.filter((annotation) => !bookmarks.some(({ id }) => id === annotation.id))
-	);
 
 	// The frame measures from its own edge, which moves as the area around it
 	// changes width.
@@ -1027,6 +1041,7 @@ ${layout}
 	class="relative h-full w-full overflow-hidden"
 	bind:clientWidth={areaWidth}
 	bind:clientHeight={areaHeight}
+	{@attach (bench) => on(bench, 'wheel', rolledOnBench, { passive: false })}
 >
 	<div class="invisible absolute h-0 w-(--book-inset)" bind:clientWidth={inset}></div>
 	<div
@@ -1062,16 +1077,8 @@ ${layout}
 			class="pointer-events-none absolute inset-y-1 left-full"
 			style:width="{2 + Math.round(8 * (1 - progress))}px"
 		></span>
-		{#if !book.fixed}
-			<BookmarkRibbons
-				here={bookmarks}
-				elsewhere={bookmarksElsewhere}
-				left={bookmarkLeft}
-				width={bookWidth}
-				{ribbon}
-				onopen={onbookmarkopen}
-				onremove={onbookmarkremove}
-			/>
+		{#if bookmarkLeft !== undefined}
+			<BookmarkRibbon {bookmarks} left={bookmarkLeft} {ribbon} onremove={onbookmarkremove} />
 		{/if}
 		<iframe
 			bind:this={frame}

@@ -1,5 +1,16 @@
 import type { Page } from '@playwright/test';
-import { choose, created, en, expect, library, open, screens, test, tokenIn } from './library.js';
+import {
+	choose,
+	chooseTheme,
+	created,
+	en,
+	expect,
+	library,
+	open,
+	screens,
+	test,
+	tokenIn
+} from './library.js';
 import { contrastOf } from './contrast.js';
 
 /** The pairs of the interface's colors that WCAG holds to a contrast: text 4.5:1, boundaries and focus 3:1. */
@@ -82,16 +93,77 @@ test.describe('theme', () => {
 		await page.goto('/settings');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
 
-		await choose(page, en.theme, en.theme_desk);
+		await chooseTheme(page, en.theme_desk);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
 		expect(await page.evaluate(() => localStorage.getItem('lum.theme'))).toBe('desk');
 
 		await page.reload();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'desk');
-		await choose(page, en.theme, en.theme_paper);
+		await chooseTheme(page, en.theme_paper);
 		await page.getByRole('button', { name: en.save, exact: true }).click();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+	});
+
+	test('changes from the bar at once, and leaves what the settings were changing', async ({
+		page,
+		request
+	}) => {
+		const headers = { Authorization: `Bearer ${tokenIn(library.readerState)}` };
+		const saved = async () =>
+			(await request.get('/api/v1/users/me/settings', { headers })).json() as Promise<
+				Record<string, string>
+			>;
+		await request.patch('/api/v1/users/me/settings', {
+			headers,
+			data: { theme: 'paper', motion: 'system' }
+		});
+		await page.goto('/settings');
+		await choose(page, en.motion, en.motion_reduce);
+
+		await page.getByRole('button', { name: en.appearance }).click();
+		await page.getByRole('button', { name: en.theme_cabinet }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'cabinet');
+		await expect.poll(async () => (await saved()).theme).toBe('cabinet');
+		await page.keyboard.press('Escape');
+
+		await page.getByRole('button', { name: en.save, exact: true }).click();
+		await expect.poll(async () => (await saved()).motion).toBe('reduce');
+		expect((await saved()).theme).toBe('cabinet');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'cabinet');
+		await request.patch('/api/v1/users/me/settings', {
+			headers,
+			data: { theme: 'paper', motion: 'system' }
+		});
+	});
+
+	test('is seen before it is chosen, whichever is in use', async ({ page }) => {
+		const drawn = async (used: string) => {
+			await page.goto('/login');
+			await page.evaluate((theme) => localStorage.setItem('lum.theme', theme), used);
+			await page.route('**/api/v1/users/me/settings', async (route) => {
+				const response = await route.fetch();
+				await route.fulfill({ response, json: { ...(await response.json()), theme: used } });
+			});
+			await page.goto('/documents');
+			await expect(page.locator('html')).toHaveAttribute('data-theme', used);
+			await page.getByRole('button', { name: en.appearance }).click();
+			const looks = await page.locator('.theme-preview').evaluateAll((previews) =>
+				previews.map((preview) => {
+					const style = getComputedStyle(preview);
+					return [
+						style.backgroundColor,
+						getComputedStyle(preview.querySelector('.preview-title')!).fontFamily,
+						getComputedStyle(preview.querySelector('.preview-action')!).backgroundColor
+					].join(' ');
+				})
+			);
+			await page.unroute('**/api/v1/users/me/settings');
+			return looks;
+		};
+		const fromPlain = await drawn('plain');
+		expect(new Set(fromPlain).size).toBe(4);
+		expect(await drawn('cabinet')).toEqual(fromPlain);
 	});
 });
 
@@ -126,8 +198,8 @@ test.describe('color scheme', () => {
 		await page.goto('/documents');
 		await expect(html).toHaveClass(/dark/);
 
-		await page.getByRole('button', { name: /^Light or dark/ }).click();
-		await page.getByRole('radio', { name: en.color_scheme_light }).click();
+		await page.getByRole('button', { name: en.appearance }).click();
+		await page.getByRole('button', { name: en.color_scheme_light, exact: true }).click();
 		await expect(html).not.toHaveClass(/dark/);
 		await expect
 			.poll(async () => {

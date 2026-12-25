@@ -293,6 +293,149 @@ test('keeps the lines as long as the profile asks in every theme', async ({ page
 	}
 });
 
+test('the wheel turns pages forth and back, again and again', async ({ page }) => {
+	await page.setViewportSize({ width: 1400, height: 800 });
+	const book = await openBook(page);
+	const heading = book.locator('h1');
+	const first = await heading.innerText();
+	await page.mouse.move(700, 400);
+	for (let round = 0; round < 3; round++) {
+		await expect(async () => {
+			await page.mouse.wheel(0, 120);
+			await expect(heading).not.toHaveText(first, { timeout: 300 });
+		}).toPass();
+		await expect(async () => {
+			await page.mouse.wheel(0, -120);
+			await expect(heading).toHaveText(first, { timeout: 300 });
+		}).toPass();
+	}
+});
+
+test('lists the bookmarks on their own, and shows none on other pages', async ({ page }) => {
+	const context = await api();
+	const { documentId } = created();
+	const bookmark = await (
+		await context.post(`documents/${documentId}/annotations`, {
+			data: {
+				motivation: 'bookmarking',
+				body: 'O segundo capítulo',
+				target: { unit_id: 'c2', exact: 'Agora', progression: 0, total_progression: 0.25 }
+			}
+		})
+	).json();
+	await page.setViewportSize({ width: 1400, height: 800 });
+	await openBook(page);
+	await expect(page.locator('[data-note]').first()).toBeVisible();
+	await expect(page.locator('[data-slot="bookmark"]')).toHaveCount(0);
+
+	await page.getByRole('button', { name: en.annotations }).click();
+	await expect(page.getByRole('dialog', { name: en.annotations })).toBeVisible();
+	await expect(page.getByRole('tab', { name: en.bookmarks })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+
+	await page.getByRole('button', { name: en.bookmarks, exact: true }).click();
+	const list = page.getByRole('dialog', { name: en.bookmarks });
+	await expect(list.getByText('O segundo capítulo')).toBeVisible();
+	expect(await axeViolations(page)).toEqual([]);
+	await list.getByText('O segundo capítulo').click();
+	await expect(list).toHaveCount(0);
+	await expect(page.locator('[data-slot="bookmark"]')).toHaveCount(1);
+	await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);
+	await context.dispose();
+});
+
+/** Where the lines of the margin start and how tall the notes are, in the pixels of the book's area. */
+const marginOf = (page: Page) =>
+	page.evaluate(() => ({
+		passages: [...document.querySelectorAll<HTMLElement>('[data-slot="margin-line"]')].map((line) =>
+			parseFloat(line.style.top)
+		),
+		notes: [...document.querySelectorAll<HTMLElement>('[data-note]')].map(
+			(note) => note.offsetHeight
+		),
+		height: document.querySelector<HTMLElement>('[data-note]')!.parentElement!.clientHeight
+	}));
+
+for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
+	test(`keeps the notes at the foot of a page still in the ${theme} theme`, async ({ page }) => {
+		const context = await api();
+		const { documentId } = created();
+		const annotations = `documents/${documentId}/annotations`;
+		await context.patch('users/me/settings', { data: { theme } });
+		const { items } = await (await context.get(`${annotations}?unit_id=c1&limit=50`)).json();
+		const before = items.filter((item: { body?: string }) => item.body);
+		for (const { id } of before) {
+			await context.delete(`${annotations}/${id}`);
+		}
+		const write = async (exact: string, body: string) =>
+			(
+				await (
+					await context.post(annotations, {
+						data: {
+							motivation: 'highlighting',
+							body,
+							target: { unit_id: 'c1', exact, progression: 0.1, total_progression: 0.02 }
+						}
+					})
+				).json()
+			).id as string;
+		const lines = (count: number) => Array(count).fill('- Uma linha').join('\n');
+		const upper = await write('Cumprimentou-me, sentou-se ao pé de mim', lines(1));
+		const lower = await write('fechei os olhos três ou quatro vezes', lines(3));
+
+		await page.setViewportSize({ width: 1400, height: 800 });
+		await openBook(page);
+		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+		await expect(page.locator('[data-note]')).toHaveCount(2);
+		await page.evaluate(() => document.fonts.ready);
+
+		// The note above grows until it just pushes the one below off its
+		// passage, and the page then ends inside the line that says so.
+		let margin = await marginOf(page);
+		const apart = margin.passages[1] - margin.passages[0];
+		for (let count = 2; margin.notes[0] + 4 <= apart; count++) {
+			await context.patch(`${annotations}/${upper}`, { data: { body: lines(count) } });
+			await page.reload();
+			await expect(page.locator('[data-note]')).toHaveCount(2);
+			await page.waitForTimeout(200);
+			margin = await marginOf(page);
+		}
+		const about = page.locator('[data-slot="margin-note-about"]');
+		await expect(about).toHaveCount(1);
+		const reference = (await about.evaluate((line) => (line as HTMLElement).offsetHeight)) + 4;
+		const needed = margin.passages[0] + margin.notes[0] + 8 + margin.notes[1] + 8;
+		for (const short of [2, reference / 2, reference - 2]) {
+			await page.setViewportSize({
+				width: 1400,
+				height: Math.round(800 - margin.height + needed - short)
+			});
+			await page.waitForTimeout(400);
+			await expect(page.locator('[data-note]')).toHaveCount(2);
+			const places = await page.evaluate(async () => {
+				const seen = new Set<string>();
+				for (let frame = 0; frame < 30; frame++) {
+					await new Promise(requestAnimationFrame);
+					seen.add(
+						[...document.querySelectorAll<HTMLElement>('[data-note]')]
+							.map((note) => `${note.offsetTop}+${note.offsetHeight}`)
+							.join()
+					);
+				}
+				return [...seen];
+			});
+			expect(places, `a page ${short} pixels short`).toHaveLength(1);
+		}
+
+		await context.delete(`${annotations}/${upper}`);
+		await context.delete(`${annotations}/${lower}`);
+		for (const { target, body } of before) {
+			await context.post(annotations, { data: { motivation: 'highlighting', body, target } });
+		}
+		await context.patch('users/me/settings', { data: { theme: 'paper' } });
+		await context.dispose();
+	});
+}
+
 test('opens with the interface hidden when the profile says so', async ({ page }) => {
 	const context = await api();
 	await context.patch(`users/me/reader-profiles/${profileId}`, { data: { hide_interface: true } });
@@ -364,7 +507,7 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 		for (const [scheme, profile] of Object.entries(ownPalettes)) {
 			const book = await openBook(page, 'c1', profile);
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-			await expect(page.locator('[data-slot="bookmark"]:not([data-tip])')).toBeVisible();
+			await expect(page.locator('[data-slot="bookmark"]')).toBeVisible();
 			await expect(page.locator('[data-note]').first()).toBeVisible();
 			expect(
 				await textContrast(

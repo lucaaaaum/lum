@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import ShortcutSettings from '#lib/components/shortcut-settings.svelte';
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Settings2 } from '@lucide/svelte';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -18,6 +19,7 @@
 	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
+	import ThemeField from '#lib/components/theme-field.svelte';
 	import FieldGrid from '#lib/components/field-grid.svelte';
 	import Panel from '#lib/components/panel.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -39,11 +41,26 @@
 	const publicSettings = createQuery(publicSettingsQuery);
 
 	let draft = $state<Draft | null>(null);
+	let followed: Draft | undefined;
+
+	// The bar changes the theme and light or dark on its own while this screen
+	// is open: what the user did not touch here follows what was saved there.
 	$effect(() => {
-		if (settings.data && draft === null) {
-			draft = draftFrom(settings.data);
+		if (!settings.data) {
+			return;
 		}
+		const saved = draftFrom(settings.data);
+		const before = followed;
+		followed = saved;
+		untrack(() => (draft = draft && before ? rebased(draft, before, saved) : saved));
 	});
+
+	function rebased(draft: Draft, before: Draft, saved: Draft): Draft {
+		const touched = Object.entries(draft).filter(
+			([key, value]) => value !== before[key as keyof Draft]
+		);
+		return { ...saved, ...Object.fromEntries(touched) };
+	}
 
 	function draftFrom({
 		default_document_visibility,
@@ -154,7 +171,6 @@
 						bind:value={draft.interface_language}
 						id="interface-language"
 						label={m.interface_language_legend()}
-						description={m.interface_language_description()}
 						options={[
 							{
 								value: '',
@@ -171,34 +187,17 @@
 						bind:value={draft.color_scheme}
 						id="color-scheme"
 						label={m.color_scheme()}
-						description={m.color_scheme_description()}
 						options={[
-							{
-								value: 'system',
-								label: m.color_scheme_system(),
-								hint: m.color_scheme_system_hint()
-							},
+							{ value: 'system', label: m.color_scheme_system() },
 							{ value: 'light', label: m.color_scheme_light() },
 							{ value: 'dark', label: m.color_scheme_dark() }
 						]}
 					/>
-					<SelectField
-						bind:value={draft.theme}
-						id="theme"
-						label={m.theme()}
-						description={m.theme_description()}
-						options={[
-							{ value: 'paper', label: m.theme_paper(), hint: m.theme_paper_hint() },
-							{ value: 'desk', label: m.theme_desk(), hint: m.theme_desk_hint() },
-							{ value: 'cabinet', label: m.theme_cabinet(), hint: m.theme_cabinet_hint() },
-							{ value: 'plain', label: m.theme_plain(), hint: m.theme_plain_hint() }
-						]}
-					/>
+					<ThemeField bind:value={draft.theme} id="theme" />
 					<SelectField
 						bind:value={draft.book_view}
 						id="book-view"
 						label={m.book_view()}
-						description={m.book_view_description()}
 						options={[
 							{ value: 'front', label: m.book_view_front(), hint: m.book_view_front_hint() },
 							{ value: 'above', label: m.book_view_above(), hint: m.book_view_above_hint() },
@@ -219,49 +218,38 @@
 						bind:value={draft.motion}
 						id="motion"
 						label={m.motion()}
-						description={m.motion_description()}
 						options={[
-							{ value: 'system', label: m.motion_system(), hint: m.motion_system_hint() },
-							{ value: 'reduce', label: m.motion_reduce(), hint: m.motion_reduce_hint() },
+							{ value: 'system', label: m.motion_system() },
+							{ value: 'reduce', label: m.motion_reduce() },
 							{ value: 'full', label: m.motion_full(), hint: m.motion_full_hint() }
 						]}
 					/>
 				</FieldGrid>
 			</Panel>
 
-			<Panel title={m.sharing()} description={m.sharing_description({ instance })}>
+			<Panel title={m.sharing()}>
 				<FieldGrid>
 					<SelectField
 						bind:value={draft.default_document_visibility}
 						id="default-document-visibility"
 						label={m.new_documents_visibility()}
 						options={[
-							{
-								value: 'private',
-								label: m.visibility_private(),
-								hint: m.visibility_private_hint()
-							},
-							{
-								value: 'public',
-								label: m.visibility_public(),
-								hint: m.visibility_public_hint({ instance })
-							}
+							{ value: 'private', label: m.visibility_private() },
+							{ value: 'public', label: m.visibility_public() }
 						]}
 					/>
 					{#if publicSettings.data?.documents.download === 'owner_choice'}
 						<SwitchField
 							bind:checked={draft.default_document_downloadable}
 							id="default-document-downloadable"
-							label={m.downloadable()}
-							hint={m.new_documents_downloadable_hint()}
+							label={m.new_documents_downloadable()}
 						/>
 					{/if}
 					{#if publicSettings.data?.documents.identification === 'owner_choice'}
 						<SwitchField
 							bind:checked={draft.default_document_others_may_identify}
 							id="default-document-others-may-identify"
-							label={m.others_may_identify()}
-							hint={m.new_documents_others_may_identify_hint()}
+							label={m.new_documents_others_may_identify()}
 						/>
 					{/if}
 
@@ -270,7 +258,7 @@
 						id="default-shelf-visibility"
 						label={m.new_shelves_visibility()}
 						options={[
-							{ value: 'private', label: m.visibility_private(), hint: m.shelf_private_hint() },
+							{ value: 'private', label: m.visibility_private() },
 							{
 								value: 'public',
 								label: m.visibility_public(),
@@ -284,7 +272,6 @@
 							bind:value={draft.default_reading_visibility}
 							id="default-reading-visibility"
 							label={m.new_readings_visibility()}
-							description={m.new_readings_visibility_hint()}
 							options={[
 								{ value: 'private', label: m.reading_visibility_private_option() },
 								{ value: 'public', label: m.reading_visibility_public_option() }
@@ -296,7 +283,6 @@
 							bind:value={draft.default_annotation_visibility}
 							id="default-annotation-visibility"
 							label={m.new_annotations_visibility()}
-							description={m.new_annotations_visibility_hint()}
 							options={[
 								{ value: 'private', label: m.reading_visibility_private_option() },
 								{ value: 'public', label: m.annotation_visibility_public_option() }
@@ -314,11 +300,7 @@
 									label: m.visibility_private(),
 									hint: m.profile_private_hint({ instance })
 								},
-								{
-									value: 'public',
-									label: m.visibility_public(),
-									hint: m.visibility_public_hint({ instance })
-								}
+								{ value: 'public', label: m.visibility_public() }
 							]}
 						/>
 					{/if}
@@ -333,27 +315,25 @@
 							bind:value={draft.reader_fetch_ahead}
 							id="reader-fetch-ahead"
 							label={m.reader_fetch_ahead()}
-							hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
+							hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead })}
 							max={limit.fetch_ahead}
 						/>
 						<PagesField
 							bind:value={draft.reader_fetch_behind}
 							id="reader-fetch-behind"
 							label={m.reader_fetch_behind()}
-							hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
+							hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind })}
 							max={limit.fetch_behind}
 						/>
 						<SwitchField
 							bind:checked={draft.resume_abandoned_readings}
 							id="resume-abandoned-readings"
 							label={m.resume_abandoned()}
-							hint={m.resume_abandoned_hint()}
 						/>
 						<SwitchField
 							bind:checked={draft.new_collections_of_book}
 							id="new-collections-of-book"
 							label={m.new_collections_of_book()}
-							hint={m.new_collections_of_book_hint()}
 						/>
 					</FieldGrid>
 				</Panel>

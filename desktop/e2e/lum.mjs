@@ -79,10 +79,10 @@ export async function startServer() {
 
 	const account = { username: 'machado', password: 'memorias-postumas-1881' };
 	let token;
-	async function call(path, body) {
+	async function call(path, body, method = 'POST') {
 		const form = body instanceof FormData;
 		const response = await fetch(`${address}/api/v1/${path}`, {
-			method: 'POST',
+			method,
 			headers: {
 				...(form ? {} : { 'Content-Type': 'application/json' }),
 				...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -102,6 +102,8 @@ export async function startServer() {
 		address,
 		token,
 		profileId: profile.id,
+		changeProfile: (changes) =>
+			call(`users/me/reader-profiles/${profile.id}`, changes, 'PATCH'),
 		upload(name, type, content) {
 			const form = new FormData();
 			form.append('file', new File([content], name, { type }));

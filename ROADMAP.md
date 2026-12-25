@@ -408,7 +408,7 @@ The same object for each action in every theme, which changes only its material 
 
 - [x] The rules for objects in DESIGN.md (R113–R124).
 - [x] One mark on the page in every theme: ink under the letters in the first group's color and a line under it for each group more, with the theme changing only the ink's tone (R113).
-- [x] One bookmark in every theme, the plain one included: a ribbon whose page's ribbon hangs long in the right margin with its name near the tip, the others short tips at the book's head where they are in the book, followed by a click and removed by pulling the long one back up, with undo (R113, R114, R117).
+- [x] One bookmark in every theme, the plain one included: a ribbon that hangs in the margin of its own page alone, with its name near the tip, removed by pulling it back up, with undo (R113, R114, R117).
 - [x] One note in every theme: a sticky note with no point, stuck in the margin with its top at the passage's first line, beside a line drawn in the margin along the passage in the group's color; pointing at either brings out the other, and a note moved down names the start of its passage (R113, R120).
 - [x] Annotation case: a shallow tin in the reader's bar with the highlighter, eraser and note pad, and the groups' color pans with their names; a tool taken marks the text straight away, the pointer takes its shape, Esc puts it back, `e` opens the case (R113–R118).
 - [ ] Pencil and pen in the annotation case, between the highlighter and the eraser, once drawing by hand is built (R113).
@@ -417,8 +417,10 @@ The same object for each action in every theme, which changes only its material 
 - [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
 - [ ] Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113).
 - [x] Reader profile with type specimen cards showing the open book's text, and a printer's ruler for the line length, the values still typed by those who want to (R12, R13).
+- [x] The reader profile's typeface and colors chosen in dialogs, the colors on a sample that follows them as they change (R13, R111).
+- [x] The theme chosen from the top bar, beside light or dark, each shown by a small preview (R13, R111).
 - [ ] Uploads through an inbox tray, each file a sheet with its state written (R79, R97).
-- [x] Progress as the edges of the leaves at each side of the reader, the bookmarks' tips on the same scale (R70).
+- [x] Progress as the edges of the leaves at each side of the reader (R70).
 - [ ] Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94).
 
 ### MCP
@@ -461,7 +463,7 @@ The same object for each action in every theme, which changes only its material 
 - [x] Text size and line height, as profile settings.
 - [x] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
-- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
+- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in a panel of their own and saved on the server for every device.
 - [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.

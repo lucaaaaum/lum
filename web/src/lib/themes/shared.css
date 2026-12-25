@@ -52,11 +52,6 @@
 	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
 }
 
-/* A bookmark elsewhere is a short tip, and its notch is smaller. */
-[data-slot='bookmark'][data-tip] [data-ribbon] {
-	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
-}
-
 /* The bookmark's name is written on a slip of the page's paper, never on the bench (R109). */
 [data-slot='bookmark-name'] {
 	padding: 1px 6px;
@@ -251,7 +246,8 @@
 	filter: drop-shadow(0 0 1px var(--group));
 }
 
-[data-slot='margin-note'][data-pointed] {
+/* The paper lifts and the note keeps its place, or its lower edge would slip from under the pointer and back. */
+[data-slot='margin-note'][data-pointed] [data-slot='margin-note-paper'] {
 	translate: 0 -2px;
 }
 
@@ -445,7 +441,7 @@
 	translate: 0 -2px;
 }
 
-[data-slot='specimen']:has(input:focus-visible) {
+[data-slot='specimen']:has(button:focus-visible) {
 	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }

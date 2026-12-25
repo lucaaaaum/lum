@@ -1,0 +1,45 @@
+/**
+ * Moves a book between its shelf and its own screen (DESIGN.md R50, R95,
+ * R113): its cover alone is named while it moves, because WebKit draws every
+ * named element of a screen on its own, and a shelf of them takes longer than
+ * the whole movement.
+ */
+export function moveBook(documentId: string, change: () => Promise<void>): boolean {
+	const taken = coverOnScreen(documentId);
+	if (!taken) {
+		return false;
+	}
+	name(taken, documentId);
+	let placed: HTMLElement | undefined;
+	const transition = document.startViewTransition(async () => {
+		unname(taken);
+		await change();
+		placed = coverOnScreen(documentId);
+		name(placed, documentId);
+	});
+	const clear = () => {
+		unname(taken);
+		unname(placed);
+	};
+	transition.finished.then(clear, clear);
+	return true;
+}
+
+/** The first, since a book on several shelves shows more than once on their screen. */
+function coverOnScreen(documentId: string): HTMLElement | undefined {
+	const covers = document.querySelectorAll<HTMLElement>(
+		`[data-slot="cover"][data-book="${CSS.escape(documentId)}"]`
+	);
+	return [...covers].find((cover) => {
+		const { top, bottom } = cover.getBoundingClientRect();
+		return bottom > 0 && top < window.innerHeight;
+	});
+}
+
+function name(cover: HTMLElement | undefined, documentId: string) {
+	cover?.style.setProperty('view-transition-name', `cover-${documentId}`);
+}
+
+function unname(cover: HTMLElement | undefined) {
+	cover?.style.removeProperty('view-transition-name');
+}

@@ -22,6 +22,7 @@ export const actions = {
 	contents: { keys: 't', where: 'reader', label: () => m.reader_contents() },
 	annotations: { keys: 'a', where: 'reader', label: () => m.annotations() },
 	bookmark: { keys: 'b', where: 'reader', label: () => m.shortcut_bookmark() },
+	bookmarks: { keys: 'm', where: 'reader', label: () => m.bookmarks() },
 	profiles: { keys: 'p', where: 'reader', label: () => m.reader_settings() },
 	next_annotation: { keys: 'j', where: 'reader', label: () => m.shortcut_next_annotation() },
 	previous_annotation: {

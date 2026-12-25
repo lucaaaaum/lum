@@ -15,7 +15,8 @@
 	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
 	import StepperField from '#lib/components/stepper-field.svelte';
-	import TypefaceSpecimens from './typeface-specimens.svelte';
+	import TextSample from './text-sample.svelte';
+	import TypefaceField from './typeface-field.svelte';
 	import SwitchField from '#lib/components/switch-field.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -27,7 +28,6 @@
 	import FlowField from './flow-field.svelte';
 	import PaletteField from './palette-field.svelte';
 	import { loadTypeface } from './typefaces.js';
-	import { colorsOf, fontFamilyOf, textSizeOf } from './typography.js';
 
 	type Profile = components['schemas']['ProfileDto'];
 	type Changes = components['schemas']['UpdateReaderProfileRequestBody'];
@@ -56,21 +56,9 @@
 	]);
 
 	const popupFields = $derived([
-		{
-			setting: 'note_popups' as const,
-			label: m.reader_note_popups(),
-			hint: m.reader_note_popups_hint()
-		},
-		{
-			setting: 'link_popups' as const,
-			label: m.reader_link_popups(),
-			hint: m.reader_link_popups_hint()
-		},
-		{
-			setting: 'external_link_popups' as const,
-			label: m.reader_external_link_popups(),
-			hint: m.reader_external_link_popups_hint()
-		}
+		{ setting: 'note_popups' as const, label: m.reader_note_popups() },
+		{ setting: 'link_popups' as const, label: m.reader_link_popups() },
+		{ setting: 'external_link_popups' as const, label: m.reader_external_link_popups() }
 	]);
 
 	// What a new profile starts from, as SystemDefault in internal/domain/reader.
@@ -201,27 +189,6 @@
 			: []
 	);
 
-	const typefaceOptions = $derived([
-		{ value: 'serif' as const, label: m.reader_typeface_serif() },
-		{ value: 'sans_serif' as const, label: m.reader_typeface_sans_serif() },
-		{ value: 'literata' as const, label: 'Literata', hint: m.reader_typeface_literata_hint() },
-		{
-			value: 'atkinson_hyperlegible' as const,
-			label: 'Atkinson Hyperlegible',
-			hint: m.reader_typeface_atkinson_hint()
-		},
-		{
-			value: 'open_dyslexic' as const,
-			label: 'OpenDyslexic',
-			hint: m.reader_typeface_open_dyslexic_hint()
-		},
-		{
-			value: 'publisher' as const,
-			label: m.reader_typeface_publisher(),
-			hint: m.reader_typeface_publisher_hint()
-		}
-	]);
-
 	const alignOptions = $derived([
 		{ value: 'start' as const, label: m.reader_text_align_start() },
 		{
@@ -260,44 +227,19 @@
 			step: 4
 		}
 	]);
-
-	const sample = $derived(colorsOf(draft));
 </script>
 
 {#snippet restoreButton(setting: Setting)}
-	{#if profile}
-		{#if profile[setting].customized}
-			<Button
-				variant="link"
-				class="h-auto justify-self-start p-0"
-				disabled={save.isPending}
-				onclick={() => restore([setting])}
-			>
-				<SteadyLabel label={m.reader_restore_default()} />
-			</Button>
-		{:else}
-			<p class="text-sm text-muted-foreground">{m.reader_setting_not_customized()}</p>
-		{/if}
+	{#if profile?.[setting].customized}
+		<Button
+			variant="link"
+			class="h-auto justify-self-start p-0"
+			disabled={save.isPending}
+			onclick={() => restore([setting])}
+		>
+			<SteadyLabel label={m.reader_restore_default()} />
+		</Button>
 	{/if}
-{/snippet}
-
-{#snippet sampleText()}
-	<p
-		class="max-h-48 overflow-hidden rounded-lg border break-words"
-		style:color={sample.text}
-		style:background-color={sample.background}
-		style:font-family={fontFamilyOf(draft.typeface)}
-		style:font-size="{textSizeOf(draft.font_size)}rem"
-		style:line-height={draft.line_height}
-		style:letter-spacing="{draft.letter_spacing}em"
-		style:word-spacing="{draft.word_spacing}em"
-		style:text-align={draft.text_align}
-		style:hyphens={draft.hyphenation || draft.text_align === 'justify' ? 'auto' : 'manual'}
-		style:padding="1rem"
-		style:max-width="calc({draft.line_length}ch + 2rem)"
-	>
-		{m.reader_text_sample()}
-	</p>
 {/snippet}
 
 <!-- The simple level holds what R12 puts up front, the colors, the typeface
@@ -306,16 +248,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 {#snippet essentials(advanced: boolean)}
 	<div class="grid gap-2">
 		<Label for="profile-name">{m.reader_profile_name()}</Label>
-		<Input
-			id="profile-name"
-			bind:value={draft.name}
-			maxlength={100}
-			required
-			aria-describedby="profile-name-hint"
-		/>
-		<p id="profile-name-hint" class="text-sm text-muted-foreground">
-			{m.reader_profile_name_hint()}
-		</p>
+		<Input id="profile-name" bind:value={draft.name} maxlength={100} required />
 	</div>
 	<div class="grid gap-2">
 		<FlowField bind:value={draft.flow} name="profile-flow" />
@@ -324,12 +257,11 @@ level holds every setting, those included, so nothing is hidden there. -->
 	{#if advanced && draft.flow === 'paged'}
 		<div class="grid gap-2">
 			<ColumnsField bind:value={draft.column_count} name="profile-columns" typography={draft} />
-			{#if profile?.column_count.customized}{@render restoreButton('column_count')}{/if}
+			{@render restoreButton('column_count')}
 		</div>
 	{/if}
 	<fieldset class="grid gap-4">
 		<legend class="mb-1 text-sm font-medium">{m.reader_text()}</legend>
-		<p class="text-sm text-muted-foreground">{m.reader_text_hint()}</p>
 		<div class="flex flex-wrap gap-x-8 gap-y-4">
 			<div class="grid content-start gap-2">
 				<StepperField
@@ -340,7 +272,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 					min={1}
 					step={10}
 				/>
-				{#if profile?.font_size.customized}{@render restoreButton('font_size')}{/if}
+				{@render restoreButton('font_size')}
 			</div>
 			{#if advanced}
 				<div class="grid content-start gap-2">
@@ -351,28 +283,28 @@ level holds every setting, those included, so nothing is hidden there. -->
 						min={1}
 						step={0.1}
 					/>
-					{#if profile?.line_height.customized}{@render restoreButton('line_height')}{/if}
+					{@render restoreButton('line_height')}
 				</div>
 			{/if}
 		</div>
 		<div class="grid gap-2">
-			<TypefaceSpecimens
+			<TypefaceField
 				bind:value={draft.typeface}
 				id="profile-typeface-{advanced ? 'advanced' : 'simple'}"
-				options={typefaceOptions}
 			/>
-			{#if profile?.typeface.customized}{@render restoreButton('typeface')}{/if}
+			{@render restoreButton('typeface')}
 		</div>
 		<div class="grid gap-2">
 			<PaletteField
 				bind:value={draft.palette}
 				bind:text={draft.text_color}
 				bind:background={draft.background_color}
-				name="profile-palette"
+				typography={draft}
+				id="profile-palette-{advanced ? 'advanced' : 'simple'}"
 			/>
-			{#if profile?.palette.customized}{@render restoreButton('palette')}{/if}
+			{@render restoreButton('palette')}
 		</div>
-		{@render sampleText()}
+		<TextSample typography={draft} />
 	</fieldset>
 {/snippet}
 
@@ -406,7 +338,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 								min={0}
 								step={field.step}
 							/>
-							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
+							{@render restoreButton(field.setting)}
 						</div>
 					{/each}
 				</div>
@@ -438,7 +370,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 									aria-valuetext="{draft.line_length} {field.unit}"
 								/>
 							{/if}
-							{#if profile?.[field.setting].customized}{@render restoreButton(field.setting)}{/if}
+							{@render restoreButton(field.setting)}
 						</div>
 					{/each}
 				</div>
@@ -450,7 +382,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 					label={m.reader_text_align()}
 					options={alignOptions}
 				/>
-				{#if profile?.text_align.customized}{@render restoreButton('text_align')}{/if}
+				{@render restoreButton('text_align')}
 			</div>
 			{#if draft.text_align === 'start'}
 				<div class="grid gap-2">
@@ -458,19 +390,17 @@ level holds every setting, those included, so nothing is hidden there. -->
 						bind:checked={draft.hyphenation}
 						id="profile-hyphenation"
 						label={m.reader_hyphenation()}
-						hint={m.reader_hyphenation_hint()}
 					/>
-					{#if profile?.hyphenation.customized}{@render restoreButton('hyphenation')}{/if}
+					{@render restoreButton('hyphenation')}
 				</div>
 			{/if}
-			{@render sampleText()}
+			<TextSample typography={draft} />
 			{#if draft.flow === 'paged'}
 				<div class="grid gap-2">
 					<SelectField
 						bind:value={draft.wheel_paging}
 						id="profile-wheel-paging"
 						label={m.reader_wheel_paging()}
-						description={m.reader_wheel_paging_hint()}
 						options={wheelOptions}
 					/>
 					{@render restoreButton('wheel_paging')}
@@ -481,7 +411,6 @@ level holds every setting, those included, so nothing is hidden there. -->
 					bind:checked={draft.hide_interface}
 					id="profile-hide_interface"
 					label={m.reader_open_without_interface()}
-					hint={m.reader_open_without_interface_hint()}
 				/>
 				{@render restoreButton('hide_interface')}
 			</div>
@@ -492,7 +421,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 						bind:value={draft.fetch_ahead}
 						id="profile-fetch-ahead"
 						label={m.reader_fetch_ahead()}
-						hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead, instance })}
+						hint={m.reader_fetch_ahead_hint({ limit: limit.fetch_ahead })}
 						max={limit.fetch_ahead}
 					/>
 					{@render restoreButton('fetch_ahead')}
@@ -502,7 +431,7 @@ level holds every setting, those included, so nothing is hidden there. -->
 						bind:value={draft.fetch_behind}
 						id="profile-fetch-behind"
 						label={m.reader_fetch_behind()}
-						hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind, instance })}
+						hint={m.reader_fetch_behind_hint({ limit: limit.fetch_behind })}
 						max={limit.fetch_behind}
 					/>
 					{@render restoreButton('fetch_behind')}
@@ -516,7 +445,6 @@ level holds every setting, those included, so nothing is hidden there. -->
 							bind:checked={draft[field.setting]}
 							id="profile-{field.setting}"
 							label={field.label}
-							hint={field.hint}
 						/>
 						{@render restoreButton(field.setting)}
 					</div>
@@ -529,7 +457,6 @@ level holds every setting, those included, so nothing is hidden there. -->
 						bind:checked={draft.announce_pages}
 						id="profile-announce_pages"
 						label={m.reader_announce_pages()}
-						hint={m.reader_announce_pages_hint()}
 					/>
 					{@render restoreButton('announce_pages')}
 				</div>

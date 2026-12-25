@@ -72,6 +72,13 @@
 :root:not([data-book-view='front']) {
 	[data-slot='book-body'] {
 		--depth: calc(var(--thickness) * 100cqi);
+		/*
+		 * Each line is several leaves, and fades into the next: seen this far
+		 * aslant, lines thinner than a pixel of the screen turn into stripes
+		 * that run across the book. Both faces count them from the front cover,
+		 * so they meet at the corner.
+		 */
+		--book-leaves: var(--book-paper) 0, var(--book-paper-line) 4px, var(--book-paper) 8px;
 		transform-style: preserve-3d;
 		transform-origin: 50% 100%;
 		transform: translateX(calc(var(--depth) * var(--book-shift, 0))) var(--book-turn);
@@ -112,7 +119,7 @@
 		transform: translateZ(-1.5px) rotateY(90deg);
 		background:
 			linear-gradient(90deg, rgb(0 0 0 / 0.27), transparent 12% 88%, rgb(0 0 0 / 0.2)),
-			repeating-linear-gradient(90deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+			repeating-linear-gradient(90deg, var(--book-leaves));
 	}
 }
 
@@ -126,7 +133,7 @@
 		transform: translateZ(-1.5px) rotateX(-90deg);
 		background:
 			linear-gradient(0deg, rgb(0 0 0 / 0.2), transparent 14%),
-			repeating-linear-gradient(0deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+			repeating-linear-gradient(180deg, var(--book-leaves));
 	}
 
 	[data-slot='book-shadow'] {

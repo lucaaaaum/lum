@@ -11,6 +11,7 @@
 	import { onDestroy, tick } from 'svelte';
 	import {
 		BookOpenCheck,
+		BookMarked,
 		Bookmark,
 		Check,
 		ChevronLeft,
@@ -35,7 +36,6 @@
 	import {
 		coverQuery,
 		documentQuery,
-		annotationsQuery,
 		meQuery,
 		mySettingsQuery,
 		othersAnnotationsInQuery,
@@ -236,11 +236,6 @@
 	const othersNearby = createQuery(() =>
 		othersAnnotationsInQuery(documentId, unitIds, showsOthers)
 	);
-	// The user's bookmarks of the whole book, each a ribbon at the book's head:
-	// as many as a head holds, never every one (DESIGN.md R113).
-	const bookmarksOfBook = createQuery(() =>
-		annotationsQuery(documentId, { owner: 'me', motivation: 'bookmarking' }, 0, 50)
-	);
 	const annotations = $derived([
 		...(ownAnnotations.data ?? []),
 		...(showsOthers ? (othersNearby.data ?? []) : [])
@@ -253,6 +248,7 @@
 	let annotationCase: AnnotationCase | undefined = $state();
 	$effect(() => reader?.holdTool(tool));
 	let annotationsOpen = $state(false);
+	let bookmarksOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
 	let groupTabbed = $state(true);
 	let groupTabs = $state(0);
@@ -409,7 +405,18 @@
 			text: target.exact
 		});
 		annotationsOpen = false;
+		bookmarksOpen = false;
 	}
+
+	const list = $derived(
+		book && {
+			book,
+			userId: me.data?.id,
+			shareable: annotationsShareable,
+			instance,
+			onopen: openAnnotation
+		}
+	);
 
 	const toggleBookmark = createMutation(() => ({
 		mutationFn: async () => {
@@ -664,7 +671,7 @@
 	// A panel opened by its key while the interface is hidden brings it back,
 	// so focus has the panel's button to return to.
 	$effect(() => {
-		if (contentsOpen || annotationsOpen || settingsOpen) {
+		if (contentsOpen || annotationsOpen || bookmarksOpen || settingsOpen) {
 			bare = false;
 		}
 	});
@@ -836,6 +843,7 @@
 	$effect(() => shortcut('previous_chapter', () => chapter(-1)));
 	$effect(() => shortcut('contents', () => (contentsOpen = true)));
 	$effect(() => shortcut('annotations', () => (annotationsOpen = true)));
+	$effect(() => shortcut('bookmarks', () => (bookmarksOpen = true)));
 	$effect(() => shortcut('profiles', () => profile && (settingsOpen = true)));
 	$effect(() =>
 		shortcut('bookmark', () => {
@@ -848,7 +856,12 @@
 	function pressed(event: KeyboardEvent) {
 		// A key handed on by the book's frame comes from the window itself.
 		const target = event.target instanceof Element ? event.target : null;
-		if (contentsOpen || annotationsOpen || target?.closest('input, textarea, [role="dialog"]')) {
+		if (
+			contentsOpen ||
+			annotationsOpen ||
+			bookmarksOpen ||
+			target?.closest('input, textarea, [role="dialog"]')
+		) {
 			return;
 		}
 		if (event.key === 'Escape' && !focus && annotationCase?.putBack()) {
@@ -932,7 +945,7 @@
 	{/if}
 	<header
 		data-slot="reader-bar"
-		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 sm:px-4"
+		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 max-sm:gap-0 max-sm:px-1 sm:px-4"
 		hidden={bare}
 	>
 		<Button
@@ -971,6 +984,40 @@
 			{/snippet}
 		</ShortcutTooltip>
 
+		<Sheet.Root bind:open={bookmarksOpen}>
+			<ShortcutTooltip action="bookmarks" label={m.bookmarks()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon-sm"
+								aria-label={m.bookmarks()}
+								aria-keyshortcuts={ariaKeys('bookmarks')}
+							>
+								<BookMarked />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
+				{/snippet}
+			</ShortcutTooltip>
+			<Sheet.Content side="left" class="overflow-y-auto data-[side=left]:sm:max-w-md">
+				<Sheet.Header>
+					<Sheet.Title>{m.bookmarks()}</Sheet.Title>
+				</Sheet.Header>
+				{#if list}
+					<div class="px-4 pb-4 text-sm">
+						<AnnotationList
+							{...list}
+							filters={{ owner: 'me', motivation: 'bookmarking' }}
+							empty={m.bookmarks_empty()}
+						/>
+					</div>
+				{/if}
+			</Sheet.Content>
+		</Sheet.Root>
+
 		<Sheet.Root bind:open={annotationsOpen}>
 			<ShortcutTooltip action="annotations" label={m.annotations()}>
 				{#snippet trigger(hint)}
@@ -993,20 +1040,12 @@
 				<Sheet.Header>
 					<Sheet.Title>{m.annotations()}</Sheet.Title>
 				</Sheet.Header>
-				{#if book}
-					{@const list = {
-						book,
-						userId: me.data?.id,
-						shareable: annotationsShareable,
-						instance,
-						onopen: openAnnotation
-					}}
+				{#if list}
 					<Tabs.Root bind:value={annotationsTab} class="px-4 pb-4 text-sm">
 						<Tabs.List class="w-full">
 							<Tabs.Trigger value="highlights" class="px-1">
 								{m.annotations_highlights()}
 							</Tabs.Trigger>
-							<Tabs.Trigger value="bookmarks" class="px-1">{m.bookmarks()}</Tabs.Trigger>
 							<Tabs.Trigger value="collections" class="px-1">{m.collections_short()}</Tabs.Trigger>
 							{#if annotationsShareable}
 								<Tabs.Trigger value="others" class="px-1">{m.annotations_others()}</Tabs.Trigger>
@@ -1048,13 +1087,6 @@
 									/>
 								</div>
 							</div>
-						</Tabs.Content>
-						<Tabs.Content value="bookmarks" class="pt-3">
-							<AnnotationList
-								{...list}
-								filters={{ owner: 'me', motivation: 'bookmarking' }}
-								empty={m.bookmarks_empty()}
-							/>
 						</Tabs.Content>
 						<Tabs.Content value="collections" class="grid gap-6 pt-3">
 							<BookCollections
@@ -1251,9 +1283,7 @@
 				onannotations={openAnnotations}
 				onreach={reachedAnnotation}
 				onbookmarks={(shown) => (bookmarksShown = shown)}
-				bookmarksOfBook={bookmarksOfBook.data?.items ?? []}
 				{progress}
-				onbookmarkopen={openAnnotation}
 				onbookmarkremove={removeBookmarks}
 				onadjust={saveAdjusted}
 				onadjusting={(dragging) => (draggingEnd = dragging)}

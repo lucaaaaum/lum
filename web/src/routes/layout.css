@@ -18,6 +18,7 @@
 @import '../lib/themes/desk.css';
 @import '../lib/themes/cabinet.css';
 @import '../lib/themes/shared.css';
+@import '../lib/themes/preview.css';
 
 @custom-variant short (@media (height < 24rem));
 @custom-variant dark (&:is(.dark *));
@@ -28,7 +29,8 @@ a user who chose otherwise. */
 @custom-variant motion-safe (&:where([data-motion='full'], [data-motion='full'] *));
 @custom-variant opaque (@media (prefers-reduced-transparency: reduce));
 
-:root {
+:root,
+.theme-preview {
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
@@ -558,10 +560,9 @@ html {
 	}
 }
 
-/* Only the book taken off its shelf moves; the rest of the screen changes at once (R53, R113). */
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation: none;
+/* Only the book taken off its shelf moves; the rest of the screen changes at once, and is never drawn twice for it (R43, R53, R113). */
+:root {
+	view-transition-name: none;
 }
 
 /* A cover on one of the two screens alone has nowhere to move to. */
@@ -571,4 +572,49 @@ html {
 
 ::view-transition-new(*):only-child {
 	animation: none;
+}
+
+/* A color's slider shows on its track what each place of it gives. */
+[data-slot='color-slider'] {
+	width: 100%;
+	height: 1.5rem;
+	border-radius: 999px;
+	border: 1px solid var(--input);
+	background: var(--track);
+	appearance: none;
+	forced-color-adjust: none;
+	cursor: pointer;
+}
+
+[data-slot='color-slider']::-webkit-slider-thumb {
+	width: 1.375rem;
+	height: 1.375rem;
+	border: 3px solid white;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow:
+		0 0 0 1px black,
+		inset 0 0 0 1px black;
+	appearance: none;
+}
+
+[data-slot='color-slider']::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 1.375rem;
+	height: 1.375rem;
+	border: 3px solid white;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow:
+		0 0 0 1px black,
+		inset 0 0 0 1px black;
+}
+
+/*
+ * A blur behind a whole screen is redrawn with every frame, which WebKit does
+ * too slowly for a large window (R43); the shade alone sets the dialog apart.
+ */
+[data-slot='dialog-overlay'],
+[data-slot='sheet-overlay'] {
+	backdrop-filter: none;
 }
