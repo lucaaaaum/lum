@@ -540,11 +540,23 @@ test.describe('the books on the shelf', () => {
 		await expect(page.locator('[data-slot="book-front"]').first()).toHaveCSS('transform', 'none');
 	});
 
-	test('open into their page from any angle', async ({ page }) => {
+	test('open into their page whole, from any angle', async ({ page }) => {
 		await see(page, 'above_turned');
 		await page.goto('/documents');
+		// Firefox crashes when what moves lies inside a turned book, and the tests run on Chromium.
+		await page.evaluate(() => {
+			const start = document.startViewTransition.bind(document);
+			document.startViewTransition = ((update: () => Promise<void>) => {
+				const moving = [...document.querySelectorAll<HTMLElement>('[data-slot]')].filter(
+					(element) => element.style.viewTransitionName
+				);
+				document.documentElement.dataset.moving = moving.map(({ dataset }) => dataset.slot).join();
+				return start(update);
+			}) as typeof document.startViewTransition;
+		});
 		await page.locator(`a[data-document="${created().documentId}"]`).click();
 		await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('data-moving', 'standing-book');
 	});
 });
 
