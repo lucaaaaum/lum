@@ -29,7 +29,7 @@
 	}));
 </script>
 
-<Panel title={m.reader_profiles()} description={m.reader_profiles_description()}>
+<Panel title={m.reader_profiles()}>
 	{#if profiles.error}
 		<Alert.Root variant="destructive">
 			<Alert.Description>{describe(profiles.error, instance)}</Alert.Description>

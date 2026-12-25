@@ -4,7 +4,7 @@
  * are catalog cards (DESIGN.md R24, R28, R29). The values are this theme's
  * own; the design rules hold none.
  */
-:root[data-theme='desk'] {
+:is(:root, .theme-preview)[data-theme='desk'] {
 	/* The folder, where every screen's content lies. */
 	--background: #ebe0bf;
 	--foreground: #2f2b22;
@@ -56,7 +56,7 @@
 	--spine: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.14) 70%, rgb(0 0 0 / 0.1));
 }
 
-:root[data-theme='desk'].dark {
+:is(:root, .theme-preview)[data-theme='desk'].dark {
 	--background: #3a372f;
 	--foreground: #ece6d6;
 	--card: #2a2925;
@@ -372,7 +372,7 @@
 	display: none;
 }
 
-[data-theme='desk'] [data-slot='bookmark']:not([data-tip]) [data-tag]::before {
+[data-theme='desk'] [data-slot='bookmark'] [data-tag]::before {
 	content: '';
 	position: absolute;
 	top: 0;
@@ -391,12 +391,6 @@
 	border-radius: 4px 4px 0 0;
 	background: var(--card-stock);
 	box-shadow: var(--elevation-1);
-}
-
-/* At the head, a bookmark elsewhere shows only the top of its card, the string tucked in. */
-[data-theme='desk'] [data-slot='bookmark'][data-tip] [data-card] {
-	height: 100%;
-	border-radius: 0 0 3px 3px;
 }
 
 [data-theme='desk'] [data-slot='bookmark'] [data-hole] {

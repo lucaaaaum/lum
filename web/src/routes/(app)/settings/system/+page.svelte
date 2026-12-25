@@ -180,11 +180,7 @@
 						maxlength={100}
 						required
 						disabled={current.instance.name.locked}
-						aria-describedby="instance-name-hint"
 					/>
-					<p id="instance-name-hint" class="text-sm text-muted-foreground">
-						<SteadyText text={m.instance_name_hint()} />
-					</p>
 					{@render lockedNote(current.instance.name.locked)}
 				</div>
 			</Panel>
@@ -230,7 +226,7 @@
 				</FieldGrid>
 			</Panel>
 
-			<Panel title={m.sharing()} description={m.instance_sharing_description()}>
+			<Panel title={m.sharing()}>
 				<FieldGrid>
 					<div class="grid gap-2">
 						<SelectField
@@ -356,7 +352,7 @@
 				</FieldGrid>
 			</Panel>
 
-			<Panel title={m.library()} description={m.library_description()}>
+			<Panel title={m.library()}>
 				<FieldGrid>
 					<div class="grid gap-2">
 						<SelectField
@@ -400,7 +396,7 @@
 				</FieldGrid>
 			</Panel>
 
-			<Panel title={m.metadata_sources()} description={m.metadata_sources_description()}>
+			<Panel title={m.metadata_sources()}>
 				<FieldGrid>
 					{#each sources as source (source.value)}
 						<SwitchField
@@ -415,7 +411,7 @@
 				{@render lockedNote(current.metadata.sources.locked)}
 			</Panel>
 
-			<Panel title={m.agent_sources()} description={m.agent_sources_description()}>
+			<Panel title={m.agent_sources()}>
 				<FieldGrid>
 					{#each agentSources as source (source.value)}
 						<SwitchField
@@ -430,7 +426,7 @@
 				{@render lockedNote(current.metadata.agent_sources.locked)}
 			</Panel>
 
-			<Panel title={m.reader_limits()} description={m.reader_limits_description()}>
+			<Panel title={m.reader_limits()}>
 				<FieldGrid>
 					<div class="grid gap-2">
 						<PagesField

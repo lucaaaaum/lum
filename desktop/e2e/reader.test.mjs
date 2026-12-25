@@ -51,6 +51,23 @@ test('reads an EPUB and turns to its next chapter', async () => {
 	await until('the second chapter', async () => (await heading()).startsWith('II.'));
 });
 
+test('turns the pages of a chapter with the wheel, forth and back', async () => {
+	// Letters this large spread the chapter over several pages.
+	await server.changeProfile({ flow: 'paged', column_count: 1, font_size: 300 });
+	await window.go(`${server.address}/documents/${documents.epub.id}/read?unit=c1&at=0`);
+	await until('the first chapter', async () => (await heading()).startsWith('I.'));
+	const place = () => window.run(`return Number(new URLSearchParams(location.search).get('at'))`);
+	const turned = async (delta) => {
+		const from = await place();
+		await window.turnWheel(400, 400, delta);
+		await until('the next page', async () => Math.sign((await place()) - from) === Math.sign(delta));
+	};
+	for (const delta of [120, 120, -120, 120, -120, -120]) {
+		await turned(delta);
+	}
+	await server.changeProfile({ restore: ['flow', 'column_count', 'font_size'] });
+});
+
 /** What the frame holds, to tell a page never drawn from one drawn blank. */
 const drawing = () =>
 	inBook(`

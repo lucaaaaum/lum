@@ -13,7 +13,7 @@
 		UserPlus
 	} from '@lucide/svelte';
 	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
-	import ColorSchemeMenu from '#lib/components/color-scheme-menu.svelte';
+	import AppearanceMenu from '#lib/components/appearance-menu.svelte';
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -164,7 +164,7 @@
 						{/if}
 					{/each}
 				</nav>
-				<ColorSchemeMenu />
+				<AppearanceMenu />
 				<ShortcutTooltip action="help" label={m.shortcuts()}>
 					{#snippet trigger(hint)}
 						<Button

@@ -20,6 +20,7 @@
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { placesOf } from './note-places.js';
 
 	let {
 		side,
@@ -52,7 +53,8 @@
 	const widest = 288;
 	const iconSize = 24;
 
-	const heights = $state<Record<string, number>>({});
+	/** What each note's paper takes, whole, and the line in it that names its passage. */
+	const measures = $state<Record<string, { height: number; reference: number }>>({});
 	/** The note pointed at or focused here, whose passage and line stand out. */
 	let held = $state<string | null>(null);
 	/**
@@ -93,25 +95,38 @@
 		Math.max(48, Math.min(height * 0.6, height / Math.max(notes.length, 1) - gap))
 	);
 
-	// Each note sits beside its passage unless the one above needs the place:
-	// it then moves down, and the last ones move back up to stay on screen.
-	const tops = $derived.by(() => {
-		const sizes = ordered.map(({ annotation }) =>
-			roomy ? Math.min(heights[annotation.id] ?? 0, tallest) : iconSize
-		);
-		const tops: number[] = [];
-		let next = gap;
-		ordered.forEach((note, i) => {
-			tops[i] = Math.max(note.top, next);
-			next = tops[i] + sizes[i] + gap;
-		});
-		let limit = height - gap;
-		for (let i = tops.length - 1; i >= 0; i--) {
-			tops[i] = Math.max(gap, Math.min(tops[i], limit - sizes[i]));
-			limit = tops[i] - gap;
-		}
-		return tops;
-	});
+	const places = $derived(
+		placesOf(
+			ordered.map(({ annotation, top }) => ({
+				passage: top,
+				...(roomy
+					? (measures[annotation.id] ?? { height: 0, reference: 0 })
+					: { height: iconSize, reference: 0 })
+			})),
+			height,
+			tallest
+		)
+	);
+
+	// Both heights are read at once, so the line that names a passage is never
+	// counted as part of the note it comes and goes from.
+	function measured(id: string) {
+		return (paper: HTMLElement) => {
+			const observer = new ResizeObserver(() => {
+				const line = paper.querySelector<HTMLElement>('[data-slot="margin-note-about"]');
+				const borders = paper.offsetHeight - paper.clientHeight;
+				const shown = line
+					? line.offsetHeight + parseFloat(getComputedStyle(line).marginBottom)
+					: 0;
+				measures[id] = {
+					height: paper.scrollHeight + borders - shown,
+					reference: shown || (measures[id]?.reference ?? 0)
+				};
+			});
+			observer.observe(paper);
+			return () => observer.disconnect();
+		};
+	}
 
 	// A note is named by the start of its passage, so a screen reader moving
 	// through the notes, in the order of their passages, can tell them apart.
@@ -156,18 +171,18 @@
 			data-pointed={lit || undefined}
 			class="absolute"
 			style:left="{noteLeft}px"
-			style:top="{tops[i]}px"
+			style:top="{places[i].top}px"
 			style:width="{noteWidth}px"
 			style:--group={ink}
 			aria-label={m.annotation_note_on({ passage })}
 			onpointerenter={() => hold(annotation.id)}
 			onpointerleave={() => hold(null)}
-			bind:offsetHeight={heights[annotation.id]}
 		>
 			<div
 				data-slot="margin-note-paper"
 				class="overflow-y-auto rounded-md border border-current/15 bg-(--reader-panel) px-3 py-2 text-sm text-(--reader-text) shadow-sm"
 				style:max-height="{tallest}px"
+				{@attach measured(annotation.id)}
 			>
 				{#if own}
 					<button
@@ -195,7 +210,7 @@
 						{group.name}
 					</p>
 				{/if}
-				{#if tops[i] > top + 4}
+				{#if places[i].moved}
 					<!-- Moved down below another note: it names the start of its passage, as one writes the reference on a slip. -->
 					<p data-slot="margin-note-about" class="mb-1 text-xs text-current/70 italic">
 						{m.annotation_note_about({ passage })}
@@ -213,7 +228,7 @@
 			]}
 			style:border-color={annotation.collections?.[0]?.color}
 			style:left="{iconLeft}px"
-			style:top="{tops[i]}px"
+			style:top="{places[i].top}px"
 			style:width="{iconSize}px"
 			style:height="{iconSize}px"
 			aria-label={own

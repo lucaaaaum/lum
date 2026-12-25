@@ -40,11 +40,14 @@ export const display = $state<{
 	theme: Theme;
 	colorScheme: ColorScheme;
 	bookView: BookView;
+	/** Whether the screen is drawn dark now, whichever way it was chosen. */
+	dark: boolean;
 }>({
 	motion: 'system',
 	theme: rememberedTheme(),
 	colorScheme: rememberedScheme(),
-	bookView: rememberedBookView()
+	bookView: rememberedBookView(),
+	dark: false
 });
 
 /** Draws the interface in the account's theme, now and on the next load. */
@@ -87,6 +90,7 @@ export function followDisplay(): () => void {
 		root.dataset.theme = display.theme;
 		root.dataset.bookView = display.bookView;
 		const isDark = display.colorScheme === 'dark' || (display.colorScheme === 'system' && dark());
+		display.dark = isDark;
 		root.classList.toggle('dark', isDark);
 		root.style.colorScheme = isDark ? 'dark' : 'light';
 	};

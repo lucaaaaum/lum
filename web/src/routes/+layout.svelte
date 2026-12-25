@@ -5,6 +5,7 @@
 	import { Tooltip } from 'bits-ui';
 	import { documentQuery, queryClient } from '#lib/api/queries.js';
 	import favicon from '#lib/assets/favicon.svg';
+	import { moveBook } from '#lib/book-transition.js';
 	import LiveRegions from '#lib/components/live-regions.svelte';
 	import SkipLink from '#lib/components/skip-link.svelte';
 	import { followDisplay } from '#lib/display.svelte.js';
@@ -32,7 +33,7 @@
 
 	// A book taken off its shelf leaves its place empty, and goes back to the
 	// same place (DESIGN.md R50, R95, R113): its cover moves between the shelf
-	// and its own screen, which share the cover's name. Reduced motion skips it,
+	// and its own screen. Reduced motion skips it,
 	// and so does a book lum takes long to answer about, whose screen would have
 	// no cover for the one on the shelf to become.
 	const longestWait = 300;
@@ -49,18 +50,23 @@
 		) {
 			return;
 		}
-		if (navigation.to?.route.id === book && !(await known(navigation.to.params?.document_id))) {
+		const opened = navigation.to?.route.id === book;
+		const documentId = (opened ? navigation.to : navigation.from)?.params?.document_id ?? '';
+		if (opened && !(await known(documentId))) {
 			return;
 		}
 		return new Promise<void>((resolve) => {
-			globalThis.document.startViewTransition(async () => {
+			const moves = moveBook(documentId, async () => {
 				resolve();
 				await navigation.complete;
 			});
+			if (!moves) {
+				resolve();
+			}
 		});
 	});
 
-	function known(documentId = ''): Promise<boolean> {
+	function known(documentId: string): Promise<boolean> {
 		return Promise.race([
 			queryClient.ensureQueryData(documentQuery(documentId)).then(
 				() => true,

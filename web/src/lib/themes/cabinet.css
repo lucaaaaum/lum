@@ -9,7 +9,7 @@
  * so one image serves both palettes and costs what a color does (R43). The
  * values are this theme's own; the design rules hold none.
  */
-:root[data-theme='cabinet'] {
+:is(:root, .theme-preview)[data-theme='cabinet'] {
 	/* The case: oak, finished in satin varnish. */
 	--wood: #c4a57c;
 	--wood-grain: url('./cabinet/oak.webp');
@@ -75,7 +75,7 @@
 }
 
 /* Night: the same room under a lamp, in walnut, and not a black room. */
-:root[data-theme='cabinet'].dark {
+:is(:root, .theme-preview)[data-theme='cabinet'].dark {
 	--wood: #3b291d;
 	--wood-grain: url('./cabinet/walnut.webp');
 	--shelf: #4a3425;

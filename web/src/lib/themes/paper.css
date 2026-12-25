@@ -4,7 +4,7 @@
  * floats over the page (DESIGN.md R24, R32–R38). The values are this theme's
  * own; the design rules hold none.
  */
-:root[data-theme='paper'] {
+:is(:root, .theme-preview)[data-theme='paper'] {
 	--background: #ebe9e4;
 	--foreground: #24221f;
 	--card: #fbfaf7;
@@ -58,7 +58,7 @@
 	--key-depth: 1px;
 }
 
-:root[data-theme='paper'].dark {
+:is(:root, .theme-preview)[data-theme='paper'].dark {
 	--background: #1b1c1e;
 	--foreground: #e6e4df;
 	--card: #26272a;
@@ -120,7 +120,6 @@
 	border: 1px solid var(--glass-edge);
 	border-radius: calc(var(--radius) + 0.25rem);
 	background: var(--glass);
-	backdrop-filter: blur(18px) saturate(1.2);
 	box-shadow: var(--elevation-2);
 }
 

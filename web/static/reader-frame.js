@@ -64,6 +64,9 @@
 			case 'go':
 				go(message.direction);
 				break;
+			case 'wheel':
+				rollFromBench(message);
+				break;
 			case 'locate':
 				goToTarget(message.target);
 				break;
@@ -1110,48 +1113,81 @@
 			if (event.ctrlKey) {
 				return;
 			}
+			const movement = movementOf(event);
 			if (flow === 'scrolled') {
-				crossEdge(event);
-				return;
-			}
-			if (wheelPaging === 'off') {
+				crossEdge(movement);
 				return;
 			}
 			event.preventDefault();
-			const delta = wheelDelta(event);
-			if (!delta) {
-				return;
-			}
-			const forward = delta > 0;
-			if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
-				wheelSum = { forward, pixels: 0, at: -Infinity };
-				go(forward ? 'next' : 'previous');
-				return;
-			}
-			if (event.timeStamp - wheelSum.at > WHEEL_IDLE || wheelSum.forward !== forward) {
-				wheelSum = { forward, pixels: 0, at: event.timeStamp };
-			}
-			wheelSum.pixels += Math.abs(delta);
-			wheelSum.at = event.timeStamp;
-			if (wheelSum.pixels > WHEEL_THRESHOLD) {
-				wheelSum.pixels = 0;
-				go(forward ? 'next' : 'previous');
-			}
+			turnByWheel(movement);
 		},
 		{ passive: false }
 	);
 
 	/**
-	 * A wheel event's movement along its main axis, positive forward.
+	 * @typedef {{inPixels: boolean, deltaX: number, deltaY: number}} WheelMovement
+	 * Firefox answers in pixels once the deltas are read, so the unit is read first.
+	 * @param {WheelEvent} event
+	 * @returns {WheelMovement}
+	 */
+	function movementOf(event) {
+		const inPixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+		return { inPixels, deltaX: event.deltaX, deltaY: event.deltaY };
+	}
+
+	/**
+	 * The wheel rolled on the bench around the book, which reads as on the page.
+	 * @param {WheelMovement} movement
+	 */
+	function rollFromBench(movement) {
+		if (!shown) {
+			return;
+		}
+		if (flow === 'paged') {
+			turnByWheel(movement);
+			return;
+		}
+		crossEdge(movement);
+		scroller().scrollBy({ top: movement.deltaY * (movement.inPixels ? 1 : LINE_SCROLLED) });
+	}
+
+	const LINE_SCROLLED = 40;
+
+	/** @param {WheelMovement} movement */
+	function turnByWheel(movement) {
+		const delta = wheelPaging === 'off' ? 0 : wheelDelta(movement);
+		if (!delta) {
+			return;
+		}
+		const forward = delta > 0;
+		if (!movement.inPixels) {
+			wheelSum = { forward, pixels: 0, at: -Infinity };
+			go(forward ? 'next' : 'previous');
+			return;
+		}
+		const now = performance.now();
+		if (now - wheelSum.at > WHEEL_IDLE || wheelSum.forward !== forward) {
+			wheelSum = { forward, pixels: 0, at: now };
+		}
+		wheelSum.pixels += Math.abs(delta);
+		wheelSum.at = now;
+		if (wheelSum.pixels > WHEEL_THRESHOLD) {
+			wheelSum.pixels = 0;
+			go(forward ? 'next' : 'previous');
+		}
+	}
+
+	/**
+	 * A wheel's movement along its main axis, positive forward.
 	 * Sideways, as a touchpad swipes, right is always forward; down is,
 	 * unless the reader turned the wheel around.
-	 * @param {WheelEvent} event
+	 * @param {WheelMovement} movement
 	 */
-	function wheelDelta(event) {
-		if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-			return event.deltaX;
+	function wheelDelta({ deltaX, deltaY }) {
+		if (Math.abs(deltaX) > Math.abs(deltaY)) {
+			return deltaX;
 		}
-		return wheelPaging === 'backward' ? -event.deltaY : event.deltaY;
+		return wheelPaging === 'backward' ? -deltaY : deltaY;
 	}
 
 	// After calibre's flow mode: rolling past the end of a unit opens the
@@ -1173,18 +1209,19 @@
 		}
 	}
 
-	/** @param {WheelEvent} event */
-	function crossEdge(event) {
-		if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+	/** @param {WheelMovement} movement */
+	function crossEdge({ deltaX, deltaY }) {
+		if (Math.abs(deltaY) <= Math.abs(deltaX)) {
 			return;
 		}
-		const direction = event.deltaY > 0 ? 'next' : 'previous';
+		const now = performance.now();
+		const direction = deltaY > 0 ? 'next' : 'previous';
 		if (!atScrollEdge(direction)) {
 			return;
 		}
 		if (restingAt?.direction !== direction) {
-			restingAt = { direction, since: event.timeStamp };
-		} else if (event.timeStamp - restingAt.since >= EDGE_DELAY) {
+			restingAt = { direction, since: now };
+		} else if (now - restingAt.since >= EDGE_DELAY) {
 			restingAt = null;
 			post({ type: 'edge', direction });
 		}

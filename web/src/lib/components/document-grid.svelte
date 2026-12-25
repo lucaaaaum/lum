@@ -5,6 +5,7 @@
 	import { roving } from '#lib/roving.js';
 	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
 	import { Lock } from '@lucide/svelte';
+	import { documentQuery, queryClient } from '#lib/api/queries.js';
 	import StandingBook from '#lib/components/standing-book.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -59,15 +60,12 @@
 				<StandingBook {document}>
 					<div class="absolute top-1.5 right-1.5 flex items-center gap-1">
 						{#if document.visibility === 'private'}
-							<span class="rounded-full bg-background/80 p-1 backdrop-blur-sm opaque:bg-background">
+							<span class="rounded-full bg-background/90 p-1 opaque:bg-background">
 								<Lock class="size-3" aria-label={m.visibility_private()} />
 							</span>
 						{/if}
 						{#if !document.readable}
-							<Badge
-								variant="secondary"
-								class="bg-background/80 backdrop-blur-sm opaque:bg-background"
-							>
+							<Badge variant="secondary" class="bg-background/90 opaque:bg-background">
 								{formatOf(document)}
 							</Badge>
 						{/if}
@@ -81,6 +79,7 @@
 					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
 					data-document={document.id}
 					data-slot="document-title"
+					onpointerdown={() => queryClient.prefetchQuery(documentQuery(document.id))}
 					aria-keyshortcuts={ariaKeys('read')}
 					class="line-clamp-2 min-h-[2lh] rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
 				>

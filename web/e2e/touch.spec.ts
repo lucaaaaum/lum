@@ -30,13 +30,10 @@ test.describe('on a touch screen', () => {
 	}
 
 	test('a radio button stays small and answers in the area around it @touch', async ({ page }) => {
-		await page.goto('/documents');
-		await page
-			.getByRole('banner')
-			.getByRole('button', { name: /light|dark|device/i })
-			.click();
+		await page.goto('/shelves');
+		await page.getByRole('main').getByRole('button').first().click();
 		const radios = page.getByRole('radio');
-		await expect(radios).toHaveCount(3);
+		await expect(radios.first()).toBeVisible();
 		const sizes = await radios.evaluateAll((elements) =>
 			elements.map((element) => {
 				const area = getComputedStyle(element, '::after');
