@@ -531,6 +531,33 @@ test.describe('the books on the shelf', () => {
 		});
 	}
 
+	test('shut on the way to their own screen', async ({ page }) => {
+		await see(page, 'above_turned');
+		await page.goto('/documents');
+		const link = page.locator(`a[data-document="${created().documentId}"]`);
+		await link.hover();
+		const front = page.locator('[data-slot="book-front"]', {
+			has: page.locator(`[data-book="${created().documentId}"]`)
+		});
+		await expect(front).not.toHaveCSS('transform', 'none');
+		await page.evaluate(() => {
+			const start = document.startViewTransition.bind(document);
+			document.startViewTransition = ((update: () => Promise<void>) => {
+				const transition = start(update);
+				transition.ready.then(() => {
+					document.documentElement.dataset.played = document
+						.getAnimations()
+						.map((animation) => (animation as CSSAnimation).animationName)
+						.join();
+				});
+				return transition;
+			}) as typeof document.startViewTransition;
+		});
+		await link.click();
+		await expect(page.locator('html')).toHaveAttribute('data-played', /book-shuts/);
+		await expect(page.locator('html')).not.toHaveAttribute('data-book-taken');
+	});
+
 	test('stay shut for a reader who asked for less motion', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await shelve(page, [600]);

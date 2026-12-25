@@ -10,6 +10,10 @@ export function moveBook(documentId: string, change: () => Promise<void>): boole
 		return false;
 	}
 	name(taken, documentId);
+	const root = document.documentElement;
+	if (taken.dataset.slot === 'standing-book') {
+		root.dataset.bookTaken = isAjar(taken) ? 'ajar' : 'shut';
+	}
 	let placed: HTMLElement | undefined;
 	const transition = document.startViewTransition(async () => {
 		unname(taken);
@@ -20,6 +24,7 @@ export function moveBook(documentId: string, change: () => Promise<void>): boole
 	const clear = () => {
 		unname(taken);
 		unname(placed);
+		delete root.dataset.bookTaken;
 	};
 	transition.finished.then(clear, clear);
 	return true;
@@ -42,6 +47,11 @@ export function coverOnScreen(documentId: string): HTMLElement | undefined {
 		const { top, bottom } = cover.getBoundingClientRect();
 		return bottom > 0 && top < window.innerHeight;
 	});
+}
+
+function isAjar(book: HTMLElement): boolean {
+	const front = book.querySelector('[data-slot="book-front"]');
+	return front !== null && getComputedStyle(front).transform !== 'none';
 }
 
 function name(cover: HTMLElement | undefined, documentId: string) {

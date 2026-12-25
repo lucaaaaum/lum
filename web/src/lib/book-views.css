@@ -184,6 +184,49 @@
 	}
 }
 
+/*
+ * A book taken off its shelf shuts and turns to face the reader on its way to
+ * its own screen (R126): the cover it becomes starts as it stood on the shelf,
+ * over the page it was showing, instead of fading in over it.
+ */
+[data-book-taken] {
+	&::view-transition-group(*) {
+		animation-duration: 320ms;
+	}
+
+	&::view-transition-old(*) {
+		display: none;
+	}
+
+	&::view-transition-image-pair(*) {
+		border-radius: 2px 4px 4px 2px;
+		background: var(--book-paper);
+		transform-origin: 50% 100%;
+		animation: book-faces 320ms ease both;
+	}
+
+	&::view-transition-new(*) {
+		animation: none;
+	}
+}
+
+[data-book-taken='ajar']::view-transition-new(*) {
+	transform-origin: 0 50%;
+	animation: book-shuts 320ms ease both;
+}
+
+@keyframes book-faces {
+	from {
+		transform: perspective(2200px) var(--book-turn, rotateY(0deg));
+	}
+}
+
+@keyframes book-shuts {
+	from {
+		transform: perspective(1800px) rotateY(-32deg);
+	}
+}
+
 /* The books stand on the top of the shelf, back from its front, so none hangs over it. */
 :is(
 	[data-book-view='above'],

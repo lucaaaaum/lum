@@ -502,6 +502,7 @@ The same object for each action in every theme, which changes only its material 
 - [x] A book on the shelf opening a little when pointed at or focused (DESIGN.md R126).
 - [x] A book opening from its own screen into the pages of the reader (DESIGN.md R126).
 - [ ] The book closing back into its cover when the reader is left (DESIGN.md R126).
+- [ ] End-to-end tests of the interface on Firefox, as on Chromium.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.
