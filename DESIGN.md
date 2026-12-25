@@ -161,6 +161,7 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R106.** lum stays a light Go binary, with no external database.
 - **R107.** Each row of books stands on one shelf that runs the whole width of the case, from wall to wall, however few books the row holds.
 - **R125.** Books and the shelf they stand on are seen from one place: the angle is the user's choice, the same in every theme, never from below, and the shelf shows its top exactly when the books are seen from above it. A turned book shows its pages, as thick as the real book up to a limit.
+- **R126.** A book answers the reader by opening: a little when it is pointed at or focused, and all the way when it is read, its blank pages growing into the reader's, in the color of the reader's paper, until the text is drawn on them. It never delays what it opens: any key or click ends it, and reduced motion skips it.
 
 ## Open questions
 

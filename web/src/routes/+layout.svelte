@@ -1,12 +1,14 @@
 <script lang="ts">
 	import './layout.css';
-	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { Tooltip } from 'bits-ui';
 	import { documentQuery, queryClient } from '#lib/api/queries.js';
 	import favicon from '#lib/assets/favicon.svg';
+	import { bookOpening, endOpening, openBook } from '#lib/book-opening.svelte.js';
 	import { moveBook } from '#lib/book-transition.js';
 	import LiveRegions from '#lib/components/live-regions.svelte';
+	import OpeningBook from '#lib/components/opening-book.svelte';
 	import SkipLink from '#lib/components/skip-link.svelte';
 	import { followDisplay } from '#lib/display.svelte.js';
 	import { focusHeading } from '#lib/focus.js';
@@ -66,6 +68,25 @@
 		});
 	});
 
+	// The book opens on the click, while the reader loads behind it (DESIGN.md R126).
+	beforeNavigate(({ from, to, willUnload, complete }) => {
+		endOpening();
+		const book = '/(app)/documents/[document_id]';
+		const documentId = to?.params?.document_id;
+		if (
+			willUnload ||
+			from?.route.id !== book ||
+			to?.route.id !== `${book}/read` ||
+			!documentId ||
+			documentId !== from.params?.document_id ||
+			globalThis.document.documentElement.dataset.motion === 'reduce'
+		) {
+			return;
+		}
+		openBook(documentId);
+		complete.catch(endOpening);
+	});
+
 	function known(documentId: string): Promise<boolean> {
 		return Promise.race([
 			queryClient.ensureQueryData(documentQuery(documentId)).then(
@@ -87,4 +108,10 @@
 		{@render children()}
 	</Tooltip.Provider>
 </QueryClientProvider>
+{#if bookOpening.current}
+	{@const { cover, from, paper } = bookOpening.current}
+	{#key cover}
+		<OpeningBook {cover} {from} {paper} />
+	{/key}
+{/if}
 <LiveRegions />

@@ -26,7 +26,7 @@ export function moveBook(documentId: string, change: () => Promise<void>): boole
 }
 
 /** The first, since a book on several shelves shows more than once on their screen. */
-function coverOnScreen(documentId: string): HTMLElement | undefined {
+export function coverOnScreen(documentId: string): HTMLElement | undefined {
 	const covers = document.querySelectorAll<HTMLElement>(
 		`[data-slot="cover"][data-book="${CSS.escape(documentId)}"]`
 	);
