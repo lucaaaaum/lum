@@ -695,6 +695,121 @@ test.describe('a book opened to be read', () => {
 	});
 });
 
+test.describe('a book closed after reading', () => {
+	test.use({ storageState: library.storageState });
+
+	/** Opens the book from its shelf, and records how the book that closes looks as it goes. */
+	async function readFromShelf(page: Page) {
+		await page.addInitScript(
+			(id) => localStorage.setItem('lum.reader.profile', id),
+			created().palettes.sepia
+		);
+		const profiles = page.waitForResponse('**/api/v1/users/me/reader-profiles?*');
+		await page.goto('/documents');
+		await profiles;
+		await page.getByRole('link', { name: 'Read Dom Casmurro' }).click();
+		await expect(page.locator('[data-slot="opening-book"]')).toHaveCount(0);
+		await expect(page.frameLocator('#book').locator('body')).toContainText(/\w/);
+		await page.evaluate(() => {
+			const seen = new Set<string>();
+			new MutationObserver(() => {
+				const book = document.querySelector('[data-slot="closing-book"]');
+				if (book) {
+					seen.add(book.classList.contains('opened') ? 'open' : 'shut');
+					if (book.querySelector('[data-slot="cover"]')) {
+						seen.add('cover');
+					}
+					document.documentElement.dataset.closing = [...seen].join(' ');
+				}
+			}).observe(document.body, { childList: true, subtree: true, attributes: true });
+		});
+	}
+
+	async function expectShutOnShelf(page: Page) {
+		await expect(page).toHaveURL(/\/documents$/);
+		await expect(page.locator('html')).toHaveAttribute('data-closing', 'open cover shut');
+		await expect(page.locator('[data-slot="closing-book"]')).toHaveCount(0);
+		const stand = page.locator(
+			`[data-slot="standing-book"]:has([data-book="${created().documentId}"])`
+		);
+		await expect(stand).toHaveCSS('visibility', 'visible');
+	}
+
+	test('shuts back into its cover by the button that closes it', async ({ page }) => {
+		await readFromShelf(page);
+		await page.getByRole('link', { name: en.reader_close }).click();
+		await expectShutOnShelf(page);
+	});
+
+	test("shuts back into its cover by the browser's back button", async ({ page }) => {
+		await readFromShelf(page);
+		await page.goBack();
+		await expectShutOnShelf(page);
+	});
+
+	test('keeps its thickness all the way to a shelf seen at an angle', async ({ page }) => {
+		await page.route('**/api/v1/users/me/settings', async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				json: { ...(await response.json()), book_view: 'above_turned' }
+			});
+		});
+		await readFromShelf(page);
+		await page.evaluate(() => {
+			const widthOf = (within: string) =>
+				document.querySelector(`${within} [data-slot="book-fore-edge"]`)?.getBoundingClientRect()
+					.width;
+			new MutationObserver((_, observer) => {
+				if (document.querySelector('[data-slot="closing-book"].fading')) {
+					observer.disconnect();
+					document.documentElement.dataset.thickness = String(
+						widthOf('[data-slot="closing-book"]')
+					);
+				}
+			}).observe(document.body, { childList: true, subtree: true, attributes: true });
+		});
+		await page.goBack();
+		await expectShutOnShelf(page);
+		const landed = Number(await page.locator('html').getAttribute('data-thickness'));
+		const stands = await page
+			.locator(
+				`[data-slot="standing-book"]:has([data-book="${created().documentId}"]) [data-slot="book-fore-edge"]`
+			)
+			.evaluate((edge) => edge.getBoundingClientRect().width);
+		expect(stands).toBeGreaterThan(1);
+		expect(Math.abs(landed - stands)).toBeLessThan(1);
+	});
+
+	test('gives way to a key pressed before it is shut', async ({ page }) => {
+		await readFromShelf(page);
+		await page.route('**/api/v1/documents?*', () => {});
+		await page.evaluate(() => {
+			new MutationObserver((_, observer) => {
+				if (document.querySelector('[data-slot="closing-book"]')) {
+					observer.disconnect();
+					window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+					requestAnimationFrame(() => {
+						const book = document.querySelector('[data-slot="closing-book"]');
+						document.documentElement.dataset.gaveWay = String(book === null);
+					});
+				}
+			}).observe(document.body, { childList: true, subtree: true });
+		});
+		await page.goBack();
+		await expect(page.locator('html')).toHaveAttribute('data-gave-way', 'true');
+	});
+
+	test('changes at once for a reader who asked for less motion', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await readFromShelf(page);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/documents$/);
+		await expect(page.getByRole('link', { name: 'Read Dom Casmurro' })).toBeVisible();
+		await expect(page.locator('html')).not.toHaveAttribute('data-closing');
+	});
+});
+
 test.describe('the view of the books', () => {
 	test.use({ storageState: library.readerState });
 
