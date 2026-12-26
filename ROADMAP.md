@@ -251,7 +251,7 @@
 - [ ] Review queue for files that cannot be matched.
 - [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
-- [ ] Decide: review queue item kinds, ownership, accept and reject, API.
+- [ ] v0.6.0: Decide: review queue item kinds, ownership, accept and reject, API (needed by the inbox tray of Physical objects).
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [x] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
@@ -422,13 +422,15 @@ The same object for each action in every theme, which changes only its material 
 - [x] Group palette under a selected passage: the case's color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
 - [x] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
 - [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
-- [ ] Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113).
+- [ ] v0.6.0: Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113). Needs the filters that exclude below.
+- [ ] v0.6.0: Filters that exclude: each filter of the documents screen (author, shelf, language, accessibility and the rest) taken to include or to exclude, in the API, in the address (`documentsHref`) and in the filter bar, still paged and filtered in the database (R103).
 - [x] Reader profile with type specimen cards showing the open book's text, and a printer's ruler for the line length, the values still typed by those who want to (R12, R13).
 - [x] The reader profile's typeface and colors chosen in dialogs, the colors on a sample that follows them as they change (R13, R111).
 - [x] The theme chosen from the top bar, beside light or dark, each shown by a small preview (R13, R111).
-- [ ] Uploads through an inbox tray, each file a sheet with its state written (R79, R97).
+- [ ] v0.6.0: Uploads through an inbox tray, each file a sheet with its state written: arriving, reading metadata, ready for review (R79, R97). Needs the review queue: its decision and its API, below in Imports, at least for files sent through the interface.
 - [x] Progress as the edges of the leaves at each side of the reader (R70).
-- [ ] Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94).
+- [ ] v0.6.0: Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94). Needs the dates of a reading below.
+- [ ] v0.6.0: Dates of a reading: when it started, set as the reading starts, and when it was finished, set as it is finished, both editable by its user and kept in the reading's DTO, with the migration that adds them (existing readings keep them empty) (R94).
 
 ### MCP
 
