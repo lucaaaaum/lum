@@ -6,7 +6,9 @@
 	import { documentQuery, queryClient } from '#lib/api/queries.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import { bookOpening, endOpening, openBook } from '#lib/book-opening.svelte.js';
-	import { moveBook } from '#lib/book-transition.js';
+	import { arriveAtShelf, bookClosing, closeBook, endClosing } from '#lib/book-closing.svelte.js';
+	import { moveBook, showsBook } from '#lib/book-transition.js';
+	import ClosingBook from '#lib/components/closing-book.svelte';
 	import LiveRegions from '#lib/components/live-regions.svelte';
 	import OpeningBook from '#lib/components/opening-book.svelte';
 	import SkipLink from '#lib/components/skip-link.svelte';
@@ -80,22 +82,35 @@
 		});
 	});
 
-	// The book opens on the click, while the reader loads behind it (DESIGN.md R126).
-	beforeNavigate(({ from, to, willUnload, complete }) => {
+	// The book opens on the click, while the reader loads behind it, and shuts
+	// as the reader is left, however it is left (DESIGN.md R126). A phone whose
+	// own gesture already moved the screens needs no second movement.
+	beforeNavigate((navigation) => {
+		const { from, to, willUnload, complete } = navigation;
+		const wasOpening = bookOpening.current !== undefined;
 		endOpening();
-		const reader = '/(app)/documents/[document_id]/read';
-		const documentId = to?.params?.document_id;
+		endClosing();
 		if (
 			willUnload ||
-			from?.route.id === reader ||
-			to?.route.id !== reader ||
-			!documentId ||
-			globalThis.document.documentElement.dataset.motion === 'reduce'
+			globalThis.document.documentElement.dataset.motion === 'reduce' ||
+			(navigation.type === 'popstate' && navigation.event.hasUAVisualTransition)
 		) {
 			return;
 		}
-		openBook(documentId);
-		complete.catch(endOpening);
+		const reader = '/(app)/documents/[document_id]/read';
+		const opened = to?.route.id === reader ? to.params?.document_id : undefined;
+		const left = from?.route.id === reader ? from.params?.document_id : undefined;
+		if (opened && !left) {
+			openBook(opened);
+			complete.catch(endOpening);
+		} else if (
+			left &&
+			!wasOpening &&
+			showsBook(left, to?.route.id ?? '', to?.params?.document_id)
+		) {
+			closeBook(left);
+			complete.then(arriveAtShelf, endClosing);
+		}
 	});
 
 	function known(documentId: string): Promise<boolean> {
@@ -123,6 +138,12 @@
 	{@const { cover, from, turn, ajar, paper } = bookOpening.current}
 	{#key cover}
 		<OpeningBook {cover} {from} {turn} {ajar} {paper} />
+	{/key}
+{/if}
+{#if bookClosing.current}
+	{@const { documentId, page, columns, paper } = bookClosing.current}
+	{#key bookClosing.current}
+		<ClosingBook {documentId} {page} {columns} {paper} />
 	{/key}
 {/if}
 <LiveRegions />
