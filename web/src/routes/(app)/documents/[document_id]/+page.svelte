@@ -37,6 +37,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import SteadyLabel from '#lib/components/steady-label.svelte';
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		type Document,
@@ -245,10 +246,12 @@
 													></span>
 												</span>
 												{#if reading.data.last_read_at}
-													{m.reading_last_read({
-														progress: formatProgress(position.total_progression),
-														date: formatDate(reading.data.last_read_at)
-													})}
+													<SteadyText
+														text={m.reading_last_read({
+															progress: formatProgress(position.total_progression),
+															date: formatDate(reading.data.last_read_at)
+														})}
+													/>
 												{/if}
 											</div>
 										</div>

@@ -92,6 +92,11 @@ test.describe('the dates of a reading', () => {
 			headers: headers(),
 			data: { undo: true, clear: ['status'] }
 		});
+		// Another test chooses this reader's motion meanwhile.
+		await page.route('**/api/v1/users/me/settings', async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({ response, json: { ...(await response.json()), motion: 'system' } });
+		});
 		await open(page, documentScreen);
 		return page.getByRole('table', { name: en.reading_dates });
 	}

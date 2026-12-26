@@ -44,6 +44,13 @@ function movedFrom(before: Box[], after: Box[]): Box[] {
 	);
 }
 
+const reading = {
+	status: 'reading',
+	visibility: 'private',
+	last_read_at: '1899-12-25T12:00:00Z',
+	position: { unit_id: 'c1', progression: 0.5, total_progression: 0.14 }
+};
+
 const readThrough = {
 	id: '00000000-0000-7000-8000-000000000001',
 	started_on: '1899-12-01',
@@ -57,7 +64,9 @@ test.describe('the theme moves no control (R21)', () => {
 		for (const screen of screens.signedIn) {
 			test(`on the ${screen.name} screen, ${width} pixels wide`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 900 });
-				// Tests that open the same book meanwhile would stamp another date.
+				// Tests that read the same book meanwhile would stamp another date and
+				// move its place.
+				await page.route('**/documents/*/reading', (route) => route.fulfill({ json: reading }));
 				await page.route('**/reading/read-throughs?*', (route) =>
 					route.fulfill({ json: { total_count: 1, items: [readThrough] } })
 				);
