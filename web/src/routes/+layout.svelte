@@ -71,14 +71,13 @@
 	// The book opens on the click, while the reader loads behind it (DESIGN.md R126).
 	beforeNavigate(({ from, to, willUnload, complete }) => {
 		endOpening();
-		const book = '/(app)/documents/[document_id]';
+		const reader = '/(app)/documents/[document_id]/read';
 		const documentId = to?.params?.document_id;
 		if (
 			willUnload ||
-			from?.route.id !== book ||
-			to?.route.id !== `${book}/read` ||
+			from?.route.id === reader ||
+			to?.route.id !== reader ||
 			!documentId ||
-			documentId !== from.params?.document_id ||
 			globalThis.document.documentElement.dataset.motion === 'reduce'
 		) {
 			return;
@@ -109,9 +108,9 @@
 	</Tooltip.Provider>
 </QueryClientProvider>
 {#if bookOpening.current}
-	{@const { cover, from, paper } = bookOpening.current}
+	{@const { cover, from, turn, ajar, paper } = bookOpening.current}
 	{#key cover}
-		<OpeningBook {cover} {from} {paper} />
+		<OpeningBook {cover} {from} {turn} {ajar} {paper} />
 	{/key}
 {/if}
 <LiveRegions />

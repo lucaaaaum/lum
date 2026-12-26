@@ -173,12 +173,12 @@
 }
 
 [data-motion='full'] {
-	.group:has(a[data-document]:focus-visible) [data-slot='book-front'] {
+	[data-slot='book-card']:has(a[data-document]:focus-visible) [data-slot='book-front'] {
 		transform: var(--book-ajar);
 	}
 
 	@media (hover: hover) {
-		.group:hover [data-slot='book-front'] {
+		[data-slot='cover-stand']:hover [data-slot='book-front'] {
 			transform: var(--book-ajar);
 		}
 	}

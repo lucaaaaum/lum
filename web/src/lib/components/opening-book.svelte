@@ -3,7 +3,13 @@
 	import { onMount } from 'svelte';
 	import { type Box, bookOpening, endOpening, landBook } from '#lib/book-opening.svelte.js';
 
-	let { cover, from, paper }: { cover: HTMLElement; from: Box; paper: string } = $props();
+	let {
+		cover,
+		from,
+		turn,
+		ajar,
+		paper
+	}: { cover: HTMLElement; from: Box; turn: string; ajar: number; paper: string } = $props();
 
 	const duration = 420;
 	const fade = 140;
@@ -91,9 +97,13 @@
 	data-slot="opening-book"
 	aria-hidden="true"
 	class:fading
+	class:opened
 	style:--paper={paper}
 	style:--duration="{duration}ms"
 	style:--fade="{fade}ms"
+	style:--turn={turn}
+	style:--ajar="{ajar}deg"
+	style:--eye="{from.left + from.width / 2}px {from.top + from.height * 0.4}px"
 >
 	<div
 		class="book"
@@ -103,10 +113,12 @@
 		style:height="{from.height}px"
 		style:transform={moved}
 	>
-		<div class="page"></div>
-		<div class="leaf" class:opened class:alone={columns === 1} bind:this={leaf}>
-			<div class="face" {@attach (face) => face.append(cover)}></div>
-			<div class="face inside"></div>
+		<div class="pose">
+			<div class="page"></div>
+			<div class="leaf" class:alone={columns === 1} bind:this={leaf}>
+				<div class="face" {@attach (face) => face.append(cover)}></div>
+				<div class="face inside"></div>
+			</div>
 		</div>
 	</div>
 </div>
@@ -117,9 +129,17 @@
 		inset: 0;
 		z-index: 60;
 		overflow: hidden;
-		perspective: 2400px;
+		perspective: 2200px;
+		/* It starts seen from where its shelf saw it. */
+		perspective-origin: var(--eye);
 		pointer-events: none;
-		transition: opacity var(--fade) linear;
+		transition:
+			opacity var(--fade) linear,
+			perspective-origin var(--duration) ease;
+	}
+
+	.opened {
+		perspective-origin: 50% 50%;
 	}
 
 	.fading {
@@ -133,6 +153,7 @@
 		transition: transform var(--duration) cubic-bezier(0.3, 0.1, 0.2, 1);
 	}
 
+	.pose,
 	.page,
 	.leaf,
 	.face {
@@ -145,14 +166,25 @@
 		background: var(--paper);
 	}
 
+	.pose {
+		transform: var(--turn);
+		transform-origin: 50% 100%;
+		transform-style: preserve-3d;
+		transition: transform var(--duration) cubic-bezier(0.3, 0.1, 0.2, 1);
+	}
+
+	.opened .pose {
+		transform: none;
+	}
+
 	.leaf {
-		transform: translateZ(0.5px);
+		transform: translateZ(0.5px) rotateY(var(--ajar));
 		transform-origin: 0 50%;
 		transform-style: preserve-3d;
 		transition: transform var(--duration) cubic-bezier(0.4, 0.1, 0.4, 1);
 	}
 
-	.opened {
+	.opened .leaf {
 		transform: translateZ(0.5px) rotateY(-180deg);
 	}
 
@@ -173,7 +205,7 @@
 	}
 
 	/* A reader of one page has no place for the one on the left. */
-	.opened.alone .inside {
+	.opened .alone .inside {
 		opacity: 0;
 	}
 </style>

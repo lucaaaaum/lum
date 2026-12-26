@@ -49,7 +49,7 @@ export function coverOnScreen(documentId: string): HTMLElement | undefined {
 	});
 }
 
-function isAjar(book: HTMLElement): boolean {
+export function isAjar(book: HTMLElement): boolean {
 	const front = book.querySelector('[data-slot="book-front"]');
 	return front !== null && getComputedStyle(front).transform !== 'none';
 }

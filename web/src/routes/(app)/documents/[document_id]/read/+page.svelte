@@ -157,12 +157,18 @@
 	const documentPage = $derived(
 		resolve('/(app)/documents/[document_id]', { document_id: documentId })
 	);
-	let openedFromDocument = $state<boolean | undefined>();
+	let openedFromBook = $state<boolean | undefined>();
 	afterNavigate(({ from }) => {
-		openedFromDocument ??=
-			from?.route.id === '/(app)/documents/[document_id]' &&
-			from.params?.document_id === documentId;
+		openedFromBook ??= showsBook(from?.route.id ?? '', from?.params?.document_id);
 	});
+
+	/** Whether the user came from the book's own screen or from a shelf it stands on. */
+	function showsBook(route: string, shownId?: string): boolean {
+		return (
+			(route === '/(app)/documents/[document_id]' && shownId === documentId) ||
+			['/(app)/documents', '/(app)/shelves/[shelf_id]', '/(app)/agents/[agent_id]'].includes(route)
+		);
+	}
 
 	// Every jump inside the book adds an entry to the history, so leaving
 	// steps back over all of them.
@@ -174,7 +180,7 @@
 			return;
 		}
 		event.preventDefault();
-		if (openedFromDocument) {
+		if (openedFromBook) {
 			history.go(-(depth + 1));
 		} else if (depth > 0) {
 			leaving = true;
@@ -961,7 +967,7 @@
 			size="icon-sm"
 			href={documentPage}
 			onclick={leave}
-			aria-label={m.reader_back()}
+			aria-label={m.reader_close()}
 		>
 			<ChevronLeft />
 		</Button>

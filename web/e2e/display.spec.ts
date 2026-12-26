@@ -513,7 +513,7 @@ test.describe('the books on the shelf', () => {
 			await expect(page.locator('html')).toHaveAttribute('data-book-view', view);
 			await expect(page.locator('[data-slot="standing-book"]')).toHaveCount(2);
 			const [pointed, still] = (await drawn(page)).books;
-			await page.locator('a[data-document]').first().hover();
+			await page.locator('[data-slot="cover-link"]').first().hover();
 			await expect
 				.poll(async () => (await drawn(page)).books[0].cover.right)
 				.toBeLessThan(pointed.cover.right - 12);
@@ -535,7 +535,8 @@ test.describe('the books on the shelf', () => {
 		await see(page, 'above_turned');
 		await page.goto('/documents');
 		const link = page.locator(`a[data-document="${created().documentId}"]`);
-		await link.hover();
+		await page.keyboard.press('Tab');
+		await link.focus();
 		const front = page.locator('[data-slot="book-front"]', {
 			has: page.locator(`[data-book="${created().documentId}"]`)
 		});
@@ -553,7 +554,7 @@ test.describe('the books on the shelf', () => {
 				return transition;
 			}) as typeof document.startViewTransition;
 		});
-		await link.click();
+		await page.keyboard.press('Enter');
 		await expect(page.locator('html')).toHaveAttribute('data-played', /book-shuts/);
 		await expect(page.locator('html')).not.toHaveAttribute('data-book-taken');
 	});
@@ -563,7 +564,7 @@ test.describe('the books on the shelf', () => {
 		await shelve(page, [600]);
 		await page.goto('/documents');
 		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
-		await page.locator('a[data-document]').first().hover();
+		await page.locator('[data-slot="cover-link"]').first().hover();
 		await expect(page.locator('[data-slot="book-front"]').first()).toHaveCSS('transform', 'none');
 	});
 
@@ -624,6 +625,45 @@ test.describe('a book opened to be read', () => {
 		await expect(opening).toHaveCount(0);
 		await expect(spinner).toHaveCount(0);
 		await expect(page.frameLocator('#book').locator('body')).toContainText(/\w/);
+	});
+
+	for (const view of ['front', 'above_turned']) {
+		test(`opens from its cover on the shelf, seen from ${view}, and goes back there`, async ({
+			page
+		}) => {
+			await page.route('**/api/v1/users/me/settings', async (route) => {
+				const response = await route.fetch();
+				await route.fulfill({ response, json: { ...(await response.json()), book_view: view } });
+			});
+			await page.addInitScript(
+				(id) => localStorage.setItem('lum.reader.profile', id),
+				created().palettes.sepia
+			);
+			const profiles = page.waitForResponse('**/api/v1/users/me/reader-profiles?*');
+			await page.goto('/documents');
+			await profiles;
+			await page.getByRole('link', { name: 'Read Dom Casmurro' }).click();
+			const opening = page.locator('[data-slot="opening-book"]');
+			await expect(opening.locator('.page')).toHaveCSS('background-color', 'rgb(239, 223, 189)');
+			await expect(page).toHaveURL(new RegExp(`/documents/${created().documentId}/read`));
+			await expect(opening).toHaveCount(0);
+			await expect(page.frameLocator('#book').locator('body')).toContainText(/\w/);
+
+			await page.getByRole('link', { name: en.reader_close }).click();
+			await expect(page).toHaveURL(/\/documents$/);
+		});
+	}
+
+	test('opens its own screen instead when lum cannot show its format', async ({ page }) => {
+		await page.route('**/api/v1/documents?*', async (route) => {
+			const response = await route.fetch();
+			const list = await response.json();
+			const items = list.items.map((item: object) => ({ ...item, readable: false }));
+			await route.fulfill({ response, json: { ...list, items } });
+		});
+		await page.goto('/documents');
+		await page.locator('[data-slot="cover-link"]').first().click();
+		await expect(page).toHaveURL(/\/documents\/[0-9a-f-]+$/);
 	});
 
 	test('gives way to a key pressed before it is open', async ({ page }) => {
