@@ -25,7 +25,10 @@
 		<span data-slot="book-back" aria-hidden="true"></span>
 		<span data-slot="book-fore-edge" aria-hidden="true"></span>
 		<span data-slot="book-head" aria-hidden="true"></span>
-		<DocumentCover {document} class="group-hover:shadow-md" />
-		{@render children?.()}
+		<span data-slot="book-page" aria-hidden="true"></span>
+		<div data-slot="book-front" class="relative">
+			<DocumentCover {document} class="group-hover:shadow-md" />
+			{@render children?.()}
+		</div>
 	</div>
 </div>

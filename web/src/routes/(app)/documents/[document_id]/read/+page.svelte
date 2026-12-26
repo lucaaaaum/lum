@@ -48,6 +48,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import RatingStars from '#lib/components/rating-stars.svelte';
+	import { bookOpening, endOpening, showReadablePage } from '#lib/book-opening.svelte.js';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -142,6 +143,13 @@
 	let place = $state<Place | undefined>();
 	let failure = $state<unknown>();
 	let contentsOpen = $state(false);
+	$effect(() => {
+		if (place) {
+			showReadablePage();
+		} else if (failure || publication.error || document.error || profiles.error || asking) {
+			endOpening();
+		}
+	});
 
 	// Leaving the reader takes it out of the history, so the browser's back
 	// button then leads where the document was opened from, never into the
@@ -1368,9 +1376,15 @@
 					</Alert.Root>
 				</div>
 			{/if}
-			{#if !place}
+			{#if !place || bookOpening.covering}
 				<div class="absolute inset-0 grid place-items-center bg-(--bench)">
-					<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
+					<span
+						class={[
+							'flex items-center gap-2 text-sm text-current/80',
+							bookOpening.current && 'opacity-0'
+						]}
+						{@attach announced()}
+					>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -1424,7 +1438,13 @@
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center">
-				<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
+				<span
+					class={[
+						'flex items-center gap-2 text-sm text-current/80',
+						bookOpening.current && 'opacity-0'
+					]}
+					{@attach announced()}
+				>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>

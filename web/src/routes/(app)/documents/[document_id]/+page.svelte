@@ -16,7 +16,9 @@
 		meQuery,
 		publicSettingsQuery,
 		publicationQuery,
+		queryClient,
 		readingQuery,
+		readerProfilesQuery,
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
@@ -61,6 +63,8 @@
 	);
 	const publication = createQuery(() => ({ ...publicationQuery(documentId), enabled: !!pdf }));
 	const readings = createQuery(() => readingsQuery(documentId));
+	// The book opens into pages of the color this device reads on.
+	createQuery(() => ({ ...readerProfilesQuery(), enabled: document.data?.readable === true }));
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
 	let tab = $state('reading');
@@ -112,6 +116,7 @@
 					{#if shown.readable}
 						<Button
 							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+							onpointerdown={() => queryClient.prefetchQuery(publicationQuery(shown.id))}
 						>
 							<BookOpen /><SteadyLabel
 								label={position

@@ -505,11 +505,151 @@ test.describe('the books on the shelf', () => {
 		});
 	}
 
-	test('open into their page from any angle', async ({ page }) => {
+	for (const view of ['front', 'above_turned']) {
+		test(`open a little when pointed at, seen from ${view}`, async ({ page }) => {
+			await see(page, view);
+			await shelve(page, [600, 600]);
+			await page.goto('/documents');
+			await expect(page.locator('html')).toHaveAttribute('data-book-view', view);
+			await expect(page.locator('[data-slot="standing-book"]')).toHaveCount(2);
+			const [pointed, still] = (await drawn(page)).books;
+			await page.locator('a[data-document]').first().hover();
+			await expect
+				.poll(async () => (await drawn(page)).books[0].cover.right)
+				.toBeLessThan(pointed.cover.right - 12);
+			expect((await drawn(page)).books[1].cover.right).toBeCloseTo(still.cover.right, 0);
+
+			await page.mouse.move(0, 0);
+			await expect
+				.poll(async () => (await drawn(page)).books[0].cover.right)
+				.toBeCloseTo(pointed.cover.right, 0);
+			await page.keyboard.press('Tab');
+			await page.locator('a[data-document]').first().focus();
+			await expect
+				.poll(async () => (await drawn(page)).books[0].cover.right)
+				.toBeLessThan(pointed.cover.right - 12);
+		});
+	}
+
+	test('shut on the way to their own screen', async ({ page }) => {
 		await see(page, 'above_turned');
 		await page.goto('/documents');
+		const link = page.locator(`a[data-document="${created().documentId}"]`);
+		await link.hover();
+		const front = page.locator('[data-slot="book-front"]', {
+			has: page.locator(`[data-book="${created().documentId}"]`)
+		});
+		await expect(front).not.toHaveCSS('transform', 'none');
+		await page.evaluate(() => {
+			const start = document.startViewTransition.bind(document);
+			document.startViewTransition = ((update: () => Promise<void>) => {
+				const transition = start(update);
+				transition.ready.then(() => {
+					document.documentElement.dataset.played = document
+						.getAnimations()
+						.map((animation) => (animation as CSSAnimation).animationName)
+						.join();
+				});
+				return transition;
+			}) as typeof document.startViewTransition;
+		});
+		await link.click();
+		await expect(page.locator('html')).toHaveAttribute('data-played', /book-shuts/);
+		await expect(page.locator('html')).not.toHaveAttribute('data-book-taken');
+	});
+
+	test('stay shut for a reader who asked for less motion', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await shelve(page, [600]);
+		await page.goto('/documents');
+		await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+		await page.locator('a[data-document]').first().hover();
+		await expect(page.locator('[data-slot="book-front"]').first()).toHaveCSS('transform', 'none');
+	});
+
+	test('open into their page whole, from any angle', async ({ page }) => {
+		await see(page, 'above_turned');
+		await page.goto('/documents');
+		// Firefox crashes when what moves lies inside a turned book, and the tests run on Chromium.
+		await page.evaluate(() => {
+			const start = document.startViewTransition.bind(document);
+			document.startViewTransition = ((update: () => Promise<void>) => {
+				const moving = [...document.querySelectorAll<HTMLElement>('[data-slot]')].filter(
+					(element) => element.style.viewTransitionName
+				);
+				document.documentElement.dataset.moving = moving.map(({ dataset }) => dataset.slot).join();
+				return start(update);
+			}) as typeof document.startViewTransition;
+		});
 		await page.locator(`a[data-document="${created().documentId}"]`).click();
 		await expect(page.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('data-moving', 'standing-book');
+	});
+});
+
+test.describe('a book opened to be read', () => {
+	test.use({ storageState: library.storageState });
+
+	/** The book's own screen, on a device that reads on sepia paper. */
+	async function openRecord(page: Page) {
+		await page.addInitScript(
+			(id) => localStorage.setItem('lum.reader.profile', id),
+			created().palettes.sepia
+		);
+		const profiles = page.waitForResponse('**/api/v1/users/me/reader-profiles?*');
+		await page.goto(`/documents/${created().documentId}`);
+		await profiles;
+		return page.locator('[data-slot="record-actions"] a[href$="/read"]');
+	}
+
+	test('shows blank pages until its text is drawn', async ({ page }) => {
+		let answer = () => {};
+		const asked = new Promise<void>((resolve) => (answer = resolve));
+		await page.route('**/api/v1/documents/*/publication', async (route) => {
+			await asked;
+			await route.continue();
+		});
+		const read = await openRecord(page);
+		await read.click();
+		const opening = page.locator('[data-slot="opening-book"]');
+		await expect(opening.locator('.page')).toHaveCSS('background-color', 'rgb(239, 223, 189)');
+		await expect(page).toHaveURL(/\/read/);
+		await page.waitForTimeout(800);
+		await expect(opening).toBeVisible();
+
+		const spinner = page.locator('main').getByText(en.reader_loading);
+		await expect(spinner).toHaveCSS('opacity', '0');
+
+		answer();
+		await expect(opening).toHaveCount(0);
+		await expect(spinner).toHaveCount(0);
+		await expect(page.frameLocator('#book').locator('body')).toContainText(/\w/);
+	});
+
+	test('gives way to a key pressed before it is open', async ({ page }) => {
+		await page.route('**/api/v1/documents/*/publication', () => {});
+		await (await openRecord(page)).click();
+		const opening = page.locator('[data-slot="opening-book"]');
+		await expect(opening).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expect(opening).toHaveCount(0);
+	});
+
+	test('gives way to the reason it cannot be read', async ({ page }) => {
+		await page.route('**/api/v1/documents/*/publication', (route) =>
+			route.fulfill({ status: 422, json: { status: 422, title: 'Unprocessable Entity' } })
+		);
+		await (await openRecord(page)).click();
+		await expect(page.getByText(en.reader_unreadable)).toBeVisible();
+		await expect(page.locator('[data-slot="opening-book"]')).toHaveCount(0);
+	});
+
+	test('changes at once for a reader who asked for less motion', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.route('**/api/v1/documents/*/publication', () => {});
+		await (await openRecord(page)).click();
+		await expect(page).toHaveURL(/\/read/);
+		await expect(page.locator('[data-slot="opening-book"]')).toHaveCount(0);
 	});
 });
 
