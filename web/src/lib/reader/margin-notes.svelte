@@ -10,9 +10,6 @@
 		/** The edge of the column the note goes beside. */
 		edge: number;
 	};
-
-	/** Where the notes go: in a margin of the book, or between two of its columns. */
-	export type NoteSide = 'left' | 'right' | 'gutter';
 </script>
 
 <script lang="ts">
@@ -20,7 +17,7 @@
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import Markdown from '#lib/components/markdown.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { placesOf } from './note-places.js';
+	import { type NoteSide, placesOf, widthBeside } from './note-places.js';
 
 	let {
 		side,
@@ -31,6 +28,7 @@
 		userId,
 		pointed,
 		onopen,
+		onpeek,
 		onemphasize
 	}: {
 		side: NoteSide;
@@ -44,12 +42,13 @@
 		/** The note whose passage the pointer is on in the book, which stands out. */
 		pointed: string | null;
 		onopen: (annotation: Annotation, anchor: Anchor) => void;
+		/** Called with the note whose icon is pointed at, and with null when none is. */
+		onpeek: (annotationId: string | null, anchor?: Anchor) => void;
 		/** Called with the note pointed at, so its passage stands out, and with null when none is. */
 		onemphasize: (annotationId: string | null) => void;
 	} = $props();
 
 	const gap = 8;
-	const narrowest = 160;
 	const widest = 288;
 	const iconSize = 24;
 
@@ -78,10 +77,10 @@
 			right: edge - margin / 2 - lineWidth / 2
 		}[side]
 	);
-	const room = $derived(side === 'gutter' ? 0 : (side === 'left' ? edge : width - edge) - 2 * gap);
+	const room = $derived(widthBeside(side, edge, width));
 	// Without room beside the column, as on a phone, each note is an icon at its
 	// edge that opens it.
-	const roomy = $derived(room >= narrowest);
+	const roomy = $derived(room > 0);
 	const noteWidth = $derived(Math.min(room, widest));
 	const noteLeft = $derived(side === 'left' ? edge - gap - noteWidth : edge + gap);
 	const iconLeft = $derived(
@@ -235,6 +234,16 @@
 				? m.annotation_open_note_on({ passage })
 				: m.annotation_open_note_by({ who, passage })}
 			onclick={(event) => open(annotation, event)}
+			onpointerenter={(event) => {
+				if (event.pointerType !== 'touch') {
+					hold(annotation.id);
+					onpeek(annotation.id, event.currentTarget.getBoundingClientRect());
+				}
+			}}
+			onpointerleave={() => {
+				hold(null);
+				onpeek(null);
+			}}
 			onfocus={() => hold(annotation.id)}
 			onblur={() => hold(null)}
 		>
