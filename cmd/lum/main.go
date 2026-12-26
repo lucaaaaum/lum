@@ -165,7 +165,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	if err != nil {
 		return errors.Join(fmt.Errorf("failed to listen on %s: %w", cfg.Addr, err), stopJobs(jobs))
 	}
-	server := &http.Server{Handler: mux}
+	server := &http.Server{Handler: handlers.Compressed(mux)}
 	if cfg.LocalSecret != "" {
 		server.Handler = handlers.OnlyFromThisComputer(mux)
 	}
