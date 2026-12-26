@@ -21,6 +21,8 @@
 @import '../lib/themes/preview.css';
 
 @custom-variant short (@media (height < 24rem));
+/* A phone, where a tap on the page hides and shows the reader's bars. */
+@custom-variant touch-phone (@media (width < 40rem) and (pointer: coarse));
 @custom-variant dark (&:is(.dark *));
 /* Motion follows the user's choice, kept on the root by display.svelte.ts,
 which falls back on the device's setting; the media query alone would ignore
@@ -210,7 +212,8 @@ a user who chose otherwise. */
 		width: 100%;
 		height: 4rem;
 		padding-inline: 0.25rem;
-		font-size: 0.75rem;
+		/* Its names stand side by side on the narrowest phone, however large the system's text (R112). */
+		font-size: min(0.75rem, 3.3vw);
 	}
 
 	[data-slot='app-nav'] a {
@@ -220,6 +223,14 @@ a user who chose otherwise. */
 		height: 3.25rem;
 		padding-inline: 0.125rem;
 		line-height: 1rem;
+	}
+}
+
+/* Under the name, the links take the whole width, past the bar's own margins. */
+@media (width < 40rem) and (height < 24rem) {
+	[data-slot='app-nav'] {
+		width: calc(100% + 2rem);
+		margin-inline: -1rem;
 	}
 }
 
@@ -347,6 +358,57 @@ html {
  * it and what it is about. The owner's note is stuck to the corner, a little
  * over the edge, and takes a place of its own so it never covers anything.
  */
+h1,
+h2,
+h3,
+[data-slot='dialog-content'],
+[data-slot='sheet-content'] {
+	overflow-wrap: anywhere;
+}
+
+/*
+ * The system's text size enlarges every length in rem, but not the phone: a
+ * button's words then break in lines, and the reader's bar keeps its buttons
+ * side by side, each still a fingertip wide.
+ */
+@media (width < 40rem) and (pointer: coarse) {
+	[data-slot='button'] {
+		max-width: 100%;
+		height: auto;
+		min-height: max(44px, 2.25rem);
+		white-space: normal;
+	}
+
+	[data-slot='reader-bar'] > :is(a, button) {
+		width: max(44px, min(2rem, 12vw));
+		max-width: none;
+	}
+
+	[data-slot='popover-content'] {
+		max-width: 100vw;
+	}
+
+	[data-slot='tabs-list'] {
+		height: auto;
+	}
+
+	/* A long word of a title stays whole beside its cover. */
+	h1.text-2xl {
+		font-size: min(1.5rem, 7.2vw);
+	}
+
+	/* A panel leaves only what a finger needs to touch beside it to close it. */
+	[data-slot='sheet-content']:is([data-side='left'], [data-side='right']) {
+		width: calc(100% - 44px);
+	}
+
+	/* What names a dialog keeps clear of the button that closes it. */
+	:is([data-slot='dialog-content'], [data-slot='sheet-content']):has(> [data-slot$='-close'])
+		> :is([data-slot='dialog-header'], [data-slot='sheet-header']) {
+		padding-inline-end: calc(44px + 1rem);
+	}
+}
+
 [data-slot='record'] {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);

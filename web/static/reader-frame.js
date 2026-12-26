@@ -1059,7 +1059,7 @@
 	document.addEventListener('selectionchange', () => {
 		const selection = window.getSelection();
 		const node = selection?.focusNode;
-		if (dragging || !node || !selection.rangeCount) {
+		if (dragging || !node || !selection.rangeCount || (touching && selection.isCollapsed)) {
 			return;
 		}
 		const range = document.createRange();
@@ -1254,7 +1254,7 @@
 		}
 		const x = event.clientX / window.innerWidth;
 		if (flow !== 'paged' || (x >= 0.3 && x <= 0.7)) {
-			post({ type: 'middle' });
+			post({ type: 'middle', touch: event.pointerType === 'touch' });
 		} else if (x < 0.3) {
 			go('previous');
 		} else {
@@ -2659,6 +2659,9 @@
 	const CONTEXT_LENGTH = 32;
 	let selected = false;
 	let dragging = false;
+	// A tap leaves the caret where it touched, after the page it turned: that
+	// caret is no place the reader moved to, and must not turn the page back.
+	let touching = false;
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let selectionTimer;
 
@@ -2669,7 +2672,9 @@
 	document.addEventListener('selectionchange', selectionSettles);
 	document.addEventListener('pointerdown', (event) => {
 		dragging = event.pointerType === 'mouse';
+		touching = event.pointerType === 'touch';
 	});
+	document.addEventListener('keydown', () => (touching = false), true);
 	for (const end of ['pointerup', 'pointercancel']) {
 		window.addEventListener(end, () => {
 			dragging = false;

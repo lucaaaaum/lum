@@ -31,7 +31,7 @@
 	<nav
 		data-slot="segments"
 		aria-label={m.system_settings()}
-		class="flex w-fit gap-1 rounded-lg p-1"
+		class="flex w-fit flex-wrap gap-1 rounded-lg p-1"
 	>
 		{#each screens as screen (screen.href)}
 			<a

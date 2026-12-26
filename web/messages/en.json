@@ -600,6 +600,7 @@
 	"reader_show_interface": "Show the interface",
 	"reader_interface_hidden": "Interface hidden. To bring it back, press {keys} or Escape, or click the middle of the page.",
 	"reader_interface_hidden_no_key": "Interface hidden. To bring it back, press Escape or click the middle of the page.",
+	"reader_interface_hidden_touch": "Interface hidden. To bring it back, tap the middle of the page.",
 	"reader_interface_shown": "Interface shown.",
 	"reader_open_without_interface": "Open with the interface hidden",
 	"reader_page_in_chapter": "Page {page} of {pages}, {chapter}",
