@@ -425,7 +425,7 @@ h3,
 		gap: 1.25rem 1.5rem;
 	}
 
-	[data-slot='record'] > [data-slot='cover'] {
+	[data-slot='record'] > [data-slot='book-stand'] {
 		grid-row: 1 / span 3;
 	}
 
@@ -443,7 +443,7 @@ h3,
 		grid-template-rows: auto auto auto 1fr;
 	}
 
-	[data-slot='record'][data-noted] > [data-slot='cover'] {
+	[data-slot='record'][data-noted] > [data-slot='book-stand'] {
 		grid-row: 1 / span 4;
 	}
 }
