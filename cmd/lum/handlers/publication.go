@@ -49,10 +49,7 @@ func (h *DocumentsHandler) mapPublicationEndpoints(read router) {
 		"One resource of the publication. Stylesheets are rewritten like the units' styles, with url(\"lum:<resource id>\") wherever they referred to a file of the book; fonts the publisher obfuscated are restored.",
 		"*/*",
 	))
-	get(read, "/{document_id}/cover", h.GetCover, contentResponses(
-		"The image on the cover of the document, as its file declares it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet.",
-		"image/*",
-	))
+	h.mapCoverEndpoint(read)
 }
 
 // contentResponses documents what http.ServeContent may answer, which Huma
@@ -75,7 +72,7 @@ func contentResponses(description string, mediaTypes ...string) func(*huma.Opera
 
 func (h *DocumentsHandler) GetPublication(ctx context.Context, request *GetDocumentRequest) (*PublicationResponse, error) {
 	var publication *documents.Publication
-	err := h.readPublication(ctx, request.DocumentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64) error {
+	err := h.readPublication(ctx, request.DocumentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64, _ string) error {
 		var err error
 		publication, err = format.Publication(ctx, file, size)
 		return err
@@ -98,12 +95,6 @@ func (h *DocumentsHandler) GetPublicationResource(ctx context.Context, request *
 	})
 }
 
-func (h *DocumentsHandler) GetCover(ctx context.Context, request *GetDocumentRequest) (*ContentResponse, error) {
-	return h.publicationContent(ctx, request.DocumentId, "The document has no cover", func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error) {
-		return format.Cover(ctx, file, size)
-	})
-}
-
 type publicationRead func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error)
 
 // The content is read in the unit of work, from a local file, and sent after
@@ -113,7 +104,7 @@ type publicationRead func(format documents.PublicationFormat, file documents.Sto
 // document.
 func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uuid.UUID, notFound string, read publicationRead) (*ContentResponse, error) {
 	var content *documents.Content
-	err := h.readPublication(ctx, documentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64) error {
+	err := h.readPublication(ctx, documentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64, _ string) error {
 		var err error
 		content, err = read(format, file, size)
 		return err
@@ -124,24 +115,25 @@ func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uu
 	if err != nil {
 		return nil, err
 	}
+	return &ContentResponse{Body: func(ctx huma.Context) { sendContent(ctx, content) }}, nil
+}
+
+func sendContent(ctx huma.Context, content *documents.Content) {
 	digest := sha256.Sum256(content.Body)
-	etag := `"` + hex.EncodeToString(digest[:]) + `"`
-	return &ContentResponse{Body: func(ctx huma.Context) {
-		r, w := humago.Unwrap(ctx)
-		w.Header().Set("Content-Type", content.MediaType)
-		w.Header().Set("ETag", etag)
-		w.Header().Set("Cache-Control", "private, no-cache")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		// The reader shows the content inside a sandbox of its own; opened
-		// on its own, it must not run or load anything either.
-		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
-		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content.Body))
-	}}, nil
+	r, w := humago.Unwrap(ctx)
+	w.Header().Set("Content-Type", content.MediaType)
+	w.Header().Set("ETag", `"`+hex.EncodeToString(digest[:])+`"`)
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// The reader shows the content inside a sandbox of its own; opened
+	// on its own, it must not run or load anything either.
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content.Body))
 }
 
 // readPublication opens the stored file of a document the user sees and
-// hands it to the format that reads it.
-func (h *DocumentsHandler) readPublication(ctx context.Context, documentId uuid.UUID, read func(documents.PublicationFormat, documents.StoredFile, int64) error) error {
+// hands it, with its size and SHA-256, to the format that reads it.
+func (h *DocumentsHandler) readPublication(ctx context.Context, documentId uuid.UUID, read func(documents.PublicationFormat, documents.StoredFile, int64, string) error) error {
 	viewer, err := currentUser(ctx)
 	if err != nil {
 		return err
@@ -160,7 +152,7 @@ func (h *DocumentsHandler) readPublication(ctx context.Context, documentId uuid.
 		return fmt.Errorf("opening the stored file: %w", err)
 	}
 	defer stored.Close()
-	err = read(format, stored, file.Size)
+	err = read(format, stored, file.Size, file.Sha256)
 	if errors.Is(err, documents.ErrUnreadable) {
 		return huma.Error422UnprocessableEntity("The document's file cannot be read as its format; it may be damaged or protected by DRM")
 	}

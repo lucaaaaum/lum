@@ -54,13 +54,25 @@
 		}
 		const opened = navigation.to?.route.id === book;
 		const documentId = (opened ? navigation.to : navigation.from)?.params?.document_id ?? '';
-		if (opened && !(await known(documentId))) {
-			return;
-		}
+		// The address changes before the movement, and SvelteKit draws the screen
+		// after it even when the user has gone back meanwhile, over the one they
+		// went back to. A navigation left behind is never let go on.
+		const leftBehind = () => location.href !== navigation.to?.url.href;
+		const isKnown = !opened || (await known(documentId));
 		return new Promise<void>((resolve) => {
-			const moves = moveBook(documentId, async () => {
+			if (leftBehind()) {
+				return;
+			}
+			if (!isKnown) {
 				resolve();
-				await navigation.complete;
+				return;
+			}
+			const moves = moveBook(documentId, async () => {
+				if (leftBehind()) {
+					return;
+				}
+				resolve();
+				await navigation.complete.catch(() => {});
 			});
 			if (!moves) {
 				resolve();

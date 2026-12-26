@@ -2,6 +2,10 @@ package documents
 
 import (
 	"context"
+	"errors"
+	"io/fs"
+
+	"charm.land/log/v2"
 
 	"lum/ent"
 	"lum/ent/annotation"
@@ -83,5 +87,19 @@ func deleteUnusedFile(ctx context.Context, client *ent.Client, storage documents
 	if err := client.File.DeleteOne(f).Exec(ctx); err != nil {
 		return err
 	}
-	return uow.OnCommit(ctx, func() { removeStored(ctx, storage, f.Path) })
+	return uow.OnCommit(ctx, func() {
+		removeStored(ctx, storage, f.Path)
+		removeSmallCovers(ctx, storage, f.Sha256)
+	})
+}
+
+// removeSmallCovers expects most not to exist, since each is made only once
+// someone asks for it.
+func removeSmallCovers(ctx context.Context, storage documentsdomain.StorageService, sha256 string) {
+	for _, path := range documentsdomain.SmallCoverPaths(sha256) {
+		err := storage.Delete(context.WithoutCancel(ctx), path)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Errorf("failed to remove the small cover %q: %v", path, err)
+		}
+	}
 }

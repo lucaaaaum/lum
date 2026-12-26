@@ -90,7 +90,9 @@
 - [x] Cover image of a Document, read from the EPUB's package and served by the API.
 - [ ] Cover image of a PDF, drawn from its first page.
 - [ ] Cover image from the metadata sources, for files that carry none.
-- [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [x] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [ ] Small covers of a library stored before drawn ahead, in the background, instead of when first asked for.
+- [ ] Portraits of authors sized for where they show, as covers are.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 

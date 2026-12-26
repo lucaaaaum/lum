@@ -151,18 +151,25 @@ export const readingsQuery = (documentId: string) => ({
 		)
 });
 
+/** A place on a shelf, or the book's own screen where it is large. */
+export type CoverWidth = 320 | 640;
+
 /**
  * The image on a document's cover, or null when it has none. It is fetched
  * with the token, which an image's own request cannot send, and kept for the
  * whole session, since a File's cover never changes.
  */
-export const coverQuery = (documentId: string) => ({
-	queryKey: ['documents', 'one', documentId, 'cover'],
+export const coverQuery = (documentId: string, width: CoverWidth = 320) => ({
+	queryKey: ['documents', 'one', documentId, 'cover', width],
 	staleTime: Infinity,
-	queryFn: async () => {
+	// A screen of covers never holds back what the user asks for meanwhile:
+	// they come after it, and those not here yet are dropped with their screen.
+	queryFn: async ({ signal }: { signal: AbortSignal }) => {
 		const { data, response } = await api.GET('/documents/{document_id}/cover', {
-			params: { path: { document_id: documentId } },
-			parseAs: 'blob'
+			params: { path: { document_id: documentId }, query: { width } },
+			parseAs: 'blob',
+			priority: 'low',
+			signal
 		});
 		if (response.status === 404) {
 			return null;
