@@ -7524,7 +7524,7 @@
     },
     "/documents/{document_id}/cover": {
       "get": {
-        "description": "The image on the cover of the document, as its file declares it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet. Supports conditional requests (RFC 9110).",
+        "description": "The image on the cover of the document, as its file declares it, or a smaller copy of it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet. Supports conditional requests (RFC 9110).",
         "operationId": "get-documents-by-document-id-cover",
         "parameters": [
           {
@@ -7535,6 +7535,21 @@
             "schema": {
               "description": "Unique identifier of the document (UUIDv7)",
               "type": "string"
+            }
+          },
+          {
+            "description": "Answers a copy of the cover this many pixels wide, as a JPEG, for screens that show many. An image already that narrow, or that lum cannot draw, comes as it is, as it does without a width",
+            "explode": false,
+            "in": "query",
+            "name": "width",
+            "schema": {
+              "description": "Answers a copy of the cover this many pixels wide, as a JPEG, for screens that show many. An image already that narrow, or that lum cannot draw, comes as it is, as it does without a width",
+              "enum": [
+                320,
+                640
+              ],
+              "format": "int64",
+              "type": "integer"
             }
           }
         ],

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto, preloadCode } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -85,6 +85,25 @@
 			showColorScheme(settings.data.color_scheme);
 			showBookView(settings.data.book_view);
 		}
+	});
+
+	// Once the first screen is drawn, the code of those a tap away comes on its
+	// own, so on a slow network the tap waits only for what they show.
+	let screensAhead = false;
+	afterNavigate(() => {
+		if (screensAhead) {
+			return;
+		}
+		screensAhead = true;
+		const ahead = [
+			'/(app)/documents',
+			'/(app)/documents/[document_id]',
+			'/(app)/documents/[document_id]/read',
+			'/(app)/shelves',
+			'/(app)/annotation-collections',
+			'/(app)/settings'
+		] as const;
+		setTimeout(() => ahead.forEach((screen) => preloadCode(screen).catch(() => {})), 1500);
 	});
 
 	let helpOpen = $state(false);

@@ -30,6 +30,7 @@ import (
 	"lum/internal/infra/database"
 	"lum/internal/infra/documents/epub"
 	"lum/internal/infra/documents/filesystem"
+	"lum/internal/infra/documents/images"
 	"lum/internal/infra/documents/openlibrary"
 	"lum/internal/infra/documents/pdf"
 	"lum/internal/infra/hashing/argon"
@@ -150,7 +151,7 @@ func run(ctx context.Context, getenv func(string) string, readFile func(string) 
 	handlers.NewUsersHandler(unitOfWorkManager, argonService, configured).MapEndpoints(api)
 	handlers.NewAuthHandler(unitOfWorkManager, argonService, jwtService, configured, cfg.LocalSecret).MapEndpoints(api)
 	handlers.NewInvitationsHandler(unitOfWorkManager, configured).MapEndpoints(api)
-	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter), workers.EnqueuePageCount(inserter)).MapEndpoints(api)
+	handlers.NewDocumentsHandler(unitOfWorkManager, filesystemStorageService, publicationFormats(), images.NewScaler(), publicationFinders(), cfg.MaxUploadSize, configured, workers.EnqueueMetadataLookup(inserter), workers.EnqueuePageCount(inserter)).MapEndpoints(api)
 	handlers.NewCatalogHandler(unitOfWorkManager, configured, workers.EnqueueAgentProfileLookup(inserter)).MapEndpoints(api)
 	handlers.NewReaderProfilesHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewShelvesHandler(unitOfWorkManager, configured).MapEndpoints(api)

@@ -39,6 +39,7 @@ type DocumentsHandler struct {
 	storageService documents.StorageService
 	// formats reads each media type lum's reader supports as a publication.
 	formats map[string]documents.PublicationFormat
+	scaler  documents.ImageScaler
 	// finders search the external catalogs a person may identify a Document
 	// in; the settings in force say which ones they may ask.
 	finders       map[documents.MetadataSourceName]documents.PublicationFinder
@@ -51,11 +52,12 @@ type DocumentsHandler struct {
 	enqueuePageCount func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, scaler documents.ImageScaler, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:              uow,
 		storageService:   storageService,
 		formats:          formats,
+		scaler:           scaler,
 		finders:          finders,
 		maxUploadSize:    maxUploadSize,
 		configured:       configured,

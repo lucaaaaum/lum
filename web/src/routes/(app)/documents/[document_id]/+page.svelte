@@ -99,7 +99,11 @@
 		<Panel>
 			{@const summary = shown.summaries?.[0]}
 			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
-				<DocumentCover document={shown} class="w-[min(7rem,31vw)] self-start sm:w-48" />
+				<DocumentCover
+					document={shown}
+					width={window.matchMedia('(width >= 40rem)').matches ? 640 : 320}
+					class="w-[min(7rem,31vw)] self-start sm:w-48"
+				/>
 				<header class="grid content-start gap-1">
 					<h1 class="text-2xl font-semibold wrap-anywhere sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
