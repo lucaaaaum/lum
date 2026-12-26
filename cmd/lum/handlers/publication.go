@@ -14,6 +14,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/google/uuid"
 
+	"lum/ent"
 	appdocuments "lum/internal/application/documents"
 	"lum/internal/domain/documents"
 )
@@ -71,16 +72,54 @@ func contentResponses(description string, mediaTypes ...string) func(*huma.Opera
 }
 
 func (h *DocumentsHandler) GetPublication(ctx context.Context, request *GetDocumentRequest) (*PublicationResponse, error) {
-	var publication *documents.Publication
-	err := h.readPublication(ctx, request.DocumentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64, _ string) error {
-		var err error
-		publication, err = format.Publication(ctx, file, size)
-		return err
+	format, file, err := h.readableFile(ctx, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
+	publication, err := h.publications.Get(file.Sha256, func() (publication *documents.Publication, err error) {
+		err = h.readFile(ctx, file, func(stored documents.StoredFile) error {
+			publication, err = format.Publication(ctx, stored, file.Size)
+			return err
+		})
+		return publication, err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return &PublicationResponse{Body: appdocuments.FromPublication(publication)}, nil
+}
+
+// readableFile finds the file of a document the user sees and the format that
+// reads it. Every read goes through it, cached or not, so nobody gets a book
+// they may no longer see.
+func (h *DocumentsHandler) readableFile(ctx context.Context, documentId uuid.UUID) (documents.PublicationFormat, *ent.File, error) {
+	viewer, err := currentUser(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	doc, err := visibleDocument(ctx, viewer, documentId)
+	if err != nil {
+		return nil, nil, err
+	}
+	file := doc.Edges.File
+	format := h.formats[file.MediaType]
+	if format == nil {
+		return nil, nil, huma.Error404NotFound("lum cannot read this document's format yet")
+	}
+	return format, file, nil
+}
+
+func (h *DocumentsHandler) readFile(ctx context.Context, file *ent.File, read func(documents.StoredFile) error) error {
+	stored, err := h.storageService.Open(ctx, file.Path)
+	if err != nil {
+		return fmt.Errorf("opening the stored file: %w", err)
+	}
+	defer stored.Close()
+	err = read(stored)
+	if errors.Is(err, documents.ErrUnreadable) {
+		return huma.Error422UnprocessableEntity("The document's file cannot be read as its format; it may be damaged or protected by DRM")
+	}
+	return err
 }
 
 func (h *DocumentsHandler) GetPublicationUnit(ctx context.Context, request *GetUnitRequest) (*ContentResponse, error) {
@@ -104,9 +143,13 @@ type publicationRead func(format documents.PublicationFormat, file documents.Sto
 // document.
 func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uuid.UUID, notFound string, read publicationRead) (*ContentResponse, error) {
 	var content *documents.Content
-	err := h.readPublication(ctx, documentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64, _ string) error {
+	format, file, err := h.readableFile(ctx, documentId)
+	if err != nil {
+		return nil, err
+	}
+	err = h.readFile(ctx, file, func(stored documents.StoredFile) error {
 		var err error
-		content, err = read(format, file, size)
+		content, err = read(format, stored, file.Size)
 		return err
 	})
 	if errors.Is(err, documents.ErrNotInPublication) {
@@ -129,32 +172,4 @@ func sendContent(ctx huma.Context, content *documents.Content) {
 	// on its own, it must not run or load anything either.
 	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content.Body))
-}
-
-// readPublication opens the stored file of a document the user sees and
-// hands it, with its size and SHA-256, to the format that reads it.
-func (h *DocumentsHandler) readPublication(ctx context.Context, documentId uuid.UUID, read func(documents.PublicationFormat, documents.StoredFile, int64, string) error) error {
-	viewer, err := currentUser(ctx)
-	if err != nil {
-		return err
-	}
-	doc, err := visibleDocument(ctx, viewer, documentId)
-	if err != nil {
-		return err
-	}
-	file := doc.Edges.File
-	format := h.formats[file.MediaType]
-	if format == nil {
-		return huma.Error404NotFound("lum cannot read this document's format yet")
-	}
-	stored, err := h.storageService.Open(ctx, file.Path)
-	if err != nil {
-		return fmt.Errorf("opening the stored file: %w", err)
-	}
-	defer stored.Close()
-	err = read(format, stored, file.Size, file.Sha256)
-	if errors.Is(err, documents.ErrUnreadable) {
-		return huma.Error422UnprocessableEntity("The document's file cannot be read as its format; it may be damaged or protected by DRM")
-	}
-	return err
 }

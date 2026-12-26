@@ -28,17 +28,21 @@ func (h *DocumentsHandler) mapCoverEndpoint(read router) {
 // GetCover makes a small cover the first time someone asks for it, once the
 // unit of work ends, since drawing takes far longer than reading.
 func (h *DocumentsHandler) GetCover(ctx context.Context, request *GetCoverRequest) (*ContentResponse, error) {
-	var cover, small *documents.Content
+	format, file, err := h.readableFile(ctx, request.DocumentId)
+	if err != nil {
+		return nil, err
+	}
 	var path string
-	err := h.readPublication(ctx, request.DocumentId, func(format documents.PublicationFormat, file documents.StoredFile, size int64, sha256 string) error {
-		if request.Width > 0 {
-			path = documents.SmallCoverPath(sha256, request.Width)
-			if small = h.storedCover(ctx, path); small != nil {
-				return nil
-			}
+	if request.Width > 0 {
+		path = documents.SmallCoverPath(file.Sha256, request.Width)
+		if small := h.storedCover(ctx, path); small != nil {
+			return &ContentResponse{Body: func(ctx huma.Context) { sendContent(ctx, small) }}, nil
 		}
+	}
+	var cover *documents.Content
+	err = h.readFile(ctx, file, func(stored documents.StoredFile) error {
 		var err error
-		cover, err = format.Cover(ctx, file, size)
+		cover, err = format.Cover(ctx, stored, file.Size)
 		return err
 	})
 	if errors.Is(err, documents.ErrNotInPublication) {
@@ -48,11 +52,10 @@ func (h *DocumentsHandler) GetCover(ctx context.Context, request *GetCoverReques
 		return nil, err
 	}
 	return &ContentResponse{Body: func(ctx huma.Context) {
-		if small == nil && path != "" {
-			small = h.makeSmallCover(ctx.Context(), cover, path, request.Width)
-		}
-		if small != nil {
-			cover = small
+		if path != "" {
+			if small := h.makeSmallCover(ctx.Context(), cover, path, request.Width); small != nil {
+				cover = small
+			}
 		}
 		sendContent(ctx, cover)
 	}}, nil
