@@ -1,5 +1,5 @@
 import { queryClient, readerProfilesQuery } from '#lib/api/queries.js';
-import { coverOnScreen } from '#lib/book-transition.js';
+import { coverOnScreen, isAjar } from '#lib/book-transition.js';
 import { deviceProfile } from '#lib/reader/device.svelte.js';
 import { colorsOf, typographyOf } from '#lib/reader/typography.js';
 
@@ -15,6 +15,9 @@ interface Opening {
 	cover: HTMLElement;
 	taken: HTMLElement;
 	from: Box;
+	/** How the book stood on its shelf: turned as `turn` says, with its cover `ajar` by so many degrees. */
+	turn: string;
+	ajar: number;
 	paper: string;
 }
 
@@ -22,7 +25,7 @@ let current = $state.raw<Opening>();
 let readable = $state(false);
 let landed = $state(false);
 
-/** The book opening from its own screen into the reader (DESIGN.md R126). */
+/** The book opening from its shelf or its own screen into the reader (DESIGN.md R126). */
 export const bookOpening = {
 	get current() {
 		return current;
@@ -48,13 +51,23 @@ export function openBook(documentId: string) {
 	if (!cover || !paper) {
 		return;
 	}
-	const { left, top, width, height } = cover.getBoundingClientRect();
+	// A turned book's own cover is measured as it is seen, slanted; its stand is not.
+	const stand = cover.closest<HTMLElement>('[data-slot="standing-book"]');
+	const taken = stand ?? cover;
+	const { left, top, width, height } = taken.getBoundingClientRect();
 	const copy = cover.cloneNode(true) as HTMLElement;
 	copy.removeAttribute('data-book');
-	cover.style.visibility = 'hidden';
+	const looks = getComputedStyle(taken);
+	const turn = (stand && looks.getPropertyValue('--book-turn').trim()) || 'rotateY(0deg)';
+	const ajar = stand && isAjar(stand) ? degreesIn(looks.getPropertyValue('--book-ajar')) : 0;
+	taken.style.visibility = 'hidden';
 	readable = false;
 	landed = false;
-	current = { cover: copy, taken: cover, from: { left, top, width, height }, paper };
+	current = { cover: copy, taken, from: { left, top, width, height }, turn, ajar, paper };
+}
+
+function degreesIn(transform: string): number {
+	return Number(/rotateY\((-?[\d.]+)deg\)/.exec(transform)?.[1] ?? 0);
 }
 
 function paperOfDevice(): string | undefined {

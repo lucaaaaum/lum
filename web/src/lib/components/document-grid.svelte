@@ -1,11 +1,17 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { roving } from '#lib/roving.js';
 	import { ariaKeys, shortcut } from '#lib/shortcuts.svelte.js';
 	import { Lock } from '@lucide/svelte';
-	import { documentQuery, queryClient } from '#lib/api/queries.js';
+	import {
+		documentQuery,
+		publicationQuery,
+		queryClient,
+		readerProfilesQuery
+	} from '#lib/api/queries.js';
 	import StandingBook from '#lib/components/standing-book.svelte';
 	import ReadingSummary from '#lib/components/reading-summary.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -14,6 +20,9 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { documents }: { documents: Document[] } = $props();
+
+	// A book opens into pages of the color this device reads on.
+	createQuery(readerProfilesQuery);
 
 	// Each row of books stands on one shelf that runs the width of the case,
 	// so the first book of a row carries the board for all of them.
@@ -26,16 +35,30 @@
 		return () => observer.disconnect();
 	};
 
+	/** Where a book's cover leads: to its text, or to its own screen when lum cannot show it. */
+	function opens({ id, readable }: Document): string {
+		return readable
+			? resolve('/(app)/documents/[document_id]/read', { document_id: id })
+			: resolve('/(app)/documents/[document_id]', { document_id: id });
+	}
+
+	function prepare({ id, readable }: Document) {
+		if (readable) {
+			queryClient.prefetchQuery(publicationQuery(id));
+		} else {
+			queryClient.prefetchQuery(documentQuery(id));
+		}
+	}
+
 	// Reads the document whose card has focus.
 	$effect(() =>
 		shortcut('read', () => {
 			const card = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
 				'[data-document]'
 			);
-			if (card?.dataset.document) {
-				goto(
-					resolve('/(app)/documents/[document_id]/read', { document_id: card.dataset.document })
-				);
+			const focused = documents.find(({ id }) => id === card?.dataset.document);
+			if (focused) {
+				goto(opens(focused));
 			}
 		})
 	);
@@ -48,8 +71,8 @@
 >
 	{#each documents as document, index (document.id)}
 		{@const authors = authorListOf(document)}
-		<li class="group relative grid content-start gap-2">
-			<div data-slot="cover-stand" class="relative">
+		<li data-slot="book-card" class="relative grid content-start gap-2">
+			<div data-slot="cover-stand" class="group relative">
 				{#if index % columns === 0}
 					<span
 						data-slot="shelf-board"
@@ -71,22 +94,29 @@
 						{/if}
 					</div>
 				</StandingBook>
+				<a
+					href={opens(document)}
+					data-slot="cover-link"
+					onpointerdown={() => prepare(document)}
+					aria-label={document.readable ? m.read_book({ title: titleOf(document) }) : undefined}
+					aria-hidden={document.readable ? undefined : true}
+					tabindex="-1"
+					class="absolute inset-0 rounded-md"
+				></a>
 			</div>
 			<div data-slot="document-label" class="grid gap-0.5">
-				<!-- The title's link stretches over the whole card, so the cover opens the
-				document too, while the authors' links sit above it. -->
 				<a
 					href={resolve('/(app)/documents/[document_id]', { document_id: document.id })}
 					data-document={document.id}
 					data-slot="document-title"
 					onpointerdown={() => queryClient.prefetchQuery(documentQuery(document.id))}
 					aria-keyshortcuts={ariaKeys('read')}
-					class="line-clamp-2 min-h-[2lh] rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 after:absolute after:inset-0 after:rounded-md"
+					class="line-clamp-2 min-h-[2lh] rounded-sm text-sm leading-snug font-medium break-words outline-offset-4 hover:underline"
 				>
 					{titleOf(document)}
 				</a>
 				{#if authors.length > 0}
-					<p class="relative z-10 line-clamp-1 text-xs leading-6 break-words text-muted-foreground">
+					<p class="line-clamp-1 text-xs leading-6 break-words text-muted-foreground">
 						<AuthorLinks {authors} class="py-1 hover:text-foreground" />
 					</p>
 				{/if}

@@ -501,6 +501,8 @@ The same object for each action in every theme, which changes only its material 
 - [ ] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
 - [x] A book on the shelf opening a little when pointed at or focused (DESIGN.md R126).
 - [x] A book opening from its own screen into the pages of the reader (DESIGN.md R126).
+- [x] A book's cover on a shelf opening the reader, and its name the book's own screen (DESIGN.md R127).
+- [ ] Decide: the book's own text on the page seen as it opens a little on its shelf (DESIGN.md R126).
 - [ ] The book closing back into its cover when the reader is left (DESIGN.md R126).
 - [ ] End-to-end tests of the interface on Firefox, as on Chromium.
 - [ ] Typeface recommendation from the reader's measured speed.
