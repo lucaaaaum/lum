@@ -747,6 +747,40 @@ test.describe('a book closed after reading', () => {
 		await expectShutOnShelf(page);
 	});
 
+	test('keeps its thickness all the way to a shelf seen at an angle', async ({ page }) => {
+		await page.route('**/api/v1/users/me/settings', async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				json: { ...(await response.json()), book_view: 'above_turned' }
+			});
+		});
+		await readFromShelf(page);
+		await page.evaluate(() => {
+			const widthOf = (within: string) =>
+				document.querySelector(`${within} [data-slot="book-fore-edge"]`)?.getBoundingClientRect()
+					.width;
+			new MutationObserver((_, observer) => {
+				if (document.querySelector('[data-slot="closing-book"].fading')) {
+					observer.disconnect();
+					document.documentElement.dataset.thickness = String(
+						widthOf('[data-slot="closing-book"]')
+					);
+				}
+			}).observe(document.body, { childList: true, subtree: true, attributes: true });
+		});
+		await page.goBack();
+		await expectShutOnShelf(page);
+		const landed = Number(await page.locator('html').getAttribute('data-thickness'));
+		const stands = await page
+			.locator(
+				`[data-slot="standing-book"]:has([data-book="${created().documentId}"]) [data-slot="book-fore-edge"]`
+			)
+			.evaluate((edge) => edge.getBoundingClientRect().width);
+		expect(stands).toBeGreaterThan(1);
+		expect(Math.abs(landed - stands)).toBeLessThan(1);
+	});
+
 	test('gives way to a key pressed before it is shut', async ({ page }) => {
 		await readFromShelf(page);
 		await page.route('**/api/v1/documents?*', () => {});

@@ -5,14 +5,12 @@
 </script>
 
 <script lang="ts">
-	import type { Box } from '#lib/book-opening.svelte.js';
+	import type { Box, Standing } from '#lib/book-opening.svelte.js';
 
 	let {
 		slot,
-		cover,
+		standing,
 		from,
-		turn,
-		ajar,
 		paper,
 		page,
 		columns,
@@ -22,12 +20,10 @@
 		element = $bindable()
 	}: {
 		slot: string;
-		/** Drawn on the front of the book; without it, only its pages show. */
-		cover?: HTMLElement;
+		/** How it stands on its shelf; until that is known, only its pages show. */
+		standing?: Standing;
 		/** Where it stands on its shelf. */
 		from: Box;
-		turn: string;
-		ajar: number;
 		paper: string;
 		/** Where its page lies in the reader, the right one when there are two. */
 		page: Box;
@@ -57,9 +53,10 @@
 	style:--paper={paper}
 	style:--duration="{duration}ms"
 	style:--fade="{fade}ms"
-	style:--turn={turn}
-	style:--ajar="{ajar}deg"
-	style:--eye="{from.left + from.width / 2}px {from.top + from.height * 0.4}px"
+	style:--turn={standing?.turn ?? 'none'}
+	style:--ajar="{standing?.ajar ?? 0}deg"
+	style:--perspective={standing?.perspective ?? '2200px'}
+	style:--eye={standing ? `${standing.eye.left}px ${standing.eye.top}px` : '50% 50%'}
 >
 	<div
 		class="book"
@@ -70,9 +67,15 @@
 		style:transform={moved}
 	>
 		<div class="pose">
+			<div
+				class="thickness"
+				style:--depth="{standing?.depth ?? 0}px"
+				style:--book-leaves={standing?.leaves}
+				{@attach (thickness) => thickness.append(...(standing?.faces ?? []))}
+			></div>
 			<div class="page"></div>
 			<div class="leaf" class:alone={columns === 1}>
-				<div class="face" {@attach (face) => cover && face.append(cover)}></div>
+				<div class="face" {@attach (face) => standing && face.append(standing.cover)}></div>
 				<div class="face inside"></div>
 			</div>
 		</div>
@@ -85,16 +88,22 @@
 		inset: 0;
 		z-index: 60;
 		overflow: hidden;
-		perspective: 2200px;
-		/* It starts seen from where its shelf saw it. */
+		/* On its shelf it is seen as the shelf shows it. */
+		perspective: var(--perspective);
 		perspective-origin: var(--eye);
 		pointer-events: none;
 		transition:
 			opacity var(--fade) linear,
+			perspective var(--duration) cubic-bezier(0, 0, 0.3, 1),
 			perspective-origin var(--duration) ease;
 	}
 
+	.shutting {
+		transition-timing-function: linear, cubic-bezier(0.7, 0, 1, 1), ease;
+	}
+
 	.opened {
+		perspective: 2200px;
 		perspective-origin: 50% 50%;
 	}
 
@@ -110,6 +119,7 @@
 	}
 
 	.pose,
+	.thickness,
 	.page,
 	.leaf,
 	.face {
@@ -127,6 +137,23 @@
 		transform-origin: 50% 100%;
 		transform-style: preserve-3d;
 		transition: transform var(--duration) cubic-bezier(0.3, 0.1, 0.2, 1);
+	}
+
+	.thickness {
+		transform-style: preserve-3d;
+	}
+
+	/* The shadow falls on the shelf, so a book in the air has none. */
+	.thickness > :global([data-slot='book-shadow']) {
+		transition: opacity calc(var(--duration) / 3) linear;
+	}
+
+	.shutting .thickness > :global([data-slot='book-shadow']) {
+		transition-delay: calc(var(--duration) * 2 / 3);
+	}
+
+	.opened .thickness > :global([data-slot='book-shadow']) {
+		opacity: 0;
 	}
 
 	.opened .pose {

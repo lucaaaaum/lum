@@ -135,9 +135,8 @@
 	</Tooltip.Provider>
 </QueryClientProvider>
 {#if bookOpening.current}
-	{@const { cover, from, turn, ajar, paper } = bookOpening.current}
-	{#key cover}
-		<OpeningBook {cover} {from} {turn} {ajar} {paper} />
+	{#key bookOpening.current}
+		<OpeningBook standing={bookOpening.current} paper={bookOpening.current.paper} />
 	{/key}
 {/if}
 {#if bookClosing.current}

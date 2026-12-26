@@ -19,6 +19,13 @@ export interface Standing {
 	/** How the book stands: turned as `turn` says, with its cover `ajar` by so many degrees. */
 	turn: string;
 	ajar: number;
+	/** The faces that give it its thickness, of `depth` pixels, their paper drawn with `leaves`. */
+	faces: HTMLElement[];
+	depth: number;
+	leaves: string;
+	/** How far the eye that sees it is, and where, on the screen. */
+	perspective: string;
+	eye: { left: number; top: number };
 }
 
 interface Opening extends Standing {
@@ -72,18 +79,41 @@ export function standingAs(cover: HTMLElement): Standing {
 	const looks = getComputedStyle(taken);
 	const turn = (stand && looks.getPropertyValue('--book-turn').trim()) || 'rotateY(0deg)';
 	const ajar = stand && isAjar(stand) ? degreesIn(looks.getPropertyValue('--book-ajar')) : 0;
-	const shift = stand
-		? Number(looks.getPropertyValue('--thickness')) *
-			Number(looks.getPropertyValue('--book-shift')) *
-			width
-		: 0;
+	const depth = stand ? Number(looks.getPropertyValue('--thickness')) * width : 0;
+	const shift = Number(looks.getPropertyValue('--book-shift')) * depth;
+	const body = stand?.querySelector<HTMLElement>('[data-slot="book-body"]');
+	const [eyeLeft, eyeTop] = looks.perspectiveOrigin.split(' ').map(parseFloat);
 	return {
 		cover: copy,
 		taken,
 		from: { left, top, width, height },
 		turn: `translateX(${shift}px) ${turn}`,
-		ajar
+		ajar,
+		faces: body ? facesOf(body) : [],
+		depth,
+		leaves: body ? getComputedStyle(body).getPropertyValue('--book-leaves') : '',
+		perspective: perspectiveOf(looks),
+		eye: { left: left + eyeLeft, top: top + eyeTop }
 	};
+}
+
+function facesOf(body: HTMLElement): HTMLElement[] {
+	const slots = ['book-shadow', 'book-back', 'book-fore-edge', 'book-head'];
+	return slots.flatMap((slot) =>
+		[...body.querySelectorAll<HTMLElement>(`:scope > [data-slot="${slot}"]`)].map((face) => {
+			const copy = face.cloneNode(true) as HTMLElement;
+			copy.style.background = getComputedStyle(face).background;
+			return copy;
+		})
+	);
+}
+
+/** A book turned without perspective is seen from so far that none shows, since browsers cannot move to `none`. */
+function perspectiveOf(looks: CSSStyleDeclaration): string {
+	if (looks.perspective !== 'none') {
+		return looks.perspective;
+	}
+	return looks.getPropertyValue('--book-turn') ? '20000px' : '2200px';
 }
 
 function degreesIn(transform: string): number {

@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import {
 		type Box,
+		type Standing,
 		bookOpening,
 		endOpening,
 		landBook,
@@ -10,13 +11,7 @@
 	} from '#lib/book-opening.svelte.js';
 	import FlyingBook, { duration, fade } from './flying-book.svelte';
 
-	let {
-		cover,
-		from,
-		turn,
-		ajar,
-		paper
-	}: { cover: HTMLElement; from: Box; turn: string; ajar: number; paper: string } = $props();
+	let { standing, paper }: { standing: Standing; paper: string } = $props();
 
 	const narrowestSpread = 800;
 	const barsOfReader = 140;
@@ -28,7 +23,7 @@
 	let page = $state.raw<Box>(untouched());
 
 	function untouched(): Box {
-		return from;
+		return standing.from;
 	}
 
 	onMount(() => {
@@ -87,10 +82,8 @@
 <FlyingBook
 	slot="opening-book"
 	bind:element
-	{cover}
-	{from}
-	{turn}
-	{ajar}
+	{standing}
+	from={standing.from}
 	{paper}
 	{page}
 	{columns}

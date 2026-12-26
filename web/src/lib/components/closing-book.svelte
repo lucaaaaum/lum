@@ -96,10 +96,8 @@
 	<FlyingBook
 		slot="closing-book"
 		bind:element
-		cover={standing?.cover}
+		{standing}
 		from={from ?? page}
-		turn={standing?.turn ?? 'none'}
-		ajar={standing?.ajar ?? 0}
 		{paper}
 		{page}
 		{columns}
