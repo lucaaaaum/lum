@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -91,6 +92,8 @@ func (Reading) Edges() []ent.Edge {
 			Unique().
 			Required().
 			Immutable(),
+		edge.To("read_throughs", ReadThrough.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

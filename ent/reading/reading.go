@@ -48,6 +48,8 @@ const (
 	EdgeUser = "user"
 	// EdgeDocument holds the string denoting the document edge name in mutations.
 	EdgeDocument = "document"
+	// EdgeReadThroughs holds the string denoting the read_throughs edge name in mutations.
+	EdgeReadThroughs = "read_throughs"
 	// Table holds the table name of the reading in the database.
 	Table = "readings"
 	// UserTable is the table that holds the user relation/edge.
@@ -64,6 +66,13 @@ const (
 	DocumentInverseTable = "documents"
 	// DocumentColumn is the table column denoting the document relation/edge.
 	DocumentColumn = "document_id"
+	// ReadThroughsTable is the table that holds the read_throughs relation/edge.
+	ReadThroughsTable = "read_throughs"
+	// ReadThroughsInverseTable is the table name for the ReadThrough entity.
+	// It exists in this package in order to avoid circular dependency with the "readthrough" package.
+	ReadThroughsInverseTable = "read_throughs"
+	// ReadThroughsColumn is the table column denoting the read_throughs relation/edge.
+	ReadThroughsColumn = "reading_id"
 )
 
 // Columns holds all SQL columns for reading fields.
@@ -225,6 +234,20 @@ func ByDocumentField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDocumentStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByReadThroughsCount orders the results by read_throughs count.
+func ByReadThroughsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReadThroughsStep(), opts...)
+	}
+}
+
+// ByReadThroughs orders the results by read_throughs terms.
+func ByReadThroughs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReadThroughsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -237,5 +260,12 @@ func newDocumentStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DocumentInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, DocumentTable, DocumentColumn),
+	)
+}
+func newReadThroughsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReadThroughsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReadThroughsTable, ReadThroughsColumn),
 	)
 }

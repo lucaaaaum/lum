@@ -31,7 +31,7 @@ After changing anything under `ent/schema/`, follow the `change-schema` skill (`
 
 Every FK sets its `OnDelete` explicitly with `entsql.OnDelete` on the `edge.To` side:
 
-- **Cascade** applies to rows that have no meaning without their parent: contributions (when the agent or the target is deleted), a Work's Expressions, a Manifestation's identifiers, a Reading (when its user or its Document is deleted) and an Annotation (when its user is deleted). Ent's join tables always cascade.
+- **Cascade** applies to rows that have no meaning without their parent: contributions (when the agent or the target is deleted), a Work's Expressions, a Manifestation's identifiers, a Reading (when its user or its Document is deleted), a ReadThrough (when its Reading is deleted) and an Annotation (when its user is deleted). Ent's join tables always cascade.
 - **Restrict** applies to a File while Documents reference it, because other Documents may share the same bytes. `documents.Remove` deletes the File itself once no Document has it. It also applies to a Document while Annotations, or AnnotationCollections of its own, are on it: `documents.Remove` first moves them to a `RemovedDocument`, since they are their users', not the Document's.
 - **SetNull** applies to rows that stand on their own: Documents when their Manifestation is deleted (a file outlives its catalog record), and country references.
 - **Cascade** also applies to a User's Shelves and to the ShelfEntries of a deleted Shelf or Document: taking a Document off a shelf never deletes the Document. The same goes for the CollectionEntries of a deleted AnnotationCollection or Annotation: deleting a collection keeps its highlights.

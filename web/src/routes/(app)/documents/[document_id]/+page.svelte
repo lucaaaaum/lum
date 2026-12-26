@@ -23,6 +23,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
+	import DateSlip from '#lib/components/date-slip.svelte';
 	import DocumentAccessibility from '#lib/components/document-accessibility.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import BookSummary from '#lib/components/book-summary.svelte';
@@ -68,6 +69,7 @@
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
 	let tab = $state('reading');
+	let slip = $state<DateSlip>();
 	let identifying = $state(false);
 
 	const fetchFile = createMutation(() => ({
@@ -214,35 +216,47 @@
 				</Tabs.List>
 				{#if reading.data}
 					<Tabs.Content value="reading" class="grid gap-6">
-						<ReadingFields {documentId} reading={reading.data} {instance} />
-						{#if position}
-							<div class="grid gap-2">
-								<span class="text-sm font-medium">{m.reading_progress()}</span>
-								<div class="flex items-center gap-3 text-sm text-muted-foreground">
-									<span
-										data-slot="progress"
-										class="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
-										role="progressbar"
-										aria-label={m.reading_progress()}
-										aria-valuemin={0}
-										aria-valuemax={100}
-										aria-valuenow={Math.round(position.total_progression * 100)}
-									>
-										<span
-											data-slot="progress-fill"
-											class="block h-full bg-foreground/60"
-											style:width="{position.total_progression * 100}%"
-										></span>
-									</span>
-									{#if reading.data.last_read_at}
-										{m.reading_last_read({
-											progress: formatProgress(position.total_progression),
-											date: formatDate(reading.data.last_read_at)
-										})}
+						<div class="@container">
+							<div data-slot="reading-sheet">
+								<div class="grid content-start gap-6">
+									<ReadingFields
+										{documentId}
+										reading={reading.data}
+										{instance}
+										onchose={() => slip?.follow()}
+									/>
+									{#if position}
+										<div class="grid gap-2">
+											<span class="text-sm font-medium">{m.reading_progress()}</span>
+											<div class="flex items-center gap-3 text-sm text-muted-foreground">
+												<span
+													data-slot="progress"
+													class="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+													role="progressbar"
+													aria-label={m.reading_progress()}
+													aria-valuemin={0}
+													aria-valuemax={100}
+													aria-valuenow={Math.round(position.total_progression * 100)}
+												>
+													<span
+														data-slot="progress-fill"
+														class="block h-full bg-foreground/60"
+														style:width="{position.total_progression * 100}%"
+													></span>
+												</span>
+												{#if reading.data.last_read_at}
+													{m.reading_last_read({
+														progress: formatProgress(position.total_progression),
+														date: formatDate(reading.data.last_read_at)
+													})}
+												{/if}
+											</div>
+										</div>
 									{/if}
 								</div>
+								<DateSlip bind:this={slip} {documentId} {instance} />
 							</div>
-						{/if}
+						</div>
 						{#if readings.data?.items?.length}
 							<section class="grid gap-3 border-t pt-6" aria-labelledby="other-readers">
 								<h2 id="other-readers" class="text-lg font-medium">{m.other_readers()}</h2>

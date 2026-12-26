@@ -28,6 +28,7 @@ import (
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/ent/removeddocument"
 	"lum/ent/shelf"
 	"lum/ent/shelfentry"
@@ -83,6 +84,7 @@ const (
 	TypeManifestation             = "Manifestation"
 	TypeManifestationContribution = "ManifestationContribution"
 	TypeManifestationIdentifier   = "ManifestationIdentifier"
+	TypeReadThrough               = "ReadThrough"
 	TypeReaderProfile             = "ReaderProfile"
 	TypeReading                   = "Reading"
 	TypeRemovedDocument           = "RemovedDocument"
@@ -20840,6 +20842,649 @@ func (m *ManifestationIdentifierMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ManifestationIdentifier edge %s", name)
 }
 
+// ReadThroughMutation represents an operation that mutates the ReadThrough nodes in the graph.
+type ReadThroughMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	started_on     *reading.Day
+	finished_on    *reading.Day
+	clearedFields  map[string]struct{}
+	reading        *uuid.UUID
+	clearedreading bool
+	done           bool
+	oldValue       func(context.Context) (*ReadThrough, error)
+	predicates     []predicate.ReadThrough
+}
+
+var _ ent.Mutation = (*ReadThroughMutation)(nil)
+
+// readthroughOption allows management of the mutation configuration using functional options.
+type readthroughOption func(*ReadThroughMutation)
+
+// newReadThroughMutation creates new mutation for the ReadThrough entity.
+func newReadThroughMutation(c config, op Op, opts ...readthroughOption) *ReadThroughMutation {
+	m := &ReadThroughMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReadThrough,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReadThroughID sets the ID field of the mutation.
+func withReadThroughID(id uuid.UUID) readthroughOption {
+	return func(m *ReadThroughMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ReadThrough
+		)
+		m.oldValue = func(ctx context.Context) (*ReadThrough, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ReadThrough.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReadThrough sets the old ReadThrough of the mutation.
+func withReadThrough(node *ReadThrough) readthroughOption {
+	return func(m *ReadThroughMutation) {
+		m.oldValue = func(context.Context) (*ReadThrough, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReadThroughMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReadThroughMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ReadThrough entities.
+func (m *ReadThroughMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReadThroughMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReadThroughMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ReadThrough.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReadThroughMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReadThroughMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ReadThrough entity.
+// If the ReadThrough object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReadThroughMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReadThroughMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReadThroughMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReadThroughMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ReadThrough entity.
+// If the ReadThrough object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReadThroughMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReadThroughMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetReadingID sets the "reading_id" field.
+func (m *ReadThroughMutation) SetReadingID(u uuid.UUID) {
+	m.reading = &u
+}
+
+// ReadingID returns the value of the "reading_id" field in the mutation.
+func (m *ReadThroughMutation) ReadingID() (r uuid.UUID, exists bool) {
+	v := m.reading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadingID returns the old "reading_id" field's value of the ReadThrough entity.
+// If the ReadThrough object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReadThroughMutation) OldReadingID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadingID: %w", err)
+	}
+	return oldValue.ReadingID, nil
+}
+
+// ResetReadingID resets all changes to the "reading_id" field.
+func (m *ReadThroughMutation) ResetReadingID() {
+	m.reading = nil
+}
+
+// SetStartedOn sets the "started_on" field.
+func (m *ReadThroughMutation) SetStartedOn(r reading.Day) {
+	m.started_on = &r
+}
+
+// StartedOn returns the value of the "started_on" field in the mutation.
+func (m *ReadThroughMutation) StartedOn() (r reading.Day, exists bool) {
+	v := m.started_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedOn returns the old "started_on" field's value of the ReadThrough entity.
+// If the ReadThrough object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReadThroughMutation) OldStartedOn(ctx context.Context) (v *reading.Day, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedOn: %w", err)
+	}
+	return oldValue.StartedOn, nil
+}
+
+// ClearStartedOn clears the value of the "started_on" field.
+func (m *ReadThroughMutation) ClearStartedOn() {
+	m.started_on = nil
+	m.clearedFields[readthrough.FieldStartedOn] = struct{}{}
+}
+
+// StartedOnCleared returns if the "started_on" field was cleared in this mutation.
+func (m *ReadThroughMutation) StartedOnCleared() bool {
+	_, ok := m.clearedFields[readthrough.FieldStartedOn]
+	return ok
+}
+
+// ResetStartedOn resets all changes to the "started_on" field.
+func (m *ReadThroughMutation) ResetStartedOn() {
+	m.started_on = nil
+	delete(m.clearedFields, readthrough.FieldStartedOn)
+}
+
+// SetFinishedOn sets the "finished_on" field.
+func (m *ReadThroughMutation) SetFinishedOn(r reading.Day) {
+	m.finished_on = &r
+}
+
+// FinishedOn returns the value of the "finished_on" field in the mutation.
+func (m *ReadThroughMutation) FinishedOn() (r reading.Day, exists bool) {
+	v := m.finished_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedOn returns the old "finished_on" field's value of the ReadThrough entity.
+// If the ReadThrough object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReadThroughMutation) OldFinishedOn(ctx context.Context) (v *reading.Day, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedOn: %w", err)
+	}
+	return oldValue.FinishedOn, nil
+}
+
+// ClearFinishedOn clears the value of the "finished_on" field.
+func (m *ReadThroughMutation) ClearFinishedOn() {
+	m.finished_on = nil
+	m.clearedFields[readthrough.FieldFinishedOn] = struct{}{}
+}
+
+// FinishedOnCleared returns if the "finished_on" field was cleared in this mutation.
+func (m *ReadThroughMutation) FinishedOnCleared() bool {
+	_, ok := m.clearedFields[readthrough.FieldFinishedOn]
+	return ok
+}
+
+// ResetFinishedOn resets all changes to the "finished_on" field.
+func (m *ReadThroughMutation) ResetFinishedOn() {
+	m.finished_on = nil
+	delete(m.clearedFields, readthrough.FieldFinishedOn)
+}
+
+// ClearReading clears the "reading" edge to the Reading entity.
+func (m *ReadThroughMutation) ClearReading() {
+	m.clearedreading = true
+	m.clearedFields[readthrough.FieldReadingID] = struct{}{}
+}
+
+// ReadingCleared reports if the "reading" edge to the Reading entity was cleared.
+func (m *ReadThroughMutation) ReadingCleared() bool {
+	return m.clearedreading
+}
+
+// ReadingIDs returns the "reading" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReadingID instead. It exists only for internal usage by the builders.
+func (m *ReadThroughMutation) ReadingIDs() (ids []uuid.UUID) {
+	if id := m.reading; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReading resets all changes to the "reading" edge.
+func (m *ReadThroughMutation) ResetReading() {
+	m.reading = nil
+	m.clearedreading = false
+}
+
+// Where appends a list predicates to the ReadThroughMutation builder.
+func (m *ReadThroughMutation) Where(ps ...predicate.ReadThrough) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReadThroughMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReadThroughMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ReadThrough, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReadThroughMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReadThroughMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ReadThrough).
+func (m *ReadThroughMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReadThroughMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, readthrough.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, readthrough.FieldUpdatedAt)
+	}
+	if m.reading != nil {
+		fields = append(fields, readthrough.FieldReadingID)
+	}
+	if m.started_on != nil {
+		fields = append(fields, readthrough.FieldStartedOn)
+	}
+	if m.finished_on != nil {
+		fields = append(fields, readthrough.FieldFinishedOn)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReadThroughMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case readthrough.FieldCreatedAt:
+		return m.CreatedAt()
+	case readthrough.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case readthrough.FieldReadingID:
+		return m.ReadingID()
+	case readthrough.FieldStartedOn:
+		return m.StartedOn()
+	case readthrough.FieldFinishedOn:
+		return m.FinishedOn()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReadThroughMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case readthrough.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case readthrough.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case readthrough.FieldReadingID:
+		return m.OldReadingID(ctx)
+	case readthrough.FieldStartedOn:
+		return m.OldStartedOn(ctx)
+	case readthrough.FieldFinishedOn:
+		return m.OldFinishedOn(ctx)
+	}
+	return nil, fmt.Errorf("unknown ReadThrough field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReadThroughMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case readthrough.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case readthrough.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case readthrough.FieldReadingID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadingID(v)
+		return nil
+	case readthrough.FieldStartedOn:
+		v, ok := value.(reading.Day)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedOn(v)
+		return nil
+	case readthrough.FieldFinishedOn:
+		v, ok := value.(reading.Day)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedOn(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReadThrough field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReadThroughMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReadThroughMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReadThroughMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ReadThrough numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReadThroughMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(readthrough.FieldStartedOn) {
+		fields = append(fields, readthrough.FieldStartedOn)
+	}
+	if m.FieldCleared(readthrough.FieldFinishedOn) {
+		fields = append(fields, readthrough.FieldFinishedOn)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReadThroughMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReadThroughMutation) ClearField(name string) error {
+	switch name {
+	case readthrough.FieldStartedOn:
+		m.ClearStartedOn()
+		return nil
+	case readthrough.FieldFinishedOn:
+		m.ClearFinishedOn()
+		return nil
+	}
+	return fmt.Errorf("unknown ReadThrough nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReadThroughMutation) ResetField(name string) error {
+	switch name {
+	case readthrough.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case readthrough.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case readthrough.FieldReadingID:
+		m.ResetReadingID()
+		return nil
+	case readthrough.FieldStartedOn:
+		m.ResetStartedOn()
+		return nil
+	case readthrough.FieldFinishedOn:
+		m.ResetFinishedOn()
+		return nil
+	}
+	return fmt.Errorf("unknown ReadThrough field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReadThroughMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.reading != nil {
+		edges = append(edges, readthrough.EdgeReading)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReadThroughMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case readthrough.EdgeReading:
+		if id := m.reading; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReadThroughMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReadThroughMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReadThroughMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedreading {
+		edges = append(edges, readthrough.EdgeReading)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReadThroughMutation) EdgeCleared(name string) bool {
+	switch name {
+	case readthrough.EdgeReading:
+		return m.clearedreading
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReadThroughMutation) ClearEdge(name string) error {
+	switch name {
+	case readthrough.EdgeReading:
+		m.ClearReading()
+		return nil
+	}
+	return fmt.Errorf("unknown ReadThrough unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReadThroughMutation) ResetEdge(name string) error {
+	switch name {
+	case readthrough.EdgeReading:
+		m.ResetReading()
+		return nil
+	}
+	return fmt.Errorf("unknown ReadThrough edge %s", name)
+}
+
 // ReaderProfileMutation represents an operation that mutates the ReaderProfile nodes in the graph.
 type ReaderProfileMutation struct {
 	config
@@ -23545,6 +24190,9 @@ type ReadingMutation struct {
 	cleareduser          bool
 	document             *uuid.UUID
 	cleareddocument      bool
+	read_throughs        map[uuid.UUID]struct{}
+	removedread_throughs map[uuid.UUID]struct{}
+	clearedread_throughs bool
 	done                 bool
 	oldValue             func(context.Context) (*Reading, error)
 	predicates           []predicate.Reading
@@ -24343,6 +24991,60 @@ func (m *ReadingMutation) ResetDocument() {
 	m.cleareddocument = false
 }
 
+// AddReadThroughIDs adds the "read_throughs" edge to the ReadThrough entity by ids.
+func (m *ReadingMutation) AddReadThroughIDs(ids ...uuid.UUID) {
+	if m.read_throughs == nil {
+		m.read_throughs = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.read_throughs[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReadThroughs clears the "read_throughs" edge to the ReadThrough entity.
+func (m *ReadingMutation) ClearReadThroughs() {
+	m.clearedread_throughs = true
+}
+
+// ReadThroughsCleared reports if the "read_throughs" edge to the ReadThrough entity was cleared.
+func (m *ReadingMutation) ReadThroughsCleared() bool {
+	return m.clearedread_throughs
+}
+
+// RemoveReadThroughIDs removes the "read_throughs" edge to the ReadThrough entity by IDs.
+func (m *ReadingMutation) RemoveReadThroughIDs(ids ...uuid.UUID) {
+	if m.removedread_throughs == nil {
+		m.removedread_throughs = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.read_throughs, ids[i])
+		m.removedread_throughs[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReadThroughs returns the removed IDs of the "read_throughs" edge to the ReadThrough entity.
+func (m *ReadingMutation) RemovedReadThroughsIDs() (ids []uuid.UUID) {
+	for id := range m.removedread_throughs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReadThroughsIDs returns the "read_throughs" edge IDs in the mutation.
+func (m *ReadingMutation) ReadThroughsIDs() (ids []uuid.UUID) {
+	for id := range m.read_throughs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReadThroughs resets all changes to the "read_throughs" edge.
+func (m *ReadingMutation) ResetReadThroughs() {
+	m.read_throughs = nil
+	m.clearedread_throughs = false
+	m.removedread_throughs = nil
+}
+
 // Where appends a list predicates to the ReadingMutation builder.
 func (m *ReadingMutation) Where(ps ...predicate.Reading) {
 	m.predicates = append(m.predicates, ps...)
@@ -24770,12 +25472,15 @@ func (m *ReadingMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReadingMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.user != nil {
 		edges = append(edges, entreading.EdgeUser)
 	}
 	if m.document != nil {
 		edges = append(edges, entreading.EdgeDocument)
+	}
+	if m.read_throughs != nil {
+		edges = append(edges, entreading.EdgeReadThroughs)
 	}
 	return edges
 }
@@ -24792,30 +25497,50 @@ func (m *ReadingMutation) AddedIDs(name string) []ent.Value {
 		if id := m.document; id != nil {
 			return []ent.Value{*id}
 		}
+	case entreading.EdgeReadThroughs:
+		ids := make([]ent.Value, 0, len(m.read_throughs))
+		for id := range m.read_throughs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReadingMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedread_throughs != nil {
+		edges = append(edges, entreading.EdgeReadThroughs)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ReadingMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case entreading.EdgeReadThroughs:
+		ids := make([]ent.Value, 0, len(m.removedread_throughs))
+		for id := range m.removedread_throughs {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReadingMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.cleareduser {
 		edges = append(edges, entreading.EdgeUser)
 	}
 	if m.cleareddocument {
 		edges = append(edges, entreading.EdgeDocument)
+	}
+	if m.clearedread_throughs {
+		edges = append(edges, entreading.EdgeReadThroughs)
 	}
 	return edges
 }
@@ -24828,6 +25553,8 @@ func (m *ReadingMutation) EdgeCleared(name string) bool {
 		return m.cleareduser
 	case entreading.EdgeDocument:
 		return m.cleareddocument
+	case entreading.EdgeReadThroughs:
+		return m.clearedread_throughs
 	}
 	return false
 }
@@ -24855,6 +25582,9 @@ func (m *ReadingMutation) ResetEdge(name string) error {
 		return nil
 	case entreading.EdgeDocument:
 		m.ResetDocument()
+		return nil
+	case entreading.EdgeReadThroughs:
+		m.ResetReadThroughs()
 		return nil
 	}
 	return fmt.Errorf("unknown Reading edge %s", name)

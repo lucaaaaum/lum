@@ -1,4 +1,5 @@
 import { api, bodyOf } from '#lib/api/client.js';
+import { today } from '#lib/days.js';
 import { queryClient, readingQuery } from '#lib/api/queries.js';
 import type { components } from '#lib/api/schema.js';
 import { m } from '#lib/paraglide/messages.js';
@@ -7,6 +8,9 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 export type Reading = components['schemas']['ReadingDto'];
 export type ReadingStatus = NonNullable<Reading['status']>;
 export type ReadingChanges = components['schemas']['UpdateReadingRequestBody'];
+export type ReadThrough = components['schemas']['ReadThroughDto'];
+/** Either day of a read-through. */
+export type ReadThroughEnd = 'started_on' | 'finished_on';
 export type Position = components['schemas']['SavePositionRequestBody'];
 
 export const statuses: ReadingStatus[] = ['want_to_read', 'reading', 'read', 'abandoned'];
@@ -44,7 +48,7 @@ export async function updateReading(documentId: string, body: ReadingChanges): P
 	const saved = await bodyOf(
 		api.PATCH('/documents/{document_id}/reading', {
 			params: { path: { document_id: documentId } },
-			body
+			body: { ...body, today: today() }
 		})
 	);
 	showSaved(documentId, saved);
@@ -53,6 +57,29 @@ export async function updateReading(documentId: string, body: ReadingChanges): P
 
 export function showSaved(documentId: string, saved: Reading) {
 	queryClient.setQueryData(readingQuery(documentId).queryKey, saved);
+	queryClient.invalidateQueries({ queryKey: ['documents', 'one', documentId, 'read-throughs'] });
 	queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
 	queryClient.invalidateQueries({ queryKey: ['documents', 'one', documentId], exact: true });
+}
+
+/** Changes one day of a read-through, or takes it away when given none; one left with no day goes with it. */
+export async function correctReadThrough(
+	documentId: string,
+	readThrough: ReadThrough,
+	end: ReadThroughEnd,
+	day: string
+) {
+	const other = end === 'started_on' ? readThrough.finished_on : readThrough.started_on;
+	const path = { document_id: documentId, read_through_id: readThrough.id };
+	const address = '/documents/{document_id}/reading/read-throughs/{read_through_id}';
+	if (day || other) {
+		await bodyOf(
+			api.PATCH(address, { params: { path }, body: day ? { [end]: day } : { clear: [end] } })
+		);
+	} else {
+		await bodyOf(api.DELETE(address, { params: { path } }));
+	}
+	await queryClient.invalidateQueries({
+		queryKey: ['documents', 'one', documentId, 'read-throughs']
+	});
 }

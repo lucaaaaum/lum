@@ -400,3 +400,18 @@
 		inset 0 2px 3px rgb(0 0 0 / 0.28),
 		inset 0 -1px 0 rgb(255 255 255 / 0.35);
 }
+
+/* The slip of a book's dates is a white card stamped in violet. */
+:root[data-theme='paper'] {
+	--due-paper: #fffdf6;
+	--due-line: #c9d3dd;
+	--due-print: #4b4842;
+	--due-ink: #3a3f9a;
+}
+
+:root[data-theme='paper'].dark {
+	--due-paper: #34353a;
+	--due-line: #4b4e57;
+	--due-print: #c8c5bd;
+	--due-ink: #a9b2ff;
+}

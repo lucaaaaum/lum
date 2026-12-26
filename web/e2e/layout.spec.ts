@@ -44,6 +44,12 @@ function movedFrom(before: Box[], after: Box[]): Box[] {
 	);
 }
 
+const readThrough = {
+	id: '00000000-0000-7000-8000-000000000001',
+	started_on: '1899-12-01',
+	finished_on: '1900-01-05'
+};
+
 test.describe('the theme moves no control (R21)', () => {
 	test.use({ storageState: library.storageState, reducedMotion: 'reduce' });
 
@@ -51,6 +57,10 @@ test.describe('the theme moves no control (R21)', () => {
 		for (const screen of screens.signedIn) {
 			test(`on the ${screen.name} screen, ${width} pixels wide`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 900 });
+				// Tests that open the same book meanwhile would stamp another date.
+				await page.route('**/reading/read-throughs?*', (route) =>
+					route.fulfill({ json: { total_count: 1, items: [readThrough] } })
+				);
 				await page.goto(screen.path(created())!);
 				await settled(page);
 				// The attribute alone, so what the screen says is the same in every theme.
