@@ -57,6 +57,10 @@ func register[Input, Output any](router router, method method[Input, Output], pa
 	}, modifiers...)
 }
 
+// statusClientClosedRequest is the code nginx gives a request whose client
+// left, since HTTP has none.
+const statusClientClosedRequest = 499
+
 func toStatusError(err error) error {
 	var statusErr huma.StatusError
 	switch {
@@ -70,6 +74,10 @@ func toStatusError(err error) error {
 		return huma.Error409Conflict("Resource already exists")
 	case ent.IsConstraintError(err):
 		return huma.Error422UnprocessableEntity("Referenced resource does not exist")
+	case errors.Is(err, context.Canceled):
+		// Whoever asked is gone, as when a screen drops the covers still on
+		// their way: nobody reads the answer, and nothing failed.
+		return huma.NewError(statusClientClosedRequest, "The request was cancelled")
 	default:
 		log.Error("operation failed", "error", err)
 		return huma.Error500InternalServerError("Internal server error")

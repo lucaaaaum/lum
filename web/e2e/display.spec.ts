@@ -79,6 +79,8 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain']) {
 }
 
 test.describe('theme', () => {
+	// They change the theme of the same account, so one runs after the other.
+	test.describe.configure({ mode: 'default' });
 	test.use({ storageState: library.readerState });
 
 	test('is paper until the user chooses, and is kept for the next load', async ({

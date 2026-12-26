@@ -164,4 +164,35 @@ test.describe('on a touch screen', () => {
 		const button = (await save.boundingBox())!;
 		expect(button.y + button.height).toBeLessThanOrEqual(navigation.y);
 	});
+
+	test('going back while a book is still coming returns to the shelf @touch', async ({ page }) => {
+		await open(
+			page,
+			screens.signedIn.find(({ name }) => name === 'documents')!
+		);
+		const title = page.locator('[data-slot="document-title"]').first();
+		// Once seen, the book opens at once, and only its movement is waited for.
+		await title.tap();
+		await expect(page).toHaveURL(/documents\/[^/]+$/);
+		await expect(title).toHaveCount(0);
+		await page.goBack();
+		await expect(title).toBeVisible();
+
+		// A slow phone takes a while to draw the shelf the book leaves, and the
+		// user goes back within it.
+		await page.evaluate(() => {
+			document.startViewTransition = ((change: () => Promise<void>) => {
+				document.startViewTransition = undefined!;
+				history.back();
+				const finished = new Promise((resolve) => setTimeout(resolve, 500)).then(change);
+				finished.finally(() => (document.documentElement.dataset.wentBack = ''));
+				return { finished };
+			}) as typeof document.startViewTransition;
+		});
+		await title.tap();
+		await expect(page.locator('html[data-went-back]')).toBeAttached();
+		await settled(page);
+		await expect(page).toHaveURL(/\/documents$/);
+		await expect(title).toBeVisible();
+	});
 });
