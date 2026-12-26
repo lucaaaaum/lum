@@ -423,6 +423,7 @@ The same object for each action in every theme, which changes only its material 
 - [x] The note on a passage shown in a card when the passage or its icon is pointed at.
 - [ ] Setting that turns off the card of a note pointed at.
 - [x] Form of a highlight reduced to the note, the groups and one row of actions (R130).
+- [ ] The handles that stretch or narrow a highlight drawn as a physical object, no longer flat: the same in every theme, which changes only its material (R113, R114, R119).
 - [x] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
 - [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
 - [ ] v0.6.0: Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113). Needs the filters that exclude below.
