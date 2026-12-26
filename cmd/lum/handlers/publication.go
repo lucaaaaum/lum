@@ -50,10 +50,7 @@ func (h *DocumentsHandler) mapPublicationEndpoints(read router) {
 		"One resource of the publication. Stylesheets are rewritten like the units' styles, with url(\"lum:<resource id>\") wherever they referred to a file of the book; fonts the publisher obfuscated are restored.",
 		"*/*",
 	))
-	get(read, "/{document_id}/cover", h.GetCover, contentResponses(
-		"The image on the cover of the document, as its file declares it. Every user who sees the document may get it, whatever the download policy. Answers 404 when the file has no cover or lum cannot read its format yet.",
-		"image/*",
-	))
+	h.mapCoverEndpoint(read)
 }
 
 // contentResponses documents what http.ServeContent may answer, which Huma
@@ -137,12 +134,6 @@ func (h *DocumentsHandler) GetPublicationResource(ctx context.Context, request *
 	})
 }
 
-func (h *DocumentsHandler) GetCover(ctx context.Context, request *GetDocumentRequest) (*ContentResponse, error) {
-	return h.publicationContent(ctx, request.DocumentId, "The document has no cover", func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error) {
-		return format.Cover(ctx, file, size)
-	})
-}
-
 type publicationRead func(format documents.PublicationFormat, file documents.StoredFile, size int64) (*documents.Content, error)
 
 // The content is read in the unit of work, from a local file, and sent after
@@ -167,17 +158,18 @@ func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uu
 	if err != nil {
 		return nil, err
 	}
+	return &ContentResponse{Body: func(ctx huma.Context) { sendContent(ctx, content) }}, nil
+}
+
+func sendContent(ctx huma.Context, content *documents.Content) {
 	digest := sha256.Sum256(content.Body)
-	etag := `"` + hex.EncodeToString(digest[:]) + `"`
-	return &ContentResponse{Body: func(ctx huma.Context) {
-		r, w := humago.Unwrap(ctx)
-		w.Header().Set("Content-Type", content.MediaType)
-		w.Header().Set("ETag", etag)
-		w.Header().Set("Cache-Control", "private, no-cache")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		// The reader shows the content inside a sandbox of its own; opened
-		// on its own, it must not run or load anything either.
-		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
-		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content.Body))
-	}}, nil
+	r, w := humago.Unwrap(ctx)
+	w.Header().Set("Content-Type", content.MediaType)
+	w.Header().Set("ETag", `"`+hex.EncodeToString(digest[:])+`"`)
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// The reader shows the content inside a sandbox of its own; opened
+	// on its own, it must not run or load anything either.
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(content.Body))
 }

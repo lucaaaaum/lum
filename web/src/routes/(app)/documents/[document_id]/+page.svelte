@@ -16,7 +16,9 @@
 		meQuery,
 		publicSettingsQuery,
 		publicationQuery,
+		queryClient,
 		readingQuery,
+		readerProfilesQuery,
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
@@ -61,6 +63,8 @@
 	);
 	const publication = createQuery(() => ({ ...publicationQuery(documentId), enabled: !!pdf }));
 	const readings = createQuery(() => readingsQuery(documentId));
+	// The book opens into pages of the color this device reads on.
+	createQuery(() => ({ ...readerProfilesQuery(), enabled: document.data?.readable === true }));
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
 	let tab = $state('reading');
@@ -75,7 +79,7 @@
 	<title>{document.data ? titleOf(document.data) : m.documents()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/documents')}
 		data-slot="plate"
@@ -95,9 +99,13 @@
 		<Panel>
 			{@const summary = shown.summaries?.[0]}
 			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
-				<DocumentCover document={shown} class="w-28 self-start sm:w-48" />
+				<DocumentCover
+					document={shown}
+					width={window.matchMedia('(width >= 40rem)').matches ? 640 : 320}
+					class="w-[min(7rem,31vw)] self-start sm:w-48"
+				/>
 				<header class="grid content-start gap-1">
-					<h1 class="text-2xl font-semibold break-words sm:text-3xl">{titleOf(shown)}</h1>
+					<h1 class="text-2xl font-semibold wrap-anywhere sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
 						<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
 					{/if}
@@ -112,6 +120,7 @@
 					{#if shown.readable}
 						<Button
 							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+							onpointerdown={() => queryClient.prefetchQuery(publicationQuery(shown.id))}
 						>
 							<BookOpen /><SteadyLabel
 								label={position

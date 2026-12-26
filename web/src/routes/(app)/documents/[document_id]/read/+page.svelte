@@ -48,6 +48,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import RatingStars from '#lib/components/rating-stars.svelte';
+	import { bookOpening, endOpening, showReadablePage } from '#lib/book-opening.svelte.js';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -142,6 +143,13 @@
 	let place = $state<Place | undefined>();
 	let failure = $state<unknown>();
 	let contentsOpen = $state(false);
+	$effect(() => {
+		if (place) {
+			showReadablePage();
+		} else if (failure || publication.error || document.error || profiles.error || asking) {
+			endOpening();
+		}
+	});
 
 	// Leaving the reader takes it out of the history, so the browser's back
 	// button then leads where the document was opened from, never into the
@@ -149,12 +157,18 @@
 	const documentPage = $derived(
 		resolve('/(app)/documents/[document_id]', { document_id: documentId })
 	);
-	let openedFromDocument = $state<boolean | undefined>();
+	let openedFromBook = $state<boolean | undefined>();
 	afterNavigate(({ from }) => {
-		openedFromDocument ??=
-			from?.route.id === '/(app)/documents/[document_id]' &&
-			from.params?.document_id === documentId;
+		openedFromBook ??= showsBook(from?.route.id ?? '', from?.params?.document_id);
 	});
+
+	/** Whether the user came from the book's own screen or from a shelf it stands on. */
+	function showsBook(route: string, shownId?: string): boolean {
+		return (
+			(route === '/(app)/documents/[document_id]' && shownId === documentId) ||
+			['/(app)/documents', '/(app)/shelves/[shelf_id]', '/(app)/agents/[agent_id]'].includes(route)
+		);
+	}
 
 	// Every jump inside the book adds an entry to the history, so leaving
 	// steps back over all of them.
@@ -166,7 +180,7 @@
 			return;
 		}
 		event.preventDefault();
-		if (openedFromDocument) {
+		if (openedFromBook) {
 			history.go(-(depth + 1));
 		} else if (depth > 0) {
 			leaving = true;
@@ -629,6 +643,8 @@
 	let bareHint = $state(false);
 	let openedWith: string | undefined;
 	const HINT_SHOWN = 6000;
+	// Once seen, the hint would only cover the text of whoever hides the bars often.
+	let hinted = false;
 	let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
@@ -645,13 +661,26 @@
 	/** Hides the interface and says how to bring it back, moving focus to the book when it was on the button pressed. */
 	async function hideInterface(moveFocus = true) {
 		bare = true;
-		bareHint = true;
-		clearTimeout(hintTimer);
-		hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		if (hinted) {
+			announce(hiddenHint());
+		} else {
+			hinted = true;
+			bareHint = true;
+			clearTimeout(hintTimer);
+			hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		}
 		await tick();
 		if (moveFocus) {
 			globalThis.document.getElementById('book')?.focus();
 		}
+	}
+
+	function hiddenHint(): string {
+		if (window.matchMedia('(pointer: coarse)').matches) {
+			return m.reader_interface_hidden_touch();
+		}
+		const keys = shownKeys('interface');
+		return keys ? m.reader_interface_hidden({ keys }) : m.reader_interface_hidden_no_key();
 	}
 
 	async function showInterface() {
@@ -945,7 +974,7 @@
 	{/if}
 	<header
 		data-slot="reader-bar"
-		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 max-sm:gap-0 max-sm:px-1 sm:px-4"
+		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 max-sm:gap-0 max-sm:px-1 sm:px-4 touch-phone:justify-between"
 		hidden={bare}
 	>
 		<Button
@@ -953,13 +982,13 @@
 			size="icon-sm"
 			href={documentPage}
 			onclick={leave}
-			aria-label={m.reader_back()}
+			aria-label={m.reader_close()}
 		>
 			<ChevronLeft />
 		</Button>
-		<div class="min-w-0 flex-1 truncate text-sm">
+		<div class="min-w-0 flex-1 truncate text-sm touch-phone:sr-only">
 			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
-			{#if authors.length > 0}<span class="text-current/80">
+			{#if authors.length > 0}<span class="text-current/80 touch-phone:hidden">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
 		</div>
@@ -1184,6 +1213,7 @@
 					id="reader-interface"
 					variant="ghost"
 					size="icon-sm"
+					class="touch-phone:hidden"
 					aria-label={m.reader_hide_interface()}
 					aria-keyshortcuts={ariaKeys('interface')}
 					onclick={() => hideInterface()}
@@ -1217,7 +1247,7 @@
 				</Sheet.Header>
 				{#if profile}
 					<div class="grid gap-6 px-4 pb-6">
-						<div class="flex items-center justify-between gap-3 text-sm">
+						<div class="flex flex-wrap items-center justify-between gap-3 text-sm">
 							<span>
 								<span class="text-muted-foreground">{m.reader_profile()}:</span>
 								<span class="font-medium">{profile.name}</span>
@@ -1291,11 +1321,13 @@
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
-				onmiddle={() => {
+				onmiddle={(touch) => {
 					if (focus) {
 						unfocus();
-					} else {
+					} else if (bare) {
 						showInterface();
+					} else if (touch && tool === 'none') {
+						hideInterface(false);
 					}
 				}}
 				onerror={(error) => (failure = error)}
@@ -1305,9 +1337,7 @@
 					class="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-lg"
 					{@attach announced()}
 				>
-					{shownKeys('interface')
-						? m.reader_interface_hidden({ keys: shownKeys('interface')! })
-						: m.reader_interface_hidden_no_key()}
+					{hiddenHint()}
 				</p>
 			{/if}
 			{#if focus}
@@ -1368,9 +1398,15 @@
 					</Alert.Root>
 				</div>
 			{/if}
-			{#if !place}
+			{#if !place || bookOpening.covering}
 				<div class="absolute inset-0 grid place-items-center bg-(--bench)">
-					<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
+					<span
+						class={[
+							'flex items-center gap-2 text-sm text-current/80',
+							bookOpening.current && 'opacity-0'
+						]}
+						{@attach announced()}
+					>
 						<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 					</span>
 				</div>
@@ -1424,7 +1460,13 @@
 			{/if}
 		{:else if !asking}
 			<div class="grid h-full place-items-center">
-				<span class="flex items-center gap-2 text-sm text-current/80" {@attach announced()}>
+				<span
+					class={[
+						'flex items-center gap-2 text-sm text-current/80',
+						bookOpening.current && 'opacity-0'
+					]}
+					{@attach announced()}
+				>
 					<LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{m.reader_loading()}
 				</span>
 			</div>
@@ -1441,7 +1483,7 @@
 
 	<footer
 		data-slot="reader-bar"
-		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 max-sm:gap-1 sm:px-4"
 		hidden={bare}
 	>
 		<Button
@@ -1461,7 +1503,7 @@
 		/>
 		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
-			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
+			class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-current/15 max-sm:w-[min(4rem,16vw)] sm:w-48"
 			role="progressbar"
 			aria-label={m.reader_progress()}
 			aria-valuemin={0}
@@ -1470,7 +1512,7 @@
 		>
 			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-current/80 tabular-nums">{percent}</span>
+		<span class="min-w-10 shrink-0 text-right text-sm text-current/80 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
 			size="icon-sm"

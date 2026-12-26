@@ -21,7 +21,7 @@
 <div class="flex min-h-svh flex-col">
 	<header class="px-6 pt-6 text-center text-lg font-semibold">{server.data?.name ?? 'lum'}</header>
 	<main id="content" class="flex flex-1 items-center justify-center p-6">
-		<div class="grid w-full max-w-sm gap-4">
+		<div class="grid w-full max-w-sm grid-cols-1 gap-4">
 			{@render children()}
 			<DeviceLanguage />
 		</div>

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import './layout.css';
-	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { Tooltip } from 'bits-ui';
 	import { documentQuery, queryClient } from '#lib/api/queries.js';
 	import favicon from '#lib/assets/favicon.svg';
+	import { bookOpening, endOpening, openBook } from '#lib/book-opening.svelte.js';
 	import { moveBook } from '#lib/book-transition.js';
 	import LiveRegions from '#lib/components/live-regions.svelte';
+	import OpeningBook from '#lib/components/opening-book.svelte';
 	import SkipLink from '#lib/components/skip-link.svelte';
 	import { followDisplay } from '#lib/display.svelte.js';
 	import { focusHeading } from '#lib/focus.js';
@@ -52,18 +54,48 @@
 		}
 		const opened = navigation.to?.route.id === book;
 		const documentId = (opened ? navigation.to : navigation.from)?.params?.document_id ?? '';
-		if (opened && !(await known(documentId))) {
-			return;
-		}
+		// The address changes before the movement, and SvelteKit draws the screen
+		// after it even when the user has gone back meanwhile, over the one they
+		// went back to. A navigation left behind is never let go on.
+		const leftBehind = () => location.href !== navigation.to?.url.href;
+		const isKnown = !opened || (await known(documentId));
 		return new Promise<void>((resolve) => {
-			const moves = moveBook(documentId, async () => {
+			if (leftBehind()) {
+				return;
+			}
+			if (!isKnown) {
 				resolve();
-				await navigation.complete;
+				return;
+			}
+			const moves = moveBook(documentId, async () => {
+				if (leftBehind()) {
+					return;
+				}
+				resolve();
+				await navigation.complete.catch(() => {});
 			});
 			if (!moves) {
 				resolve();
 			}
 		});
+	});
+
+	// The book opens on the click, while the reader loads behind it (DESIGN.md R126).
+	beforeNavigate(({ from, to, willUnload, complete }) => {
+		endOpening();
+		const reader = '/(app)/documents/[document_id]/read';
+		const documentId = to?.params?.document_id;
+		if (
+			willUnload ||
+			from?.route.id === reader ||
+			to?.route.id !== reader ||
+			!documentId ||
+			globalThis.document.documentElement.dataset.motion === 'reduce'
+		) {
+			return;
+		}
+		openBook(documentId);
+		complete.catch(endOpening);
 	});
 
 	function known(documentId: string): Promise<boolean> {
@@ -87,4 +119,10 @@
 		{@render children()}
 	</Tooltip.Provider>
 </QueryClientProvider>
+{#if bookOpening.current}
+	{@const { cover, from, turn, ajar, paper } = bookOpening.current}
+	{#key cover}
+		<OpeningBook {cover} {from} {turn} {ajar} {paper} />
+	{/key}
+{/if}
 <LiveRegions />

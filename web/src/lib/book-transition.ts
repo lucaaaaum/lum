@@ -5,28 +5,41 @@
  * the whole movement.
  */
 export function moveBook(documentId: string, change: () => Promise<void>): boolean {
-	const taken = coverOnScreen(documentId);
+	const taken = movedWith(coverOnScreen(documentId));
 	if (!taken) {
 		return false;
 	}
 	name(taken, documentId);
+	const root = document.documentElement;
+	if (taken.dataset.slot === 'standing-book') {
+		root.dataset.bookTaken = isAjar(taken) ? 'ajar' : 'shut';
+	}
 	let placed: HTMLElement | undefined;
 	const transition = document.startViewTransition(async () => {
 		unname(taken);
 		await change();
-		placed = coverOnScreen(documentId);
+		placed = movedWith(coverOnScreen(documentId));
 		name(placed, documentId);
 	});
 	const clear = () => {
 		unname(taken);
 		unname(placed);
+		delete root.dataset.bookTaken;
 	};
 	transition.finished.then(clear, clear);
 	return true;
 }
 
+/**
+ * A book on a shelf moves whole: Firefox crashes when the cover it draws apart
+ * lies inside a book turned in three dimensions.
+ */
+function movedWith(cover: HTMLElement | undefined): HTMLElement | undefined {
+	return cover?.closest<HTMLElement>('[data-slot="standing-book"]') ?? cover;
+}
+
 /** The first, since a book on several shelves shows more than once on their screen. */
-function coverOnScreen(documentId: string): HTMLElement | undefined {
+export function coverOnScreen(documentId: string): HTMLElement | undefined {
 	const covers = document.querySelectorAll<HTMLElement>(
 		`[data-slot="cover"][data-book="${CSS.escape(documentId)}"]`
 	);
@@ -34,6 +47,11 @@ function coverOnScreen(documentId: string): HTMLElement | undefined {
 		const { top, bottom } = cover.getBoundingClientRect();
 		return bottom > 0 && top < window.innerHeight;
 	});
+}
+
+export function isAjar(book: HTMLElement): boolean {
+	const front = book.querySelector('[data-slot="book-front"]');
+	return front !== null && getComputedStyle(front).transform !== 'none';
 }
 
 function name(cover: HTMLElement | undefined, documentId: string) {

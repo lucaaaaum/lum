@@ -130,8 +130,8 @@
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
-		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights. */
-		onmiddle: () => void;
+		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights; `touch` when a finger did. */
+		onmiddle: (touch: boolean) => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
@@ -729,7 +729,7 @@ ${layout}
 				break;
 			}
 			case 'middle':
-				onmiddle();
+				onmiddle(message.touch === true);
 				break;
 			case 'ready':
 				ready = true;

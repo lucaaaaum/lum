@@ -152,7 +152,7 @@
 	{/if}
 {/snippet}
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<InstanceHeader title={m.system_settings()} />
 
 	{#if settings.error}

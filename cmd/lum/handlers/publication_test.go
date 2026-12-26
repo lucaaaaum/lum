@@ -270,19 +270,7 @@ func TestCoverFollowsTheDocumentsVisibility(t *testing.T) {
 	machado := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 
-	withCover := readableEPUB(t, map[string]string{
-		"content.opf": `<?xml version="1.0"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Dom Casmurro</dc:title></metadata>
-  <manifest>
-    <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
-    <item id="art" href="cover.png" media-type="image/png" properties="cover-image"/>
-  </manifest>
-  <spine><itemref idref="c1"/></spine>
-</package>`,
-		"cover.png": "png bytes",
-	})
-	doc := uploadEPUB(t, api, machado, withCover)
+	doc := uploadEPUB(t, api, machado, epubWithCover(t, "png bytes"))
 	path := "/documents/" + doc.Id + "/cover"
 
 	cover := api.Get(path, machado)

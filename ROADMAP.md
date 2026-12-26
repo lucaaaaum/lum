@@ -92,7 +92,9 @@
 - [x] Cover image of a Document, read from the EPUB's package and served by the API.
 - [ ] Cover image of a PDF, drawn from its first page.
 - [ ] Cover image from the metadata sources, for files that carry none.
-- [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [x] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [ ] Small covers of a library stored before drawn ahead, in the background, instead of when first asked for.
+- [ ] Portraits of authors sized for where they show, as covers are.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 
@@ -393,6 +395,9 @@
 - [x] Owner's note on a document, shown as a slip of paper on its screen.
 - [x] Controls in the same place in every theme, checked in CI (DESIGN.md R21).
 - [x] Navigation at the foot of the screen on a phone (DESIGN.md R112).
+- [x] Every screen whole on a phone whose system enlarges the text (DESIGN.md R128).
+- [x] The reader's bars hidden and shown by a tap in the middle of the page (DESIGN.md R129).
+- [ ] What a tap on each part of the page does, as a profile setting.
 - [ ] Metadata chooser: which source's summary, and other fields, a document shows.
 - [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
@@ -501,6 +506,12 @@ The same object for each action in every theme, which changes only its material 
 - [ ] lum reopened on the last book, at its last page (DESIGN.md R19).
 - [ ] Size and position of the reader's panels remembered (DESIGN.md R19).
 - [ ] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
+- [x] A book on the shelf opening a little when pointed at or focused (DESIGN.md R126).
+- [x] A book opening from its own screen into the pages of the reader (DESIGN.md R126).
+- [x] A book's cover on a shelf opening the reader, and its name the book's own screen (DESIGN.md R127).
+- [ ] Decide: the book's own text on the page seen as it opens a little on its shelf (DESIGN.md R126).
+- [ ] The book closing back into its cover when the reader is left (DESIGN.md R126).
+- [ ] End-to-end tests of the interface on Firefox, as on Chromium.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.

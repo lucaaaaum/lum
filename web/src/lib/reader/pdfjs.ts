@@ -4,11 +4,15 @@
  * library and the files it asks for as blobs and bytes.
  */
 
-/** The library and its worker, which the frame runs in its own thread. */
+/**
+ * The library and its worker, which the frame runs in its own thread: the
+ * build with what older browsers lack, since Samsung Internet and the
+ * browsers of older phones run on engines many versions behind.
+ */
 export async function pdfjsScripts(): Promise<{ library: Blob; worker: Blob }> {
 	const [library, worker] = await Promise.all([
-		import('pdfjs-dist/build/pdf.min.mjs?raw'),
-		import('pdfjs-dist/build/pdf.worker.min.mjs?raw')
+		import('pdfjs-dist/legacy/build/pdf.min.mjs?raw'),
+		import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?raw')
 	]);
 	const script = (source: string) => new Blob([source], { type: 'text/javascript' });
 	return { library: script(library.default), worker: script(worker.default) };

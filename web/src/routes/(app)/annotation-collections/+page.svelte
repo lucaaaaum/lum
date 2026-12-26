@@ -48,8 +48,8 @@
 	<title>{m.collections()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
-	<div class="flex items-center justify-between gap-4">
+<div class="grid grid-cols-1 gap-6">
+	<div class="flex flex-wrap items-center justify-between gap-4">
 		<h1 data-slot="plate" class="text-2xl font-semibold">{m.collections()}</h1>
 		<div class="flex flex-wrap items-center justify-end gap-2">
 			<Button variant="outline" onclick={() => (exporting = true)}>

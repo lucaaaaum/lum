@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
-	import { coverQuery } from '#lib/api/queries.js';
+	import { type CoverWidth, coverQuery, queryClient } from '#lib/api/queries.js';
 	import { clothOf } from '#lib/covers.js';
 	import { type Document, authorsOf, titleOf } from '#lib/documents.js';
 	import { cn } from '#lib/utils.js';
@@ -8,11 +8,14 @@
 	let {
 		document,
 		bare = false,
+		width = 320,
 		class: className
 	}: {
 		document: Document;
 		/** Leaves the title and authors out of a missing cover, for covers too small to read them. */
 		bare?: boolean;
+		/** How many pixels wide the image comes, twice what a dense screen draws it at. */
+		width?: CoverWidth;
 		class?: string;
 	} = $props();
 
@@ -35,7 +38,9 @@
 	});
 
 	const cover = createQuery(() => ({
-		...coverQuery(document.id),
+		...coverQuery(document.id, width),
+		// The shelf's copy stands in for the larger one until it comes.
+		placeholderData: () => queryClient.getQueryData<Blob | null>(coverQuery(document.id).queryKey),
 		enabled: near && document.readable
 	}));
 

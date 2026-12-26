@@ -39,7 +39,7 @@
 	{:else if profiles.data}
 		<ul class="grid gap-2">
 			{#each profiles.data.items ?? [] as profile (profile.id)}
-				<li class="flex items-center gap-3 rounded-lg border px-4 py-3">
+				<li class="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3">
 					<div class="grid min-w-0 flex-1 gap-0.5">
 						<span class="truncate font-medium">{profile.name}</span>
 						<span class="text-sm text-muted-foreground">

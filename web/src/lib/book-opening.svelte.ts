@@ -1,0 +1,93 @@
+import { queryClient, readerProfilesQuery } from '#lib/api/queries.js';
+import { coverOnScreen, isAjar } from '#lib/book-transition.js';
+import { deviceProfile } from '#lib/reader/device.svelte.js';
+import { colorsOf, typographyOf } from '#lib/reader/typography.js';
+
+export interface Box {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+interface Opening {
+	/** A copy, since the screen the cover stands on goes away as the book opens. */
+	cover: HTMLElement;
+	taken: HTMLElement;
+	from: Box;
+	/** How the book stood on its shelf: turned as `turn` says, with its cover `ajar` by so many degrees. */
+	turn: string;
+	ajar: number;
+	paper: string;
+}
+
+let current = $state.raw<Opening>();
+let readable = $state(false);
+let landed = $state(false);
+
+/** The book opening from its shelf or its own screen into the reader (DESIGN.md R126). */
+export const bookOpening = {
+	get current() {
+		return current;
+	},
+	/** Whether the reader's page is drawn, so the blank ones can give way to it. */
+	get readable() {
+		return readable;
+	},
+	/** Whether the reader's page must wait, or its text would show beside the paper on its way to cover it. */
+	get covering() {
+		return current !== undefined && !landed;
+	}
+};
+
+/**
+ * Opens the book on the screen into blank pages of the color this device reads
+ * on. A device yet to choose its profile is asked for it first, so its book
+ * stays closed.
+ */
+export function openBook(documentId: string) {
+	const cover = coverOnScreen(documentId);
+	const paper = paperOfDevice();
+	if (!cover || !paper) {
+		return;
+	}
+	// A turned book's own cover is measured as it is seen, slanted; its stand is not.
+	const stand = cover.closest<HTMLElement>('[data-slot="standing-book"]');
+	const taken = stand ?? cover;
+	const { left, top, width, height } = taken.getBoundingClientRect();
+	const copy = cover.cloneNode(true) as HTMLElement;
+	copy.removeAttribute('data-book');
+	const looks = getComputedStyle(taken);
+	const turn = (stand && looks.getPropertyValue('--book-turn').trim()) || 'rotateY(0deg)';
+	const ajar = stand && isAjar(stand) ? degreesIn(looks.getPropertyValue('--book-ajar')) : 0;
+	taken.style.visibility = 'hidden';
+	readable = false;
+	landed = false;
+	current = { cover: copy, taken, from: { left, top, width, height }, turn, ajar, paper };
+}
+
+function degreesIn(transform: string): number {
+	return Number(/rotateY\((-?[\d.]+)deg\)/.exec(transform)?.[1] ?? 0);
+}
+
+function paperOfDevice(): string | undefined {
+	const profiles = queryClient.getQueryData<
+		Awaited<ReturnType<ReturnType<typeof readerProfilesQuery>['queryFn']>>
+	>(readerProfilesQuery().queryKey);
+	const profile = profiles?.items?.find(({ id }) => id === deviceProfile.id);
+	return profile && colorsOf(typographyOf(profile)).background;
+}
+
+export function showReadablePage() {
+	readable = true;
+}
+
+/** The blank pages lie where the reader's are, and may fade into them. */
+export function landBook() {
+	landed = true;
+}
+
+export function endOpening() {
+	current?.taken.style.removeProperty('visibility');
+	current = undefined;
+}
