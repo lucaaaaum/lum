@@ -48,6 +48,14 @@
 	--book-ajar: rotateY(-22deg);
 }
 
+/* On its own screen a book faces the reader, whatever angle the shelves are seen from. */
+[data-slot='book-stand'] {
+	--book-turn: rotateY(0deg);
+	--book-shift: 0;
+	--book-ajar: rotateY(-32deg);
+	perspective: 1800px;
+}
+
 [data-slot='standing-book'] {
 	container-type: inline-size;
 }
@@ -88,7 +96,7 @@
 	}
 
 	/* The shadow falls on the shelf, not on the pages behind the cover. */
-	[data-slot='book-front'] > [data-slot='cover'] {
+	[data-slot='book-body'] > [data-slot='book-front'] > [data-slot='cover'] {
 		border-radius: 2px 4px 4px 2px;
 		box-shadow: none;
 		/* Smooths the slanted edges, which browsers otherwise draw in steps. */
@@ -173,12 +181,17 @@
 }
 
 [data-motion='full'] {
-	[data-slot='book-card']:has(a[data-document]:focus-visible) [data-slot='book-front'] {
+	:is(
+			[data-slot='book-card']:has(a[data-document]:focus-visible),
+			[data-slot='record']:has([data-slot='record-actions'] a[href$='/read']:focus-visible)
+		)
+		[data-slot='book-front'] {
 		transform: var(--book-ajar);
 	}
 
 	@media (hover: hover) {
-		[data-slot='cover-stand']:hover [data-slot='book-front'] {
+		:is([data-slot='cover-stand'], [data-slot='book-stand']:has(> [data-slot='cover-link'])):hover
+			[data-slot='book-front'] {
 			transform: var(--book-ajar);
 		}
 	}

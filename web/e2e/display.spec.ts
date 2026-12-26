@@ -145,7 +145,10 @@ test.describe('theme', () => {
 			await page.evaluate((theme) => localStorage.setItem('lum.theme', theme), used);
 			await page.route('**/api/v1/users/me/settings', async (route) => {
 				const response = await route.fetch();
-				await route.fulfill({ response, json: { ...(await response.json()), theme: used } });
+				await route.fulfill({
+					response,
+					json: { ...(await response.json()), theme: used, color_scheme: 'light' }
+				});
 			});
 			await page.goto('/documents');
 			await expect(page.locator('html')).toHaveAttribute('data-theme', used);
@@ -604,6 +607,51 @@ test.describe('a book opened to be read', () => {
 		await profiles;
 		return page.locator('[data-slot="record-actions"] a[href$="/read"]');
 	}
+
+	for (const view of ['front', 'above_turned']) {
+		test(`opens a little on its own screen when pointed at, and whole when clicked, with shelves seen from ${view}`, async ({
+			page
+		}) => {
+			await page.route('**/api/v1/users/me/settings', async (route) => {
+				const response = await route.fetch();
+				await route.fulfill({ response, json: { ...(await response.json()), book_view: view } });
+			});
+			const read = await openRecord(page);
+			await expect(page.locator('html')).toHaveAttribute('data-book-view', view);
+			const front = page.locator('[data-slot="record"] [data-slot="book-front"]');
+			await expect(front).toHaveCSS('transform', 'none');
+
+			const cover = page.locator('[data-slot="record"] [data-slot="cover-link"]');
+			await cover.hover();
+			await expect(front).not.toHaveCSS('transform', 'none');
+			await page.mouse.move(0, 0);
+			await expect(front).toHaveCSS('transform', 'none');
+
+			await page.keyboard.press('Tab');
+			await read.focus();
+			await expect(front).not.toHaveCSS('transform', 'none');
+
+			await cover.click();
+			await expect(page.locator('[data-slot="opening-book"]')).toBeVisible();
+			await expect(page).toHaveURL(new RegExp(`/documents/${created().documentId}/read`));
+			await expect(page.frameLocator('#book').locator('body')).toContainText(/\w/);
+			await page.goBack();
+			await expect(page).toHaveURL(new RegExp(`/documents/${created().documentId}$`));
+			await expect(front).toBeVisible();
+		});
+	}
+
+	test('stays shut on its own screen when lum cannot show its format', async ({ page }) => {
+		await page.route(`**/api/v1/documents/${created().documentId}`, async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({ response, json: { ...(await response.json()), readable: false } });
+		});
+		await page.goto(`/documents/${created().documentId}`);
+		const stand = page.locator('[data-slot="book-stand"]');
+		await stand.hover();
+		await expect(stand.locator('[data-slot="cover-link"]')).toHaveCount(0);
+		await expect(stand.locator('[data-slot="book-front"]')).toHaveCSS('transform', 'none');
+	});
 
 	test('shows blank pages until its text is drawn', async ({ page }) => {
 		let answer = () => {};
