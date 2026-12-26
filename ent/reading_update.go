@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/predicate"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // ReadingUpdate is the builder for updating Reading entities.
@@ -231,9 +233,45 @@ func (_u *ReadingUpdate) ClearLastReadAt() *ReadingUpdate {
 	return _u
 }
 
+// AddReadThroughIDs adds the "read_throughs" edge to the ReadThrough entity by IDs.
+func (_u *ReadingUpdate) AddReadThroughIDs(ids ...uuid.UUID) *ReadingUpdate {
+	_u.mutation.AddReadThroughIDs(ids...)
+	return _u
+}
+
+// AddReadThroughs adds the "read_throughs" edges to the ReadThrough entity.
+func (_u *ReadingUpdate) AddReadThroughs(v ...*ReadThrough) *ReadingUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadThroughIDs(ids...)
+}
+
 // Mutation returns the ReadingMutation object of the builder.
 func (_u *ReadingUpdate) Mutation() *ReadingMutation {
 	return _u.mutation
+}
+
+// ClearReadThroughs clears all "read_throughs" edges to the ReadThrough entity.
+func (_u *ReadingUpdate) ClearReadThroughs() *ReadingUpdate {
+	_u.mutation.ClearReadThroughs()
+	return _u
+}
+
+// RemoveReadThroughIDs removes the "read_throughs" edge to ReadThrough entities by IDs.
+func (_u *ReadingUpdate) RemoveReadThroughIDs(ids ...uuid.UUID) *ReadingUpdate {
+	_u.mutation.RemoveReadThroughIDs(ids...)
+	return _u
+}
+
+// RemoveReadThroughs removes "read_throughs" edges to ReadThrough entities.
+func (_u *ReadingUpdate) RemoveReadThroughs(v ...*ReadThrough) *ReadingUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadThroughIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -397,6 +435,51 @@ func (_u *ReadingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.LastReadAtCleared() {
 		_spec.ClearField(entreading.FieldLastReadAt, field.TypeTime)
+	}
+	if _u.mutation.ReadThroughsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadThroughsIDs(); len(nodes) > 0 && !_u.mutation.ReadThroughsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadThroughsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -619,9 +702,45 @@ func (_u *ReadingUpdateOne) ClearLastReadAt() *ReadingUpdateOne {
 	return _u
 }
 
+// AddReadThroughIDs adds the "read_throughs" edge to the ReadThrough entity by IDs.
+func (_u *ReadingUpdateOne) AddReadThroughIDs(ids ...uuid.UUID) *ReadingUpdateOne {
+	_u.mutation.AddReadThroughIDs(ids...)
+	return _u
+}
+
+// AddReadThroughs adds the "read_throughs" edges to the ReadThrough entity.
+func (_u *ReadingUpdateOne) AddReadThroughs(v ...*ReadThrough) *ReadingUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReadThroughIDs(ids...)
+}
+
 // Mutation returns the ReadingMutation object of the builder.
 func (_u *ReadingUpdateOne) Mutation() *ReadingMutation {
 	return _u.mutation
+}
+
+// ClearReadThroughs clears all "read_throughs" edges to the ReadThrough entity.
+func (_u *ReadingUpdateOne) ClearReadThroughs() *ReadingUpdateOne {
+	_u.mutation.ClearReadThroughs()
+	return _u
+}
+
+// RemoveReadThroughIDs removes the "read_throughs" edge to ReadThrough entities by IDs.
+func (_u *ReadingUpdateOne) RemoveReadThroughIDs(ids ...uuid.UUID) *ReadingUpdateOne {
+	_u.mutation.RemoveReadThroughIDs(ids...)
+	return _u
+}
+
+// RemoveReadThroughs removes "read_throughs" edges to ReadThrough entities.
+func (_u *ReadingUpdateOne) RemoveReadThroughs(v ...*ReadThrough) *ReadingUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReadThroughIDs(ids...)
 }
 
 // Where appends a list predicates to the ReadingUpdate builder.
@@ -815,6 +934,51 @@ func (_u *ReadingUpdateOne) sqlSave(ctx context.Context) (_node *Reading, err er
 	}
 	if _u.mutation.LastReadAtCleared() {
 		_spec.ClearField(entreading.FieldLastReadAt, field.TypeTime)
+	}
+	if _u.mutation.ReadThroughsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReadThroughsIDs(); len(nodes) > 0 && !_u.mutation.ReadThroughsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReadThroughsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Reading{config: _u.config}
 	_spec.Assign = _node.assignValues

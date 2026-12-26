@@ -877,3 +877,18 @@
 	background: var(--card-stock, var(--card));
 	color: var(--card-ink, var(--card-foreground));
 }
+
+/* The slip of a book's dates is a aged card stamped in blue-black. */
+:root[data-theme='cabinet'] {
+	--due-paper: #ecdcb8;
+	--due-line: #b99b66;
+	--due-print: #5b3f1d;
+	--due-ink: #2c2a4a;
+}
+
+:root[data-theme='cabinet'].dark {
+	--due-paper: #4d3e2c;
+	--due-line: #78603f;
+	--due-print: #dcc79c;
+	--due-ink: #c9c6ee;
+}

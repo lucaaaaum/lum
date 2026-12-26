@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lum/ent/document"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/ent/user"
 	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
@@ -213,6 +214,21 @@ func (_c *ReadingCreate) SetUser(v *User) *ReadingCreate {
 // SetDocument sets the "document" edge to the Document entity.
 func (_c *ReadingCreate) SetDocument(v *Document) *ReadingCreate {
 	return _c.SetDocumentID(v.ID)
+}
+
+// AddReadThroughIDs adds the "read_throughs" edge to the ReadThrough entity by IDs.
+func (_c *ReadingCreate) AddReadThroughIDs(ids ...uuid.UUID) *ReadingCreate {
+	_c.mutation.AddReadThroughIDs(ids...)
+	return _c
+}
+
+// AddReadThroughs adds the "read_throughs" edges to the ReadThrough entity.
+func (_c *ReadingCreate) AddReadThroughs(v ...*ReadThrough) *ReadingCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReadThroughIDs(ids...)
 }
 
 // Mutation returns the ReadingMutation object of the builder.
@@ -442,6 +458,22 @@ func (_c *ReadingCreate) createSpec() (*Reading, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.DocumentID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReadThroughsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.ReadThroughsTable,
+			Columns: []string{entreading.ReadThroughsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

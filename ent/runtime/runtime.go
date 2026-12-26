@@ -24,6 +24,7 @@ import (
 	"lum/ent/manifestationidentifier"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/ent/removeddocument"
 	"lum/ent/schema"
 	"lum/ent/shelf"
@@ -1259,6 +1260,61 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	readthroughMixin := schema.ReadThrough{}.Mixin()
+	readthroughMixinFields0 := readthroughMixin[0].Fields()
+	_ = readthroughMixinFields0
+	readthroughFields := schema.ReadThrough{}.Fields()
+	_ = readthroughFields
+	// readthroughDescCreatedAt is the schema descriptor for created_at field.
+	readthroughDescCreatedAt := readthroughMixinFields0[1].Descriptor()
+	// readthrough.DefaultCreatedAt holds the default value on creation for the created_at field.
+	readthrough.DefaultCreatedAt = readthroughDescCreatedAt.Default.(func() time.Time)
+	// readthroughDescUpdatedAt is the schema descriptor for updated_at field.
+	readthroughDescUpdatedAt := readthroughMixinFields0[2].Descriptor()
+	// readthrough.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	readthrough.DefaultUpdatedAt = readthroughDescUpdatedAt.Default.(func() time.Time)
+	// readthrough.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	readthrough.UpdateDefaultUpdatedAt = readthroughDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// readthroughDescStartedOn is the schema descriptor for started_on field.
+	readthroughDescStartedOn := readthroughFields[1].Descriptor()
+	// readthrough.StartedOnValidator is a validator for the "started_on" field. It is called by the builders before save.
+	readthrough.StartedOnValidator = func() func(string) error {
+		validators := readthroughDescStartedOn.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(started_on string) error {
+			for _, fn := range fns {
+				if err := fn(started_on); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// readthroughDescFinishedOn is the schema descriptor for finished_on field.
+	readthroughDescFinishedOn := readthroughFields[2].Descriptor()
+	// readthrough.FinishedOnValidator is a validator for the "finished_on" field. It is called by the builders before save.
+	readthrough.FinishedOnValidator = func() func(string) error {
+		validators := readthroughDescFinishedOn.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(finished_on string) error {
+			for _, fn := range fns {
+				if err := fn(finished_on); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// readthroughDescID is the schema descriptor for id field.
+	readthroughDescID := readthroughMixinFields0[0].Descriptor()
+	// readthrough.DefaultID holds the default value on creation for the id field.
+	readthrough.DefaultID = readthroughDescID.Default.(func() uuid.UUID)
 	readerprofileMixin := schema.ReaderProfile{}.Mixin()
 	readerprofileMixinFields0 := readerprofileMixin[0].Fields()
 	_ = readerprofileMixinFields0
