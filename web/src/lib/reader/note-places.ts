@@ -11,9 +11,20 @@ export type NoteSize = {
 /** Where a note goes, and whether it is far enough below its passage to name it. */
 export type NotePlace = { top: number; moved: boolean };
 
+/** Where the notes go: in a margin of the book, or between two of its columns. */
+export type NoteSide = 'left' | 'right' | 'gutter';
+
 const gap = 8;
+/** The narrowest a note's paper may be and still be read. */
+const narrowest = 160;
 /** How far below its passage a note may be and still read as beside it. */
 const beside = 4;
+
+/** How wide a note may be beside a column whose edge is at `edge`, or 0 where it would not be legible. */
+export function widthBeside(side: NoteSide, edge: number, areaWidth: number): number {
+	const room = side === 'gutter' ? 0 : (side === 'left' ? edge : areaWidth - edge) - 2 * gap;
+	return room >= narrowest ? room : 0;
+}
 
 /**
  * Places the notes of a margin, in the order of their passages: each sits

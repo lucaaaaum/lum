@@ -1,18 +1,22 @@
 <script lang="ts" module>
+	import type { Annotation } from '#lib/annotations.js';
 	import type { RichNode, RichParagraph } from '#lib/rich-text.js';
 
 	/** Where a link leads: an element of a unit (none for its own), or a site. */
 	export type Destination =
 		{ unit: string | null; fragment: string; link: unknown } | { href: string };
 
-	/** What pointing at a link in the book shows: a note, a passage, or a site. */
+	/** What pointing in the book shows: a note of the book's, a passage, a site, or a note a reader wrote on a passage. */
 	export type Preview =
 		| { kind: 'note'; unitId: string; body: RichParagraph[] }
 		| { kind: 'link'; unitId: string; title: RichNode[]; body: RichParagraph[] }
-		| { kind: 'external'; href: string };
+		| { kind: 'external'; href: string }
+		| { kind: 'annotation'; annotation: Annotation; own: boolean };
 </script>
 
 <script lang="ts">
+	import CollectionDot from '#lib/components/collection-dot.svelte';
+	import Markdown from '#lib/components/markdown.svelte';
 	import Popup, { type Anchor } from '#lib/components/popup/popup.svelte';
 	import RichText from '#lib/components/popup/rich-text.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -42,6 +46,13 @@
 
 	function kindOf(preview: Preview) {
 		if (preview.kind === 'note') return { icon: StickyNote, label: m.reader_preview_note() };
+		if (preview.kind === 'annotation') {
+			const { user } = preview.annotation;
+			return {
+				icon: StickyNote,
+				label: preview.own ? m.annotation_note() : user.name || user.username
+			};
+		}
 		if (preview.kind === 'link') return { icon: BookOpen, label: m.reader_preview_passage() };
 		if (/^mailto:/i.test(preview.href)) return { icon: Mail, label: m.reader_preview_email() };
 		if (/^tel:/i.test(preview.href)) return { icon: Phone, label: m.reader_preview_phone() };
@@ -77,8 +88,17 @@
 		<p class="mb-1 flex items-center gap-1.5 font-sans text-xs text-muted-foreground">
 			<kind.icon class="size-3.5 shrink-0" aria-hidden="true" />
 			{kind.label}
+			{#if preview.kind === 'annotation' && preview.own}
+				{#each preview.annotation.collections ?? [] as collection (collection.id)}
+					<span aria-hidden="true">·</span>
+					<CollectionDot color={collection.color} />
+					<span class="min-w-0 truncate">{collection.name}</span>
+				{/each}
+			{/if}
 		</p>
-		{#if preview.kind === 'external'}
+		{#if preview.kind === 'annotation'}
+			<div class="font-sans"><Markdown source={preview.annotation.body ?? ''} /></div>
+		{:else if preview.kind === 'external'}
 			{@const address = addressOf(preview.href)}
 			<p class="font-sans font-semibold">{address.site}</p>
 			{#if address.rest}

@@ -56,8 +56,7 @@
 		onemphasize,
 		onchange,
 		onstep,
-		onclose,
-		groupsInUse = []
+		onclose
 	}: {
 		documentId: string;
 		focus: Focus;
@@ -83,8 +82,6 @@
 		/** Called with whether the form holds something not saved yet. */
 		onchange: (changed: boolean) => void;
 		onclose: () => void;
-		/** The groups in use in the annotation case, pressed at first in the palette of a new highlight. */
-		groupsInUse?: PickedCollection[];
 	} = $props();
 
 	const highlight = createMutation(() => ({
@@ -137,8 +134,7 @@
 	}
 
 	// The palette of a new highlight: the pans pressed put it in those groups (O2).
-	// svelte-ignore state_referenced_locally
-	let picked = $state.raw<PickedCollection[]>(groupsInUse);
+	let picked = $state.raw<PickedCollection[]>([]);
 
 	function pick(collection: PickedCollection) {
 		picked = picked.some(({ id }) => id === collection.id)
@@ -265,8 +261,7 @@
 			</div>
 		{:else if kept}
 			<div class="grid w-[min(22rem,calc(100vw-3rem))] gap-3">
-				<div>
-					<p class="mb-2 text-xs text-muted-foreground">{m.annotation_groups_of_highlight()}</p>
+				<div role="group" aria-label={m.collections_of_highlight()}>
 					<CollectionPicker
 						{documentId}
 						chosen={groups}
@@ -314,8 +309,7 @@
 				data-slot="palette"
 				class="-m-1.5 grid w-[min(23rem,calc(100vw-2rem))] gap-3 rounded-md p-1.5"
 			>
-				<div>
-					<p class="mb-2 text-xs text-muted-foreground">{m.collections_of_highlight_new()}</p>
+				<div role="group" aria-label={m.collections_of_highlight()}>
 					<CollectionPicker
 						{documentId}
 						chosen={picked}

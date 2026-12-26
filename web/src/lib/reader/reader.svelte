@@ -28,7 +28,7 @@
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import type { Book } from './book.js';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
@@ -51,7 +51,8 @@
 	} from './typography.js';
 	import { loadTypeface } from './typefaces.js';
 	import BookmarkRibbon from './bookmark-ribbon.svelte';
-	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
+	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
+	import { type NoteSide, widthBeside } from './note-places.js';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 	import { display } from '#lib/display.svelte.js';
 
@@ -66,6 +67,7 @@
 		popups,
 		annotations,
 		marginNotes,
+		annotating,
 		ribbon,
 		userId,
 		start,
@@ -100,6 +102,8 @@
 		annotations: Annotation[];
 		/** Whether notes show beside the page, or only in their highlights' popups. */
 		marginNotes: boolean;
+		/** Whether the user is working on an annotation, over which no note may open. */
+		annotating: boolean;
 		/** The color of the ribbon that marks a bookmarked page, the cover's. */
 		ribbon: string;
 		userId: string | undefined;
@@ -505,11 +509,6 @@ ${layout}
 	const previewElements = $state<HTMLElement[]>([]);
 
 	/** Makes an annotation's passage stand out, or none with null. */
-	/** Shows what the reader holds, as the pointer over the text. */
-	export function holdTool(tool: string) {
-		post({ type: 'tool', tool });
-	}
-
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
 	}
@@ -694,6 +693,7 @@ ${layout}
 				break;
 			case 'note-pointed':
 				pointedNote = typeof message.id === 'string' ? message.id : null;
+				peekAt(pointedNote, anchorOf(message.rect));
 				break;
 			case 'selected': {
 				const target = targetOf(message);
@@ -738,6 +738,7 @@ ${layout}
 				queued = undefined;
 				break;
 			case 'position': {
+				clearTimeout(peekTimer);
 				previews.close();
 				if (book.fixed) {
 					current = book.indexOf(message.unit);
@@ -940,6 +941,55 @@ ${layout}
 		return undefined;
 	}
 
+	let peekTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/**
+	 * Shows the note on the passage pointed at, unless it is already written
+	 * beside the page or the user is working on an annotation.
+	 */
+	function peekAt(annotationId: string | null, anchor?: Anchor) {
+		clearTimeout(peekTimer);
+		const opener = `annotation:${annotationId}`;
+		const open = previews.entries[0];
+		if (open?.opener === opener) {
+			previews.point({ on: 'opener', level: 0, opener });
+			return;
+		}
+		if (open?.content.kind === 'annotation') {
+			previews.point({ on: 'nothing' });
+		}
+		const annotation = annotations.find(({ id }) => id === annotationId);
+		if (!annotation?.body || !anchor || annotating || writtenBeside(annotation.id)) {
+			return;
+		}
+		peekTimer = setTimeout(() => {
+			previews.point({ on: 'opener', level: 0, opener });
+			previews.show(0, opener, anchor, {
+				kind: 'annotation',
+				annotation,
+				own: annotation.user.id === userId
+			});
+		}, pointDelay);
+	}
+
+	function writtenBeside(annotationId: string): boolean {
+		return (
+			marginNotes &&
+			notesByColumn.some(
+				({ side, notes }) =>
+					notes.some(({ annotation }) => annotation.id === annotationId) &&
+					widthBeside(side, Math.max(...notes.map(({ edge }) => edge)), areaWidth) > 0
+			)
+		);
+	}
+
+	$effect(() => {
+		if (annotating) {
+			clearTimeout(peekTimer);
+			untrack(() => previews.close());
+		}
+	});
+
 	let linkTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function enteredLink(
@@ -1100,6 +1150,7 @@ ${layout}
 			{userId}
 			onopen={(annotation, anchor) => onannotations([annotation], anchor)}
 			pointed={pointedNote}
+			onpeek={peekAt}
 			onemphasize={emphasize}
 		/>
 	{/each}

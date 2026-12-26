@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { announced } from '#lib/announcer.svelte.js';
-	import { ChevronLeft, ChevronRight, Trash2 } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Trash2, UnfoldHorizontal } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { onMount } from 'svelte';
 	import {
@@ -63,6 +63,7 @@
 	// svelte-ignore state_referenced_locally
 	let collections = $state.raw<PickedCollection[]>(annotation?.collections ?? []);
 	let confirming = $state(false);
+	let adjusting = $state(false);
 	let form: HTMLFormElement | undefined = $state();
 
 	onMount(() => form?.querySelector<HTMLElement>('textarea, input')?.focus());
@@ -185,32 +186,33 @@
 		save.mutate();
 	}}
 >
-	<div class="grid gap-1.5">
-		<Label for="{id}-body">{bookmark ? m.bookmark_name() : m.annotation_note()}</Label>
-		{#if bookmark}
+	{#if bookmark}
+		<div class="grid gap-1.5">
+			<Label for="{id}-body">{m.bookmark_name()}</Label>
 			<Input id="{id}-body" bind:value={body} maxlength={200} />
-		{:else}
-			<Textarea
-				id="{id}-body"
-				bind:value={body}
-				maxlength={maxNoteLength}
-				rows={4}
-				class="max-h-60"
-				aria-describedby="{id}-hint"
-			/>
-			<p id="{id}-hint" class="text-xs text-muted-foreground">{m.annotation_note_hint()}</p>
-		{/if}
-	</div>
-	{#if annotation && onstep}
-		<fieldset class="min-w-0" aria-describedby="{id}-passage-hint">
-			<legend class="mb-1 text-sm font-medium">{m.annotation_passage()}</legend>
-			{#if passage}
-				<p class="mb-1.5 line-clamp-2 font-serif break-words" {@attach announced()}>{passage}</p>
-			{/if}
-			<p id="{id}-passage-hint" class="mb-1.5 text-xs text-muted-foreground">
-				{m.annotation_passage_hint()}
-			</p>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+		</div>
+	{:else}
+		<Textarea
+			bind:value={body}
+			maxlength={maxNoteLength}
+			rows={2}
+			class="max-h-60"
+			aria-label={m.annotation_note()}
+			placeholder={m.annotation_note_placeholder()}
+		/>
+		<div role="group" aria-label={m.collections_of_highlight()}>
+			<CollectionPicker {documentId} chosen={collections} {instance} onpick={toggle} />
+		</div>
+	{/if}
+	{#if onstep}
+		<p class="sr-only" {@attach announced()}>{passage}</p>
+		{#if adjusting}
+			<div
+				id="{id}-ends"
+				role="group"
+				aria-label={m.annotation_adjust()}
+				class="flex flex-wrap items-center gap-x-4 gap-y-1"
+			>
 				{@render ends('start', m.annotation_passage_start(), [
 					m.annotation_start_earlier(),
 					m.annotation_start_later()
@@ -220,49 +222,79 @@
 					m.annotation_end_later()
 				])}
 			</div>
-		</fieldset>
-	{/if}
-	{#if !bookmark}
-		<fieldset class="min-w-0">
-			<legend class="mb-1.5 text-sm font-medium">{m.collections_of_highlight()}</legend>
-			<CollectionPicker {documentId} chosen={collections} {instance} onpick={toggle} />
-		</fieldset>
-	{/if}
-	{#if shareable && !bookmark}
-		<div class="flex items-start gap-3">
-			<Switch
-				id="{id}-public"
-				class="mt-0.5"
-				checked={visibility === 'public'}
-				onCheckedChange={(checked) => (visibility = checked ? 'public' : 'private')}
-			/>
-			<div class="grid gap-0.5">
-				<Label for="{id}-public">{m.annotation_public()}</Label>
-				<p class="text-xs text-muted-foreground">{m.annotation_public_hint({ instance })}</p>
-			</div>
-		</div>
+		{/if}
 	{/if}
 	{#if failure}
 		<p class="text-sm text-destructive" {@attach announced('assertive')}>
 			{describe(failure, instance)}
 		</p>
 	{/if}
-	<div class="flex items-center gap-2">
-		<Button type="submit" size="sm" disabled={pending}>{m.save()}</Button>
-		<Button type="button" size="sm" variant="ghost" disabled={pending} onclick={onclose}>
-			{m.cancel()}
-		</Button>
-		{#if annotation}
+	<div data-slot="annotation-actions" class="flex flex-wrap items-center gap-1 border-t pt-2">
+		{#if confirming}
+			<p class="me-auto text-sm" {@attach announced()}>{m.annotation_delete_confirm()}</p>
 			<Button
 				type="button"
 				size="sm"
-				variant={confirming ? 'destructive' : 'ghost'}
-				class="ms-auto"
+				variant="ghost"
+				disabled={pending}
+				onclick={() => (confirming = false)}
+			>
+				{m.cancel()}
+			</Button>
+			<Button
+				type="button"
+				size="sm"
+				variant="destructive"
 				disabled={pending}
 				onclick={deleted}
+				{@attach (button: HTMLElement) => button.focus()}
 			>
-				<Trash2 />{confirming ? m.annotation_delete_confirm() : m.delete()}
+				{m.delete()}
 			</Button>
+		{:else}
+			{#if shareable && !bookmark}
+				<div class="me-1 flex items-center gap-2" title={m.annotation_public_hint({ instance })}>
+					<Switch
+						id="{id}-public"
+						checked={visibility === 'public'}
+						onCheckedChange={(checked) => (visibility = checked ? 'public' : 'private')}
+					/>
+					<Label for="{id}-public">{m.annotation_public_short()}</Label>
+				</div>
+			{/if}
+			{#if onstep}
+				<Button
+					type="button"
+					size="icon-sm"
+					variant="ghost"
+					aria-label={m.annotation_adjust()}
+					title={m.annotation_adjust()}
+					aria-expanded={adjusting}
+					aria-controls={adjusting ? `${id}-ends` : undefined}
+					onclick={() => (adjusting = !adjusting)}
+				>
+					<UnfoldHorizontal />
+				</Button>
+			{/if}
+			{#if annotation}
+				<Button
+					type="button"
+					size="icon-sm"
+					variant="ghost"
+					aria-label={m.delete()}
+					title={m.delete()}
+					disabled={pending}
+					onclick={deleted}
+				>
+					<Trash2 />
+				</Button>
+			{/if}
+			<div class="ms-auto flex gap-1">
+				<Button type="button" size="sm" variant="ghost" disabled={pending} onclick={onclose}>
+					{m.cancel()}
+				</Button>
+				<Button type="submit" size="sm" disabled={pending}>{m.save()}</Button>
+			</div>
 		{/if}
 	</div>
 </form>
