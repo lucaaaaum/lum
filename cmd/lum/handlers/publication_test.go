@@ -108,7 +108,9 @@ func TestEveryoneWhoSeesADocumentReadsItEvenWhenDownloadsAreForbidden(t *testing
 
 	expectStatus(t, api.Patch(path, machado, map[string]any{"visibility": "private"}), http.StatusOK)
 	for _, part := range []string{"/publication", "/publication/units/c1", "/publication/resources/style"} {
-		expectStatus(t, api.Get(path+part, bentinho), http.StatusNotFound)
+		for _, reader := range []string{bentinho, capitu} {
+			expectStatus(t, api.Get(path+part, reader), http.StatusNotFound)
+		}
 	}
 }
 
@@ -244,6 +246,23 @@ func TestAPublicationWhoseFileIsMissingFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/publication", machado), http.StatusInternalServerError)
+}
+
+func TestAPublicationIsReadFromItsFileOnce(t *testing.T) {
+	dir := t.TempDir()
+	api := newTestAPIIn(t, dir, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice, nil)
+	machado := registerAndLogin(t, api, "machado", nil)
+	path := "/documents/" + uploadEPUB(t, api, machado, readableEPUB(t, nil)).Id + "/publication"
+	first := api.Get(path, machado)
+	expectStatus(t, first, http.StatusOK)
+	if err := os.RemoveAll(filepath.Join(dir, "data")); err != nil {
+		t.Fatal(err)
+	}
+	again := api.Get(path, machado)
+	expectStatus(t, again, http.StatusOK)
+	if again.Body.String() != first.Body.String() {
+		t.Errorf("got %s, want %s", again.Body, first.Body)
+	}
 }
 
 func TestCoverFollowsTheDocumentsVisibility(t *testing.T) {

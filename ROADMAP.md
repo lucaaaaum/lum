@@ -53,7 +53,9 @@
 - [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
 - [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [x] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
-- [ ] Cache of the publication of each File, so a large book is not read whole again each time it opens.
+- [x] Cache of the publication of each File, so a large book is not read whole again each time it opens.
+- [ ] Size of the publication cache as a setting.
+- [ ] A PDF page sent without reading its whole file again.
 - [x] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] PDF pages' text length, so progress weighs each page by its text.
 - [ ] Reading PDFs pdfcpu's validation rejects, as PDF.js would.
