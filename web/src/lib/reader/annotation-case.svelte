@@ -110,7 +110,7 @@
 	}}
 />
 
-<div class="relative min-w-0" onfocusout={left}>
+<div class="relative max-w-[min(20rem,40vw)] min-w-[44px]" onfocusout={left}>
 	<ShortcutTooltip action="case" label={m.case()}>
 		{#snippet trigger(hint)}
 			<button
@@ -118,7 +118,7 @@
 				bind:this={latch}
 				data-slot="case"
 				data-holding={tool === 'none' ? undefined : tool}
-				class="flex h-9 max-w-[min(20rem,40vw)] items-center gap-2 rounded-md px-2 text-sm"
+				class="flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm"
 				aria-expanded={open}
 				aria-controls="{id}-case"
 				aria-label="{m.case()}: {lid}"
@@ -134,7 +134,9 @@
 							class="size-4 opacity-40"
 						/>{/if}
 				</span>
-				<span class="truncate">{lid}</span>
+				<span class={['truncate', tool === 'none' && groups.length === 0 && 'max-sm:hidden']}>
+					{lid}
+				</span>
 			</button>
 		{/snippet}
 	</ShortcutTooltip>
@@ -157,7 +159,7 @@
 			tabindex="-1"
 			aria-label={m.case()}
 			data-slot="case-panel"
-			class="absolute bottom-full left-0 z-30 mb-2 grid w-[min(30rem,calc(100vw-2rem))] gap-3 rounded-lg p-3 text-sm shadow-lg"
+			class="absolute bottom-full left-0 z-30 mb-2 grid w-[min(30rem,calc(100vw-2rem))] gap-3 rounded-lg p-3 text-sm shadow-lg max-sm:fixed max-sm:inset-x-2 max-sm:bottom-(--footer-height) max-sm:w-auto"
 			onkeydown={pressed}
 		>
 			<p data-slot="case-lid" class="truncate rounded-md px-3 py-1.5 text-center">{lid}</p>

@@ -64,7 +64,7 @@
 	<title>{shelf.data?.name ?? m.shelves()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/shelves')}
 		data-slot="plate"

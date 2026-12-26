@@ -79,7 +79,7 @@
 	<title>{document.data ? titleOf(document.data) : m.documents()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/documents')}
 		data-slot="plate"
@@ -99,9 +99,9 @@
 		<Panel>
 			{@const summary = shown.summaries?.[0]}
 			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
-				<DocumentCover document={shown} class="w-28 self-start sm:w-48" />
+				<DocumentCover document={shown} class="w-[min(7rem,31vw)] self-start sm:w-48" />
 				<header class="grid content-start gap-1">
-					<h1 class="text-2xl font-semibold break-words sm:text-3xl">{titleOf(shown)}</h1>
+					<h1 class="text-2xl font-semibold wrap-anywhere sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
 						<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
 					{/if}

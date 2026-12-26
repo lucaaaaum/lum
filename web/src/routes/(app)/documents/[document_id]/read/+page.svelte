@@ -643,6 +643,8 @@
 	let bareHint = $state(false);
 	let openedWith: string | undefined;
 	const HINT_SHOWN = 6000;
+	// Once seen, the hint would only cover the text of whoever hides the bars often.
+	let hinted = false;
 	let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
@@ -659,13 +661,26 @@
 	/** Hides the interface and says how to bring it back, moving focus to the book when it was on the button pressed. */
 	async function hideInterface(moveFocus = true) {
 		bare = true;
-		bareHint = true;
-		clearTimeout(hintTimer);
-		hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		if (hinted) {
+			announce(hiddenHint());
+		} else {
+			hinted = true;
+			bareHint = true;
+			clearTimeout(hintTimer);
+			hintTimer = setTimeout(() => (bareHint = false), HINT_SHOWN);
+		}
 		await tick();
 		if (moveFocus) {
 			globalThis.document.getElementById('book')?.focus();
 		}
+	}
+
+	function hiddenHint(): string {
+		if (window.matchMedia('(pointer: coarse)').matches) {
+			return m.reader_interface_hidden_touch();
+		}
+		const keys = shownKeys('interface');
+		return keys ? m.reader_interface_hidden({ keys }) : m.reader_interface_hidden_no_key();
 	}
 
 	async function showInterface() {
@@ -959,7 +974,7 @@
 	{/if}
 	<header
 		data-slot="reader-bar"
-		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 max-sm:gap-0 max-sm:px-1 sm:px-4"
+		class="flex h-(--bar-height) shrink-0 items-center gap-2 border-b border-current/15 px-2 max-sm:gap-0 max-sm:px-1 sm:px-4 touch-phone:justify-between"
 		hidden={bare}
 	>
 		<Button
@@ -971,9 +986,9 @@
 		>
 			<ChevronLeft />
 		</Button>
-		<div class="min-w-0 flex-1 truncate text-sm">
+		<div class="min-w-0 flex-1 truncate text-sm touch-phone:sr-only">
 			{#if !bare}<h1 class="inline font-medium">{title}</h1>{/if}
-			{#if authors.length > 0}<span class="text-current/80">
+			{#if authors.length > 0}<span class="text-current/80 touch-phone:hidden">
 					· <AuthorLinks {authors} class="hover:text-current" />
 				</span>{/if}
 		</div>
@@ -1198,6 +1213,7 @@
 					id="reader-interface"
 					variant="ghost"
 					size="icon-sm"
+					class="touch-phone:hidden"
 					aria-label={m.reader_hide_interface()}
 					aria-keyshortcuts={ariaKeys('interface')}
 					onclick={() => hideInterface()}
@@ -1231,7 +1247,7 @@
 				</Sheet.Header>
 				{#if profile}
 					<div class="grid gap-6 px-4 pb-6">
-						<div class="flex items-center justify-between gap-3 text-sm">
+						<div class="flex flex-wrap items-center justify-between gap-3 text-sm">
 							<span>
 								<span class="text-muted-foreground">{m.reader_profile()}:</span>
 								<span class="font-medium">{profile.name}</span>
@@ -1305,11 +1321,13 @@
 				title={m.reader_frame_title({ title })}
 				onplace={placed}
 				onjump={jumped}
-				onmiddle={() => {
+				onmiddle={(touch) => {
 					if (focus) {
 						unfocus();
-					} else {
+					} else if (bare) {
 						showInterface();
+					} else if (touch && tool === 'none') {
+						hideInterface(false);
 					}
 				}}
 				onerror={(error) => (failure = error)}
@@ -1319,9 +1337,7 @@
 					class="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-lg border border-current/15 bg-(--reader-panel) px-4 py-2 text-sm shadow-lg"
 					{@attach announced()}
 				>
-					{shownKeys('interface')
-						? m.reader_interface_hidden({ keys: shownKeys('interface')! })
-						: m.reader_interface_hidden_no_key()}
+					{hiddenHint()}
 				</p>
 			{/if}
 			{#if focus}
@@ -1467,7 +1483,7 @@
 
 	<footer
 		data-slot="reader-bar"
-		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 sm:px-4"
+		class="flex h-(--footer-height) shrink-0 items-center gap-2 border-t border-current/15 px-2 max-sm:gap-1 sm:px-4"
 		hidden={bare}
 	>
 		<Button
@@ -1487,7 +1503,7 @@
 		/>
 		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
-			class="h-1.5 w-24 overflow-hidden rounded-full bg-current/15 sm:w-48"
+			class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-current/15 max-sm:w-[min(4rem,16vw)] sm:w-48"
 			role="progressbar"
 			aria-label={m.reader_progress()}
 			aria-valuemin={0}
@@ -1496,7 +1512,7 @@
 		>
 			<div class="h-full bg-current/60" style:width="{progress * 100}%"></div>
 		</div>
-		<span class="w-10 text-right text-sm text-current/80 tabular-nums">{percent}</span>
+		<span class="min-w-10 shrink-0 text-right text-sm text-current/80 tabular-nums">{percent}</span>
 		<Button
 			variant="ghost"
 			size="icon-sm"
