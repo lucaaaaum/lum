@@ -537,6 +537,32 @@ The same object for each action in every theme, which changes only its material 
 - [ ] Line ruler shown only while its key is held (DESIGN.md R78).
 - [ ] Read-aloud with the text highlighted as it is read, following EPUB Media Overlays.
 
+### Book map and reading statistics
+
+What the user read of a book and how long it took them, after KOReader's book map and reading statistics: never a goal, and theirs alone (DESIGN.md R1, R7, R71). Builds on what lum already keeps: the table of contents of the publication, the position saved as a Readium Locator, the progress and the dates of each reading (R94).
+
+- [ ] Stretches of a book read: what the reader showed, recorded by unit and place in the text, never by screen page, so the map holds across devices, profiles and text sizes, sent with the position (`PUT /documents/{id}/reading/position`).
+- [ ] Reading sessions: when each started and ended and the stretches it covered, leaving out the time away from the book (idle, hidden, asleep).
+- [ ] The longest time counted on one stretch, and the shortest that counts as reading at all, as user settings, as KOReader does per page.
+- [ ] Decide: whether a reread starts a map of its own, the stretches kept per read-through (`ReadThrough`), or adds to the one of the whole reading.
+- [ ] Sessions and stretches only ever their user's, even when the reading is public, deleted with the reading, and exported with it.
+- [ ] Recording sessions turned off, as a user setting on by default, and for everyone by the administrator (R10, R11).
+- [ ] Sessions and stretches read offline in the desktop app kept on the computer and sent once the server is reachable. Needs the offline mode, above in Desktop and mobile apps.
+- [ ] Book map: every section of the table of contents, nested by its levels, along the length of the book, each part showing whether it was read, partly read or not.
+- [ ] How long was spent on each part shown on the map, and what this session read apart from earlier sessions, by shape and not by color alone (R117).
+- [ ] The current position, bookmarks, highlights and notes on the book map, each part opening the reader there.
+- [ ] Parts outside the book's main flow shown apart on the map.
+- [ ] Book map of a book without a table of contents, by its units, and of a PDF by its pages and outline.
+- [ ] Book map opened from the reader, from the edges of the leaves at its sides (R70), and from the book's own screen.
+- [ ] Decide: the book map's object, the same in every theme, which changes only its material (R113, R123).
+- [ ] Book map heard and used from the keyboard as a list of sections, each saying whether it was read and for how long (R115).
+- [ ] Statistics of a book: time read, days and sessions, the reader's own speed, and the time left in the chapter and the book from it, also offered to the footer (R70).
+- [ ] Statistics of the library: time read per day, week, month and year and books finished, on a calendar of the days read that shares the date stamp's days (R94).
+- [ ] A day's timeline: which books were read and when.
+- [ ] Statistics answer only when asked: no goal, streak, reminder or comparison with other users (R71).
+- [ ] Statistics summed and paged in the database, for a library of any size and years of sessions.
+- [ ] Decide: importing KOReader's statistics, and keeping them in step with it beside the progress (R99).
+
 ### Desktop and mobile apps
 
 - [x] Desktop app for Linux with Tauri 2, sharing the web interface.
