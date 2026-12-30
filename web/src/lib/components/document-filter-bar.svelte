@@ -155,13 +155,7 @@
 
 {#snippet choice(state: FilterState, label: string, onclick: () => void)}
 	{#if state === 'excluded'}
-		<Button
-			variant="secondary"
-			size="sm"
-			aria-pressed="true"
-			{onclick}
-			class="font-normal line-through decoration-1"
-		>
+		<Button variant="secondary" size="sm" aria-pressed="true" {onclick} class="font-normal">
 			<CircleMinus aria-hidden="true" />
 			<SteadyLabel label={m.filter_except({ filter: label })} />
 		</Button>

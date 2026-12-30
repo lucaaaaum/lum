@@ -66,7 +66,7 @@
 					variant="secondary"
 					size="sm"
 					aria-pressed="true"
-					class="font-normal line-through decoration-1"
+					class="font-normal"
 					onclick={() => ontoggle(item.id)}
 				>
 					<CircleMinus aria-hidden="true" />
