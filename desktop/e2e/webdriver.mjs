@@ -86,6 +86,11 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 			promisify(execFile)('xdotool', ['getactivewindow', 'windowsize', width, height].map(String)),
 		/** Presses keys as the keyboard does, reaching the menu bar, which the driver cannot. */
 		pressKeys: (keys) => promisify(execFile)('xdotool', ['key', keys]),
+		/** The title of the window that takes the keyboard, which may be a system dialog. */
+		activeTitle: async () => {
+			const { stdout } = await promisify(execFile)('xdotool', ['getactivewindow', 'getwindowname']);
+			return stdout.trim();
+		},
 		/** Starts the app once more, as its icon does, and waits for that one to end. */
 		startAgain: async (...args) => {
 			const second = spawn(binary, args, { env: surroundings, stdio: 'inherit' });
