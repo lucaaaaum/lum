@@ -42,12 +42,15 @@ export const display = $state<{
 	bookView: BookView;
 	/** Whether the screen is drawn dark now, whichever way it was chosen. */
 	dark: boolean;
+	/** Whether motion is reduced now, whichever way it was chosen. */
+	still: boolean;
 }>({
 	motion: 'system',
 	theme: rememberedTheme(),
 	colorScheme: rememberedScheme(),
 	bookView: rememberedBookView(),
-	dark: false
+	dark: false,
+	still: false
 });
 
 /** Draws the interface in the account's theme, now and on the next load. */
@@ -86,6 +89,7 @@ export function followDisplay(): () => void {
 	const root = document.documentElement;
 	const apply = () => {
 		const reduce = display.motion === 'reduce' || (display.motion === 'system' && reduced());
+		display.still = reduce;
 		root.dataset.motion = reduce ? 'reduce' : 'full';
 		root.dataset.theme = display.theme;
 		root.dataset.bookView = display.bookView;

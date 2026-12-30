@@ -593,6 +593,12 @@ test('a highlight in no group and without a note is stretched by its handle', as
 	const form = page.getByRole('dialog', { name: en.annotation });
 	await expect(form.getByRole('textbox', { name: en.annotation_note })).toBeFocused();
 
+	const tabs = page.frameLocator('#book').locator('html > [data-material]');
+	await expect(tabs).toHaveAttribute('data-material', 'paper');
+	await expect(tabs).not.toHaveAttribute('data-still');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(tabs).toHaveAttribute('data-still');
+
 	const saved = page.waitForResponse((answer) => answer.request().method() === 'PATCH');
 	await page.mouse.move(passage.right, passage.bottom + 10);
 	await page.mouse.down();

@@ -401,7 +401,7 @@
 	}
 
 	/**
-	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string, marker?: Marker}} Settings
+	 * @typedef {{flow: 'paged' | 'scrolled', wheelPaging: 'forward' | 'backward' | 'off', columns: number, ahead: number, behind: number, css: string, marker?: Marker, tabs?: {material: string, still: boolean}}} Settings
 	 * @param {Settings} settings
 	 */
 	function applySettings(settings) {
@@ -413,6 +413,8 @@
 				paint();
 			}
 		}
+		handleHost.dataset.material = settings.tabs?.material ?? 'plain';
+		handleHost.toggleAttribute('data-still', settings.tabs?.still === true);
 		flow = settings.flow;
 		wheelPaging = settings.wheelPaging;
 		columns = settings.columns;
@@ -2789,8 +2791,9 @@
 	}
 
 	// A highlight of the user's own, once they open it, can be stretched or
-	// narrowed by dragging its ends, as an e-reader's selection is. The
-	// handles stand outside the body, in a shadow tree, so no CFI counts them
+	// narrowed by dragging its ends, as an e-reader's selection is. Each end
+	// has a paper tab stuck to its line, the same in every theme, which
+	// chooses only its material (DESIGN.md R113). The handles stand outside the body, in a shadow tree, so no CFI counts them
 	// and no style of the book reaches them. They only serve a pointer: the
 	// interface offers the same moves as buttons, a word at a time, for the
 	// keyboard and screen readers.
@@ -2810,6 +2813,7 @@
 	const EDGE_ZONE = 32;
 	const TURN_DELAY = 600;
 	const SCROLL_STEP = 12;
+	const TAB_WIDTH = 16;
 
 	const handleHost = document.createElement('div');
 	handleHost.setAttribute('aria-hidden', 'true');
@@ -2818,17 +2822,45 @@
 	const handleRoot = handleHost.attachShadow({ mode: 'closed' });
 	const handleStyles = new CSSStyleSheet();
 	handleStyles.replaceSync(`
-		.handle { position: fixed; width: 2px; margin-left: -1px; background: var(--color); display: none; }
+		.handle { position: fixed; width: 2px; margin-left: -1px; display: none;
+			--rim: color-mix(in srgb, var(--color), var(--edge) 55%); }
 		.handle.shown { display: block; }
-		.knob { position: absolute; left: 50%; width: 14px; height: 14px; margin-left: -9px;
-			border: 2px solid var(--edge); border-radius: 50%; background: var(--color); }
-		.start .knob { top: -16px; }
-		.end .knob { bottom: -16px; }
-		.grip { position: absolute; left: 50%; width: 36px; height: 36px; margin-left: -18px;
+		.strip { position: absolute; inset-block: 0; left: 1px; width: 3px; background: var(--rim); }
+		.leftward .strip { left: -2px; }
+		.tab { position: absolute; left: 1px; width: 16px; height: 17px; box-sizing: border-box;
+			background: var(--color); box-shadow: inset 0 0 0 1px var(--rim);
+			filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 3px 3px rgb(0 0 0 / 0.18));
+			transition: transform 0.12s ease-out; }
+		.leftward .tab { left: auto; right: 1px; }
+		.tab::after { content: ''; position: absolute; inset: 6px 4px; border: solid rgb(0 0 0 / 0.5); border-width: 1.5px 0; }
+		.start .tab { top: -15px; border-radius: 4px 4px 1px 1px; transform-origin: bottom left; }
+		.end .tab { bottom: -15px; border-radius: 1px 1px 4px 4px; transform-origin: top left; }
+		.start.leftward .tab { transform-origin: bottom right; }
+		.end.leftward .tab { transform-origin: top right; }
+		.dragging .tab { transform: rotate(-7deg) scale(1.12);
+			filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3)) drop-shadow(0 9px 8px rgb(0 0 0 / 0.24)); }
+		.grip { position: absolute; left: -9px; width: 36px; height: 36px;
 			pointer-events: auto; touch-action: none; cursor: grab; }
+		.leftward .grip { left: auto; right: -9px; }
 		.start .grip { top: -36px; }
 		.end .grip { bottom: -36px; }
 		.dragging .grip { cursor: grabbing; }
+
+		:host([data-material='paper']) .tab { background: linear-gradient(rgb(255 255 255 / 0.33), transparent 60%), var(--color); }
+		:host([data-material='desk']) .tab { background: linear-gradient(90deg, rgb(255 255 255 / 0.4), transparent 35%, rgb(0 0 0 / 0.07)), var(--color); }
+		:host([data-material='desk']) .strip { background: color-mix(in srgb, var(--color) 60%, rgb(255 255 255 / 0.7)); }
+		:host([data-material='cabinet']) .handle { --rim: color-mix(in srgb, #a67c2e, var(--edge) 25%); }
+		:host([data-material='cabinet']) .tab { background:
+			repeating-linear-gradient(8deg, transparent 0 2px, rgb(90 50 20 / 0.06) 2px 3px),
+			color-mix(in srgb, var(--color), #c9a873 28%); }
+		:host([data-material='plain']) .tab { filter: none; }
+
+		:host([data-still]) .tab { transition: none; transform: none; }
+
+		@media (forced-colors: active) {
+			.tab { border: 2px solid CanvasText; }
+			.strip { background: CanvasText; }
+		}
 	`);
 	handleRoot.adoptedStyleSheets = [handleStyles];
 	const handles = {
@@ -2840,11 +2872,13 @@
 	function handleOf(edge) {
 		const handle = document.createElement('div');
 		handle.className = `handle ${edge}`;
-		const knob = document.createElement('div');
-		knob.className = 'knob';
+		const strip = document.createElement('div');
+		strip.className = 'strip';
+		const tab = document.createElement('div');
+		tab.className = 'tab';
 		const grip = document.createElement('div');
 		grip.className = 'grip';
-		handle.append(knob, grip);
+		handle.append(strip, tab, grip);
 		handleRoot.append(handle);
 		grip.addEventListener('pointerdown', (event) => grab(event, edge, grip));
 		grip.addEventListener('pointermove', drag);
@@ -2923,7 +2957,11 @@
 		}
 		const rtl = getComputedStyle(flat.nodes[index].parentElement ?? document.body).direction === 'rtl';
 		const atLeft = (edge === 'start') !== rtl;
-		handle.style.left = `${atLeft ? rect.left : rect.right}px`;
+		const x = atLeft ? rect.left : rect.right;
+		// The tab sticks out of the passage, unless the screen ends there.
+		const leftward = atLeft ? x >= TAB_WIDTH : x > window.innerWidth - TAB_WIDTH;
+		handle.classList.toggle('leftward', leftward);
+		handle.style.left = `${x}px`;
 		handle.style.top = `${rect.top}px`;
 		handle.style.height = `${rect.height}px`;
 		handle.classList.add('shown');
@@ -2942,7 +2980,7 @@
 		event.stopPropagation();
 		grip.setPointerCapture(event.pointerId);
 		const bar = handles[edge].getBoundingClientRect();
-		// The pointer holds the knob, above the line or below it: what moves is
+		// The pointer holds the tab, above the line or below it: what moves is
 		// the point of the line it stands for, so the finger never hides it.
 		dragged = {
 			edge,

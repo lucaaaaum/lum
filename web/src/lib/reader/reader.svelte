@@ -177,6 +177,8 @@
 		}
 	});
 
+	const tabs = $derived({ material: display.theme, still: display.still });
+
 	// Translucent, so a PDF's page shows through its text layer.
 	const highlightColors = $derived(`::highlight(lum-own) { background-color: ${marker.fill}; }
 ::highlight(lum-others) { background-color: rgb(74 144 194 / 0.25); }
@@ -333,7 +335,7 @@ ${layout}
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
 		const { own, alpha } = marker;
-		return { flow, wheelPaging, columns, ahead, behind, css, marker: { own, alpha } };
+		return { flow, wheelPaging, columns, ahead, behind, css, marker: { own, alpha }, tabs };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -1071,7 +1073,7 @@ ${layout}
 	let applied: string | undefined;
 	$effect(() => {
 		const look = book.fixed ? [hasNotes, colors] : typography;
-		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker]);
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker, tabs]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
