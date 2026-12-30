@@ -4,12 +4,14 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Debounced } from '#lib/debounced.svelte.js';
+	import { CircleMinus } from '@lucide/svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		legend,
 		searchLabel,
 		chosen,
+		excluded = [],
 		options,
 		ontoggle
 	}: {
@@ -17,6 +19,8 @@
 		searchLabel: string;
 		/** What the user chose, shown first whatever the search. */
 		chosen: T[];
+		/** What the user chose to leave out, shown after what they chose. */
+		excluded?: T[];
 		/** The first page of what matches search, from lum. */
 		options: (search: string) => {
 			queryKey: unknown[];
@@ -30,14 +34,14 @@
 		...options(search.settled),
 		placeholderData: keepPreviousData
 	}));
-	const chosenIds = $derived(new Set(chosen.map((item) => item.id)));
+	const chosenIds = $derived(new Set([...chosen, ...excluded].map((item) => item.id)));
 	const others = $derived((found.data?.items ?? []).filter((item) => !chosenIds.has(item.id)));
 	const total = $derived(found.data?.total_count ?? 0);
 	const shown = $derived(found.data?.items?.length ?? 0);
 	const searchable = $derived(search.settled !== '' || total > shown);
 </script>
 
-{#if chosen.length > 0 || total > 0 || search.settled !== ''}
+{#if chosen.length > 0 || excluded.length > 0 || total > 0 || search.settled !== ''}
 	<fieldset class="grid gap-2">
 		<legend class="mb-2 text-sm font-medium">{legend}</legend>
 		{#if searchable}
@@ -55,6 +59,19 @@
 				<Button size="sm" aria-pressed="true" class="font-normal" onclick={() => ontoggle(item.id)}>
 					{#if item.color}<CollectionDot color={item.color} />{/if}
 					{item.name}
+				</Button>
+			{/each}
+			{#each excluded as item (item.id)}
+				<Button
+					variant="secondary"
+					size="sm"
+					aria-pressed="true"
+					class="font-normal line-through decoration-1"
+					onclick={() => ontoggle(item.id)}
+				>
+					<CircleMinus aria-hidden="true" />
+					{#if item.color}<CollectionDot color={item.color} />{/if}
+					{m.filter_except({ filter: item.name })}
 				</Button>
 			{/each}
 			{#each others as item (item.id)}

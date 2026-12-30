@@ -6588,6 +6588,136 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Leaves out the documents of a work by any of these authors",
+            "explode": true,
+            "in": "query",
+            "name": "not_author_id",
+            "schema": {
+              "description": "Leaves out the documents of a work by any of these authors",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents whose text is in any of these languages (BCP 47 tags)",
+            "explode": true,
+            "in": "query",
+            "name": "not_language",
+            "schema": {
+              "description": "Leaves out the documents whose text is in any of these languages (BCP 47 tags)",
+              "items": {
+                "maxLength": 35,
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents the user gave any of these reading statuses; none leaves out those they gave no status",
+            "explode": true,
+            "in": "query",
+            "name": "not_status",
+            "schema": {
+              "description": "Leaves out the documents the user gave any of these reading statuses; none leaves out those they gave no status",
+              "items": {
+                "enum": [
+                  "want_to_read",
+                  "reading",
+                  "read",
+                  "abandoned",
+                  "none"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents on any of these shelves, among those the user sees; a shelf the user does not see leaves out nothing",
+            "explode": true,
+            "in": "query",
+            "name": "not_shelf_id",
+            "schema": {
+              "description": "Leaves out the documents on any of these shelves, among those the user sees; a shelf the user does not see leaves out nothing",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents in any of these formats",
+            "explode": true,
+            "in": "query",
+            "name": "not_format",
+            "schema": {
+              "description": "Leaves out the documents in any of these formats",
+              "items": {
+                "enum": [
+                  "epub",
+                  "pdf"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents whose edition says it can be read in any of these ways, as reading names them",
+            "explode": true,
+            "in": "query",
+            "name": "not_reading",
+            "schema": {
+              "description": "Leaves out the documents whose edition says it can be read in any of these ways, as reading names them",
+              "items": {
+                "enum": [
+                  "without_sight",
+                  "audio"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Leaves out the documents whose edition declares no hazard (none), keeping those that declare one or say nothing",
+            "explode": false,
+            "in": "query",
+            "name": "not_hazards",
+            "schema": {
+              "description": "Leaves out the documents whose edition declares no hazard (none), keeping those that declare one or say nothing",
+              "enum": [
+                "none"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {

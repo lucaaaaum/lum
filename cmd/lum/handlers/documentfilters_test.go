@@ -109,6 +109,19 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 		{"nothing passes", "?language=en&status=read", nil},
 		{"these documents", "?id=" + dom + "&id=" + sketch + "&id=" + memorias, []string{memorias, sketch, dom}},
 		{"these documents on a shelf", "?id=" + dom + "&id=" + sketch + "&shelf_id=" + shelf.Id, []string{dom}},
+		{"not by an author", "?not_author_id=" + authors["Machado de Assis"], []string{pdf, sketch, iracema}},
+		{"by neither author", "?not_author_id=" + authors["Ada Lovelace"] + "&not_author_id=" + authors["José de Alencar"], []string{memorias, pdf, dom}},
+		{"not in a language", "?not_language=pt-BR", []string{pdf, sketch, iracema}},
+		{"in neither language", "?not_language=en&not_language=pt", []string{memorias, pdf, dom}},
+		{"not with a status", "?not_status=read", []string{memorias, pdf, sketch, iracema}},
+		{"not without a status", "?not_status=none", []string{iracema, dom}},
+		{"not on a shelf", "?not_shelf_id=" + shelf.Id, []string{pdf, sketch, iracema}},
+		{"on neither shelf", "?not_shelf_id=" + shelf.Id + "&not_shelf_id=" + other.Id, []string{pdf, iracema}},
+		{"not in a format", "?not_format=pdf", []string{memorias, sketch, iracema, dom}},
+		{"included and excluded together", "?author_id=" + authors["Machado de Assis"] + "&not_shelf_id=" + shelf.Id, nil},
+		{"one author but not another's language", "?language=pt-BR&not_author_id=" + authors["Machado de Assis"], nil},
+		{"own, not read", "?owner=me&not_status=read&not_format=pdf", []string{sketch, iracema}},
+		{"neither readable without sight nor free of hazards", "?not_reading=without_sight&not_hazards=none", []string{memorias, pdf, sketch, iracema, dom}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -119,6 +132,9 @@ func TestDocumentsAreFilteredByEveryFilterGiven(t *testing.T) {
 	expectStatus(t, api.Get("/documents?author_id=machado", machado), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Get("/documents?status=finished", machado), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Get("/documents?min_rating=11", machado), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Get("/documents?not_author_id=machado", machado), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Get("/documents?not_status=finished", machado), http.StatusUnprocessableEntity)
+	expectStatus(t, api.Get("/documents?not_hazards=some", machado), http.StatusUnprocessableEntity)
 	expectStatus(t, api.Get("/documents?id="+strings.Repeat(dom+"&id=", 100)+dom, machado), http.StatusUnprocessableEntity)
 }
 

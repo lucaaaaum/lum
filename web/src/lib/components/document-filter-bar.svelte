@@ -2,7 +2,7 @@
 	import SteadyLabel from '#lib/components/steady-label.svelte';
 	import { ariaKeys } from '#lib/shortcuts.svelte.js';
 	import { createQueries, createQuery } from '@tanstack/svelte-query';
-	import { ListFilter, Search, X } from '@lucide/svelte';
+	import { CircleMinus, ListFilter, Search, X } from '@lucide/svelte';
 	import {
 		agentQuery,
 		authorsQuery,
@@ -18,13 +18,17 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import {
 		type DocumentFilters,
+		type FilterState,
 		type FormatFilter,
+		type ListFilter as ListFilterKey,
 		type ReadingFilter,
 		type StatusFilter,
 		chipsOf,
+		cycled,
+		cycledHazards,
 		languageName,
 		readingLabel,
-		toggled
+		stateOf
 	} from '#lib/document-filters.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { statusLabel } from '#lib/readings.js';
@@ -42,14 +46,18 @@
 	const languages = createQuery(() => ({ ...languagesQuery(), enabled: open }));
 	// Only the chosen authors and shelves are named, one by one, never every one there is.
 	const chosenAuthors = createQueries(() => ({
-		queries: (filters.author_id ?? []).map(agentQuery)
+		queries: [...(filters.author_id ?? []), ...(filters.not_author_id ?? [])].map(agentQuery)
 	}));
 	const chosenShelves = createQueries(() => ({
-		queries: (filters.shelf_id ?? []).map(shelfQuery)
+		queries: [...(filters.shelf_id ?? []), ...(filters.not_shelf_id ?? [])].map(shelfQuery)
 	}));
 
 	function named(results: { data?: { id: string; name: string } }[]) {
 		return results.flatMap((result) => (result.data ? [result.data] : []));
+	}
+
+	function among<T extends { id: string }>(items: T[], ids: string[] | undefined): T[] {
+		return items.filter((item) => ids?.includes(item.id));
 	}
 
 	const names = $derived({
@@ -77,6 +85,10 @@
 
 	function set(change: Partial<DocumentFilters>) {
 		onchange({ ...filters, ...change });
+	}
+
+	function cycle(key: ListFilterKey, value: string) {
+		onchange(cycled(filters, key, value));
 	}
 
 	const statuses: StatusFilter[] = ['want_to_read', 'reading', 'read', 'abandoned', 'none'];
@@ -138,15 +150,32 @@
 </div>
 
 {#snippet toggle(pressed: boolean, label: string, onclick: () => void)}
-	<Button
-		variant={pressed ? 'default' : 'outline'}
-		size="sm"
-		aria-pressed={pressed}
-		{onclick}
-		class="font-normal"
-	>
-		<SteadyLabel {label} />
-	</Button>
+	{@render choice(pressed ? 'included' : undefined, label, onclick)}
+{/snippet}
+
+{#snippet choice(state: FilterState, label: string, onclick: () => void)}
+	{#if state === 'excluded'}
+		<Button
+			variant="secondary"
+			size="sm"
+			aria-pressed="true"
+			{onclick}
+			class="font-normal line-through decoration-1"
+		>
+			<CircleMinus aria-hidden="true" />
+			<SteadyLabel label={m.filter_except({ filter: label })} />
+		</Button>
+	{:else}
+		<Button
+			variant={state ? 'default' : 'outline'}
+			size="sm"
+			aria-pressed={state === 'included'}
+			{onclick}
+			class="font-normal"
+		>
+			<SteadyLabel {label} />
+		</Button>
+	{/if}
 {/snippet}
 
 <Sheet.Root bind:open>
@@ -160,10 +189,10 @@
 				<legend class="mb-2 text-sm font-medium">{m.reading_status()}</legend>
 				<div class="flex flex-wrap gap-1.5">
 					{#each statuses as status (status)}
-						{@render toggle(
-							filters.status?.includes(status) ?? false,
+						{@render choice(
+							stateOf(filters, 'status', status),
 							status === 'none' ? m.filter_status_none() : statusLabel(status),
-							() => set({ status: toggled(filters.status, status) })
+							() => cycle('status', status)
 						)}
 					{/each}
 				</div>
@@ -187,17 +216,19 @@
 			<SearchChoice
 				legend={m.shelves()}
 				searchLabel={m.filter_shelves_search()}
-				chosen={named(chosenShelves)}
+				chosen={among(named(chosenShelves), filters.shelf_id)}
+				excluded={among(named(chosenShelves), filters.not_shelf_id)}
 				options={(search) => shelvesQuery({ q: search || undefined })}
-				ontoggle={(id) => set({ shelf_id: toggled(filters.shelf_id, id) })}
+				ontoggle={(id) => cycle('shelf_id', id)}
 			/>
 
 			<SearchChoice
 				legend={m.filter_authors()}
 				searchLabel={m.filter_authors_search()}
-				chosen={named(chosenAuthors)}
+				chosen={among(named(chosenAuthors), filters.author_id)}
+				excluded={among(named(chosenAuthors), filters.not_author_id)}
 				options={(search) => authorsQuery(search)}
-				ontoggle={(id) => set({ author_id: toggled(filters.author_id, id) })}
+				ontoggle={(id) => cycle('author_id', id)}
 			/>
 
 			{#if languages.data?.length}
@@ -205,10 +236,8 @@
 					<legend class="mb-2 text-sm font-medium">{m.filter_languages()}</legend>
 					<div class="flex flex-wrap gap-1.5">
 						{#each languages.data as language (language)}
-							{@render toggle(
-								filters.language?.includes(language) ?? false,
-								languageName(language),
-								() => set({ language: toggled(filters.language, language) })
+							{@render choice(stateOf(filters, 'language', language), languageName(language), () =>
+								cycle('language', language)
 							)}
 						{/each}
 					</div>
@@ -219,8 +248,8 @@
 				<legend class="mb-2 text-sm font-medium">{m.filter_format()}</legend>
 				<div class="flex flex-wrap gap-1.5">
 					{#each formats as format (format)}
-						{@render toggle(filters.format?.includes(format) ?? false, format.toUpperCase(), () =>
-							set({ format: toggled(filters.format, format) })
+						{@render choice(stateOf(filters, 'format', format), format.toUpperCase(), () =>
+							cycle('format', format)
 						)}
 					{/each}
 				</div>
@@ -231,12 +260,14 @@
 				<p class="-mt-1 text-xs text-muted-foreground">{m.filter_accessibility_hint()}</p>
 				<div class="flex flex-wrap gap-1.5">
 					{#each ways as way (way)}
-						{@render toggle(filters.reading?.includes(way) ?? false, readingLabel(way), () =>
-							set({ reading: toggled(filters.reading, way) })
+						{@render choice(stateOf(filters, 'reading', way), readingLabel(way), () =>
+							cycle('reading', way)
 						)}
 					{/each}
-					{@render toggle(filters.hazards === 'none', m.filter_no_hazards(), () =>
-						set({ hazards: filters.hazards ? undefined : 'none' })
+					{@render choice(
+						filters.hazards ? 'included' : filters.not_hazards ? 'excluded' : undefined,
+						m.filter_no_hazards(),
+						() => onchange(cycledHazards(filters))
 					)}
 				</div>
 			</fieldset>
