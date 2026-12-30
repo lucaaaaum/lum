@@ -48,6 +48,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import RatingStars from '#lib/components/rating-stars.svelte';
+	import { showsBook } from '#lib/book-transition.js';
 	import { bookOpening, endOpening, showReadablePage } from '#lib/book-opening.svelte.js';
 	import ReadingFields from '#lib/components/reading-fields.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -158,16 +159,8 @@
 	);
 	let openedFromBook = $state<boolean | undefined>();
 	afterNavigate(({ from }) => {
-		openedFromBook ??= showsBook(from?.route.id ?? '', from?.params?.document_id);
+		openedFromBook ??= showsBook(documentId, from?.route.id ?? '', from?.params?.document_id);
 	});
-
-	/** Whether the user came from the book's own screen or from a shelf it stands on. */
-	function showsBook(route: string, shownId?: string): boolean {
-		return (
-			(route === '/(app)/documents/[document_id]' && shownId === documentId) ||
-			['/(app)/documents', '/(app)/shelves/[shelf_id]', '/(app)/agents/[agent_id]'].includes(route)
-		);
-	}
 
 	// Every jump inside the book adds an entry to the history, so leaving
 	// steps back over all of them.

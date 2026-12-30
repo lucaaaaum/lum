@@ -38,6 +38,14 @@ function movedWith(cover: HTMLElement | undefined): HTMLElement | undefined {
 	return cover?.closest<HTMLElement>('[data-slot="standing-book"]') ?? cover;
 }
 
+/** Whether a screen is the book's own, or one with a shelf it may stand on. */
+export function showsBook(documentId: string, route: string, shownId?: string): boolean {
+	return (
+		(route === '/(app)/documents/[document_id]' && shownId === documentId) ||
+		['/(app)/documents', '/(app)/shelves/[shelf_id]', '/(app)/agents/[agent_id]'].includes(route)
+	);
+}
+
 /** The first, since a book on several shelves shows more than once on their screen. */
 export function coverOnScreen(documentId: string): HTMLElement | undefined {
 	const covers = document.querySelectorAll<HTMLElement>(
