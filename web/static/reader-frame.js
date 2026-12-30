@@ -79,9 +79,6 @@
 			case 'adjust-step':
 				stepEdge(message.edge, message.direction);
 				break;
-			case 'tool':
-				hold(message.tool);
-				break;
 			case 'emphasize':
 				emphasized = message.id;
 				paint();
@@ -1361,29 +1358,6 @@
 		}
 	});
 
-	/**
-	 * The pointer takes the shape of the tool in the reader's hand, over the
-	 * text, and the ordinary one when the tool is put back (DESIGN.md R113).
-	 * @type {Record<string, string>}
-	 */
-	const TOOL_CURSORS = {
-		highlighter:
-			'M4 20l3-1 11-11-2-2L5 17l-1 3zM15 5l2 2 2-2-2-2z',
-		eraser: 'M4 16l8-8 6 6-5 5H8zM9 19h11',
-		'note-pad': 'M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5'
-	};
-
-	/** @param {unknown} tool */
-	function hold(tool) {
-		const path = typeof tool === 'string' && Object.hasOwn(TOOL_CURSORS, tool) ? TOOL_CURSORS[tool] : null;
-		if (!path) {
-			document.documentElement.style.removeProperty('cursor');
-			return;
-		}
-		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg>`;
-		document.documentElement.style.cursor = `url("data:image/svg+xml,${encodeURIComponent(svg)}") 4 20, text`;
-	}
-
 	// The note whose passage is pointed at stands out in the margin as the
 	// passage does when its note is pointed at.
 	/** @type {string | null} */
@@ -1391,15 +1365,25 @@
 	let pointing = 0;
 	document.addEventListener('pointermove', (event) => {
 		const { clientX, clientY } = event;
+		const peeks = event.pointerType !== 'touch' && event.buttons === 0;
 		cancelAnimationFrame(pointing);
 		pointing = requestAnimationFrame(() => {
 			const found = annotationsAt(clientX, clientY).find(({ marked, bookmark }) => marked && !bookmark);
 			const id = found?.id ?? null;
 			if (id !== pointedNote) {
 				pointedNote = id;
-				post({ type: 'note-pointed', id });
+				const range = id !== null && peeks && !hovered ? ranges.get(id) : null;
+				post({ type: 'note-pointed', id, rect: range ? linesOnScreen(range) : null });
 			}
 		});
+	});
+
+	document.documentElement.addEventListener('pointerleave', () => {
+		cancelAnimationFrame(pointing);
+		if (pointedNote !== null) {
+			pointedNote = null;
+			post({ type: 'note-pointed', id: null });
+		}
 	});
 
 	document.addEventListener('pointerout', (event) => {
@@ -2893,7 +2877,7 @@
 		if (start < end) {
 			adjusting = { id: annotation.id, unit: annotation.unit, start, end, found: true };
 			const first = annotation.colors[0] ?? '';
-			const color = COLOR.test(first) ? first : UNGROUPED;
+			const color = COLOR.test(first) ? first : marker.own;
 			for (const handle of Object.values(handles)) {
 				handle.style.setProperty('--color', color);
 				handle.style.setProperty('--edge', getComputedStyle(document.body).color);

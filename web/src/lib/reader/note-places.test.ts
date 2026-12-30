@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placesOf, type NoteSize } from './note-places.js';
+import { placesOf, type NoteSize, widthBeside } from './note-places.js';
 
 const note = (passage: number, height: number, reference = 20): NoteSize => ({
 	passage,
@@ -37,5 +37,17 @@ describe('placesOf', () => {
 
 	it('places nothing where there are no notes', () => {
 		expect(placesOf([], 600, 400)).toEqual([]);
+	});
+});
+
+describe('the width of a note beside a column', () => {
+	it('is the margin left beside it', () => {
+		expect(widthBeside('left', 300, 1200)).toBe(284);
+		expect(widthBeside('right', 900, 1200)).toBe(284);
+	});
+
+	it('is nothing where a note would not be legible', () => {
+		expect(widthBeside('right', 1100, 1200)).toBe(0);
+		expect(widthBeside('gutter', 600, 1200)).toBe(0);
 	});
 });

@@ -417,9 +417,13 @@ The same object for each action in every theme, which changes only its material 
 - [x] One mark on the page in every theme: ink under the letters in the first group's color and a line under it for each group more, with the theme changing only the ink's tone (R113).
 - [x] One bookmark in every theme, the plain one included: a ribbon that hangs in the margin of its own page alone, with its name near the tip, removed by pulling it back up, with undo (R113, R114, R117).
 - [x] One note in every theme: a sticky note with no point, stuck in the margin with its top at the passage's first line, beside a line drawn in the margin along the passage in the group's color; pointing at either brings out the other, and a note moved down names the start of its passage (R113, R120).
-- [x] Annotation case: a shallow tin in the reader's bar with the highlighter, eraser and note pad, and the groups' color pans with their names; a tool taken marks the text straight away, the pointer takes its shape, Esc puts it back, `e` opens the case (R113–R118).
+- [ ] Annotation case, designed anew: the first one, a tin in the reader's bar with the highlighter, eraser and note pad, was taken out (R113–R118).
 - [ ] Pencil and pen in the annotation case, between the highlighter and the eraser, once drawing by hand is built (R113).
-- [x] Group palette under a selected passage: the case's color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [x] Group palette under a selected passage: color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [x] The note on a passage shown in a card when the passage or its icon is pointed at.
+- [ ] Setting that turns off the card of a note pointed at.
+- [x] Form of a highlight reduced to the note, the groups and one row of actions (R130).
+- [ ] The handles that stretch or narrow a highlight drawn as a physical object, no longer flat: the same in every theme, which changes only its material (R113, R114, R119).
 - [x] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
 - [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
 - [ ] v0.6.0: Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113). Needs the filters that exclude below.

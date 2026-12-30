@@ -527,16 +527,6 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 			// The same mark in every theme: ink, and a line only for a group more (R113).
 			expect(underlined).toBe(false);
 			expect(await axeViolations(page)).toEqual([]);
-
-			await page.keyboard.press('e');
-			await page.keyboard.press(' ');
-			const taken = '[data-slot="case-cavity"][data-empty]';
-			await expect(page.locator(taken)).toBeVisible();
-			expect(
-				await textContrast(page, taken, taken),
-				`tool in hand in ${scheme}`
-			).toBeGreaterThanOrEqual(4.5);
-			await page.keyboard.press('Escape');
 		}
 		await context.delete(`documents/${documentId}/annotations/${bookmark.id}`);
 		await context.delete(`users/me/reader-profiles/${ownPalettes.dark}`);
@@ -545,41 +535,110 @@ for (const theme of ['paper', 'desk', 'cabinet', 'plain'] as const) {
 	});
 }
 
-test('the annotation case opens with its key, holds a tool and puts it back with Escape', async ({
-	page
-}) => {
+/** Where a passage is on the page, in the window's coordinates. */
+async function boxOf(page: Page, text: string) {
+	const inside = await page
+		.frameLocator('#book')
+		.locator('body')
+		.evaluate((body, text) => {
+			const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+			while (texts.nextNode()) {
+				const node = texts.currentNode as Text;
+				const start = node.data.indexOf(text);
+				if (start >= 0) {
+					const range = document.createRange();
+					range.setStart(node, start);
+					range.setEnd(node, start + text.length);
+					const lines = [...range.getClientRects()];
+					const last = lines[lines.length - 1];
+					return {
+						left: lines[0].left,
+						middle: lines[0].top + lines[0].height / 2,
+						right: last.right,
+						bottom: last.bottom
+					};
+				}
+			}
+			throw new Error(`${text} is not on the page`);
+		}, text);
+	const frame = (await page.locator('#book').boundingBox())!;
+	return {
+		left: frame.x + inside.left,
+		middle: frame.y + inside.middle,
+		right: frame.x + inside.right,
+		bottom: frame.y + inside.bottom
+	};
+}
+
+test('a highlight in no group and without a note is stretched by its handle', async ({ page }) => {
+	const context = await api();
+	const { documentId } = created();
+	const highlight = await (
+		await context.post(`documents/${documentId}/annotations`, {
+			data: {
+				motivation: 'highlighting',
+				target: {
+					unit_id: 'c1',
+					exact: 'acabou alcunhando-me',
+					progression: 0.6,
+					total_progression: 0.1
+				}
+			}
+		})
+	).json();
 	await openBook(page);
-	await page.keyboard.press('e');
-	const toolbar = page.getByRole('toolbar', { name: en.case });
-	await expect(toolbar).toBeVisible();
-	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeFocused();
-	await page.keyboard.press(' ');
-	await expect(toolbar.getByRole('radio', { name: en.tool_highlighter })).toBeChecked();
-	await expect(polite(page)).toContainText(en.tool_highlighter);
-	await page.keyboard.press('Escape');
-	await expect(toolbar).toBeHidden();
-	await page.locator('#book').focus();
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: en.case_put_back })).toBeHidden();
+	const passage = await boxOf(page, 'acabou alcunhando-me');
+	const wider = await boxOf(page, 'acabou alcunhando-me Dom');
+	await page.mouse.click(passage.left + 10, passage.middle);
+	const form = page.getByRole('dialog', { name: en.annotation });
+	await expect(form.getByRole('textbox', { name: en.annotation_note })).toBeFocused();
+
+	const saved = page.waitForResponse((answer) => answer.request().method() === 'PATCH');
+	await page.mouse.move(passage.right, passage.bottom + 10);
+	await page.mouse.down();
+	await page.mouse.move(wider.right - 4, wider.bottom + 10, { steps: 6 });
+	await page.mouse.up();
+	expect((await (await saved).json()).target.exact).toMatch(/^acabou alcunhando-me Dom/);
+
+	await expect(form.getByRole('button', { name: en.annotation_end_earlier })).toBeHidden();
+	await form.getByRole('button', { name: en.annotation_adjust }).click();
+	const stepped = page.waitForResponse((answer) => answer.request().method() === 'PATCH');
+	await form.getByRole('button', { name: en.annotation_end_earlier }).click();
+	expect((await (await stepped).json()).target.exact).toMatch(/^acabou alcunhando-me/);
 	expect(await axeViolations(page)).toEqual([]);
+
+	await context.delete(`documents/${documentId}/annotations/${highlight.id}`);
+	await context.dispose();
 });
 
-test('the annotation case keeps focus on the group pressed, and Escape then shuts it', async ({
+test('pointing at a passage with a note shows the note, unless it is written beside the page', async ({
 	page
 }) => {
+	const card = page.getByRole('tooltip').filter({ hasText: 'O sono do narrador' });
+	await page.setViewportSize({ width: 700, height: 800 });
 	await openBook(page);
-	await page.keyboard.press('e');
-	const toolbar = page.getByRole('toolbar', { name: en.case });
-	await page.keyboard.press(' ');
-	const group = toolbar.getByRole('button', { name: 'Personagens' });
-	for (const pressed of ['true', 'false', 'true']) {
-		await group.press('Enter');
-		await expect(group).toHaveAttribute('aria-pressed', pressed);
-		await expect(group).toBeFocused();
-	}
+	const passage = await boxOf(page, 'fechei os olhos');
+	await page.mouse.move(passage.left + 10, passage.middle);
+	await expect(card).toBeVisible();
+	expect(await axeViolations(page)).toEqual([]);
 	await page.keyboard.press('Escape');
-	await expect(toolbar).toBeHidden();
-	await expect(page.getByRole('button', { name: en.case_put_back })).toBeVisible();
+	await expect(card).toBeHidden();
+
+	await page.mouse.move(passage.left + 10, passage.middle - 200);
+	await page.mouse.move(passage.left + 10, passage.middle);
+	await expect(card).toBeVisible();
+	await page.mouse.click(passage.left + 10, passage.middle);
+	await expect(page.getByRole('dialog', { name: en.annotation })).toBeVisible();
+	await expect(card).toBeHidden();
+
+	await page.setViewportSize({ width: 1400, height: 800 });
+	await openBook(page);
+	await expect(page.locator('[data-slot="margin-note"]').first()).toBeVisible();
+	const beside = await boxOf(page, 'fechei os olhos');
+	await page.mouse.move(beside.left + 10, beside.middle);
+	await expect(page.locator('[data-slot="margin-note"][data-pointed]')).toBeVisible();
+	await page.waitForTimeout(700);
+	await expect(card).toHaveCount(0);
 });
 
 test('the notebook names each group once, and unfolds the search to combine them', async ({

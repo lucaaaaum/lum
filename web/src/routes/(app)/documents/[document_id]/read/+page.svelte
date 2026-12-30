@@ -63,7 +63,6 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import AnnotationList from '#lib/reader/annotation-list.svelte';
 	import AnnotationPopup, { type Focus } from '#lib/reader/annotation-popup.svelte';
-	import AnnotationCase, { type Tool } from '#lib/reader/annotation-case.svelte';
 	import type { PickedCollection } from '#lib/reader/collection-picker.svelte';
 	import AnnotationExport from '#lib/components/annotation-export.svelte';
 	import BookCollections from '#lib/reader/book-collections.svelte';
@@ -256,11 +255,6 @@
 	]);
 
 	let focus = $state.raw<Focus | undefined>();
-	// What the reader took from the annotation case, and the groups in use (O1).
-	let tool = $state<Tool>('none');
-	let caseGroups = $state.raw<PickedCollection[]>([]);
-	let annotationCase: AnnotationCase | undefined = $state();
-	$effect(() => reader?.holdTool(tool));
 	let annotationsOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let collectionIds = $state.raw<string[]>([]);
@@ -284,13 +278,6 @@
 		if (unsaved) {
 			return;
 		}
-		if (target && anchor && tool === 'highlighter') {
-			if ((target.exact?.length ?? 0) <= maxPassageLength && !highlightSelected.isPending) {
-				highlightSelected.mutate(target);
-			}
-			reader?.unselect();
-			return;
-		}
 		if (target && anchor) {
 			hintSelection(focus);
 			const same = [...(over?.same ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -300,7 +287,7 @@
 				anchor,
 				target,
 				selected: true,
-				writing: tool === 'note-pad',
+				writing: false,
 				same,
 				overlapping
 			};
@@ -397,15 +384,6 @@
 		if (unsaved) {
 			return;
 		}
-		if (tool === 'eraser') {
-			const own = opened.filter(
-				({ motivation, user }) => motivation === 'highlighting' && user.id === me.data?.id
-			);
-			if (own.length > 0) {
-				removeWithUndo(own.slice(0, 1), m.highlight_erased());
-			}
-			return;
-		}
 		focus =
 			opened.length === 1
 				? { kind: 'annotation', anchor, annotation: opened[0] }
@@ -453,8 +431,8 @@
 	}));
 	let bookmarkFailure = $state<unknown>();
 
-	// A bookmark taken off by pulling its ribbon back up, or a highlight rubbed
-	// out with the eraser, can be put back (DESIGN.md R80, R114).
+	// A bookmark taken off by pulling its ribbon back up can be put back
+	// (DESIGN.md R80, R114).
 	let removed = $state<{ items: Annotation[]; message: string }>({ items: [], message: '' });
 	let removedTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -817,8 +795,7 @@
 		mutationFn: (target: AnnotationTarget) =>
 			createAnnotation(documentId, {
 				motivation: 'highlighting',
-				target,
-				collection_ids: caseGroups.length > 0 ? caseGroups.map(({ id }) => id) : undefined
+				target
 			}),
 		onSuccess: () => {
 			unfocus();
@@ -891,9 +868,6 @@
 			bookmarksOpen ||
 			target?.closest('input, textarea, [role="dialog"]')
 		) {
-			return;
-		}
-		if (event.key === 'Escape' && !focus && annotationCase?.putBack()) {
 			return;
 		}
 		if (event.key === 'Escape') {
@@ -1307,6 +1281,7 @@
 				}}
 				{annotations}
 				marginNotes={!bare}
+				annotating={focus !== undefined}
 				ribbon={ribbon ?? clothOf(documentId)}
 				userId={me.data?.id}
 				onselect={selected}
@@ -1326,7 +1301,7 @@
 						unfocus();
 					} else if (bare) {
 						showInterface();
-					} else if (touch && tool === 'none') {
+					} else if (touch) {
 						hideInterface(false);
 					}
 				}}
@@ -1353,7 +1328,6 @@
 						shareable={annotationsShareable}
 						defaultVisibility={mySettings.data?.default_annotation_visibility ?? 'private'}
 						{instance}
-						groupsInUse={caseGroups}
 						onwrite={() => {
 							if (focus?.kind === 'passage') {
 								focus = { ...focus, writing: true };
@@ -1494,13 +1468,6 @@
 		>
 			<ChevronLeft />
 		</Button>
-		<AnnotationCase
-			bind:this={annotationCase}
-			bind:tool
-			bind:groups={caseGroups}
-			{documentId}
-			{instance}
-		/>
 		<span class="min-w-0 flex-1 truncate text-sm text-current/80">{heading?.title ?? ''}</span>
 		<div
 			class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-current/15 max-sm:w-[min(4rem,16vw)] sm:w-48"

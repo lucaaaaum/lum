@@ -318,57 +318,6 @@
 }
 
 /*
- * The annotation case, the same tin in every theme (R113–R118): its tools lie
- * in cavities, and the one in hand rises out of its place, which stays empty.
- */
-[data-slot='case-panel'] {
-	background: var(--popover);
-	color: var(--popover-foreground);
-	border: 1px solid var(--border);
-}
-
-[data-slot='case-lid'] {
-	background: color-mix(in srgb, var(--popover), var(--foreground) 6%);
-}
-
-[data-slot='case-cavity'] {
-	box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
-}
-
-[data-slot='case-cavity']:has(input:focus-visible) {
-	outline: 2px solid var(--focus-ring);
-	outline-offset: 2px;
-}
-
-[data-slot='case-cavity'][data-empty] {
-	background: color-mix(in srgb, var(--popover), black 6%);
-}
-
-[data-slot='case-tool'] {
-	display: inline-grid;
-	place-items: center;
-}
-
-[data-slot='case-tool'][data-out] {
-	translate: 0 -3px;
-	filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.3));
-}
-
-[data-slot='case'] {
-	border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-}
-
-[data-slot='case'][data-holding] {
-	font-weight: 600;
-}
-
-@media (forced-colors: active) {
-	[data-slot='case-cavity'][data-empty] {
-		border: 1px dashed CanvasText;
-	}
-}
-
-/*
  * The edges of the leaves, read at the left and to read at the right, each
  * as thick as its share of the book: fine lines of paper, a little darker
  * toward the outside, the same in every theme (R113).
