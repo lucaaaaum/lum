@@ -1,5 +1,5 @@
 import { queryClient, readerProfilesQuery } from '#lib/api/queries.js';
-import { coverOnScreen, isAjar } from '#lib/book-transition.js';
+import { coverOnScreen, isAjar, standOf } from '#lib/book-transition.js';
 import { deviceProfile } from '#lib/reader/device.svelte.js';
 import { colorsOf, typographyOf } from '#lib/reader/typography.js';
 
@@ -71,8 +71,8 @@ export function openBook(documentId: string) {
 
 export function standingAs(cover: HTMLElement): Standing {
 	// A turned book's own cover is measured as it is seen, slanted; its stand is not.
-	const stand = cover.closest<HTMLElement>('[data-slot="standing-book"]');
-	const taken = stand ?? cover;
+	const taken = standOf(cover) ?? cover;
+	const stand = taken === cover ? undefined : taken;
 	const { left, top, width, height } = taken.getBoundingClientRect();
 	const copy = cover.cloneNode(true) as HTMLElement;
 	copy.removeAttribute('data-book');

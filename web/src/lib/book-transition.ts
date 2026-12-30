@@ -5,7 +5,7 @@
  * the whole movement.
  */
 export function moveBook(documentId: string, change: () => Promise<void>): boolean {
-	const taken = movedWith(coverOnScreen(documentId));
+	const taken = standOf(coverOnScreen(documentId));
 	if (!taken) {
 		return false;
 	}
@@ -18,7 +18,7 @@ export function moveBook(documentId: string, change: () => Promise<void>): boole
 	const transition = document.startViewTransition(async () => {
 		unname(taken);
 		await change();
-		placed = movedWith(coverOnScreen(documentId));
+		placed = standOf(coverOnScreen(documentId));
 		name(placed, documentId);
 	});
 	const clear = () => {
@@ -31,11 +31,14 @@ export function moveBook(documentId: string, change: () => Promise<void>): boole
 }
 
 /**
- * A book on a shelf moves whole: Firefox crashes when the cover it draws apart
+ * What holds the book's cover, on a shelf or on its own screen. It moves
+ * whole: Firefox crashes when the cover it draws apart
  * lies inside a book turned in three dimensions.
  */
-function movedWith(cover: HTMLElement | undefined): HTMLElement | undefined {
-	return cover?.closest<HTMLElement>('[data-slot="standing-book"]') ?? cover;
+export function standOf(cover: HTMLElement | undefined): HTMLElement | undefined {
+	return (
+		cover?.closest<HTMLElement>('[data-slot="standing-book"], [data-slot="book-stand"]') ?? cover
+	);
 }
 
 /** Whether a screen is the book's own, or one with a shelf it may stand on. */

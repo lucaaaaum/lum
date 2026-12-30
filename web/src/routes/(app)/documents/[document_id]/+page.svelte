@@ -99,11 +99,25 @@
 		<Panel>
 			{@const summary = shown.summaries?.[0]}
 			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
-				<DocumentCover
-					document={shown}
-					width={window.matchMedia('(width >= 40rem)').matches ? 640 : 320}
-					class="w-[min(7rem,31vw)] self-start sm:w-48"
-				/>
+				<div data-slot="book-stand" class="group relative w-[min(7rem,31vw)] self-start sm:w-48">
+					<span data-slot="book-page" aria-hidden="true"></span>
+					<div data-slot="book-front">
+						<DocumentCover
+							document={shown}
+							width={window.matchMedia('(width >= 40rem)').matches ? 640 : 320}
+						/>
+					</div>
+					{#if shown.readable}
+						<a
+							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+							data-slot="cover-link"
+							onpointerdown={() => queryClient.prefetchQuery(publicationQuery(shown.id))}
+							aria-hidden="true"
+							tabindex="-1"
+							class="absolute inset-0 rounded-md"
+						></a>
+					{/if}
+				</div>
 				<header class="grid content-start gap-1">
 					<h1 class="text-2xl font-semibold wrap-anywhere sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
