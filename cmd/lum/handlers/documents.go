@@ -122,6 +122,14 @@ type ListDocumentsRequest struct {
 	Cataloged string   `query:"cataloged" enum:"true,false" doc:"Only the documents linked to an edition of the catalog (true), or only those that are not (false)"`
 	Reading   []string `query:"reading,explode" enum:"without_sight,audio" doc:"Only the documents whose edition says it can be read in one of these ways: whole by text alone, so by read aloud or braille (without_sight), or listened to as a recording (audio), after the W3C's Accessibility Metadata Display Guide"`
 	Hazards   string   `query:"hazards" enum:"none" doc:"Only the documents whose edition declares no hazard (none): no flashing, motion simulation or sound that could harm a reader"`
+
+	NotAuthorId []string `query:"not_author_id,explode" format:"uuid" maxItems:"100" doc:"Leaves out the documents of a work by any of these authors"`
+	NotLanguage []string `query:"not_language,explode" maxLength:"35" maxItems:"100" doc:"Leaves out the documents whose text is in any of these languages (BCP 47 tags)"`
+	NotStatus   []string `query:"not_status,explode" enum:"want_to_read,reading,read,abandoned,none" doc:"Leaves out the documents the user gave any of these reading statuses; none leaves out those they gave no status"`
+	NotShelfId  []string `query:"not_shelf_id,explode" format:"uuid" maxItems:"100" doc:"Leaves out the documents on any of these shelves, among those the user sees; a shelf the user does not see leaves out nothing"`
+	NotFormat   []string `query:"not_format,explode" enum:"epub,pdf" doc:"Leaves out the documents in any of these formats"`
+	NotReading  []string `query:"not_reading,explode" enum:"without_sight,audio" doc:"Leaves out the documents whose edition says it can be read in any of these ways, as reading names them"`
+	NotHazards  string   `query:"not_hazards" enum:"none" doc:"Leaves out the documents whose edition declares no hazard (none), keeping those that declare one or say nothing"`
 }
 
 type LanguagesResponse struct {
@@ -561,20 +569,49 @@ func documentFilterOf(request *ListDocumentsRequest) appdocuments.DocumentFilter
 		Reading:    request.Reading,
 		HazardFree: request.Hazards == "none",
 	}
-	for _, status := range request.Status {
-		if status == "none" {
-			filter.Unread = true
-		} else {
-			filter.Statuses = append(filter.Statuses, reading.Status(status))
-		}
-	}
+	filter.Statuses, filter.Unread = statusesOf(request.Status)
 	if request.MinRating > 0 {
 		filter.MinRating = &request.MinRating
 	}
-	for _, format := range request.Format {
-		filter.MediaTypes = append(filter.MediaTypes, mediaTypes[format])
-	}
+	filter.MediaTypes = mediaTypesOf(request.Format)
+	filter.Excluded = documentExclusionOf(request)
 	return filter
+}
+
+// statusesOf splits the statuses of a filter from none, which names the
+// documents given no status.
+func statusesOf(values []string) ([]reading.Status, bool) {
+	var statuses []reading.Status
+	unread := false
+	for _, status := range values {
+		if status == "none" {
+			unread = true
+		} else {
+			statuses = append(statuses, reading.Status(status))
+		}
+	}
+	return statuses, unread
+}
+
+func mediaTypesOf(formats []string) []string {
+	var types []string
+	for _, format := range formats {
+		types = append(types, mediaTypes[format])
+	}
+	return types
+}
+
+func documentExclusionOf(request *ListDocumentsRequest) appdocuments.DocumentExclusion {
+	excluded := appdocuments.DocumentExclusion{
+		AuthorIds:  ids(request.NotAuthorId),
+		Languages:  request.NotLanguage,
+		ShelfIds:   ids(request.NotShelfId),
+		MediaTypes: mediaTypesOf(request.NotFormat),
+		Reading:    request.NotReading,
+		HazardFree: request.NotHazards == "none",
+	}
+	excluded.Statuses, excluded.Unread = statusesOf(request.NotStatus)
+	return excluded
 }
 
 func ids(values []string) []uuid.UUID {

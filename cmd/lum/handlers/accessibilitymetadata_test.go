@@ -91,6 +91,10 @@ func TestTheAccessibilityAFileDeclaresIsKeptAndFilteredBy(t *testing.T) {
 		{"?reading=without_sight&reading=audio", []string{narrated, dom}},
 		{"?hazards=none", []string{dom}},
 		{"?reading=audio&hazards=none", nil},
+		{"?not_reading=without_sight", []string{silent, narrated}},
+		{"?not_reading=without_sight&not_reading=audio", []string{silent}},
+		{"?not_hazards=none", []string{silent, narrated}},
+		{"?reading=audio&not_hazards=none", []string{narrated}},
 	} {
 		listed := decode[page[idBody]](t, api.Get("/documents"+tt.query, machado))
 		var ids []string

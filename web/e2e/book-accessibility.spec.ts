@@ -47,3 +47,13 @@ test('documents are filtered by how they can be read and by hazards', async ({ p
 	await page.goto('/documents?reading=audio');
 	await expect(page.locator('a[data-document]')).toHaveCount(0);
 });
+
+test('documents are left out by how they can be read', async ({ page }) => {
+	await page.goto('/documents?not_reading=without_sight');
+	await expect(
+		page
+			.getByRole('list', { name: en.filters_active })
+			.getByText(en.filter_except.replace('{filter}', en.filter_reading_without_sight))
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Dom Casmurro', exact: true })).toHaveCount(0);
+});

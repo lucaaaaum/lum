@@ -23,9 +23,21 @@ export type DocumentFilters = {
 	cataloged?: 'true' | 'false';
 	reading?: ReadingFilter[];
 	hazards?: 'none';
+	not_author_id?: string[];
+	not_language?: string[];
+	not_status?: StatusFilter[];
+	not_shelf_id?: string[];
+	not_format?: FormatFilter[];
+	not_reading?: ReadingFilter[];
+	not_hazards?: 'none';
 };
 
-const lists = ['author_id', 'language', 'status', 'shelf_id', 'format', 'reading'] as const;
+const included = ['author_id', 'language', 'status', 'shelf_id', 'format', 'reading'] as const;
+
+/** A filter that takes several values, each of which keeps what matches it. */
+export type ListFilter = (typeof included)[number];
+
+const lists = [...included, ...included.map((key) => `not_${key}` as const)] as const;
 
 /** Reads the filters kept in the address, so they survive going back and can be shared. */
 export function filtersFrom(params: Pick<URLSearchParams, 'get' | 'getAll'>): DocumentFilters {
@@ -54,6 +66,9 @@ export function filtersFrom(params: Pick<URLSearchParams, 'get' | 'getAll'>): Do
 	}
 	if (params.get('hazards') === 'none') {
 		filters.hazards = 'none';
+	}
+	if (params.get('not_hazards') === 'none') {
+		filters.not_hazards = 'none';
 	}
 	return filters;
 }
@@ -87,6 +102,48 @@ export function toggled<T extends string>(values: T[] | undefined, value: T): T[
 	return next.length > 0 ? next : undefined;
 }
 
+/** Whether a value of a filter keeps what matches it, leaves it out, or neither. */
+export type FilterState = 'included' | 'excluded' | undefined;
+
+export function stateOf(filters: DocumentFilters, key: ListFilter, value: string): FilterState {
+	if ((filters[key] as string[] | undefined)?.includes(value)) {
+		return 'included';
+	}
+	if ((filters[`not_${key}`] as string[] | undefined)?.includes(value)) {
+		return 'excluded';
+	}
+	return undefined;
+}
+
+/**
+ * The filters once a value is chosen again, after DESIGN.md R103: a value
+ * not filtered by keeps what matches it, one that keeps leaves out, and one
+ * that leaves out is dropped.
+ */
+export function cycled(filters: DocumentFilters, key: ListFilter, value: string): DocumentFilters {
+	const kept = filters[key] as string[] | undefined;
+	const left = filters[`not_${key}`] as string[] | undefined;
+	switch (stateOf(filters, key, value)) {
+		case 'included':
+			return { ...filters, [key]: toggled(kept, value), [`not_${key}`]: toggled(left, value) };
+		case 'excluded':
+			return { ...filters, [`not_${key}`]: toggled(left, value) };
+		default:
+			return { ...filters, [key]: toggled(kept, value) };
+	}
+}
+
+/** The filters once the "no hazards" value is chosen again, as cycled does. */
+export function cycledHazards(filters: DocumentFilters): DocumentFilters {
+	if (filters.hazards) {
+		return { ...filters, hazards: undefined, not_hazards: 'none' };
+	}
+	if (filters.not_hazards) {
+		return { ...filters, not_hazards: undefined };
+	}
+	return { ...filters, hazards: 'none' };
+}
+
 export type Chip = { key: string; label: string; without: DocumentFilters };
 
 /**
@@ -98,15 +155,20 @@ export function chipsOf(
 	names: { authors: Map<string, string>; shelves: Map<string, string> }
 ): Chip[] {
 	const chips: Chip[] = [];
-	const listChips = <K extends (typeof lists)[number]>(
-		key: K,
-		label: (value: string) => string
-	) => {
+	const listChips = (key: ListFilter, label: (value: string) => string) => {
 		for (const value of (filters[key] ?? []) as string[]) {
 			chips.push({
 				key: `${key}:${value}`,
 				label: label(value),
 				without: { ...filters, [key]: toggled(filters[key] as string[], value) }
+			});
+		}
+		const excluded = `not_${key}` as const;
+		for (const value of (filters[excluded] ?? []) as string[]) {
+			chips.push({
+				key: `${excluded}:${value}`,
+				label: m.filter_except({ filter: label(value) }),
+				without: { ...filters, [excluded]: toggled(filters[excluded] as string[], value) }
 			});
 		}
 	};
@@ -130,6 +192,13 @@ export function chipsOf(
 			key: 'hazards',
 			label: m.filter_no_hazards(),
 			without: { ...filters, hazards: undefined }
+		});
+	}
+	if (filters.not_hazards) {
+		chips.push({
+			key: 'not_hazards',
+			label: m.filter_except({ filter: m.filter_no_hazards() }),
+			without: { ...filters, not_hazards: undefined }
 		});
 	}
 	if (filters.owner) {

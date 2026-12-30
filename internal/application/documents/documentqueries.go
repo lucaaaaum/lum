@@ -53,14 +53,33 @@ type DocumentFilter struct {
 	Reading []string
 	// HazardFree keeps the Documents whose edition declares no hazard.
 	HazardFree bool
+	// Excluded leaves out what its filters would keep.
+	Excluded DocumentExclusion
+}
+
+// DocumentExclusion leaves out of a listing every Document that one of its
+// filters, read as DocumentFilter reads it, would keep: "not by this author,
+// nor in English". A Document an exclusion cannot tell about, such as one
+// with no edition when editions are excluded by a way of reading, stays.
+type DocumentExclusion struct {
+	AuthorIds  []uuid.UUID
+	Languages  []string
+	Statuses   []reading.Status
+	Unread     bool
+	ShelfIds   []uuid.UUID
+	MediaTypes []string
+	Reading    []string
+	HazardFree bool
 }
 
 // ListDocuments lists the Documents viewer sees that pass filter, newest
 // first. visibleShelves restricts the shelves filter.ShelfIds may name to
-// those viewer sees, so a hidden shelf filters out everything.
+// those viewer sees, so a hidden shelf filters out everything, and excluding
+// it leaves out nothing.
 func ListDocuments(ctx context.Context, client *ent.Client, viewer *ent.User, filter DocumentFilter, visibleShelves predicate.Shelf, page Page) ([]*ent.Document, int, error) {
 	query := client.Document.Query().Where(VisibleTo(viewer.ID))
 	query.Where(documentFilters(viewer.ID, filter, visibleShelves)...)
+	query.Where(documentExclusions(viewer.ID, filter.Excluded, visibleShelves)...)
 	return listed(ctx, query.Clone().Count, func() ([]*ent.Document, error) {
 		return WithReadingOf(WithManifestationSummary(query), viewer.ID).
 			WithFile().
@@ -89,15 +108,10 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 		predicates = append(predicates, document.HasFileWith(file.Sha256EQ(filter.Sha256)))
 	}
 	if len(filter.AuthorIds) > 0 {
-		predicates = append(predicates, document.HasManifestationWith(manifestation.HasExpressionsWith(expression.HasWorkWith(
-			work.HasContributionsWith(
-				workcontribution.RoleEQ(catalog.WorkRoleAuthor),
-				workcontribution.AgentIDIn(filter.AuthorIds...),
-			),
-		))))
+		predicates = append(predicates, byAuthors(filter.AuthorIds))
 	}
 	if len(filter.Languages) > 0 {
-		predicates = append(predicates, document.HasManifestationWith(manifestation.HasExpressionsWith(expression.LanguageIn(filter.Languages...))))
+		predicates = append(predicates, inLanguages(filter.Languages))
 	}
 	if len(filter.Statuses) > 0 || filter.Unread {
 		predicates = append(predicates, statusIn(viewerId, filter.Statuses, filter.Unread))
@@ -106,10 +120,7 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 		predicates = append(predicates, document.HasReadingsWith(entreading.UserID(viewerId), entreading.RatingGTE(*filter.MinRating)))
 	}
 	if len(filter.ShelfIds) > 0 {
-		predicates = append(predicates, document.HasShelfEntriesWith(
-			shelfentry.ShelfIDIn(filter.ShelfIds...),
-			shelfentry.HasShelfWith(visibleShelves),
-		))
+		predicates = append(predicates, onShelves(filter.ShelfIds, visibleShelves))
 	}
 	if len(filter.MediaTypes) > 0 {
 		predicates = append(predicates, document.HasFileWith(file.MediaTypeIn(filter.MediaTypes...)))
@@ -122,19 +133,10 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 		}
 	}
 	if len(filter.Reading) > 0 {
-		var ways []predicate.Manifestation
-		for _, way := range filter.Reading {
-			switch way {
-			case "without_sight":
-				ways = append(ways, manifestation.ReadableWithoutSight(true))
-			case "audio":
-				ways = append(ways, manifestation.PrerecordedAudio(true))
-			}
-		}
-		predicates = append(predicates, document.HasManifestationWith(manifestation.Or(ways...)))
+		predicates = append(predicates, readableIn(filter.Reading))
 	}
 	if filter.HazardFree {
-		predicates = append(predicates, document.HasManifestationWith(manifestation.HazardFree(true)))
+		predicates = append(predicates, hazardFree())
 	}
 	if filter.Cataloged != nil {
 		if *filter.Cataloged {
@@ -146,6 +148,19 @@ func documentFilters(viewerId uuid.UUID, filter DocumentFilter, visibleShelves p
 	return predicates
 }
 
+func byAuthors(ids []uuid.UUID) predicate.Document {
+	return document.HasManifestationWith(manifestation.HasExpressionsWith(expression.HasWorkWith(
+		work.HasContributionsWith(
+			workcontribution.RoleEQ(catalog.WorkRoleAuthor),
+			workcontribution.AgentIDIn(ids...),
+		),
+	)))
+}
+
+func inLanguages(languages []string) predicate.Document {
+	return document.HasManifestationWith(manifestation.HasExpressionsWith(expression.LanguageIn(languages...)))
+}
+
 func statusIn(viewerId uuid.UUID, statuses []reading.Status, unread bool) predicate.Document {
 	var either []predicate.Document
 	if len(statuses) > 0 {
@@ -155,6 +170,60 @@ func statusIn(viewerId uuid.UUID, statuses []reading.Status, unread bool) predic
 		either = append(either, document.Not(document.HasReadingsWith(entreading.UserID(viewerId), entreading.StatusNotNil())))
 	}
 	return document.Or(either...)
+}
+
+func onShelves(ids []uuid.UUID, visibleShelves predicate.Shelf) predicate.Document {
+	return document.HasShelfEntriesWith(
+		shelfentry.ShelfIDIn(ids...),
+		shelfentry.HasShelfWith(visibleShelves),
+	)
+}
+
+func readableIn(ways []string) predicate.Document {
+	var editions []predicate.Manifestation
+	for _, way := range ways {
+		switch way {
+		case "without_sight":
+			editions = append(editions, manifestation.ReadableWithoutSight(true))
+		case "audio":
+			editions = append(editions, manifestation.PrerecordedAudio(true))
+		}
+	}
+	return document.HasManifestationWith(manifestation.Or(editions...))
+}
+
+func hazardFree() predicate.Document {
+	return document.HasManifestationWith(manifestation.HazardFree(true))
+}
+
+func documentExclusions(viewerId uuid.UUID, excluded DocumentExclusion, visibleShelves predicate.Shelf) []predicate.Document {
+	var kept []predicate.Document
+	if len(excluded.AuthorIds) > 0 {
+		kept = append(kept, byAuthors(excluded.AuthorIds))
+	}
+	if len(excluded.Languages) > 0 {
+		kept = append(kept, inLanguages(excluded.Languages))
+	}
+	if len(excluded.Statuses) > 0 || excluded.Unread {
+		kept = append(kept, statusIn(viewerId, excluded.Statuses, excluded.Unread))
+	}
+	if len(excluded.ShelfIds) > 0 {
+		kept = append(kept, onShelves(excluded.ShelfIds, visibleShelves))
+	}
+	if len(excluded.MediaTypes) > 0 {
+		kept = append(kept, document.HasFileWith(file.MediaTypeIn(excluded.MediaTypes...)))
+	}
+	if len(excluded.Reading) > 0 {
+		kept = append(kept, readableIn(excluded.Reading))
+	}
+	if excluded.HazardFree {
+		kept = append(kept, hazardFree())
+	}
+	predicates := make([]predicate.Document, len(kept))
+	for i, keeps := range kept {
+		predicates[i] = document.Not(keeps)
+	}
+	return predicates
 }
 
 // DocumentLanguages lists the languages of the text of the Documents viewer
