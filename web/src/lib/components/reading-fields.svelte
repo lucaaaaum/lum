@@ -20,13 +20,16 @@
 		documentId,
 		reading,
 		shareable = false,
-		instance
+		instance,
+		onchose
 	}: {
 		documentId: string;
 		reading: Reading;
 		/** Whether to offer showing the reading to others, where the instance allows it. */
 		shareable?: boolean;
 		instance: string;
+		/** Told as the user presses a status. */
+		onchose?: () => void;
 	} = $props();
 
 	// The controls stay enabled while a change saves: disabling the one just
@@ -36,10 +39,19 @@
 		mutationFn: (changes: ReadingChanges) => updateReading(documentId, changes)
 	}));
 
-	// Choosing the status already chosen takes it back, so a status set by
-	// mistake can be undone.
+	let previous: Reading['status'];
+
+	// Choosing the status already chosen takes it back, along with the date it
+	// stamped, so a status set by mistake can be undone.
 	function chose(status: (typeof statuses)[number]) {
-		update.mutate(reading.status === status ? { clear: ['status'] } : { status });
+		onchose?.();
+		if (reading.status !== status) {
+			previous = reading.status;
+			update.mutate({ status });
+			return;
+		}
+		update.mutate({ undo: true, ...(previous ? { status: previous } : { clear: ['status'] }) });
+		previous = undefined;
 	}
 </script>
 

@@ -1,4 +1,5 @@
 import { api, bodyOf } from '#lib/api/client.js';
+import { today } from '#lib/days.js';
 import { queryClient, readingQuery } from '#lib/api/queries.js';
 import {
 	type Position,
@@ -77,7 +78,7 @@ export class ReadingProgress {
 			const saved = await bodyOf(
 				api.PUT('/documents/{document_id}/reading/position', {
 					params: { path: { document_id: this.#documentId } },
-					body,
+					body: { ...body, today: today() },
 					keepalive: leaving
 				})
 			);
@@ -145,7 +146,7 @@ export class ReadingProgress {
 		this.#finishUndone = true;
 		const saved = await updateReading(
 			this.#documentId,
-			previous ? { status: previous } : { clear: ['status'] }
+			previous ? { undo: true, status: previous } : { undo: true, clear: ['status'] }
 		);
 		this.#status = saved.status;
 	}

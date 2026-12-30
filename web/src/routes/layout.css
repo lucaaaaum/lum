@@ -14,6 +14,7 @@
 @import '@fontsource-variable/eb-garamond';
 @import '@fontsource-variable/eb-garamond/wght-italic.css';
 @import '../lib/book-views.css';
+@import '../lib/date-slip.css';
 @import '../lib/themes/paper.css';
 @import '../lib/themes/desk.css';
 @import '../lib/themes/cabinet.css';

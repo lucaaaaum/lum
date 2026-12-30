@@ -32,6 +32,7 @@ import (
 	"lum/ent/manifestationidentifier"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/ent/removeddocument"
 	"lum/ent/shelf"
 	"lum/ent/shelfentry"
@@ -92,6 +93,8 @@ type Client struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// ReadThrough is the client for interacting with the ReadThrough builders.
+	ReadThrough *ReadThroughClient
 	// ReaderProfile is the client for interacting with the ReaderProfile builders.
 	ReaderProfile *ReaderProfileClient
 	// Reading is the client for interacting with the Reading builders.
@@ -144,6 +147,7 @@ func (c *Client) init() {
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
+	c.ReadThrough = NewReadThroughClient(c.config)
 	c.ReaderProfile = NewReaderProfileClient(c.config)
 	c.Reading = NewReadingClient(c.config)
 	c.RemovedDocument = NewRemovedDocumentClient(c.config)
@@ -266,6 +270,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
 		RemovedDocument:           NewRemovedDocumentClient(cfg),
@@ -315,6 +320,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
 		RemovedDocument:           NewRemovedDocumentClient(cfg),
@@ -359,9 +365,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
-		c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
-		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
+		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
+		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.WorkContribution,
 	} {
 		n.Use(hooks...)
 	}
@@ -375,9 +382,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReaderProfile,
-		c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry, c.SystemSettings, c.User,
-		c.UserPassword, c.UserSettings, c.Work, c.WorkContribution,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
+		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
+		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -424,6 +432,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ManifestationContribution.mutate(ctx, m)
 	case *ManifestationIdentifierMutation:
 		return c.ManifestationIdentifier.mutate(ctx, m)
+	case *ReadThroughMutation:
+		return c.ReadThrough.mutate(ctx, m)
 	case *ReaderProfileMutation:
 		return c.ReaderProfile.mutate(ctx, m)
 	case *ReadingMutation:
@@ -3946,6 +3956,155 @@ func (c *ManifestationIdentifierClient) mutate(ctx context.Context, m *Manifesta
 	}
 }
 
+// ReadThroughClient is a client for the ReadThrough schema.
+type ReadThroughClient struct {
+	config
+}
+
+// NewReadThroughClient returns a client for the ReadThrough from the given config.
+func NewReadThroughClient(c config) *ReadThroughClient {
+	return &ReadThroughClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `readthrough.Hooks(f(g(h())))`.
+func (c *ReadThroughClient) Use(hooks ...Hook) {
+	c.hooks.ReadThrough = append(c.hooks.ReadThrough, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `readthrough.Intercept(f(g(h())))`.
+func (c *ReadThroughClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReadThrough = append(c.inters.ReadThrough, interceptors...)
+}
+
+// Create returns a builder for creating a ReadThrough entity.
+func (c *ReadThroughClient) Create() *ReadThroughCreate {
+	mutation := newReadThroughMutation(c.config, OpCreate)
+	return &ReadThroughCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReadThrough entities.
+func (c *ReadThroughClient) CreateBulk(builders ...*ReadThroughCreate) *ReadThroughCreateBulk {
+	return &ReadThroughCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReadThroughClient) MapCreateBulk(slice any, setFunc func(*ReadThroughCreate, int)) *ReadThroughCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReadThroughCreateBulk{err: fmt.Errorf("calling to ReadThroughClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReadThroughCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReadThroughCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReadThrough.
+func (c *ReadThroughClient) Update() *ReadThroughUpdate {
+	mutation := newReadThroughMutation(c.config, OpUpdate)
+	return &ReadThroughUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReadThroughClient) UpdateOne(_m *ReadThrough) *ReadThroughUpdateOne {
+	mutation := newReadThroughMutation(c.config, OpUpdateOne, withReadThrough(_m))
+	return &ReadThroughUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReadThroughClient) UpdateOneID(id uuid.UUID) *ReadThroughUpdateOne {
+	mutation := newReadThroughMutation(c.config, OpUpdateOne, withReadThroughID(id))
+	return &ReadThroughUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReadThrough.
+func (c *ReadThroughClient) Delete() *ReadThroughDelete {
+	mutation := newReadThroughMutation(c.config, OpDelete)
+	return &ReadThroughDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReadThroughClient) DeleteOne(_m *ReadThrough) *ReadThroughDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReadThroughClient) DeleteOneID(id uuid.UUID) *ReadThroughDeleteOne {
+	builder := c.Delete().Where(readthrough.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReadThroughDeleteOne{builder}
+}
+
+// Query returns a query builder for ReadThrough.
+func (c *ReadThroughClient) Query() *ReadThroughQuery {
+	return &ReadThroughQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReadThrough},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReadThrough entity by its id.
+func (c *ReadThroughClient) Get(ctx context.Context, id uuid.UUID) (*ReadThrough, error) {
+	return c.Query().Where(readthrough.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReadThroughClient) GetX(ctx context.Context, id uuid.UUID) *ReadThrough {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReading queries the reading edge of a ReadThrough.
+func (c *ReadThroughClient) QueryReading(_m *ReadThrough) *ReadingQuery {
+	query := (&ReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(readthrough.Table, readthrough.FieldID, id),
+			sqlgraph.To(entreading.Table, entreading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, readthrough.ReadingTable, readthrough.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReadThroughClient) Hooks() []Hook {
+	return c.hooks.ReadThrough
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReadThroughClient) Interceptors() []Interceptor {
+	return c.inters.ReadThrough
+}
+
+func (c *ReadThroughClient) mutate(ctx context.Context, m *ReadThroughMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReadThroughCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReadThroughUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReadThroughUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReadThroughDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ReadThrough mutation op: %q", m.Op())
+	}
+}
+
 // ReaderProfileClient is a client for the ReaderProfile schema.
 type ReaderProfileClient struct {
 	config
@@ -4228,6 +4387,22 @@ func (c *ReadingClient) QueryDocument(_m *Reading) *DocumentQuery {
 			sqlgraph.From(entreading.Table, entreading.FieldID, id),
 			sqlgraph.To(document.Table, document.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entreading.DocumentTable, entreading.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReadThroughs queries the read_throughs edge of a Reading.
+func (c *ReadingClient) QueryReadThroughs(_m *Reading) *ReadThroughQuery {
+	query := (&ReadThroughClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entreading.Table, entreading.FieldID, id),
+			sqlgraph.To(readthrough.Table, readthrough.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, entreading.ReadThroughsTable, entreading.ReadThroughsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5835,15 +6010,17 @@ type (
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry, SystemSettings,
-		User, UserPassword, UserSettings, Work, WorkContribution []ent.Hook
+		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
+		SystemSettings, User, UserPassword, UserSettings, Work,
+		WorkContribution []ent.Hook
 	}
 	inters struct {
 		Agent, AgentIdentifier, AgentName, AgentPortrait, AgentProfile,
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry, SystemSettings,
-		User, UserPassword, UserSettings, Work, WorkContribution []ent.Interceptor
+		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
+		SystemSettings, User, UserPassword, UserSettings, Work,
+		WorkContribution []ent.Interceptor
 	}
 )

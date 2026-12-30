@@ -140,6 +140,22 @@ export const readingQuery = (documentId: string) => ({
 		)
 });
 
+export const readThroughsPageSize = 20;
+
+/** The times the signed-in user read a document, the latest first. */
+export const readThroughsQuery = (documentId: string, page = 0) => ({
+	queryKey: ['documents', 'one', documentId, 'read-throughs', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/documents/{document_id}/reading/read-throughs', {
+				params: {
+					path: { document_id: documentId },
+					query: { limit: readThroughsPageSize, offset: page * readThroughsPageSize }
+				}
+			})
+		)
+});
+
 /** The readings of a document other users let the signed-in user see. */
 export const readingsQuery = (documentId: string) => ({
 	queryKey: ['documents', 'one', documentId, 'readings'],

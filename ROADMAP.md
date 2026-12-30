@@ -105,7 +105,7 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
-- [ ] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
+- [x] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
 - [ ] Average rating of a book, from the readings other users of the instance made visible.
 - [ ] Ratings from other platforms beside the instance's average.
 - [ ] Decide: average rating per Document, Manifestation or Work.
@@ -433,8 +433,10 @@ The same object for each action in every theme, which changes only its material 
 - [x] The theme chosen from the top bar, beside light or dark, each shown by a small preview (R13, R111).
 - [ ] v0.6.0: Uploads through an inbox tray, each file a sheet with its state written: arriving, reading metadata, ready for review (R79, R97). Needs the review queue: its decision and its API, below in Imports, at least for files sent through the interface.
 - [x] Progress as the edges of the leaves at each side of the reader (R70).
-- [ ] v0.6.0: Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94). Needs the dates of a reading below.
-- [ ] v0.6.0: Dates of a reading: when it started, set as the reading starts, and when it was finished, set as it is finished, both editable by its user and kept in the reading's DTO, with the migration that adds them (existing readings keep them empty) (R94).
+- [x] v0.6.0: Date stamp on a book's record: a slip with the days it was started and finished, one line for each time it was read, stamped as the status changes and editable (R94).
+- [x] v0.6.0: Dates of a reading: the days each reading of a book started and finished, set as its status changes, editable by its user, with the migration that adds them (existing readings have none) (R94).
+- [ ] Dates of a reading known only by their year or month (EDTF).
+- [ ] A reading from before lum added by hand to the slip of a book's dates.
 
 ### MCP
 

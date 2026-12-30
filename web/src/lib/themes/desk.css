@@ -559,3 +559,18 @@
 			no-repeat,
 		var(--card);
 }
+
+/* The slip of a book's dates is a manila card stamped in red. */
+:root[data-theme='desk'] {
+	--due-paper: #efe0b6;
+	--due-line: #b9a878;
+	--due-print: #5a4d2c;
+	--due-ink: #a8281e;
+}
+
+:root[data-theme='desk'].dark {
+	--due-paper: #4a4433;
+	--due-line: #6d6549;
+	--due-print: #d9cda8;
+	--due-ink: #ff9a86;
+}

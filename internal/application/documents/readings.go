@@ -54,15 +54,36 @@ type Position struct {
 }
 
 // SavePosition saves where a user stopped reading a Document, and moves the
-// reading's status on as reading.Progressed says, after the user's settings.
-func SavePosition(ctx context.Context, client *ent.Client, userId, documentId uuid.UUID, position Position) (*ent.Reading, error) {
-	now := time.Now().UTC()
+// reading's status on as reading.Progressed says, after the user's settings,
+// stamping today on the read-through it starts or finishes.
+func SavePosition(ctx context.Context, client *ent.Client, userId, documentId uuid.UUID, position Position, today reading.Day) (*ent.Reading, error) {
 	settings, err := users.Settings(ctx, client, userId)
 	if err != nil {
 		return nil, err
 	}
 	saved, err := readingQuery(client, userId, documentId).Only(ctx)
-	if ent.IsNotFound(err) {
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, err
+	}
+	var before *reading.Status
+	if saved != nil {
+		before = saved.Status
+	}
+	saved, err = savePosition(ctx, client, saved, userId, documentId, position, settings)
+	if err != nil {
+		return nil, err
+	}
+	// A book read at one sitting was opened first, so both its days are known.
+	opened := reading.Progressed(before, 0, settings.ResumeAbandonedReadings)
+	if err := stamp(ctx, client, saved.ID, before, opened, today); err != nil {
+		return nil, err
+	}
+	return saved, stamp(ctx, client, saved.ID, opened, saved.Status, today)
+}
+
+func savePosition(ctx context.Context, client *ent.Client, saved *ent.Reading, userId, documentId uuid.UUID, position Position, settings *ent.UserSettings) (*ent.Reading, error) {
+	now := time.Now().UTC()
+	if saved == nil {
 		return client.Reading.Create().
 			SetUserID(userId).
 			SetDocumentID(documentId).
@@ -75,9 +96,6 @@ func SavePosition(ctx context.Context, client *ent.Client, userId, documentId uu
 			SetTotalProgression(position.TotalProgression).
 			SetLastReadAt(now).
 			Save(ctx)
-	}
-	if err != nil {
-		return nil, err
 	}
 	update := saved.Update().
 		SetNillableStatus(reading.Progressed(saved.Status, position.TotalProgression, settings.ResumeAbandonedReadings)).
@@ -117,6 +135,9 @@ type ReadingChanges struct {
 	Rating     *int
 	Visibility *sharing.Visibility
 	Clear      []ReadingField
+	// Undo takes back the status the reading has, along with the day it
+	// stamped, instead of moving on from it.
+	Undo bool
 }
 
 // ErrSetAndCleared is returned for a change that both sets a field and clears
@@ -125,8 +146,9 @@ var ErrSetAndCleared = errors.New("a field cannot be both set and cleared")
 
 // UpdateReading applies a user's choices to their reading of a Document,
 // saving it for the first time when they never read it, as when a book is
-// marked to be read later.
-func UpdateReading(ctx context.Context, client *ent.Client, userId, documentId uuid.UUID, changes ReadingChanges) (*ent.Reading, error) {
+// marked to be read later. A status it moves on to stamps today, as
+// SavePosition does.
+func UpdateReading(ctx context.Context, client *ent.Client, userId, documentId uuid.UUID, changes ReadingChanges, today reading.Day) (*ent.Reading, error) {
 	clearsStatus := slices.Contains(changes.Clear, ReadingFieldStatus)
 	clearsRating := slices.Contains(changes.Clear, ReadingFieldRating)
 	if clearsStatus && changes.Status != nil || clearsRating && changes.Rating != nil {
@@ -142,13 +164,17 @@ func UpdateReading(ctx context.Context, client *ent.Client, userId, documentId u
 		if changes.Visibility != nil {
 			visibility = *changes.Visibility
 		}
-		return client.Reading.Create().
+		created, err := client.Reading.Create().
 			SetUserID(userId).
 			SetDocumentID(documentId).
 			SetVisibility(visibility).
 			SetNillableStatus(changes.Status).
 			SetNillableRating(changes.Rating).
 			Save(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return created, stamp(ctx, client, created.ID, nil, created.Status, today)
 	}
 	if err != nil {
 		return nil, err
@@ -163,7 +189,29 @@ func UpdateReading(ctx context.Context, client *ent.Client, userId, documentId u
 	if clearsRating {
 		update.ClearRating()
 	}
-	return update.Save(ctx)
+	if !changes.Undo && startsOver(saved, changes.Status) {
+		update.ClearUnitID().ClearCfi().ClearText().ClearProgression().ClearTotalProgression()
+	}
+	before := saved.Status
+	if changes.Undo {
+		if err := takeBackStamp(ctx, client, saved.ID, before, today); err != nil {
+			return nil, err
+		}
+		return update.Save(ctx)
+	}
+	updated, err := update.Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return updated, stamp(ctx, client, updated.ID, before, updated.Status, today)
+}
+
+// startsOver tells whether a user takes up again a book whose place is still
+// at its end, where opening it would mark it as read at once.
+func startsOver(saved *ent.Reading, status *reading.Status) bool {
+	return status != nil && *status == reading.StatusReading &&
+		saved.Status != nil && *saved.Status == reading.StatusRead &&
+		valueOf(saved.TotalProgression) >= 1
 }
 
 // ReadingPolicies are the instance settings that decide whose readings a user

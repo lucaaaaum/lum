@@ -236,6 +236,18 @@ func (f ManifestationIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationIdentifierMutation", m)
 }
 
+// The ReadThroughFunc type is an adapter to allow the use of ordinary
+// function as ReadThrough mutator.
+type ReadThroughFunc func(context.Context, *ent.ReadThroughMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReadThroughFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReadThroughMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReadThroughMutation", m)
+}
+
 // The ReaderProfileFunc type is an adapter to allow the use of ordinary
 // function as ReaderProfile mutator.
 type ReaderProfileFunc func(context.Context, *ent.ReaderProfileMutation) (ent.Value, error)

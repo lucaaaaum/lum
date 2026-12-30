@@ -774,6 +774,29 @@ func HasDocumentWith(preds ...predicate.Document) predicate.Reading {
 	})
 }
 
+// HasReadThroughs applies the HasEdge predicate on the "read_throughs" edge.
+func HasReadThroughs() predicate.Reading {
+	return predicate.Reading(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReadThroughsTable, ReadThroughsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReadThroughsWith applies the HasEdge predicate on the "read_throughs" edge with a given conditions (other predicates).
+func HasReadThroughsWith(preds ...predicate.ReadThrough) predicate.Reading {
+	return predicate.Reading(func(s *sql.Selector) {
+		step := newReadThroughsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Reading) predicate.Reading {
 	return predicate.Reading(sql.AndPredicates(predicates...))
