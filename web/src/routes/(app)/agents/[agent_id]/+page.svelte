@@ -89,7 +89,7 @@
 	</span>
 {/snippet}
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/documents')}
 		data-slot="plate"

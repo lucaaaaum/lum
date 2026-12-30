@@ -80,11 +80,17 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 	});
 	const session = (method, path, body) => send(method, `/session/${sessionId}${path}`, body);
 
+	let wheel = 0;
 	const app = {
 		resize: (width, height) =>
 			promisify(execFile)('xdotool', ['getactivewindow', 'windowsize', width, height].map(String)),
 		/** Presses keys as the keyboard does, reaching the menu bar, which the driver cannot. */
 		pressKeys: (keys) => promisify(execFile)('xdotool', ['key', keys]),
+		/** The title of the window that takes the keyboard, which may be a system dialog. */
+		activeTitle: async () => {
+			const { stdout } = await promisify(execFile)('xdotool', ['getactivewindow', 'getwindowname']);
+			return stdout.trim();
+		},
 		/** Starts the app once more, as its icon does, and waits for that one to end. */
 		startAgain: async (...args) => {
 			const second = spawn(binary, args, { env: surroundings, stdio: 'inherit' });
@@ -125,6 +131,23 @@ export async function openApp(binary, { args = [], env = {}, port }) {
 					}
 				]
 			}),
+		/**
+		 * Turns the wheel over a point of the window, down with a positive
+		 * `delta`. The driver sends how much each value differs from the last
+		 * one, so they add up.
+		 */
+		turnWheel: (x, y, delta) => {
+			wheel += delta;
+			return session('POST', '/actions', {
+				actions: [
+					{
+						type: 'wheel',
+						id: 'wheel',
+						actions: [{ type: 'scroll', x, y, deltaX: 0, deltaY: wheel, duration: 0 }]
+					}
+				]
+			});
+		},
 		enter: (frame) => session('POST', '/frame', { id: { [elementKey]: frame } }),
 		/**
 		 * Leaves any frame. Switching to the window works even when the page

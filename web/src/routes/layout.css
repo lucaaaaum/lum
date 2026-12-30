@@ -14,12 +14,16 @@
 @import '@fontsource-variable/eb-garamond';
 @import '@fontsource-variable/eb-garamond/wght-italic.css';
 @import '../lib/book-views.css';
+@import '../lib/date-slip.css';
 @import '../lib/themes/paper.css';
 @import '../lib/themes/desk.css';
 @import '../lib/themes/cabinet.css';
 @import '../lib/themes/shared.css';
+@import '../lib/themes/preview.css';
 
 @custom-variant short (@media (height < 24rem));
+/* A phone, where a tap on the page hides and shows the reader's bars. */
+@custom-variant touch-phone (@media (width < 40rem) and (pointer: coarse));
 @custom-variant dark (&:is(.dark *));
 /* Motion follows the user's choice, kept on the root by display.svelte.ts,
 which falls back on the device's setting; the media query alone would ignore
@@ -28,7 +32,8 @@ a user who chose otherwise. */
 @custom-variant motion-safe (&:where([data-motion='full'], [data-motion='full'] *));
 @custom-variant opaque (@media (prefers-reduced-transparency: reduce));
 
-:root {
+:root,
+.theme-preview {
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
@@ -208,7 +213,8 @@ a user who chose otherwise. */
 		width: 100%;
 		height: 4rem;
 		padding-inline: 0.25rem;
-		font-size: 0.75rem;
+		/* Its names stand side by side on the narrowest phone, however large the system's text (R112). */
+		font-size: min(0.75rem, 3.3vw);
 	}
 
 	[data-slot='app-nav'] a {
@@ -218,6 +224,14 @@ a user who chose otherwise. */
 		height: 3.25rem;
 		padding-inline: 0.125rem;
 		line-height: 1rem;
+	}
+}
+
+/* Under the name, the links take the whole width, past the bar's own margins. */
+@media (width < 40rem) and (height < 24rem) {
+	[data-slot='app-nav'] {
+		width: calc(100% + 2rem);
+		margin-inline: -1rem;
 	}
 }
 
@@ -345,6 +359,57 @@ html {
  * it and what it is about. The owner's note is stuck to the corner, a little
  * over the edge, and takes a place of its own so it never covers anything.
  */
+h1,
+h2,
+h3,
+[data-slot='dialog-content'],
+[data-slot='sheet-content'] {
+	overflow-wrap: anywhere;
+}
+
+/*
+ * The system's text size enlarges every length in rem, but not the phone: a
+ * button's words then break in lines, and the reader's bar keeps its buttons
+ * side by side, each still a fingertip wide.
+ */
+@media (width < 40rem) and (pointer: coarse) {
+	[data-slot='button'] {
+		max-width: 100%;
+		height: auto;
+		min-height: max(44px, 2.25rem);
+		white-space: normal;
+	}
+
+	[data-slot='reader-bar'] > :is(a, button) {
+		width: max(44px, min(2rem, 12vw));
+		max-width: none;
+	}
+
+	[data-slot='popover-content'] {
+		max-width: 100vw;
+	}
+
+	[data-slot='tabs-list'] {
+		height: auto;
+	}
+
+	/* A long word of a title stays whole beside its cover. */
+	h1.text-2xl {
+		font-size: min(1.5rem, 7.2vw);
+	}
+
+	/* A panel leaves only what a finger needs to touch beside it to close it. */
+	[data-slot='sheet-content']:is([data-side='left'], [data-side='right']) {
+		width: calc(100% - 44px);
+	}
+
+	/* What names a dialog keeps clear of the button that closes it. */
+	:is([data-slot='dialog-content'], [data-slot='sheet-content']):has(> [data-slot$='-close'])
+		> :is([data-slot='dialog-header'], [data-slot='sheet-header']) {
+		padding-inline-end: calc(44px + 1rem);
+	}
+}
+
 [data-slot='record'] {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -361,7 +426,7 @@ html {
 		gap: 1.25rem 1.5rem;
 	}
 
-	[data-slot='record'] > [data-slot='cover'] {
+	[data-slot='record'] > [data-slot='book-stand'] {
 		grid-row: 1 / span 3;
 	}
 
@@ -379,7 +444,7 @@ html {
 		grid-template-rows: auto auto auto 1fr;
 	}
 
-	[data-slot='record'][data-noted] > [data-slot='cover'] {
+	[data-slot='record'][data-noted] > [data-slot='book-stand'] {
 		grid-row: 1 / span 4;
 	}
 }
@@ -558,10 +623,9 @@ html {
 	}
 }
 
-/* Only the book taken off its shelf moves; the rest of the screen changes at once (R53, R113). */
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation: none;
+/* Only the book taken off its shelf moves; the rest of the screen changes at once, and is never drawn twice for it (R43, R53, R113). */
+:root {
+	view-transition-name: none;
 }
 
 /* A cover on one of the two screens alone has nowhere to move to. */
@@ -571,4 +635,49 @@ html {
 
 ::view-transition-new(*):only-child {
 	animation: none;
+}
+
+/* A color's slider shows on its track what each place of it gives. */
+[data-slot='color-slider'] {
+	width: 100%;
+	height: 1.5rem;
+	border-radius: 999px;
+	border: 1px solid var(--input);
+	background: var(--track);
+	appearance: none;
+	forced-color-adjust: none;
+	cursor: pointer;
+}
+
+[data-slot='color-slider']::-webkit-slider-thumb {
+	width: 1.375rem;
+	height: 1.375rem;
+	border: 3px solid white;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow:
+		0 0 0 1px black,
+		inset 0 0 0 1px black;
+	appearance: none;
+}
+
+[data-slot='color-slider']::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 1.375rem;
+	height: 1.375rem;
+	border: 3px solid white;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow:
+		0 0 0 1px black,
+		inset 0 0 0 1px black;
+}
+
+/*
+ * A blur behind a whole screen is redrawn with every frame, which WebKit does
+ * too slowly for a large window (R43); the shade alone sets the dialog apart.
+ */
+[data-slot='dialog-overlay'],
+[data-slot='sheet-overlay'] {
+	backdrop-filter: none;
 }

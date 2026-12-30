@@ -80,10 +80,10 @@ test('saves a download where the system dialog says', async () => {
 	await window.click(await window.named('Download'));
 	const downloads = join(home.path, 'Downloads');
 	const saved = () => readdirSync(downloads);
-	const [name] = await until('the file', async () => {
-		await window.pressKeys('Return');
-		return saved().length > 0 && saved();
-	});
+	// Any sooner, Enter reaches the button still in focus and downloads again.
+	await until('the dialog', async () => (await window.activeTitle()) === 'Save File');
+	await window.pressKeys('Return');
+	const [name] = await until('the file', () => saved().length > 0 && saved());
 	assert.deepEqual(readFileSync(join(downloads, name)), epub());
 	const aside = join(home.path, 'cache/io.github.lucaaaaum.lum/downloads');
 	await until('nothing left aside', () => readdirSync(aside).length === 0);

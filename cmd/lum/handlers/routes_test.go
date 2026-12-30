@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,7 @@ func TestErrorsMapToHTTPStatuses(t *testing.T) {
 		{"validation", invalid, http.StatusUnprocessableEntity},
 		{"unique constraint", duplicate, http.StatusConflict},
 		{"missing referenced row", orphan, http.StatusUnprocessableEntity},
+		{"a client that left", fmt.Errorf("begin: %w", context.Canceled), statusClientClosedRequest},
 		{"anything else", errors.New("the disk is gone"), http.StatusInternalServerError},
 	}
 	for _, tt := range tests {

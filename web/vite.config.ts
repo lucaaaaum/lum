@@ -33,6 +33,21 @@ export default defineConfig({
 			emitTsDeclarations: true
 		})
 	],
+	environments: {
+		client: {
+			build: {
+				rolldownOptions: {
+					output: {
+						// What most screens share comes in one file: split by who uses it, the
+						// first screen asked for some eighty, and a phone waits for each round.
+						codeSplitting: {
+							groups: [{ name: 'shared', test: /\.(js|ts|svelte)$/, minShareCount: 4 }]
+						}
+					}
+				}
+			}
+		}
+	},
 	server: {
 		proxy: { '/api': api }
 	}

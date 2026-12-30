@@ -131,7 +131,8 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R85.** The space between clickable elements fits the focus ring, and groups are set further apart than the items of one group.
 - **R86.** An unavailable action is dimmed, not hidden, unless the administrator turned it off.
 - **R110.** A setting's control touches the text that names it, above it or beside it, on every width of screen; room to spare holds more settings side by side, never a gap between a text and its control.
-- **R111.** A choice among a few options that need explaining is a menu whose list explains each one, and the explanation of the chosen one stays in sight. The way to save a long form follows the user down the screen.
+- **R111.** A choice among a few options that need explaining is a menu whose list explains each one; closed, it says only which one is chosen. What is chosen by how it looks (a theme, a typeface, a color) opens a dialog that shows each option as it looks. A setting carries a text only when its name leaves out something the user must know, such as a limit or who will see it. The way to save a long form follows the user down the screen.
+- **R130.** A form over the book is as small as what it is for: the field to write in first, then one row of actions, with what is rarely changed behind a button of that row. No field has a text explaining it.
 - **R112.** On a phone the main screens are always in sight, in a bar at the foot of the screen, each with its icon and its name, never behind a menu button; the top holds only the library's name and what is needed everywhere.
 
 ## Accessibility
@@ -161,6 +162,10 @@ These rules say how lum should look, move and behave, for every screen and every
 - **R106.** lum stays a light Go binary, with no external database.
 - **R107.** Each row of books stands on one shelf that runs the whole width of the case, from wall to wall, however few books the row holds.
 - **R125.** Books and the shelf they stand on are seen from one place: the angle is the user's choice, the same in every theme, never from below, and the shelf shows its top exactly when the books are seen from above it. A turned book shows its pages, as thick as the real book up to a limit.
+- **R126.** A book answers the reader by opening: a little when it is pointed at or focused, and all the way when it is read, its blank pages growing into the reader's, in the color of the reader's paper, until the text is drawn on them. Left, it shuts the same way backwards, into its cover and its place, however the reader was left. It never delays what it opens: any key or click ends it, and reduced motion skips it.
+- **R127.** On a shelf, a book's cover opens its text and its name opens its own screen, with its description and settings. A book lum cannot show opens its own screen from both. On its own screen the cover opens the text too, and stays shut when lum cannot show it.
+- **R128.** Every screen stays whole when the system enlarges its text, as many phones do: what stands side by side goes one under the other, a button's words break in lines, and only the names of the bar at the foot of a phone keep their size, so all of them stay in sight (R112).
+- **R129.** In the reader a finger turns the page by touching its sides, and touching the middle hides the bars and brings them back, as in other readers (R8); on a phone that takes the place of the button that hides them.
 
 ## Open questions
 

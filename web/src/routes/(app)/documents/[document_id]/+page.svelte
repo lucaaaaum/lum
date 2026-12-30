@@ -16,11 +16,14 @@
 		meQuery,
 		publicSettingsQuery,
 		publicationQuery,
+		queryClient,
 		readingQuery,
+		readerProfilesQuery,
 		readingsQuery,
 		serverQuery
 	} from '#lib/api/queries.js';
 	import AuthorLinks from '#lib/components/author-links.svelte';
+	import DateSlip from '#lib/components/date-slip.svelte';
 	import DocumentAccessibility from '#lib/components/document-accessibility.svelte';
 	import DocumentCover from '#lib/components/document-cover.svelte';
 	import BookSummary from '#lib/components/book-summary.svelte';
@@ -34,6 +37,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import SteadyLabel from '#lib/components/steady-label.svelte';
+	import SteadyText from '#lib/components/steady-text.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		type Document,
@@ -61,9 +65,12 @@
 	);
 	const publication = createQuery(() => ({ ...publicationQuery(documentId), enabled: !!pdf }));
 	const readings = createQuery(() => readingsQuery(documentId));
+	// The book opens into pages of the color this device reads on.
+	createQuery(() => ({ ...readerProfilesQuery(), enabled: document.data?.readable === true }));
 	const shareable = $derived(publicSettings.data?.reading.visibility === 'user_choice');
 	const position = $derived(reading.data?.position);
 	let tab = $state('reading');
+	let slip = $state<DateSlip>();
 	let identifying = $state(false);
 
 	const fetchFile = createMutation(() => ({
@@ -75,7 +82,7 @@
 	<title>{document.data ? titleOf(document.data) : m.documents()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/documents')}
 		data-slot="plate"
@@ -95,9 +102,27 @@
 		<Panel>
 			{@const summary = shown.summaries?.[0]}
 			<div data-slot="record" data-noted={shown.owner_note ? '' : undefined}>
-				<DocumentCover document={shown} class="w-28 self-start sm:w-48" />
+				<div data-slot="book-stand" class="group relative w-[min(7rem,31vw)] self-start sm:w-48">
+					<span data-slot="book-page" aria-hidden="true"></span>
+					<div data-slot="book-front">
+						<DocumentCover
+							document={shown}
+							width={window.matchMedia('(width >= 40rem)').matches ? 640 : 320}
+						/>
+					</div>
+					{#if shown.readable}
+						<a
+							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+							data-slot="cover-link"
+							onpointerdown={() => queryClient.prefetchQuery(publicationQuery(shown.id))}
+							aria-hidden="true"
+							tabindex="-1"
+							class="absolute inset-0 rounded-md"
+						></a>
+					{/if}
+				</div>
 				<header class="grid content-start gap-1">
-					<h1 class="text-2xl font-semibold break-words sm:text-3xl">{titleOf(shown)}</h1>
+					<h1 class="text-2xl font-semibold wrap-anywhere sm:text-3xl">{titleOf(shown)}</h1>
 					{#if shown.manifestation?.subtitle}
 						<p class="text-lg break-words text-muted-foreground">{shown.manifestation.subtitle}</p>
 					{/if}
@@ -112,6 +137,7 @@
 					{#if shown.readable}
 						<Button
 							href={resolve('/(app)/documents/[document_id]/read', { document_id: shown.id })}
+							onpointerdown={() => queryClient.prefetchQuery(publicationQuery(shown.id))}
 						>
 							<BookOpen /><SteadyLabel
 								label={position
@@ -191,35 +217,49 @@
 				</Tabs.List>
 				{#if reading.data}
 					<Tabs.Content value="reading" class="grid gap-6">
-						<ReadingFields {documentId} reading={reading.data} {instance} />
-						{#if position}
-							<div class="grid gap-2">
-								<span class="text-sm font-medium">{m.reading_progress()}</span>
-								<div class="flex items-center gap-3 text-sm text-muted-foreground">
-									<span
-										data-slot="progress"
-										class="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
-										role="progressbar"
-										aria-label={m.reading_progress()}
-										aria-valuemin={0}
-										aria-valuemax={100}
-										aria-valuenow={Math.round(position.total_progression * 100)}
-									>
-										<span
-											data-slot="progress-fill"
-											class="block h-full bg-foreground/60"
-											style:width="{position.total_progression * 100}%"
-										></span>
-									</span>
-									{#if reading.data.last_read_at}
-										{m.reading_last_read({
-											progress: formatProgress(position.total_progression),
-											date: formatDate(reading.data.last_read_at)
-										})}
+						<div class="@container">
+							<div data-slot="reading-sheet">
+								<div class="grid content-start gap-6">
+									<ReadingFields
+										{documentId}
+										reading={reading.data}
+										{instance}
+										onchose={() => slip?.follow()}
+									/>
+									{#if position}
+										<div class="grid gap-2">
+											<span class="text-sm font-medium">{m.reading_progress()}</span>
+											<div class="flex items-center gap-3 text-sm text-muted-foreground">
+												<span
+													data-slot="progress"
+													class="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+													role="progressbar"
+													aria-label={m.reading_progress()}
+													aria-valuemin={0}
+													aria-valuemax={100}
+													aria-valuenow={Math.round(position.total_progression * 100)}
+												>
+													<span
+														data-slot="progress-fill"
+														class="block h-full bg-foreground/60"
+														style:width="{position.total_progression * 100}%"
+													></span>
+												</span>
+												{#if reading.data.last_read_at}
+													<SteadyText
+														text={m.reading_last_read({
+															progress: formatProgress(position.total_progression),
+															date: formatDate(reading.data.last_read_at)
+														})}
+													/>
+												{/if}
+											</div>
+										</div>
 									{/if}
 								</div>
+								<DateSlip bind:this={slip} {documentId} {instance} />
 							</div>
-						{/if}
+						</div>
 						{#if readings.data?.items?.length}
 							<section class="grid gap-3 border-t pt-6" aria-labelledby="other-readers">
 								<h2 id="other-readers" class="text-lg font-medium">{m.other_readers()}</h2>

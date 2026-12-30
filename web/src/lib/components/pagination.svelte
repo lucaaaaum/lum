@@ -8,11 +8,14 @@
 </script>
 
 {#if pages > 1}
-	<nav class="flex items-center justify-between gap-3 text-sm" aria-label={m.pagination()}>
+	<nav
+		class="flex flex-wrap items-center justify-between gap-3 text-sm"
+		aria-label={m.pagination()}
+	>
 		<Button variant="outline" size="sm" disabled={page === 0} onclick={() => page--}>
 			<ChevronLeft /><SteadyLabel label={m.previous()} />
 		</Button>
-		<span data-slot="plate" class="text-muted-foreground">
+		<span data-slot="plate" class="min-w-min grow basis-0 text-center text-muted-foreground">
 			{m.page_of({ page: page + 1, pages })}
 		</span>
 		<Button variant="outline" size="sm" disabled={page + 1 >= pages} onclick={() => page++}>

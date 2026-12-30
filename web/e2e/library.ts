@@ -116,4 +116,14 @@ export async function choose(page: Page, field: string, option: string) {
 	await page.getByRole('option', { name: new RegExp(`^${option}`) }).click();
 }
 
+/** Chooses a theme in the settings' dialog, where each shows as it looks. */
+export async function chooseTheme(page: Page, theme: string) {
+	await page
+		.getByRole('main')
+		.getByRole('button', { name: new RegExp(`^${en.theme} `) })
+		.click();
+	await page.getByRole('dialog').getByRole('button', { name: theme }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 export { expect, test };

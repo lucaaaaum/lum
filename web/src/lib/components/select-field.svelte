@@ -1,4 +1,4 @@
-<!-- @component One choice among a few, in the space of a line: the list explains every option, and the explanation of the chosen one stays under the field once the list closes. -->
+<!-- @component One choice among a few, in the space of a line: the list explains every option, and closed it says only which one is chosen. -->
 <script lang="ts" generics="T extends string">
 	import SteadyText from '#lib/components/steady-text.svelte';
 	import SavedMark from '#lib/components/saved-mark.svelte';
@@ -25,10 +25,6 @@
 	} = $props();
 
 	const chosen = $derived(options.find((option) => option.value === value));
-	const hints = $derived(options.flatMap((option) => option.hint ?? []));
-	const describedBy = $derived(
-		[description && `${id}-description`, chosen?.hint && `${id}-hint`].filter(Boolean).join(' ')
-	);
 
 	// The list takes an empty value for no choice at all, while here it may
 	// name an option, such as the device's language, so options go by position.
@@ -60,7 +56,7 @@
 			{id}
 			class="w-full"
 			lang={chosen?.lang}
-			aria-describedby={describedBy || undefined}
+			aria-describedby={description ? `${id}-description` : undefined}
 		>
 			<span class="truncate">{chosen?.label}</span>
 		</Select.Trigger>
@@ -82,9 +78,4 @@
 			{/each}
 		</Select.Content>
 	</Select.Root>
-	{#if hints.length > 0}
-		<p id="{id}-hint" class="text-sm text-muted-foreground">
-			<SteadyText text={chosen?.hint} among={hints} />
-		</p>
-	{/if}
 </div>

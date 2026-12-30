@@ -28,7 +28,8 @@
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import type { Book } from './book.js';
 	import type { Anchor } from '#lib/components/popup/popup.svelte';
 	import type { Annotation, AnnotationTarget } from '#lib/annotations.js';
@@ -49,8 +50,9 @@
 		type Typography
 	} from './typography.js';
 	import { loadTypeface } from './typefaces.js';
-	import BookmarkRibbons from './bookmark-ribbons.svelte';
-	import MarginNotes, { type NoteSide, type PlacedNote } from './margin-notes.svelte';
+	import BookmarkRibbon from './bookmark-ribbon.svelte';
+	import MarginNotes, { type PlacedNote } from './margin-notes.svelte';
+	import { type NoteSide, widthBeside } from './note-places.js';
 	import { pdfjsFile, pdfjsScripts } from './pdfjs.js';
 	import { display } from '#lib/display.svelte.js';
 
@@ -65,6 +67,7 @@
 		popups,
 		annotations,
 		marginNotes,
+		annotating,
 		ribbon,
 		userId,
 		start,
@@ -73,9 +76,7 @@
 		onannotations,
 		onreach,
 		onbookmarks,
-		bookmarksOfBook,
 		progress = 0,
-		onbookmarkopen,
 		onbookmarkremove,
 		onadjust,
 		onadjusting,
@@ -101,6 +102,8 @@
 		annotations: Annotation[];
 		/** Whether notes show beside the page, or only in their highlights' popups. */
 		marginNotes: boolean;
+		/** Whether the user is working on an annotation, over which no note may open. */
+		annotating: boolean;
 		/** The color of the ribbon that marks a bookmarked page, the cover's. */
 		ribbon: string;
 		userId: string | undefined;
@@ -122,10 +125,6 @@
 		onbookmarks: (bookmarks: Annotation[]) => void;
 		/** How much of the book is behind the reader, from 0 to 1, shown by the edges of its leaves. */
 		progress?: number;
-		/** The user's bookmarks of the whole book, or as many as the head holds. */
-		bookmarksOfBook: Annotation[];
-		/** Called when the reader follows the ribbon of a bookmark elsewhere in the book. */
-		onbookmarkopen: (bookmark: Annotation) => void;
 		/** Called when the reader pulls back up the ribbon of the page on screen. */
 		onbookmarkremove: (bookmarks: Annotation[]) => void;
 		/** Called with the passage a highlight being adjusted marks now, and where it is when on screen. */
@@ -135,8 +134,8 @@
 		onplace: (place: Place) => void;
 		/** Called before a link in the book leads elsewhere in it, so the page can keep the place it leaves. */
 		onjump: () => void;
-		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights. */
-		onmiddle: () => void;
+		/** Called when the user clicks the middle of a page, or anywhere on the text while scrolling, outside links and highlights; `touch` when a finger did. */
+		onmiddle: (touch: boolean) => void;
 		onerror: (error: unknown) => void;
 	} = $props();
 
@@ -177,6 +176,8 @@
 				return { own: '#d9a400', alpha: '59', fill: 'rgb(255 200 0 / 0.35)' };
 		}
 	});
+
+	const tabs = $derived({ material: display.theme, still: display.still });
 
 	// Translucent, so a PDF's page shows through its text layer.
 	const highlightColors = $derived(`::highlight(lum-own) { background-color: ${marker.fill}; }
@@ -225,6 +226,14 @@
 <script src="${frameScript}"><\/script>
 </head><body></body></html>`);
 
+	/**
+	 * WebKit stops handing wheel events to a page whose root hides its overflow
+	 * once it is scrolled, as turning a page does, so the root scrolls, with no
+	 * scrollbar, and leaves no gesture to scroll it.
+	 */
+	const turnedByScrolling =
+		'overflow: auto hidden; scrollbar-width: none; touch-action: pinch-zoom;';
+
 	const PROSE = ':where(body, body *):not(code, kbd, pre, samp, tt, svg, svg *, math, math *)';
 
 	function readerStyles(flow: Flow): string {
@@ -234,7 +243,7 @@
 		const edge = `min(${margin_block}px, 35vh)`;
 		const layout =
 			flow === 'paged'
-				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; overflow: hidden; }`
+				? `:root { height: 100vh; box-sizing: border-box; padding: ${edge} ${side}; column-count: ${columns}; column-gap: calc(2 * ${side}); column-fill: auto; ${turnedByScrolling} }`
 				: `:root { padding: ${edge} ${side}; overflow-y: auto; ${scrollbar()} }`;
 		// Headings are never justified, though the book may center them.
 		return `@layer defaults { h1, h2, h3, h4, h5, h6, pre { text-align: start; } }
@@ -326,7 +335,7 @@ ${layout}
 	function settings() {
 		const css = book.fixed ? fixedStyles(flow, hasNotes) : readerStyles(flow);
 		const { own, alpha } = marker;
-		return { flow, wheelPaging, columns, ahead, behind, css, marker: { own, alpha } };
+		return { flow, wheelPaging, columns, ahead, behind, css, marker: { own, alpha }, tabs };
 	}
 
 	function post(message: Record<string, unknown>) {
@@ -378,6 +387,21 @@ ${layout}
 			sentTypefaces.add(typeface);
 			post({ type: 'typeface', faces });
 		}
+	}
+
+	function rolledOnBench(event: WheelEvent) {
+		if (event.ctrlKey || scrollsItself(event)) {
+			return;
+		}
+		event.preventDefault();
+		const inPixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+		post({ type: 'wheel', inPixels, deltaX: event.deltaX, deltaY: event.deltaY });
+	}
+
+	/** Whether the wheel is over a note too long for its paper, which it scrolls. */
+	function scrollsItself({ target }: WheelEvent): boolean {
+		const paper = (target as Element).closest('[data-slot="margin-note-paper"]');
+		return paper !== null && paper.scrollHeight > paper.clientHeight;
 	}
 
 	/** Turns to the next page, or the next unit at the end of one. */
@@ -487,11 +511,6 @@ ${layout}
 	const previewElements = $state<HTMLElement[]>([]);
 
 	/** Makes an annotation's passage stand out, or none with null. */
-	/** Shows what the reader holds, as the pointer over the text. */
-	export function holdTool(tool: string) {
-		post({ type: 'tool', tool });
-	}
-
 	export function emphasize(annotationId: string | null) {
 		post({ type: 'emphasize', id: annotationId });
 	}
@@ -540,10 +559,6 @@ ${layout}
 		)
 	);
 	$effect(() => onbookmarks(bookmarks));
-	/** The user's bookmarks of other pages, each a short ribbon at the book's head. */
-	const bookmarksElsewhere = $derived(
-		bookmarksOfBook.filter((annotation) => !bookmarks.some(({ id }) => id === annotation.id))
-	);
 
 	// The frame measures from its own edge, which moves as the area around it
 	// changes width.
@@ -680,6 +695,7 @@ ${layout}
 				break;
 			case 'note-pointed':
 				pointedNote = typeof message.id === 'string' ? message.id : null;
+				peekAt(pointedNote, anchorOf(message.rect));
 				break;
 			case 'selected': {
 				const target = targetOf(message);
@@ -715,7 +731,7 @@ ${layout}
 				break;
 			}
 			case 'middle':
-				onmiddle();
+				onmiddle(message.touch === true);
 				break;
 			case 'ready':
 				ready = true;
@@ -724,6 +740,7 @@ ${layout}
 				queued = undefined;
 				break;
 			case 'position': {
+				clearTimeout(peekTimer);
 				previews.close();
 				if (book.fixed) {
 					current = book.indexOf(message.unit);
@@ -926,6 +943,55 @@ ${layout}
 		return undefined;
 	}
 
+	let peekTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/**
+	 * Shows the note on the passage pointed at, unless it is already written
+	 * beside the page or the user is working on an annotation.
+	 */
+	function peekAt(annotationId: string | null, anchor?: Anchor) {
+		clearTimeout(peekTimer);
+		const opener = `annotation:${annotationId}`;
+		const open = previews.entries[0];
+		if (open?.opener === opener) {
+			previews.point({ on: 'opener', level: 0, opener });
+			return;
+		}
+		if (open?.content.kind === 'annotation') {
+			previews.point({ on: 'nothing' });
+		}
+		const annotation = annotations.find(({ id }) => id === annotationId);
+		if (!annotation?.body || !anchor || annotating || writtenBeside(annotation.id)) {
+			return;
+		}
+		peekTimer = setTimeout(() => {
+			previews.point({ on: 'opener', level: 0, opener });
+			previews.show(0, opener, anchor, {
+				kind: 'annotation',
+				annotation,
+				own: annotation.user.id === userId
+			});
+		}, pointDelay);
+	}
+
+	function writtenBeside(annotationId: string): boolean {
+		return (
+			marginNotes &&
+			notesByColumn.some(
+				({ side, notes }) =>
+					notes.some(({ annotation }) => annotation.id === annotationId) &&
+					widthBeside(side, Math.max(...notes.map(({ edge }) => edge)), areaWidth) > 0
+			)
+		);
+	}
+
+	$effect(() => {
+		if (annotating) {
+			clearTimeout(peekTimer);
+			untrack(() => previews.close());
+		}
+	});
+
 	let linkTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function enteredLink(
@@ -1007,7 +1073,7 @@ ${layout}
 	let applied: string | undefined;
 	$effect(() => {
 		const look = book.fixed ? [hasNotes, colors] : typography;
-		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker]);
+		const chosen = JSON.stringify([flow, wheelPaging, columns, ahead, behind, look, marker, tabs]);
 		if (applied === undefined) {
 			applied = chosen;
 		} else if (chosen !== applied) {
@@ -1027,6 +1093,7 @@ ${layout}
 	class="relative h-full w-full overflow-hidden"
 	bind:clientWidth={areaWidth}
 	bind:clientHeight={areaHeight}
+	{@attach (bench) => on(bench, 'wheel', rolledOnBench, { passive: false })}
 >
 	<div class="invisible absolute h-0 w-(--book-inset)" bind:clientWidth={inset}></div>
 	<div
@@ -1062,16 +1129,8 @@ ${layout}
 			class="pointer-events-none absolute inset-y-1 left-full"
 			style:width="{2 + Math.round(8 * (1 - progress))}px"
 		></span>
-		{#if !book.fixed}
-			<BookmarkRibbons
-				here={bookmarks}
-				elsewhere={bookmarksElsewhere}
-				left={bookmarkLeft}
-				width={bookWidth}
-				{ribbon}
-				onopen={onbookmarkopen}
-				onremove={onbookmarkremove}
-			/>
+		{#if bookmarkLeft !== undefined}
+			<BookmarkRibbon {bookmarks} left={bookmarkLeft} {ribbon} onremove={onbookmarkremove} />
 		{/if}
 		<iframe
 			bind:this={frame}
@@ -1093,6 +1152,7 @@ ${layout}
 			{userId}
 			onopen={(annotation, anchor) => onannotations([annotation], anchor)}
 			pointed={pointedNote}
+			onpeek={peekAt}
 			onemphasize={emphasize}
 		/>
 	{/each}

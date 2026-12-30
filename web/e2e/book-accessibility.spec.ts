@@ -40,7 +40,7 @@ test('a book whose file says nothing shows that nothing is known', async ({ page
 
 test('documents are filtered by how they can be read and by hazards', async ({ page }) => {
 	await page.goto('/documents?reading=without_sight&hazards=none');
-	await expect(page.getByRole('link', { name: /Dom Casmurro/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Dom Casmurro', exact: true })).toBeVisible();
 	await expect(
 		page.getByRole('list', { name: en.filters_active }).getByText(en.filter_reading_without_sight)
 	).toBeVisible();

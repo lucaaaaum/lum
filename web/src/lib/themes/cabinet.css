@@ -9,7 +9,7 @@
  * so one image serves both palettes and costs what a color does (R43). The
  * values are this theme's own; the design rules hold none.
  */
-:root[data-theme='cabinet'] {
+:is(:root, .theme-preview)[data-theme='cabinet'] {
 	/* The case: oak, finished in satin varnish. */
 	--wood: #c4a57c;
 	--wood-grain: url('./cabinet/oak.webp');
@@ -75,7 +75,7 @@
 }
 
 /* Night: the same room under a lamp, in walnut, and not a black room. */
-:root[data-theme='cabinet'].dark {
+:is(:root, .theme-preview)[data-theme='cabinet'].dark {
 	--wood: #3b291d;
 	--wood-grain: url('./cabinet/walnut.webp');
 	--shelf: #4a3425;
@@ -848,36 +848,7 @@
 		0 1px 0 rgb(255 255 255 / 0.15);
 }
 
-/* The case is a walnut box lined with green leather, a gilt rule between tools and pans. */
-[data-theme='cabinet'] [data-slot='case-panel'] {
-	background: var(--leather);
-	color: var(--leather-foreground);
-	border: 6px solid var(--wood);
-	box-shadow:
-		inset 0 0 0 1px var(--gilt),
-		var(--elevation-2);
-}
-
-[data-theme='cabinet'] [data-slot='case-lid'] {
-	background: transparent;
-	border: 1px solid var(--gilt);
-	color: var(--gilt);
-}
-
-[data-theme='cabinet'] [data-slot='case-cavity'] {
-	background: color-mix(in srgb, var(--leather), black 18%);
-	box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.4);
-}
-
-[data-theme='cabinet'] [data-slot='case-cavity'][data-empty] {
-	background: color-mix(in srgb, var(--leather), black 45%);
-}
-
-[data-theme='cabinet'] [data-slot='case-panel'] :is(legend, p.text-xs) {
-	color: var(--leather-muted);
-}
-
-/* The palette of a selection is a box lined with green leather, as the case is. */
+/* The palette of a selection is a box lined with green leather. */
 [data-theme='cabinet'] [data-slot='palette'] {
 	background: var(--leather);
 	color: var(--leather-foreground);
@@ -888,9 +859,7 @@
 	color: var(--leather-muted);
 }
 
-[data-theme='cabinet']
-	:is([data-slot='palette'], [data-slot='case-panel'])
-	[data-slot='color-pan'][data-new] {
+[data-theme='cabinet'] [data-slot='palette'] [data-slot='color-pan'][data-new] {
 	color: var(--leather-muted);
 }
 
@@ -907,4 +876,19 @@
 [data-theme='cabinet'] [data-slot='annotation-card'] {
 	background: var(--card-stock, var(--card));
 	color: var(--card-ink, var(--card-foreground));
+}
+
+/* The slip of a book's dates is a aged card stamped in blue-black. */
+:root[data-theme='cabinet'] {
+	--due-paper: #ecdcb8;
+	--due-line: #b99b66;
+	--due-print: #5b3f1d;
+	--due-ink: #2c2a4a;
+}
+
+:root[data-theme='cabinet'].dark {
+	--due-paper: #4d3e2c;
+	--due-line: #78603f;
+	--due-print: #dcc79c;
+	--due-ink: #c9c6ee;
 }

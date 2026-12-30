@@ -75,7 +75,7 @@
 	</span>
 {/snippet}
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<a
 		href={resolve('/(app)/annotation-collections')}
 		data-slot="plate"
@@ -119,7 +119,7 @@
 					{/if}
 					<p class="text-sm text-muted-foreground">{annotationCountOf(shown)}</p>
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					<Button variant="outline" size="sm" onclick={() => (editing = true)}>
 						<Pencil /><SteadyLabel label={m.collection_edit()} />
 					</Button>

@@ -22,6 +22,7 @@ export const actions = {
 	contents: { keys: 't', where: 'reader', label: () => m.reader_contents() },
 	annotations: { keys: 'a', where: 'reader', label: () => m.annotations() },
 	bookmark: { keys: 'b', where: 'reader', label: () => m.shortcut_bookmark() },
+	bookmarks: { keys: 'm', where: 'reader', label: () => m.bookmarks() },
 	profiles: { keys: 'p', where: 'reader', label: () => m.reader_settings() },
 	next_annotation: { keys: 'j', where: 'reader', label: () => m.shortcut_next_annotation() },
 	previous_annotation: {
@@ -32,7 +33,6 @@ export const actions = {
 	open_annotation: { keys: 'o', where: 'reader', label: () => m.shortcut_open_annotation() },
 	highlight: { keys: 'h', where: 'reader', label: () => m.shortcut_highlight() },
 	note: { keys: 'n', where: 'reader', label: () => m.shortcut_note() },
-	case: { keys: 'e', where: 'reader', label: () => m.shortcut_case() },
 	preview: { keys: 'v', where: 'reader', label: () => m.shortcut_preview() },
 	interface: { keys: 'i', where: 'reader', label: () => m.shortcut_interface() }
 } as const satisfies Record<string, Definition>;

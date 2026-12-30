@@ -60,9 +60,11 @@ type ReadingEdges struct {
 	User *User `json:"user,omitempty"`
 	// Document holds the value of the document edge.
 	Document *Document `json:"document,omitempty"`
+	// ReadThroughs holds the value of the read_throughs edge.
+	ReadThroughs []*ReadThrough `json:"read_throughs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -85,6 +87,15 @@ func (e ReadingEdges) DocumentOrErr() (*Document, error) {
 		return nil, &NotFoundError{label: document.Label}
 	}
 	return nil, &NotLoadedError{edge: "document"}
+}
+
+// ReadThroughsOrErr returns the ReadThroughs value or an error if the edge
+// was not loaded in eager-loading.
+func (e ReadingEdges) ReadThroughsOrErr() ([]*ReadThrough, error) {
+	if e.loadedTypes[2] {
+		return e.ReadThroughs, nil
+	}
+	return nil, &NotLoadedError{edge: "read_throughs"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -230,6 +241,11 @@ func (_m *Reading) QueryUser() *UserQuery {
 // QueryDocument queries the "document" edge of the Reading entity.
 func (_m *Reading) QueryDocument() *DocumentQuery {
 	return NewReadingClient(_m.config).QueryDocument(_m)
+}
+
+// QueryReadThroughs queries the "read_throughs" edge of the Reading entity.
+func (_m *Reading) QueryReadThroughs() *ReadThroughQuery {
+	return NewReadingClient(_m.config).QueryReadThroughs(_m)
 }
 
 // Update returns a builder for updating this Reading.

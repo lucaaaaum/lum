@@ -54,7 +54,8 @@ test('an open list of options meets WCAG 2.2 AA @axe', async ({ browser }) => {
 		screens.signedIn.find((screen) => screen.name === 'system')!
 	);
 	const field = page.getByRole('combobox', { name: en.user_visibility });
-	await expect(field).toHaveAccessibleDescription(en.user_visibility_choice_hint);
+	// Only the open list explains its options, the chosen one included.
+	await expect(field).toHaveAccessibleDescription('');
 	await field.click();
 	await expect(
 		page.getByRole('option', {
@@ -148,6 +149,44 @@ test.describe('reader', () => {
 		await page.addInitScript(() => localStorage.removeItem('lum.reader.profile'));
 		await page.goto(screens.reader.path(created())!);
 		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+});
+
+test.describe('choosing by what is seen', () => {
+	test.use({ storageState: library.storageState });
+
+	const settings = screens.signedIn.find((screen) => screen.name === 'settings')!;
+
+	test('the themes on the bar meet WCAG 2.2 AA @axe', async ({ page }) => {
+		await open(page, settings);
+		await page.getByRole('button', { name: en.appearance }).click();
+		await expect(page.getByRole('button', { name: en.theme_cabinet })).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+
+	test('the themes in the settings meet WCAG 2.2 AA @axe', async ({ page }) => {
+		await open(page, settings);
+		await page
+			.getByRole('main')
+			.getByRole('button', { name: new RegExp(`^${en.theme} `) })
+			.click();
+		await expect(page.getByRole('dialog', { name: en.theme })).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+	});
+
+	test('the typefaces and colors of a profile meet WCAG 2.2 AA @axe', async ({ page }) => {
+		await page.addInitScript(() => localStorage.removeItem('lum.reader.profile'));
+		await page.goto(screens.reader.path(created())!);
+		await page.getByRole('button', { name: en.reader_new_profile }).click();
+		await page.getByRole('button', { name: new RegExp(`^${en.reader_typeface} `) }).click();
+		await expect(page.getByRole('dialog', { name: en.reader_typeface })).toBeVisible();
+		expect(await axeViolations(page)).toEqual([]);
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: new RegExp(`^${en.reader_palette} `) }).click();
+		const colors = page.getByRole('dialog', { name: en.reader_palette });
+		await colors.getByRole('radio', { name: en.reader_palette_custom }).click();
+		await expect(colors.getByRole('slider')).toHaveCount(6);
 		expect(await axeViolations(page)).toEqual([]);
 	});
 });

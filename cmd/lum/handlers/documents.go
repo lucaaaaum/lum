@@ -32,13 +32,20 @@ import (
 	"lum/internal/domain/reading"
 	"lum/internal/domain/sharing"
 	"lum/internal/infra/documents/metadata"
+	"lum/internal/infra/documents/publicationcache"
 )
+
+// maxCachedParts holds a few thousand novels, or a hundred PDFs of thousands
+// of pages, in some tens of megabytes.
+const maxCachedParts = 250_000
 
 type DocumentsHandler struct {
 	uow            *uow.Manager
 	storageService documents.StorageService
 	// formats reads each media type lum's reader supports as a publication.
-	formats map[string]documents.PublicationFormat
+	formats      map[string]documents.PublicationFormat
+	publications *publicationcache.Cache
+	scaler       documents.ImageScaler
 	// finders search the external catalogs a person may identify a Document
 	// in; the settings in force say which ones they may ask.
 	finders       map[documents.MetadataSourceName]documents.PublicationFinder
@@ -51,11 +58,13 @@ type DocumentsHandler struct {
 	enqueuePageCount func(context.Context, uuid.UUID) error
 }
 
-func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
+func NewDocumentsHandler(uow *uow.Manager, storageService documents.StorageService, formats map[string]documents.PublicationFormat, scaler documents.ImageScaler, finders map[documents.MetadataSourceName]documents.PublicationFinder, maxUploadSize int64, configured system.Configured, enqueueLookup, enqueuePageCount func(context.Context, uuid.UUID) error) *DocumentsHandler {
 	return &DocumentsHandler{
 		uow:              uow,
 		storageService:   storageService,
 		formats:          formats,
+		publications:     publicationcache.New(maxCachedParts),
+		scaler:           scaler,
 		finders:          finders,
 		maxUploadSize:    maxUploadSize,
 		configured:       configured,

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { created, en, expect, library, open, screens, test } from './library.js';
 
 const documentsScreen = screens.signedIn.find((screen) => screen.name === 'documents')!;
@@ -144,7 +145,8 @@ test.describe('flows with the keyboard alone', () => {
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('button', { name: en.reader_new_profile }).click();
 		const simple = dialog.getByRole('tabpanel');
-		await expect(simple.getByRole('group', { name: en.reader_typeface })).toBeVisible();
+		const typeface = new RegExp(`^${en.reader_typeface} `);
+		await expect(simple.getByRole('button', { name: typeface })).toBeVisible();
 		await expect(simple.getByRole('spinbutton', { name: en.reader_font_size })).toBeVisible();
 		await expect(simple.getByText(en.reader_columns, { exact: true })).toHaveCount(0);
 		await expect(simple.getByRole('spinbutton', { name: en.reader_line_height })).toHaveCount(0);
@@ -152,10 +154,63 @@ test.describe('flows with the keyboard alone', () => {
 
 		await dialog.getByRole('tab', { name: en.reader_profile_advanced }).click();
 		const advanced = dialog.getByRole('tabpanel');
-		await expect(advanced.getByRole('group', { name: en.reader_typeface })).toBeVisible();
+		await expect(advanced.getByRole('button', { name: typeface })).toBeVisible();
 		await expect(advanced.getByText(en.reader_columns, { exact: true })).toBeVisible();
 		await expect(advanced.getByRole('spinbutton', { name: en.reader_line_height })).toBeVisible();
 		await expect(advanced.getByRole('combobox', { name: en.reader_text_align })).toBeVisible();
+	});
+});
+
+test.describe('the typeface and colors of a profile', () => {
+	test.use({ storageState: library.storageState });
+
+	async function newProfile(page: Page) {
+		await page.addInitScript(() => localStorage.removeItem('lum.reader.profile'));
+		await page.goto(screens.reader.path(created())!);
+		await page.getByRole('button', { name: en.reader_new_profile }).click();
+	}
+
+	test('chooses a typeface by the line it sets', async ({ page }) => {
+		await newProfile(page);
+		const field = page.getByRole('button', { name: new RegExp(`^${en.reader_typeface} `) });
+		await field.focus();
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('dialog', { name: en.reader_typeface });
+		await expect(dialog.getByRole('button', { pressed: true })).toHaveCount(1);
+		await dialog.getByRole('button', { name: 'Literata' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(dialog).toHaveCount(0);
+		await expect(field).toBeFocused();
+		await expect(field).toHaveAccessibleName(`${en.reader_typeface} Literata`);
+	});
+
+	test('shows each color while it changes, and uses none until told to', async ({ page }) => {
+		await newProfile(page);
+		const field = page.getByRole('button', { name: new RegExp(`^${en.reader_palette} `) });
+		const before = await field.getAttribute('aria-labelledby');
+		const named = (await field.innerText()).trim();
+		await field.click();
+		const dialog = page.getByRole('dialog', { name: en.reader_palette });
+		const sample = dialog.locator('[data-slot="text-sample"]');
+		await dialog.getByRole('radio', { name: en.reader_palette_night }).click();
+		const night = await sample.evaluate((text) => getComputedStyle(text).backgroundColor);
+		await dialog.getByRole('radio', { name: en.reader_palette_custom }).click();
+		const paper = dialog.getByRole('group', { name: en.reader_background_color });
+		await paper.getByRole('textbox').fill('#336699');
+		await expect(sample).toHaveCSS('background-color', 'rgb(51, 102, 153)');
+		await paper.getByRole('slider', { name: en.color_lightness }).focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(sample).not.toHaveCSS('background-color', 'rgb(51, 102, 153)');
+		expect(night).not.toBe('rgb(51, 102, 153)');
+
+		await dialog.getByRole('button', { name: en.cancel }).click();
+		expect(await field.getAttribute('aria-labelledby')).toBe(before);
+		await expect(field).toContainText(named);
+
+		await field.click();
+		await dialog.getByRole('radio', { name: en.reader_palette_sepia }).click();
+		await dialog.getByRole('button', { name: en.reader_palette_use }).click();
+		await expect(field).toHaveAccessibleName(new RegExp(`${en.reader_palette_sepia}$`));
 	});
 });
 

@@ -108,7 +108,9 @@ func TestEveryoneWhoSeesADocumentReadsItEvenWhenDownloadsAreForbidden(t *testing
 
 	expectStatus(t, api.Patch(path, machado, map[string]any{"visibility": "private"}), http.StatusOK)
 	for _, part := range []string{"/publication", "/publication/units/c1", "/publication/resources/style"} {
-		expectStatus(t, api.Get(path+part, bentinho), http.StatusNotFound)
+		for _, reader := range []string{bentinho, capitu} {
+			expectStatus(t, api.Get(path+part, reader), http.StatusNotFound)
+		}
 	}
 }
 
@@ -246,24 +248,29 @@ func TestAPublicationWhoseFileIsMissingFails(t *testing.T) {
 	expectStatus(t, api.Get("/documents/"+doc.Id+"/publication", machado), http.StatusInternalServerError)
 }
 
+func TestAPublicationIsReadFromItsFileOnce(t *testing.T) {
+	dir := t.TempDir()
+	api := newTestAPIIn(t, dir, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadOwnerChoice, nil)
+	machado := registerAndLogin(t, api, "machado", nil)
+	path := "/documents/" + uploadEPUB(t, api, machado, readableEPUB(t, nil)).Id + "/publication"
+	first := api.Get(path, machado)
+	expectStatus(t, first, http.StatusOK)
+	if err := os.RemoveAll(filepath.Join(dir, "data")); err != nil {
+		t.Fatal(err)
+	}
+	again := api.Get(path, machado)
+	expectStatus(t, again, http.StatusOK)
+	if again.Body.String() != first.Body.String() {
+		t.Errorf("got %s, want %s", again.Body, first.Body)
+	}
+}
+
 func TestCoverFollowsTheDocumentsVisibility(t *testing.T) {
 	api := newTestAPIWithDownload(t, auth.RegistrationOpen, auth.UserVisibilityUserChoice, sharing.DownloadForbidden)
 	machado := registerAndLogin(t, api, "machado", nil)
 	capitu := registerAndLogin(t, api, "capitu", nil)
 
-	withCover := readableEPUB(t, map[string]string{
-		"content.opf": `<?xml version="1.0"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Dom Casmurro</dc:title></metadata>
-  <manifest>
-    <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
-    <item id="art" href="cover.png" media-type="image/png" properties="cover-image"/>
-  </manifest>
-  <spine><itemref idref="c1"/></spine>
-</package>`,
-		"cover.png": "png bytes",
-	})
-	doc := uploadEPUB(t, api, machado, withCover)
+	doc := uploadEPUB(t, api, machado, epubWithCover(t, "png bytes"))
 	path := "/documents/" + doc.Id + "/cover"
 
 	cover := api.Get(path, machado)

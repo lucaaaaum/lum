@@ -10,6 +10,7 @@
 	--book-paper-line: #cfc2a6;
 	--book-board: #8b8375;
 	--shelf-top: color-mix(in srgb, var(--border), transparent 55%);
+	--book-ajar: perspective(1800px) rotateY(-32deg);
 }
 
 :root.dark {
@@ -20,6 +21,7 @@
 
 [data-book-view='above'] {
 	--book-turn: rotateX(-18deg);
+	--book-ajar: rotateY(-32deg);
 	--shelf-front: 0.5rem;
 	--shelf-depth: 2rem;
 }
@@ -43,6 +45,15 @@
 /* The pages a turned book shows on its right are made room for on its left. */
 :is([data-book-view='above_turned'], [data-book-view='side'], [data-book-view='side_perspective']) {
 	--book-shift: -0.2;
+	--book-ajar: rotateY(-22deg);
+}
+
+/* On its own screen a book faces the reader, whatever angle the shelves are seen from. */
+[data-slot='book-stand'] {
+	--book-turn: rotateY(0deg);
+	--book-shift: 0;
+	--book-ajar: rotateY(-32deg);
+	perspective: 1800px;
 }
 
 [data-slot='standing-book'] {
@@ -72,13 +83,20 @@
 :root:not([data-book-view='front']) {
 	[data-slot='book-body'] {
 		--depth: calc(var(--thickness) * 100cqi);
+		/*
+		 * Each line is several leaves, and fades into the next: seen this far
+		 * aslant, lines thinner than a pixel of the screen turn into stripes
+		 * that run across the book. Both faces count them from the front cover,
+		 * so they meet at the corner.
+		 */
+		--book-leaves: var(--book-paper) 0, var(--book-paper-line) 4px, var(--book-paper) 8px;
 		transform-style: preserve-3d;
 		transform-origin: 50% 100%;
 		transform: translateX(calc(var(--depth) * var(--book-shift, 0))) var(--book-turn);
 	}
 
 	/* The shadow falls on the shelf, not on the pages behind the cover. */
-	[data-slot='book-body'] > [data-slot='cover'] {
+	[data-slot='book-body'] > [data-slot='book-front'] > [data-slot='cover'] {
 		border-radius: 2px 4px 4px 2px;
 		box-shadow: none;
 		/* Smooths the slanted edges, which browsers otherwise draw in steps. */
@@ -98,7 +116,7 @@
 
 	/* The cloth goes on around the book, but in the plain theme, whose covers have none. */
 	&:not([data-theme='plain'])
-		[data-slot='book-body']:has(> [data-slot='cover'][data-drawn])
+		[data-slot='book-body']:has(> [data-slot='book-front'] > [data-slot='cover'][data-drawn])
 		> [data-slot='book-back'] {
 		background: var(--cloth);
 	}
@@ -112,7 +130,7 @@
 		transform: translateZ(-1.5px) rotateY(90deg);
 		background:
 			linear-gradient(90deg, rgb(0 0 0 / 0.27), transparent 12% 88%, rgb(0 0 0 / 0.2)),
-			repeating-linear-gradient(90deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+			repeating-linear-gradient(90deg, var(--book-leaves));
 	}
 }
 
@@ -126,7 +144,7 @@
 		transform: translateZ(-1.5px) rotateX(-90deg);
 		background:
 			linear-gradient(0deg, rgb(0 0 0 / 0.2), transparent 14%),
-			repeating-linear-gradient(0deg, var(--book-paper) 0 1px, var(--book-paper-line) 1px 2px);
+			repeating-linear-gradient(180deg, var(--book-leaves));
 	}
 
 	[data-slot='book-shadow'] {
@@ -138,6 +156,87 @@
 		transform: rotateX(-90deg);
 		background: rgb(0 0 0 / 0.4);
 		box-shadow: 0 0 12px 6px rgb(0 0 0 / 0.4);
+	}
+}
+
+/* The first page, which the cover hides until the book is pointed at (R126). */
+[data-slot='book-page'] {
+	position: absolute;
+	inset: 1px 2px 1px 1px;
+	border-radius: 2px 4px 4px 2px;
+	background:
+		linear-gradient(90deg, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.08) 45%, transparent 80%),
+		var(--book-paper);
+	pointer-events: none;
+}
+
+:root:not([data-book-view='front']) [data-slot='book-page'] {
+	transform: translateZ(-1px);
+}
+
+/* A cover that is not moving takes no transform, so a shelf of still books costs nothing more (R43). */
+[data-slot='book-front'] {
+	transform-origin: 0 50%;
+	transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+[data-motion='full'] {
+	:is(
+			[data-slot='book-card']:has(a[data-document]:focus-visible),
+			[data-slot='record']:has([data-slot='record-actions'] a[href$='/read']:focus-visible)
+		)
+		[data-slot='book-front'] {
+		transform: var(--book-ajar);
+	}
+
+	@media (hover: hover) {
+		:is([data-slot='cover-stand'], [data-slot='book-stand']:has(> [data-slot='cover-link'])):hover
+			[data-slot='book-front'] {
+			transform: var(--book-ajar);
+		}
+	}
+}
+
+/*
+ * A book taken off its shelf shuts and turns to face the reader on its way to
+ * its own screen (R126): the cover it becomes starts as it stood on the shelf,
+ * over the page it was showing, instead of fading in over it.
+ */
+[data-book-taken] {
+	&::view-transition-group(*) {
+		animation-duration: 320ms;
+	}
+
+	&::view-transition-old(*) {
+		display: none;
+	}
+
+	&::view-transition-image-pair(*) {
+		border-radius: 2px 4px 4px 2px;
+		background: var(--book-paper);
+		transform-origin: 50% 100%;
+		animation: book-faces 320ms ease both;
+	}
+
+	&::view-transition-new(*) {
+		animation: none;
+	}
+}
+
+[data-book-taken='ajar']::view-transition-new(*) {
+	transform-origin: 0 50%;
+	animation: book-shuts 320ms ease both;
+}
+
+@keyframes book-faces {
+	from {
+		transform: perspective(2200px) var(--book-turn, rotateY(0deg));
+	}
+}
+
+@keyframes book-shuts {
+	from {
+		transform: perspective(1800px) rotateY(-32deg);
 	}
 }
 
@@ -180,7 +279,12 @@
 }
 
 @media (forced-colors: active) {
-	:is([data-slot='book-back'], [data-slot='book-fore-edge'], [data-slot='book-head']) {
+	:is(
+		[data-slot='book-back'],
+		[data-slot='book-fore-edge'],
+		[data-slot='book-head'],
+		[data-slot='book-page']
+	) {
 		border: 1px solid CanvasText;
 		background: Canvas !important;
 	}

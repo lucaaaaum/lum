@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto, preloadCode } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -13,7 +13,7 @@
 		UserPlus
 	} from '@lucide/svelte';
 	import { meQuery, mySettingsQuery, queryClient, serverQuery } from '#lib/api/queries.js';
-	import ColorSchemeMenu from '#lib/components/color-scheme-menu.svelte';
+	import AppearanceMenu from '#lib/components/appearance-menu.svelte';
 	import ShortcutHelp from '#lib/components/shortcut-help.svelte';
 	import ShortcutTooltip from '#lib/components/shortcut-tooltip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -85,6 +85,25 @@
 			showColorScheme(settings.data.color_scheme);
 			showBookView(settings.data.book_view);
 		}
+	});
+
+	// Once the first screen is drawn, the code of those a tap away comes on its
+	// own, so on a slow network the tap waits only for what they show.
+	let screensAhead = false;
+	afterNavigate(() => {
+		if (screensAhead) {
+			return;
+		}
+		screensAhead = true;
+		const ahead = [
+			'/(app)/documents',
+			'/(app)/documents/[document_id]',
+			'/(app)/documents/[document_id]/read',
+			'/(app)/shelves',
+			'/(app)/annotation-collections',
+			'/(app)/settings'
+		] as const;
+		setTimeout(() => ahead.forEach((screen) => preloadCode(screen).catch(() => {})), 1500);
 	});
 
 	let helpOpen = $state(false);
@@ -164,7 +183,7 @@
 						{/if}
 					{/each}
 				</nav>
-				<ColorSchemeMenu />
+				<AppearanceMenu />
 				<ShortcutTooltip action="help" label={m.shortcuts()}>
 					{#snippet trigger(hint)}
 						<Button

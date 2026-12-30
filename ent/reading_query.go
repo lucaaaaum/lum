@@ -4,10 +4,12 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"lum/ent/document"
 	"lum/ent/predicate"
 	entreading "lum/ent/reading"
+	"lum/ent/readthrough"
 	"lum/ent/user"
 	"math"
 
@@ -21,12 +23,13 @@ import (
 // ReadingQuery is the builder for querying Reading entities.
 type ReadingQuery struct {
 	config
-	ctx          *QueryContext
-	order        []entreading.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Reading
-	withUser     *UserQuery
-	withDocument *DocumentQuery
+	ctx              *QueryContext
+	order            []entreading.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.Reading
+	withUser         *UserQuery
+	withDocument     *DocumentQuery
+	withReadThroughs *ReadThroughQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -100,6 +103,28 @@ func (_q *ReadingQuery) QueryDocument() *DocumentQuery {
 			sqlgraph.From(entreading.Table, entreading.FieldID, selector),
 			sqlgraph.To(document.Table, document.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, entreading.DocumentTable, entreading.DocumentColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReadThroughs chains the current query on the "read_throughs" edge.
+func (_q *ReadingQuery) QueryReadThroughs() *ReadThroughQuery {
+	query := (&ReadThroughClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entreading.Table, entreading.FieldID, selector),
+			sqlgraph.To(readthrough.Table, readthrough.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, entreading.ReadThroughsTable, entreading.ReadThroughsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -294,13 +319,14 @@ func (_q *ReadingQuery) Clone() *ReadingQuery {
 		return nil
 	}
 	return &ReadingQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]entreading.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Reading{}, _q.predicates...),
-		withUser:     _q.withUser.Clone(),
-		withDocument: _q.withDocument.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]entreading.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.Reading{}, _q.predicates...),
+		withUser:         _q.withUser.Clone(),
+		withDocument:     _q.withDocument.Clone(),
+		withReadThroughs: _q.withReadThroughs.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -326,6 +352,17 @@ func (_q *ReadingQuery) WithDocument(opts ...func(*DocumentQuery)) *ReadingQuery
 		opt(query)
 	}
 	_q.withDocument = query
+	return _q
+}
+
+// WithReadThroughs tells the query-builder to eager-load the nodes that are connected to
+// the "read_throughs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReadingQuery) WithReadThroughs(opts ...func(*ReadThroughQuery)) *ReadingQuery {
+	query := (&ReadThroughClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReadThroughs = query
 	return _q
 }
 
@@ -407,9 +444,10 @@ func (_q *ReadingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Read
 	var (
 		nodes       = []*Reading{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withUser != nil,
 			_q.withDocument != nil,
+			_q.withReadThroughs != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -439,6 +477,13 @@ func (_q *ReadingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Read
 	if query := _q.withDocument; query != nil {
 		if err := _q.loadDocument(ctx, query, nodes, nil,
 			func(n *Reading, e *Document) { n.Edges.Document = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReadThroughs; query != nil {
+		if err := _q.loadReadThroughs(ctx, query, nodes,
+			func(n *Reading) { n.Edges.ReadThroughs = []*ReadThrough{} },
+			func(n *Reading, e *ReadThrough) { n.Edges.ReadThroughs = append(n.Edges.ReadThroughs, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -500,6 +545,36 @@ func (_q *ReadingQuery) loadDocument(ctx context.Context, query *DocumentQuery, 
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ReadingQuery) loadReadThroughs(ctx context.Context, query *ReadThroughQuery, nodes []*Reading, init func(*Reading), assign func(*Reading, *ReadThrough)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Reading)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(readthrough.FieldReadingID)
+	}
+	query.Where(predicate.ReadThrough(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entreading.ReadThroughsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ReadingID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "reading_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

@@ -36,7 +36,7 @@
 	<title>{m.invitations()} · {instance}</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<h1 data-slot="plate" class="text-2xl font-semibold">{m.invitations()}</h1>
 		{#if allowed}

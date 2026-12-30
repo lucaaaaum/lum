@@ -53,7 +53,9 @@
 - [x] `LUM_DOCUMENT_DOWNLOAD` (`allowed`, `forbidden`, `owner_choice` by default) and a per-Document `downloadable` choice, the owner always allowed.
 - [x] `downloadable` accepted on upload by the API; uploads from the interface use the user's default.
 - [x] Reader endpoints for EPUB: the spine and each resource served on its own, so the raw file never reaches the reader.
-- [ ] Cache of the publication of each File, so a large book is not read whole again each time it opens.
+- [x] Cache of the publication of each File, so a large book is not read whole again each time it opens.
+- [ ] Size of the publication cache as a setting.
+- [ ] A PDF page sent without reading its whole file again.
 - [x] Reader endpoints for PDF: each page served on its own (pdfcpu, no CGO).
 - [ ] PDF pages' text length, so progress weighs each page by its text.
 - [ ] Reading PDFs pdfcpu's validation rejects, as PDF.js would.
@@ -90,7 +92,9 @@
 - [x] Cover image of a Document, read from the EPUB's package and served by the API.
 - [ ] Cover image of a PDF, drawn from its first page.
 - [ ] Cover image from the metadata sources, for files that carry none.
-- [ ] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [x] Cover thumbnails sized for the grid, so a screen of covers does not fetch every full image.
+- [ ] Small covers of a library stored before drawn ahead, in the background, instead of when first asked for.
+- [ ] Portraits of authors sized for where they show, as covers are.
 - [x] Keep every role a contributor declares, with its scheme.
 - [x] Drop contributors named after software (calibre, Sigil…).
 
@@ -101,7 +105,7 @@
 - [x] Per-user data (holding): reading status, rating, progress.
 - [x] Reading visibility (`private` by default), as a user default and per reading, which the administrator may keep private for everyone (`LUM_READING_VISIBILITY`).
 - [ ] Automatic reading status (`reading` on opening, `read` at the end) turned off, as a user setting.
-- [ ] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
+- [x] Finish date of a reading, set when the book is finished and editable (DESIGN.md R94).
 - [ ] Average rating of a book, from the readings other users of the instance made visible.
 - [ ] Ratings from other platforms beside the instance's average.
 - [ ] Decide: average rating per Document, Manifestation or Work.
@@ -247,7 +251,7 @@
 - [ ] Review queue for files that cannot be matched.
 - [ ] Inbox folder: files dropped in it are imported, cataloged and sent through the review queue (DESIGN.md R97).
 - [ ] Setting to turn the review queue off: merge what it can automatically, or always create new records without asking.
-- [ ] Decide: review queue item kinds, ownership, accept and reject, API.
+- [ ] v0.6.0: Decide: review queue item kinds, ownership, accept and reject, API (needed by the inbox tray of Physical objects).
 - [x] Move the metadata mapper out of `internal/domain` into `internal/application`.
 - [x] Decide: sync or async cataloging, providers, precedence between file and API data, privacy setting.
 - [x] River job queue on SQLite, with `uow.Transaction(ctx)` to enqueue in the unit of work.
@@ -391,6 +395,9 @@
 - [x] Owner's note on a document, shown as a slip of paper on its screen.
 - [x] Controls in the same place in every theme, checked in CI (DESIGN.md R21).
 - [x] Navigation at the foot of the screen on a phone (DESIGN.md R112).
+- [x] Every screen whole on a phone whose system enlarges the text (DESIGN.md R128).
+- [x] The reader's bars hidden and shown by a tap in the middle of the page (DESIGN.md R129).
+- [ ] What a tap on each part of the page does, as a profile setting.
 - [ ] Metadata chooser: which source's summary, and other fields, a document shows.
 - [x] Reader screen: pages or scrolling, table of contents, position and progress.
 - [ ] Downloads the browser saves as they arrive, through a link that needs no bearer token.
@@ -408,18 +415,28 @@ The same object for each action in every theme, which changes only its material 
 
 - [x] The rules for objects in DESIGN.md (R113–R124).
 - [x] One mark on the page in every theme: ink under the letters in the first group's color and a line under it for each group more, with the theme changing only the ink's tone (R113).
-- [x] One bookmark in every theme, the plain one included: a ribbon whose page's ribbon hangs long in the right margin with its name near the tip, the others short tips at the book's head where they are in the book, followed by a click and removed by pulling the long one back up, with undo (R113, R114, R117).
+- [x] One bookmark in every theme, the plain one included: a ribbon that hangs in the margin of its own page alone, with its name near the tip, removed by pulling it back up, with undo (R113, R114, R117).
 - [x] One note in every theme: a sticky note with no point, stuck in the margin with its top at the passage's first line, beside a line drawn in the margin along the passage in the group's color; pointing at either brings out the other, and a note moved down names the start of its passage (R113, R120).
-- [x] Annotation case: a shallow tin in the reader's bar with the highlighter, eraser and note pad, and the groups' color pans with their names; a tool taken marks the text straight away, the pointer takes its shape, Esc puts it back, `e` opens the case (R113–R118).
+- [ ] Annotation case, designed anew: the first one, a tin in the reader's bar with the highlighter, eraser and note pad, was taken out (R113–R118).
 - [ ] Pencil and pen in the annotation case, between the highlighter and the eraser, once drawing by hand is built (R113).
-- [x] Group palette under a selected passage: the case's color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [x] Group palette under a selected passage: color pans, each with its name, "New color" to create a group, and Highlight, Note and Copy below (R113, R117).
+- [x] The note on a passage shown in a card when the passage or its icon is pointed at.
+- [ ] Setting that turns off the card of a note pointed at.
+- [x] Form of a highlight reduced to the note, the groups and one row of actions (R130).
+- [x] The handles that stretch or narrow a highlight as paper tabs stuck to its ends, lifted when pulled: the same in every theme, which changes only their material (R113, R114, R119).
 - [x] Annotations panel as a notebook with one tab per group, "All" first, each annotation a card holding its passage, note and page (R113).
 - [x] A shelf keeps each book's place: opening a book takes its cover off the shelf, leaving its gap, and going back puts it in the same place (R95, R113).
-- [ ] Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113).
+- [ ] v0.6.0: Filters as catalog guide cards, front to include and back to exclude, held on the rod while on (R103, R113). Needs the filters that exclude below.
+- [ ] v0.6.0: Filters that exclude: each filter of the documents screen (author, shelf, language, accessibility and the rest) taken to include or to exclude, in the API, in the address (`documentsHref`) and in the filter bar, still paged and filtered in the database (R103).
 - [x] Reader profile with type specimen cards showing the open book's text, and a printer's ruler for the line length, the values still typed by those who want to (R12, R13).
-- [ ] Uploads through an inbox tray, each file a sheet with its state written (R79, R97).
-- [x] Progress as the edges of the leaves at each side of the reader, the bookmarks' tips on the same scale (R70).
-- [ ] Date stamp on a book's record: "Reading since" and "Finished on", stamped when the book is finished and editable (R94).
+- [x] The reader profile's typeface and colors chosen in dialogs, the colors on a sample that follows them as they change (R13, R111).
+- [x] The theme chosen from the top bar, beside light or dark, each shown by a small preview (R13, R111).
+- [ ] v0.6.0: Uploads through an inbox tray, each file a sheet with its state written: arriving, reading metadata, ready for review (R79, R97). Needs the review queue: its decision and its API, below in Imports, at least for files sent through the interface.
+- [x] Progress as the edges of the leaves at each side of the reader (R70).
+- [x] v0.6.0: Date stamp on a book's record: a slip with the days it was started and finished, one line for each time it was read, stamped as the status changes and editable (R94).
+- [x] v0.6.0: Dates of a reading: the days each reading of a book started and finished, set as its status changes, editable by its user, with the migration that adds them (existing readings have none) (R94).
+- [ ] Dates of a reading known only by their year or month (EDTF).
+- [ ] A reading from before lum added by hand to the slip of a book's dates.
 
 ### MCP
 
@@ -461,7 +478,7 @@ The same object for each action in every theme, which changes only its material 
 - [x] Text size and line height, as profile settings.
 - [x] Typographic settings: typeface (dyslexia typefaces included), letter, word and paragraph spacing, line length in characters, margins, alignment with hyphenation, colors.
 - [x] Reader settings saved on the server.
-- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in the annotations panel and saved on the server for every device.
+- [x] Bookmarks: pages the user marks to come back to, each with an optional name, listed in a panel of their own and saved on the server for every device.
 - [x] Bookmarks anchored like the position (unit, EPUB CFI and text quote), stored after the W3C Web Annotation model with the `bookmarking` motivation.
 - [x] Position saved on the server and resumed on any device, offering a newer one another device saved.
 - [x] Reading status, rating and visibility chosen from the reader and the document screen.
@@ -496,7 +513,14 @@ The same object for each action in every theme, which changes only its material 
 - [ ] Reader profile suggested when a new book is opened, accepted or changed by the reader, as a user setting on by default (DESIGN.md R18).
 - [ ] lum reopened on the last book, at its last page (DESIGN.md R19).
 - [ ] Size and position of the reader's panels remembered (DESIGN.md R19).
-- [ ] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
+- [x] A book opening from its cover on the shelf and closing back into it (DESIGN.md R50).
+- [x] A book on the shelf opening a little when pointed at or focused (DESIGN.md R126).
+- [x] A book opening from its own screen into the pages of the reader (DESIGN.md R126).
+- [x] A book's cover on a shelf opening the reader, and its name the book's own screen (DESIGN.md R127).
+- [x] The cover on the book's own screen opening a little when pointed at, and the reader when clicked (DESIGN.md R126, R127).
+- [ ] Decide: the book's own text on the page seen as it opens a little on its shelf (DESIGN.md R126).
+- [x] The book closing back into its cover when the reader is left (DESIGN.md R126).
+- [ ] End-to-end tests of the interface on Firefox, as on Chromium.
 - [ ] Typeface recommendation from the reader's measured speed.
 - [ ] Print size test per profile, after MNREAD: the smallest size read at full speed sets the profile's size.
 - [ ] Colors and spacing test.

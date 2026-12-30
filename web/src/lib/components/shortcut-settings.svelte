@@ -96,10 +96,7 @@
 
 <Panel>
 	<div class="flex flex-wrap items-center justify-between gap-4">
-		<div class="grid gap-1">
-			<h2 class="text-lg font-medium">{m.shortcuts()}</h2>
-			<p class="text-sm text-muted-foreground">{m.shortcuts_settings_hint()}</p>
-		</div>
+		<h2 class="text-lg font-medium">{m.shortcuts()}</h2>
 		<Button variant="outline" onclick={() => (open = true)}>
 			<Keyboard aria-hidden="true" /><SteadyLabel label={m.shortcuts_customize()} />
 		</Button>

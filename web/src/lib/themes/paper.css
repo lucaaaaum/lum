@@ -4,7 +4,7 @@
  * floats over the page (DESIGN.md R24, R32–R38). The values are this theme's
  * own; the design rules hold none.
  */
-:root[data-theme='paper'] {
+:is(:root, .theme-preview)[data-theme='paper'] {
 	--background: #ebe9e4;
 	--foreground: #24221f;
 	--card: #fbfaf7;
@@ -58,7 +58,7 @@
 	--key-depth: 1px;
 }
 
-:root[data-theme='paper'].dark {
+:is(:root, .theme-preview)[data-theme='paper'].dark {
 	--background: #1b1c1e;
 	--foreground: #e6e4df;
 	--card: #26272a;
@@ -120,7 +120,6 @@
 	border: 1px solid var(--glass-edge);
 	border-radius: calc(var(--radius) + 0.25rem);
 	background: var(--glass);
-	backdrop-filter: blur(18px) saturate(1.2);
 	box-shadow: var(--elevation-2);
 }
 
@@ -402,13 +401,17 @@
 		inset 0 -1px 0 rgb(255 255 255 / 0.35);
 }
 
-/* The case is a box of thick white card, its cavities pressed into the card. */
-[data-theme='paper'] [data-slot='case-panel'] {
-	border: 0;
-	box-shadow: var(--elevation-2);
+/* The slip of a book's dates is a white card stamped in violet. */
+:root[data-theme='paper'] {
+	--due-paper: #fffdf6;
+	--due-line: #c9d3dd;
+	--due-print: #4b4842;
+	--due-ink: #3a3f9a;
 }
 
-[data-theme='paper'] [data-slot='case-lid'] {
-	box-shadow: var(--elevation-1);
-	background: var(--popover);
+:root[data-theme='paper'].dark {
+	--due-paper: #34353a;
+	--due-line: #4b4e57;
+	--due-print: #c8c5bd;
+	--due-ink: #a9b2ff;
 }

@@ -48,7 +48,7 @@
 
 {#if depth > 0}
 	<div
-		class="pointer-events-none fixed inset-0 z-50 bg-background/80 p-4 backdrop-blur-sm opaque:bg-background"
+		class="pointer-events-none fixed inset-0 z-50 bg-background/90 p-4 opaque:bg-background"
 		aria-hidden="true"
 	>
 		<div
