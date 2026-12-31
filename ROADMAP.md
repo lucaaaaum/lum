@@ -554,7 +554,10 @@ What the user read of a book and how long it took them, after KOReader's book ma
 - [ ] Parts outside the book's main flow shown apart on the map.
 - [ ] Book map of a book without a table of contents, by its units, and of a PDF by its pages and outline.
 - [ ] Book map opened from the reader, from the edges of the leaves at its sides (R70), and from the book's own screen.
-- [ ] The book map as the book's table of contents annotated in pencil: beside each section, a pencil mark for what was read and how long, the same in every theme, which changes only its material (R113, R114, R123).
+- [ ] The book map as the book's table of contents annotated in pencil: a tick beside each section read and half a circle beside one partly read, the time spent written beside its page, the same in every theme, which changes only its material (R113, R114, R123).
+- [ ] Under each section a strip of its pages drawn in pencil, after KOReader's book map: a bar for each page read, taller the longer it took, hatched when read before and filled when read today, with the section's bookmarks, highlights and notes below it and a mark on the current page (R117).
+- [ ] Long books kept short: each slot of a strip holds several pages once a book passes a size, the parts not being read folded to one line and their strip, opened with a click, and the chapters of the open part with their strip on their own line.
+- [ ] The book map's key fixed at the top, under the title and how much was read, folded by default to a button that opens it, and each mark explained when pointed at or focused.
 - [ ] Book map heard and used from the keyboard as a list of sections, each saying whether it was read and for how long (R115).
 - [ ] Statistics of a book: time read, days and sessions, the reader's own speed, and the time left in the chapter and the book from it, also offered to the footer (R70).
 - [ ] Statistics of the library: time read per day, week, month and year and books finished, on a calendar of the days read that shares the date stamp's days (R94).
