@@ -544,7 +544,7 @@ What the user read of a book and how long it took them, after KOReader's book ma
 - [ ] Stretches of a book read: what the reader showed, recorded by unit and place in the text, never by screen page, so the map holds across devices, profiles and text sizes, sent with the position (`PUT /documents/{id}/reading/position`).
 - [ ] Reading sessions: when each started and ended and the stretches it covered, leaving out the time away from the book (idle, hidden, asleep).
 - [ ] The longest time counted on one stretch, and the shortest that counts as reading at all, as user settings, as KOReader does per page.
-- [ ] Decide: whether a reread starts a map of its own, the stretches kept per read-through (`ReadThrough`), or adds to the one of the whole reading.
+- [ ] One map per book: a reread adds its stretches to the map of the whole reading, each still knowing its session and its read-through (`ReadThrough`).
 - [ ] Sessions and stretches only ever their user's, even when the reading is public, deleted with the reading, and exported with it.
 - [ ] Recording sessions turned off, as a user setting on by default, and for everyone by the administrator (R10, R11).
 - [ ] Sessions and stretches read offline in the desktop app kept on the computer and sent once the server is reachable. Needs the offline mode, above in Desktop and mobile apps.
