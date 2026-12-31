@@ -35,14 +35,22 @@ const charactersPerPage = 1800
 // be drawn as thick as it is: the pages themselves of a fixed layout, and an
 // estimate from the text of a reflowable one, whose every unit starts a page.
 func (p *Publication) Pages() int {
-	if p.Layout == LayoutFixed {
-		return len(p.ReadingOrder)
-	}
 	pages := 0
-	for _, unit := range p.ReadingOrder {
-		pages += max(1, (unit.Characters+charactersPerPage-1)/charactersPerPage)
+	for i := range p.ReadingOrder {
+		pages += p.PagesOf(i)
 	}
 	return pages
+}
+
+// PagesOf is how many of those pages the unit at an index of the reading
+// order fills: one for a page of a fixed layout, and at least one for a
+// reflowable unit, so the pages of a book are numbered the same on every
+// screen and a place in its text always falls on the same page.
+func (p *Publication) PagesOf(index int) int {
+	if p.Layout == LayoutFixed {
+		return 1
+	}
+	return max(1, (p.ReadingOrder[index].Characters+charactersPerPage-1)/charactersPerPage)
 }
 
 // Layout tells whether the units reflow to the reader's settings or keep the

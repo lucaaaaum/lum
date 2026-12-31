@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lum/ent/pagevisit"
 	"lum/ent/predicate"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -248,6 +249,21 @@ func (_u *ReadingUpdate) AddReadThroughs(v ...*ReadThrough) *ReadingUpdate {
 	return _u.AddReadThroughIDs(ids...)
 }
 
+// AddPageVisitIDs adds the "page_visits" edge to the PageVisit entity by IDs.
+func (_u *ReadingUpdate) AddPageVisitIDs(ids ...uuid.UUID) *ReadingUpdate {
+	_u.mutation.AddPageVisitIDs(ids...)
+	return _u
+}
+
+// AddPageVisits adds the "page_visits" edges to the PageVisit entity.
+func (_u *ReadingUpdate) AddPageVisits(v ...*PageVisit) *ReadingUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPageVisitIDs(ids...)
+}
+
 // Mutation returns the ReadingMutation object of the builder.
 func (_u *ReadingUpdate) Mutation() *ReadingMutation {
 	return _u.mutation
@@ -272,6 +288,27 @@ func (_u *ReadingUpdate) RemoveReadThroughs(v ...*ReadThrough) *ReadingUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReadThroughIDs(ids...)
+}
+
+// ClearPageVisits clears all "page_visits" edges to the PageVisit entity.
+func (_u *ReadingUpdate) ClearPageVisits() *ReadingUpdate {
+	_u.mutation.ClearPageVisits()
+	return _u
+}
+
+// RemovePageVisitIDs removes the "page_visits" edge to PageVisit entities by IDs.
+func (_u *ReadingUpdate) RemovePageVisitIDs(ids ...uuid.UUID) *ReadingUpdate {
+	_u.mutation.RemovePageVisitIDs(ids...)
+	return _u
+}
+
+// RemovePageVisits removes "page_visits" edges to PageVisit entities.
+func (_u *ReadingUpdate) RemovePageVisits(v ...*PageVisit) *ReadingUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePageVisitIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -474,6 +511,51 @@ func (_u *ReadingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PageVisitsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPageVisitsIDs(); len(nodes) > 0 && !_u.mutation.PageVisitsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PageVisitsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -717,6 +799,21 @@ func (_u *ReadingUpdateOne) AddReadThroughs(v ...*ReadThrough) *ReadingUpdateOne
 	return _u.AddReadThroughIDs(ids...)
 }
 
+// AddPageVisitIDs adds the "page_visits" edge to the PageVisit entity by IDs.
+func (_u *ReadingUpdateOne) AddPageVisitIDs(ids ...uuid.UUID) *ReadingUpdateOne {
+	_u.mutation.AddPageVisitIDs(ids...)
+	return _u
+}
+
+// AddPageVisits adds the "page_visits" edges to the PageVisit entity.
+func (_u *ReadingUpdateOne) AddPageVisits(v ...*PageVisit) *ReadingUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPageVisitIDs(ids...)
+}
+
 // Mutation returns the ReadingMutation object of the builder.
 func (_u *ReadingUpdateOne) Mutation() *ReadingMutation {
 	return _u.mutation
@@ -741,6 +838,27 @@ func (_u *ReadingUpdateOne) RemoveReadThroughs(v ...*ReadThrough) *ReadingUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReadThroughIDs(ids...)
+}
+
+// ClearPageVisits clears all "page_visits" edges to the PageVisit entity.
+func (_u *ReadingUpdateOne) ClearPageVisits() *ReadingUpdateOne {
+	_u.mutation.ClearPageVisits()
+	return _u
+}
+
+// RemovePageVisitIDs removes the "page_visits" edge to PageVisit entities by IDs.
+func (_u *ReadingUpdateOne) RemovePageVisitIDs(ids ...uuid.UUID) *ReadingUpdateOne {
+	_u.mutation.RemovePageVisitIDs(ids...)
+	return _u
+}
+
+// RemovePageVisits removes "page_visits" edges to PageVisit entities.
+func (_u *ReadingUpdateOne) RemovePageVisits(v ...*PageVisit) *ReadingUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePageVisitIDs(ids...)
 }
 
 // Where appends a list predicates to the ReadingUpdate builder.
@@ -973,6 +1091,51 @@ func (_u *ReadingUpdateOne) sqlSave(ctx context.Context) (_node *Reading, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PageVisitsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPageVisitsIDs(); len(nodes) > 0 && !_u.mutation.PageVisitsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PageVisitsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

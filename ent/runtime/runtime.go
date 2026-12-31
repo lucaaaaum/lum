@@ -22,6 +22,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/pagevisit"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -1260,6 +1261,33 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	pagevisitMixin := schema.PageVisit{}.Mixin()
+	pagevisitMixinFields0 := pagevisitMixin[0].Fields()
+	_ = pagevisitMixinFields0
+	pagevisitFields := schema.PageVisit{}.Fields()
+	_ = pagevisitFields
+	// pagevisitDescCreatedAt is the schema descriptor for created_at field.
+	pagevisitDescCreatedAt := pagevisitMixinFields0[1].Descriptor()
+	// pagevisit.DefaultCreatedAt holds the default value on creation for the created_at field.
+	pagevisit.DefaultCreatedAt = pagevisitDescCreatedAt.Default.(func() time.Time)
+	// pagevisitDescUpdatedAt is the schema descriptor for updated_at field.
+	pagevisitDescUpdatedAt := pagevisitMixinFields0[2].Descriptor()
+	// pagevisit.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	pagevisit.DefaultUpdatedAt = pagevisitDescUpdatedAt.Default.(func() time.Time)
+	// pagevisit.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	pagevisit.UpdateDefaultUpdatedAt = pagevisitDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// pagevisitDescPage is the schema descriptor for page field.
+	pagevisitDescPage := pagevisitFields[1].Descriptor()
+	// pagevisit.PageValidator is a validator for the "page" field. It is called by the builders before save.
+	pagevisit.PageValidator = pagevisitDescPage.Validators[0].(func(int) error)
+	// pagevisitDescSeconds is the schema descriptor for seconds field.
+	pagevisitDescSeconds := pagevisitFields[3].Descriptor()
+	// pagevisit.SecondsValidator is a validator for the "seconds" field. It is called by the builders before save.
+	pagevisit.SecondsValidator = pagevisitDescSeconds.Validators[0].(func(int) error)
+	// pagevisitDescID is the schema descriptor for id field.
+	pagevisitDescID := pagevisitMixinFields0[0].Descriptor()
+	// pagevisit.DefaultID holds the default value on creation for the id field.
+	pagevisit.DefaultID = pagevisitDescID.Default.(func() uuid.UUID)
 	readthroughMixin := schema.ReadThrough{}.Mixin()
 	readthroughMixinFields0 := readthroughMixin[0].Fields()
 	_ = readthroughMixinFields0

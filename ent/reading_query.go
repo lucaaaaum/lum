@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/pagevisit"
 	"lum/ent/predicate"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -30,6 +31,7 @@ type ReadingQuery struct {
 	withUser         *UserQuery
 	withDocument     *DocumentQuery
 	withReadThroughs *ReadThroughQuery
+	withPageVisits   *PageVisitQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -125,6 +127,28 @@ func (_q *ReadingQuery) QueryReadThroughs() *ReadThroughQuery {
 			sqlgraph.From(entreading.Table, entreading.FieldID, selector),
 			sqlgraph.To(readthrough.Table, readthrough.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, entreading.ReadThroughsTable, entreading.ReadThroughsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryPageVisits chains the current query on the "page_visits" edge.
+func (_q *ReadingQuery) QueryPageVisits() *PageVisitQuery {
+	query := (&PageVisitClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entreading.Table, entreading.FieldID, selector),
+			sqlgraph.To(pagevisit.Table, pagevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, entreading.PageVisitsTable, entreading.PageVisitsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -327,6 +351,7 @@ func (_q *ReadingQuery) Clone() *ReadingQuery {
 		withUser:         _q.withUser.Clone(),
 		withDocument:     _q.withDocument.Clone(),
 		withReadThroughs: _q.withReadThroughs.Clone(),
+		withPageVisits:   _q.withPageVisits.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -363,6 +388,17 @@ func (_q *ReadingQuery) WithReadThroughs(opts ...func(*ReadThroughQuery)) *Readi
 		opt(query)
 	}
 	_q.withReadThroughs = query
+	return _q
+}
+
+// WithPageVisits tells the query-builder to eager-load the nodes that are connected to
+// the "page_visits" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReadingQuery) WithPageVisits(opts ...func(*PageVisitQuery)) *ReadingQuery {
+	query := (&PageVisitClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPageVisits = query
 	return _q
 }
 
@@ -444,10 +480,11 @@ func (_q *ReadingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Read
 	var (
 		nodes       = []*Reading{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withUser != nil,
 			_q.withDocument != nil,
 			_q.withReadThroughs != nil,
+			_q.withPageVisits != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -484,6 +521,13 @@ func (_q *ReadingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Read
 		if err := _q.loadReadThroughs(ctx, query, nodes,
 			func(n *Reading) { n.Edges.ReadThroughs = []*ReadThrough{} },
 			func(n *Reading, e *ReadThrough) { n.Edges.ReadThroughs = append(n.Edges.ReadThroughs, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPageVisits; query != nil {
+		if err := _q.loadPageVisits(ctx, query, nodes,
+			func(n *Reading) { n.Edges.PageVisits = []*PageVisit{} },
+			func(n *Reading, e *PageVisit) { n.Edges.PageVisits = append(n.Edges.PageVisits, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -563,6 +607,36 @@ func (_q *ReadingQuery) loadReadThroughs(ctx context.Context, query *ReadThrough
 	}
 	query.Where(predicate.ReadThrough(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(entreading.ReadThroughsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ReadingID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "reading_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ReadingQuery) loadPageVisits(ctx context.Context, query *PageVisitQuery, nodes []*Reading, init func(*Reading), assign func(*Reading, *PageVisit)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Reading)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(pagevisit.FieldReadingID)
+	}
+	query.Where(predicate.PageVisit(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(entreading.PageVisitsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

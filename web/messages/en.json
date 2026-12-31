@@ -158,6 +158,55 @@
 	"read_book": "Read {title}",
 	"reader_back": "Back to the document",
 	"reader_close": "Close the book",
+	"book_map": "Book map",
+	"book_map_read_share": "{share}% read",
+	"book_map_total_time": "{time} in all",
+	"book_map_show_key": "Show the key",
+	"book_map_hide_key": "Fold the key",
+	"book_map_read": "read",
+	"book_map_partial": "partly read",
+	"book_map_before": "read before",
+	"book_map_today": "read today",
+	"book_map_here": "you are here",
+	"book_map_where": "where you are",
+	"book_map_taller": "A taller bar took longer.",
+	"book_map_slot_pages": [
+		{
+			"declarations": ["input pages", "local pagesPlural = pages: plural"],
+			"selectors": ["pagesPlural"],
+			"match": {
+				"pagesPlural=one": "Each slot of a strip is a page.",
+				"pagesPlural=other": "Each slot of a strip holds {pages} pages of this book."
+			}
+		}
+	],
+	"book_map_sections": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": { "countPlural=one": "{count} section", "countPlural=other": "{count} sections" }
+		}
+	],
+	"book_map_open": "Open {title}",
+	"book_map_fold": "Fold {title}",
+	"book_map_page": "page {page}",
+	"book_map_minutes": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "{minutes} minute",
+				"minutesPlural=other": "{minutes} minutes"
+			}
+		}
+	],
+	"book_map_section_read": "Read, {time}",
+	"book_map_section_partial": "Partly read, {time}",
+	"book_map_section_unread": "Not read",
+	"book_map_slot_tip": "Page {page}, {time}",
+	"book_map_slot_tip_today": "Page {page}, {time}, read today",
+	"book_map_slot_unread": "Page {page}, not read",
+	"book_map_no_contents": "This book has no table of contents, so its map is one strip of its pages.",
 	"reader_contents": "Contents",
 	"reader_contents_empty": "This book has no table of contents.",
 	"reader_settings": "Reading settings",

@@ -25,6 +25,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/pagevisit"
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
@@ -84,6 +85,7 @@ const (
 	TypeManifestation             = "Manifestation"
 	TypeManifestationContribution = "ManifestationContribution"
 	TypeManifestationIdentifier   = "ManifestationIdentifier"
+	TypePageVisit                 = "PageVisit"
 	TypeReadThrough               = "ReadThrough"
 	TypeReaderProfile             = "ReaderProfile"
 	TypeReading                   = "Reading"
@@ -20842,6 +20844,731 @@ func (m *ManifestationIdentifierMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ManifestationIdentifier edge %s", name)
 }
 
+// PageVisitMutation represents an operation that mutates the PageVisit nodes in the graph.
+type PageVisitMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	page           *int
+	addpage        *int
+	started_at     *time.Time
+	seconds        *int
+	addseconds     *int
+	clearedFields  map[string]struct{}
+	reading        *uuid.UUID
+	clearedreading bool
+	done           bool
+	oldValue       func(context.Context) (*PageVisit, error)
+	predicates     []predicate.PageVisit
+}
+
+var _ ent.Mutation = (*PageVisitMutation)(nil)
+
+// pagevisitOption allows management of the mutation configuration using functional options.
+type pagevisitOption func(*PageVisitMutation)
+
+// newPageVisitMutation creates new mutation for the PageVisit entity.
+func newPageVisitMutation(c config, op Op, opts ...pagevisitOption) *PageVisitMutation {
+	m := &PageVisitMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePageVisit,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPageVisitID sets the ID field of the mutation.
+func withPageVisitID(id uuid.UUID) pagevisitOption {
+	return func(m *PageVisitMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PageVisit
+		)
+		m.oldValue = func(ctx context.Context) (*PageVisit, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PageVisit.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPageVisit sets the old PageVisit of the mutation.
+func withPageVisit(node *PageVisit) pagevisitOption {
+	return func(m *PageVisitMutation) {
+		m.oldValue = func(context.Context) (*PageVisit, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PageVisitMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PageVisitMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of PageVisit entities.
+func (m *PageVisitMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PageVisitMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PageVisitMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PageVisit.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PageVisitMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PageVisitMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PageVisitMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PageVisitMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PageVisitMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PageVisitMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetReadingID sets the "reading_id" field.
+func (m *PageVisitMutation) SetReadingID(u uuid.UUID) {
+	m.reading = &u
+}
+
+// ReadingID returns the value of the "reading_id" field in the mutation.
+func (m *PageVisitMutation) ReadingID() (r uuid.UUID, exists bool) {
+	v := m.reading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadingID returns the old "reading_id" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldReadingID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadingID: %w", err)
+	}
+	return oldValue.ReadingID, nil
+}
+
+// ResetReadingID resets all changes to the "reading_id" field.
+func (m *PageVisitMutation) ResetReadingID() {
+	m.reading = nil
+}
+
+// SetPage sets the "page" field.
+func (m *PageVisitMutation) SetPage(i int) {
+	m.page = &i
+	m.addpage = nil
+}
+
+// Page returns the value of the "page" field in the mutation.
+func (m *PageVisitMutation) Page() (r int, exists bool) {
+	v := m.page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPage returns the old "page" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldPage(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPage: %w", err)
+	}
+	return oldValue.Page, nil
+}
+
+// AddPage adds i to the "page" field.
+func (m *PageVisitMutation) AddPage(i int) {
+	if m.addpage != nil {
+		*m.addpage += i
+	} else {
+		m.addpage = &i
+	}
+}
+
+// AddedPage returns the value that was added to the "page" field in this mutation.
+func (m *PageVisitMutation) AddedPage() (r int, exists bool) {
+	v := m.addpage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPage resets all changes to the "page" field.
+func (m *PageVisitMutation) ResetPage() {
+	m.page = nil
+	m.addpage = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *PageVisitMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *PageVisitMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *PageVisitMutation) ResetStartedAt() {
+	m.started_at = nil
+}
+
+// SetSeconds sets the "seconds" field.
+func (m *PageVisitMutation) SetSeconds(i int) {
+	m.seconds = &i
+	m.addseconds = nil
+}
+
+// Seconds returns the value of the "seconds" field in the mutation.
+func (m *PageVisitMutation) Seconds() (r int, exists bool) {
+	v := m.seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeconds returns the old "seconds" field's value of the PageVisit entity.
+// If the PageVisit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PageVisitMutation) OldSeconds(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeconds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeconds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeconds: %w", err)
+	}
+	return oldValue.Seconds, nil
+}
+
+// AddSeconds adds i to the "seconds" field.
+func (m *PageVisitMutation) AddSeconds(i int) {
+	if m.addseconds != nil {
+		*m.addseconds += i
+	} else {
+		m.addseconds = &i
+	}
+}
+
+// AddedSeconds returns the value that was added to the "seconds" field in this mutation.
+func (m *PageVisitMutation) AddedSeconds() (r int, exists bool) {
+	v := m.addseconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSeconds resets all changes to the "seconds" field.
+func (m *PageVisitMutation) ResetSeconds() {
+	m.seconds = nil
+	m.addseconds = nil
+}
+
+// ClearReading clears the "reading" edge to the Reading entity.
+func (m *PageVisitMutation) ClearReading() {
+	m.clearedreading = true
+	m.clearedFields[pagevisit.FieldReadingID] = struct{}{}
+}
+
+// ReadingCleared reports if the "reading" edge to the Reading entity was cleared.
+func (m *PageVisitMutation) ReadingCleared() bool {
+	return m.clearedreading
+}
+
+// ReadingIDs returns the "reading" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReadingID instead. It exists only for internal usage by the builders.
+func (m *PageVisitMutation) ReadingIDs() (ids []uuid.UUID) {
+	if id := m.reading; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReading resets all changes to the "reading" edge.
+func (m *PageVisitMutation) ResetReading() {
+	m.reading = nil
+	m.clearedreading = false
+}
+
+// Where appends a list predicates to the PageVisitMutation builder.
+func (m *PageVisitMutation) Where(ps ...predicate.PageVisit) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PageVisitMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PageVisitMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PageVisit, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PageVisitMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PageVisitMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PageVisit).
+func (m *PageVisitMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PageVisitMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, pagevisit.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, pagevisit.FieldUpdatedAt)
+	}
+	if m.reading != nil {
+		fields = append(fields, pagevisit.FieldReadingID)
+	}
+	if m.page != nil {
+		fields = append(fields, pagevisit.FieldPage)
+	}
+	if m.started_at != nil {
+		fields = append(fields, pagevisit.FieldStartedAt)
+	}
+	if m.seconds != nil {
+		fields = append(fields, pagevisit.FieldSeconds)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PageVisitMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case pagevisit.FieldCreatedAt:
+		return m.CreatedAt()
+	case pagevisit.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case pagevisit.FieldReadingID:
+		return m.ReadingID()
+	case pagevisit.FieldPage:
+		return m.Page()
+	case pagevisit.FieldStartedAt:
+		return m.StartedAt()
+	case pagevisit.FieldSeconds:
+		return m.Seconds()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PageVisitMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case pagevisit.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case pagevisit.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case pagevisit.FieldReadingID:
+		return m.OldReadingID(ctx)
+	case pagevisit.FieldPage:
+		return m.OldPage(ctx)
+	case pagevisit.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case pagevisit.FieldSeconds:
+		return m.OldSeconds(ctx)
+	}
+	return nil, fmt.Errorf("unknown PageVisit field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PageVisitMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case pagevisit.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case pagevisit.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case pagevisit.FieldReadingID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadingID(v)
+		return nil
+	case pagevisit.FieldPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPage(v)
+		return nil
+	case pagevisit.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case pagevisit.FieldSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeconds(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PageVisit field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PageVisitMutation) AddedFields() []string {
+	var fields []string
+	if m.addpage != nil {
+		fields = append(fields, pagevisit.FieldPage)
+	}
+	if m.addseconds != nil {
+		fields = append(fields, pagevisit.FieldSeconds)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PageVisitMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case pagevisit.FieldPage:
+		return m.AddedPage()
+	case pagevisit.FieldSeconds:
+		return m.AddedSeconds()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PageVisitMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case pagevisit.FieldPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPage(v)
+		return nil
+	case pagevisit.FieldSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeconds(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PageVisit numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PageVisitMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PageVisitMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PageVisitMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown PageVisit nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PageVisitMutation) ResetField(name string) error {
+	switch name {
+	case pagevisit.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case pagevisit.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case pagevisit.FieldReadingID:
+		m.ResetReadingID()
+		return nil
+	case pagevisit.FieldPage:
+		m.ResetPage()
+		return nil
+	case pagevisit.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case pagevisit.FieldSeconds:
+		m.ResetSeconds()
+		return nil
+	}
+	return fmt.Errorf("unknown PageVisit field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PageVisitMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.reading != nil {
+		edges = append(edges, pagevisit.EdgeReading)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PageVisitMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case pagevisit.EdgeReading:
+		if id := m.reading; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PageVisitMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PageVisitMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PageVisitMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedreading {
+		edges = append(edges, pagevisit.EdgeReading)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PageVisitMutation) EdgeCleared(name string) bool {
+	switch name {
+	case pagevisit.EdgeReading:
+		return m.clearedreading
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PageVisitMutation) ClearEdge(name string) error {
+	switch name {
+	case pagevisit.EdgeReading:
+		m.ClearReading()
+		return nil
+	}
+	return fmt.Errorf("unknown PageVisit unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PageVisitMutation) ResetEdge(name string) error {
+	switch name {
+	case pagevisit.EdgeReading:
+		m.ResetReading()
+		return nil
+	}
+	return fmt.Errorf("unknown PageVisit edge %s", name)
+}
+
 // ReadThroughMutation represents an operation that mutates the ReadThrough nodes in the graph.
 type ReadThroughMutation struct {
 	config
@@ -24193,6 +24920,9 @@ type ReadingMutation struct {
 	read_throughs        map[uuid.UUID]struct{}
 	removedread_throughs map[uuid.UUID]struct{}
 	clearedread_throughs bool
+	page_visits          map[uuid.UUID]struct{}
+	removedpage_visits   map[uuid.UUID]struct{}
+	clearedpage_visits   bool
 	done                 bool
 	oldValue             func(context.Context) (*Reading, error)
 	predicates           []predicate.Reading
@@ -25045,6 +25775,60 @@ func (m *ReadingMutation) ResetReadThroughs() {
 	m.removedread_throughs = nil
 }
 
+// AddPageVisitIDs adds the "page_visits" edge to the PageVisit entity by ids.
+func (m *ReadingMutation) AddPageVisitIDs(ids ...uuid.UUID) {
+	if m.page_visits == nil {
+		m.page_visits = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.page_visits[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPageVisits clears the "page_visits" edge to the PageVisit entity.
+func (m *ReadingMutation) ClearPageVisits() {
+	m.clearedpage_visits = true
+}
+
+// PageVisitsCleared reports if the "page_visits" edge to the PageVisit entity was cleared.
+func (m *ReadingMutation) PageVisitsCleared() bool {
+	return m.clearedpage_visits
+}
+
+// RemovePageVisitIDs removes the "page_visits" edge to the PageVisit entity by IDs.
+func (m *ReadingMutation) RemovePageVisitIDs(ids ...uuid.UUID) {
+	if m.removedpage_visits == nil {
+		m.removedpage_visits = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.page_visits, ids[i])
+		m.removedpage_visits[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPageVisits returns the removed IDs of the "page_visits" edge to the PageVisit entity.
+func (m *ReadingMutation) RemovedPageVisitsIDs() (ids []uuid.UUID) {
+	for id := range m.removedpage_visits {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PageVisitsIDs returns the "page_visits" edge IDs in the mutation.
+func (m *ReadingMutation) PageVisitsIDs() (ids []uuid.UUID) {
+	for id := range m.page_visits {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPageVisits resets all changes to the "page_visits" edge.
+func (m *ReadingMutation) ResetPageVisits() {
+	m.page_visits = nil
+	m.clearedpage_visits = false
+	m.removedpage_visits = nil
+}
+
 // Where appends a list predicates to the ReadingMutation builder.
 func (m *ReadingMutation) Where(ps ...predicate.Reading) {
 	m.predicates = append(m.predicates, ps...)
@@ -25472,7 +26256,7 @@ func (m *ReadingMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReadingMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.user != nil {
 		edges = append(edges, entreading.EdgeUser)
 	}
@@ -25481,6 +26265,9 @@ func (m *ReadingMutation) AddedEdges() []string {
 	}
 	if m.read_throughs != nil {
 		edges = append(edges, entreading.EdgeReadThroughs)
+	}
+	if m.page_visits != nil {
+		edges = append(edges, entreading.EdgePageVisits)
 	}
 	return edges
 }
@@ -25503,15 +26290,24 @@ func (m *ReadingMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case entreading.EdgePageVisits:
+		ids := make([]ent.Value, 0, len(m.page_visits))
+		for id := range m.page_visits {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReadingMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedread_throughs != nil {
 		edges = append(edges, entreading.EdgeReadThroughs)
+	}
+	if m.removedpage_visits != nil {
+		edges = append(edges, entreading.EdgePageVisits)
 	}
 	return edges
 }
@@ -25526,13 +26322,19 @@ func (m *ReadingMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case entreading.EdgePageVisits:
+		ids := make([]ent.Value, 0, len(m.removedpage_visits))
+		for id := range m.removedpage_visits {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReadingMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.cleareduser {
 		edges = append(edges, entreading.EdgeUser)
 	}
@@ -25541,6 +26343,9 @@ func (m *ReadingMutation) ClearedEdges() []string {
 	}
 	if m.clearedread_throughs {
 		edges = append(edges, entreading.EdgeReadThroughs)
+	}
+	if m.clearedpage_visits {
+		edges = append(edges, entreading.EdgePageVisits)
 	}
 	return edges
 }
@@ -25555,6 +26360,8 @@ func (m *ReadingMutation) EdgeCleared(name string) bool {
 		return m.cleareddocument
 	case entreading.EdgeReadThroughs:
 		return m.clearedread_throughs
+	case entreading.EdgePageVisits:
+		return m.clearedpage_visits
 	}
 	return false
 }
@@ -25585,6 +26392,9 @@ func (m *ReadingMutation) ResetEdge(name string) error {
 		return nil
 	case entreading.EdgeReadThroughs:
 		m.ResetReadThroughs()
+		return nil
+	case entreading.EdgePageVisits:
+		m.ResetPageVisits()
 		return nil
 	}
 	return fmt.Errorf("unknown Reading edge %s", name)

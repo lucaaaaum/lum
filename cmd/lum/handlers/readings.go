@@ -78,6 +78,31 @@ type UpdateReadThroughRequest struct {
 	}
 }
 
+type RecordPageVisitsRequest struct {
+	DocumentPath
+	Body struct {
+		Visits []PageVisitBody `json:"visits" minItems:"1" maxItems:"100" doc:"The whiles the user spent on pages of the document since the reader last sent them"`
+	}
+}
+
+type PageVisitBody struct {
+	Page      int       `json:"page" minimum:"0" doc:"The page, numbered from 0 in reading order as the publication's units fill them"`
+	StartedAt time.Time `json:"started_at" doc:"When the page came on the screen (RFC 3339)"`
+	Seconds   int       `json:"seconds" minimum:"1" maximum:"86400" doc:"How long the page stayed on the screen while the user read, in seconds"`
+}
+
+type GetPageTimesRequest struct {
+	DocumentPath
+	First int `query:"first" default:"0" minimum:"0" doc:"The first page of the range, numbered from 0"`
+	Count int `query:"count" default:"1000" minimum:"1" maximum:"1000" doc:"How many pages the range covers"`
+}
+
+type PageTimesResponse struct {
+	Body struct {
+		Items []appdocuments.PageTimeDto `json:"items" doc:"The pages of the range the user read, in page order; a page never read is left out"`
+	}
+}
+
 type GetReadingsRequest struct {
 	DocumentPath
 	PageRequest
@@ -108,6 +133,14 @@ func (h *ReadingsHandler) MapEndpoints(api huma.API) {
 	})
 	del(write, "/reading/read-throughs/{read_through_id}", h.DeleteReadThrough, func(o *huma.Operation) {
 		o.Description = "Deletes one of the times the user read a document. The reading keeps its status."
+	})
+	post(write, "/reading/page-visits", h.RecordPageVisits, func(o *huma.Operation) {
+		o.Description = "Records the time the user spent on pages of a document, for its map. A visit counts from 5 seconds, cut at 120, so a page turned past or left open does not look read or long. Never shown to other users."
+		o.DefaultStatus = http.StatusNoContent
+		o.Errors = append(o.Errors, http.StatusUnprocessableEntity)
+	})
+	get(read, "/reading/page-times", h.GetPageTimes, func(o *huma.Operation) {
+		o.Description = "Sums, page by page, the time the user spent on a range of a document's pages, and tells when they last read each. Never shown to other users."
 	})
 	get(read, "/readings", h.GetReadings, func(o *huma.Operation) {
 		o.Description = "Lists, by username, the readings of a document other users let the user see: their status, rating and progress, never where they stopped. None while the reading.visibility setting is private."
@@ -284,4 +317,43 @@ func (h *ReadingsHandler) GetReadings(ctx context.Context, request *GetReadingsR
 		items[i] = appdocuments.OtherReadingFromEntity(found)
 	}
 	return &PageResponse[*appdocuments.OtherReadingDto]{Body: PageBody[*appdocuments.OtherReadingDto]{TotalCount: total, Items: items}}, nil
+}
+
+func (h *ReadingsHandler) RecordPageVisits(ctx context.Context, request *RecordPageVisitsRequest) (*struct{}, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireVisibleDocument(ctx, client, viewer, request.DocumentId); err != nil {
+		return nil, err
+	}
+	visits := make([]appdocuments.PageVisit, len(request.Body.Visits))
+	for i, visit := range request.Body.Visits {
+		visits[i] = appdocuments.PageVisit{Page: visit.Page, StartedAt: visit.StartedAt, Seconds: visit.Seconds}
+	}
+	err = appdocuments.RecordPageVisits(ctx, client, viewer.ID, request.DocumentId, visits)
+	if errors.Is(err, appdocuments.ErrPageOutsideBook) {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
+	return nil, err
+}
+
+func (h *ReadingsHandler) GetPageTimes(ctx context.Context, request *GetPageTimesRequest) (*PageTimesResponse, error) {
+	viewer, client, err := viewerAndClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireVisibleDocument(ctx, client, viewer, request.DocumentId); err != nil {
+		return nil, err
+	}
+	times, err := appdocuments.PageTimes(ctx, client, viewer.ID, request.DocumentId, appdocuments.PageRange{First: request.First, Count: request.Count})
+	if err != nil {
+		return nil, err
+	}
+	response := &PageTimesResponse{}
+	response.Body.Items = make([]appdocuments.PageTimeDto, len(times))
+	for i, time := range times {
+		response.Body.Items[i] = appdocuments.PageTimeFromDomain(time)
+	}
+	return response, nil
 }
