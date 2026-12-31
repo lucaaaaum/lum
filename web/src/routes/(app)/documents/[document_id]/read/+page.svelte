@@ -20,6 +20,7 @@
 		Highlighter,
 		List,
 		LoaderCircle,
+		Map as MapIcon,
 		Maximize,
 		Type
 	} from '@lucide/svelte';
@@ -40,6 +41,7 @@
 		mySettingsQuery,
 		othersAnnotationsInQuery,
 		ownAnnotationsInQuery,
+		ownAnnotationsQuery,
 		publicSettingsQuery,
 		publicationQuery,
 		queryClient,
@@ -81,6 +83,10 @@
 	import { colorsOf, isDark, palettes, typographyOf } from '#lib/reader/typography.js';
 	import Reader, { type HighlightsOver, type Place } from '#lib/reader/reader.svelte';
 	import { ReadingProgress } from '#lib/reader/progress.svelte.js';
+	import BookMap from '#lib/reader/book-map.svelte';
+	import { PageNumbers } from '#lib/reader/book-map.js';
+	import { PageClock } from '#lib/reader/page-clock.js';
+	import { pageTimesQuery } from '#lib/reader/page-times.js';
 	import { type Position, formatProgress } from '#lib/readings.js';
 	import type { components } from '#lib/api/schema.js';
 
@@ -143,6 +149,26 @@
 	let place = $state<Place | undefined>();
 	let failure = $state<unknown>();
 	let contentsOpen = $state(false);
+	let mapOpen = $state(false);
+	const numbers = $derived(book ? new PageNumbers(book.readingOrder) : undefined);
+	const pageShown = $derived(place && numbers ? numbers.pageAt(place.index, place.at) : undefined);
+	const pageTimes = createQuery(() => ({
+		...pageTimesQuery(documentId, numbers?.total ?? 0),
+		enabled: mapOpen && numbers !== undefined
+	}));
+	// The time spent on each page, for the book's map, starts with the page
+	// shown and stops while the reader is hidden.
+	let clock: PageClock | undefined;
+	$effect(() => {
+		const started = new PageClock(documentId);
+		clock = started;
+		return () => started.send(true);
+	});
+	$effect(() => {
+		if (pageShown !== undefined) {
+			clock?.at(pageShown);
+		}
+	});
 	$effect(() => {
 		if (place) {
 			showReadablePage();
@@ -238,6 +264,7 @@
 		...ownAnnotationsInQuery(documentId, unitIds),
 		placeholderData: keepPreviousData
 	}));
+	const ownInBook = createQuery(() => ownAnnotationsQuery(documentId, mapOpen));
 	const showsOthers = $derived(annotationsShareable && othersAnnotations.shown);
 	const othersNearby = createQuery(() =>
 		othersAnnotationsInQuery(documentId, unitIds, showsOthers)
@@ -544,7 +571,10 @@
 	function visibilityChanged() {
 		if (globalThis.document.visibilityState === 'hidden') {
 			tracker?.flush();
+			clock?.pause();
+			clock?.send(true);
 		} else if (place) {
+			clock?.resume();
 			const position = positionOf(place);
 			if (position) {
 				tracker?.compare(position, pagesOf(place), true);
@@ -671,7 +701,7 @@
 	// A panel opened by its key while the interface is hidden brings it back,
 	// so focus has the panel's button to return to.
 	$effect(() => {
-		if (contentsOpen || annotationsOpen || bookmarksOpen || settingsOpen) {
+		if (contentsOpen || mapOpen || annotationsOpen || bookmarksOpen || settingsOpen) {
 			bare = false;
 		}
 	});
@@ -697,6 +727,16 @@
 			jumped();
 			reader?.goTo(heading.unit_id, heading.fragment ?? '');
 			contentsOpen = false;
+			mapOpen = false;
+		}
+	}
+
+	function openPage(shown: number) {
+		const unit = numbers && book ? book.readingOrder[numbers.placeOf(shown).index] : undefined;
+		if (unit) {
+			jumped();
+			reader?.goToPlace(unit.id, numbers!.placeOf(shown).at);
+			mapOpen = false;
 		}
 	}
 
@@ -841,6 +881,7 @@
 	$effect(() => shortcut('next_chapter', () => chapter(1)));
 	$effect(() => shortcut('previous_chapter', () => chapter(-1)));
 	$effect(() => shortcut('contents', () => (contentsOpen = true)));
+	$effect(() => shortcut('book_map', () => (mapOpen = true)));
 	$effect(() => shortcut('annotations', () => (annotationsOpen = true)));
 	$effect(() => shortcut('bookmarks', () => (bookmarksOpen = true)));
 	$effect(() => shortcut('profiles', () => profile && (settingsOpen = true)));
@@ -857,6 +898,7 @@
 		const target = event.target instanceof Element ? event.target : null;
 		if (
 			contentsOpen ||
+			mapOpen ||
 			annotationsOpen ||
 			bookmarksOpen ||
 			target?.closest('input, textarea, [role="dialog"]')
@@ -1170,6 +1212,45 @@
 						<p class="px-2 text-muted-foreground">{m.reader_contents_empty()}</p>
 					{/if}
 				</nav>
+			</Sheet.Content>
+		</Sheet.Root>
+
+		<Sheet.Root bind:open={mapOpen}>
+			<ShortcutTooltip action="book_map" label={m.book_map()}>
+				{#snippet trigger(hint)}
+					<Sheet.Trigger {...hint} disabled={!book}>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon-sm"
+								aria-label={m.book_map()}
+								aria-keyshortcuts={ariaKeys('book_map')}
+							>
+								<MapIcon />
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
+				{/snippet}
+			</ShortcutTooltip>
+			<Sheet.Content side="left" class="overflow-y-auto data-[side=left]:sm:max-w-2xl">
+				<Sheet.Header>
+					<Sheet.Title>{m.book_map()}</Sheet.Title>
+				</Sheet.Header>
+				<div class="px-4 pb-6 text-sm">
+					{#if book}
+						<BookMap
+							{book}
+							{title}
+							times={pageTimes.data ?? new Map()}
+							page={pageShown}
+							share={reading.data?.position?.total_progression ?? 0}
+							annotations={ownInBook.data ?? []}
+							onopen={open}
+							onpage={openPage}
+						/>
+					{/if}
+				</div>
 			</Sheet.Content>
 		</Sheet.Root>
 

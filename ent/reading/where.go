@@ -797,6 +797,29 @@ func HasReadThroughsWith(preds ...predicate.ReadThrough) predicate.Reading {
 	})
 }
 
+// HasPageVisits applies the HasEdge predicate on the "page_visits" edge.
+func HasPageVisits() predicate.Reading {
+	return predicate.Reading(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, PageVisitsTable, PageVisitsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPageVisitsWith applies the HasEdge predicate on the "page_visits" edge with a given conditions (other predicates).
+func HasPageVisitsWith(preds ...predicate.PageVisit) predicate.Reading {
+	return predicate.Reading(func(s *sql.Selector) {
+		step := newPageVisitsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Reading) predicate.Reading {
 	return predicate.Reading(sql.AndPredicates(predicates...))

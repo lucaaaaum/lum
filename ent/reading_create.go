@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lum/ent/document"
+	"lum/ent/pagevisit"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
 	"lum/ent/user"
@@ -229,6 +230,21 @@ func (_c *ReadingCreate) AddReadThroughs(v ...*ReadThrough) *ReadingCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReadThroughIDs(ids...)
+}
+
+// AddPageVisitIDs adds the "page_visits" edge to the PageVisit entity by IDs.
+func (_c *ReadingCreate) AddPageVisitIDs(ids ...uuid.UUID) *ReadingCreate {
+	_c.mutation.AddPageVisitIDs(ids...)
+	return _c
+}
+
+// AddPageVisits adds the "page_visits" edges to the PageVisit entity.
+func (_c *ReadingCreate) AddPageVisits(v ...*PageVisit) *ReadingCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddPageVisitIDs(ids...)
 }
 
 // Mutation returns the ReadingMutation object of the builder.
@@ -469,6 +485,22 @@ func (_c *ReadingCreate) createSpec() (*Reading, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(readthrough.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PageVisitsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   entreading.PageVisitsTable,
+			Columns: []string{entreading.PageVisitsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(pagevisit.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

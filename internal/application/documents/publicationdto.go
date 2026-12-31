@@ -19,6 +19,7 @@ type UnitDto struct {
 	MediaType  string   `json:"media_type" doc:"IANA media type of the unit's content (RFC 6838), such as application/xhtml+xml"`
 	Linear     bool     `json:"linear" doc:"Whether the unit belongs to the main reading flow; false for parts read only when something links to them, such as notes"`
 	Characters int      `json:"characters" doc:"Characters of text the unit holds, for measuring progress through the publication before every unit is loaded"`
+	Pages      int      `json:"pages" doc:"Pages the unit would fill in print: one for a page of a fixed layout, and an estimate from the text, at least one, for a reflowable unit. The book's pages are numbered in reading order from these, so a place in the text falls on the same page on every screen"`
 	Resources  []string `json:"resources" doc:"Identifiers of the resources the unit needs, directly or through its stylesheets"`
 	Width      float64  `json:"width,omitempty" doc:"Width of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit"`
 	Height     float64  `json:"height,omitempty" doc:"Height of a fixed-layout unit's page, in CSS pixels; absent for a reflowable unit"`
@@ -55,6 +56,7 @@ func FromPublication(p *documentsdomain.Publication) *PublicationDto {
 			MediaType:  unit.MediaType,
 			Linear:     unit.Linear,
 			Characters: unit.Characters,
+			Pages:      p.PagesOf(i),
 			Resources:  nonNil(unit.Resources),
 			Width:      unit.Width,
 			Height:     unit.Height,

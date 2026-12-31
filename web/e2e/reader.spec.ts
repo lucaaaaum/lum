@@ -344,6 +344,36 @@ test('lists the bookmarks on their own, and shows none on other pages', async ({
 	await context.dispose();
 });
 
+test('the book map ticks the chapter read, folds its key and opens a chapter', async ({ page }) => {
+	const context = await api();
+	const { documentId } = created();
+	const response = await context.post(`documents/${documentId}/reading/page-visits`, {
+		data: { visits: [{ page: 0, started_at: new Date().toISOString(), seconds: 90 }] }
+	});
+	expect(response.status()).toBe(204);
+	await context.dispose();
+	await openBook(page);
+
+	await page.keyboard.press('l');
+	const map = page.getByRole('dialog', { name: en.book_map });
+	await expect(map).toBeVisible();
+	await expect(map.getByRole('button', { name: en.book_map_show_key })).toHaveAttribute(
+		'aria-expanded',
+		'false'
+	);
+	await expect(map.getByRole('button', { name: 'I. Do título' })).toHaveAccessibleDescription(
+		'Read, 2 minutes'
+	);
+	await expect(map.getByRole('button', { name: 'II. Do livro' })).toHaveAccessibleDescription(
+		en.book_map_section_unread
+	);
+	expect(await axeViolations(page)).toEqual([]);
+
+	await map.getByRole('button', { name: 'II. Do livro' }).click();
+	await expect(map).toHaveCount(0);
+	await expect(page.frameLocator('#book').locator('h1')).toHaveText('II. Do livro');
+});
+
 /** Where the lines of the margin start and how tall the notes are, in the pixels of the book's area. */
 const marginOf = (page: Page) =>
 	page.evaluate(() => ({

@@ -50,6 +50,8 @@ type Tx struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// PageVisit is the client for interacting with the PageVisit builders.
+	PageVisit *PageVisitClient
 	// ReadThrough is the client for interacting with the ReadThrough builders.
 	ReadThrough *ReadThroughClient
 	// ReaderProfile is the client for interacting with the ReaderProfile builders.
@@ -224,6 +226,7 @@ func (tx *Tx) init() {
 	tx.Manifestation = NewManifestationClient(tx.config)
 	tx.ManifestationContribution = NewManifestationContributionClient(tx.config)
 	tx.ManifestationIdentifier = NewManifestationIdentifierClient(tx.config)
+	tx.PageVisit = NewPageVisitClient(tx.config)
 	tx.ReadThrough = NewReadThroughClient(tx.config)
 	tx.ReaderProfile = NewReaderProfileClient(tx.config)
 	tx.Reading = NewReadingClient(tx.config)

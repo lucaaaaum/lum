@@ -50,6 +50,8 @@ const (
 	EdgeDocument = "document"
 	// EdgeReadThroughs holds the string denoting the read_throughs edge name in mutations.
 	EdgeReadThroughs = "read_throughs"
+	// EdgePageVisits holds the string denoting the page_visits edge name in mutations.
+	EdgePageVisits = "page_visits"
 	// Table holds the table name of the reading in the database.
 	Table = "readings"
 	// UserTable is the table that holds the user relation/edge.
@@ -73,6 +75,13 @@ const (
 	ReadThroughsInverseTable = "read_throughs"
 	// ReadThroughsColumn is the table column denoting the read_throughs relation/edge.
 	ReadThroughsColumn = "reading_id"
+	// PageVisitsTable is the table that holds the page_visits relation/edge.
+	PageVisitsTable = "page_visits"
+	// PageVisitsInverseTable is the table name for the PageVisit entity.
+	// It exists in this package in order to avoid circular dependency with the "pagevisit" package.
+	PageVisitsInverseTable = "page_visits"
+	// PageVisitsColumn is the table column denoting the page_visits relation/edge.
+	PageVisitsColumn = "reading_id"
 )
 
 // Columns holds all SQL columns for reading fields.
@@ -248,6 +257,20 @@ func ByReadThroughs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReadThroughsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByPageVisitsCount orders the results by page_visits count.
+func ByPageVisitsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newPageVisitsStep(), opts...)
+	}
+}
+
+// ByPageVisits orders the results by page_visits terms.
+func ByPageVisits(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPageVisitsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -267,5 +290,12 @@ func newReadThroughsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReadThroughsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReadThroughsTable, ReadThroughsColumn),
+	)
+}
+func newPageVisitsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PageVisitsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, PageVisitsTable, PageVisitsColumn),
 	)
 }

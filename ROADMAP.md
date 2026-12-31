@@ -541,24 +541,28 @@ The same object for each action in every theme, which changes only its material 
 
 What the user read of a book and how long it took them, after KOReader's book map and reading statistics: never a goal, and theirs alone (DESIGN.md R1, R7, R71). Builds on what lum already keeps: the table of contents of the publication, the position saved as a Readium Locator, the progress and the dates of each reading (R94).
 
-- [ ] Stretches of a book read: what the reader showed, recorded by unit and place in the text, never by screen page, so the map holds across devices, profiles and text sizes, sent with the position (`PUT /documents/{id}/reading/position`).
+- [x] The time on each page of a book, counted in the book's own pages (1800 characters, each unit starting one, a page of a fixed layout being one), never the screen's, so the map holds across devices, profiles and text sizes (`POST /documents/{id}/reading/page-visits`, `GET /documents/{id}/reading/page-times`).
 - [ ] Reading sessions: when each started and ended and the stretches it covered, leaving out the time away from the book (idle, hidden, asleep).
-- [ ] The longest time counted on one stretch, and the shortest that counts as reading at all, as user settings, as KOReader does per page.
-- [ ] One map per book: a reread adds its stretches to the map of the whole reading, each still knowing its session and its read-through (`ReadThrough`).
-- [ ] Sessions and stretches only ever their user's, even when the reading is public, deleted with the reading, and exported with it.
+- [x] The longest time counted on one page and the shortest that counts as reading at all, KOReader's two minutes and five seconds.
+- [ ] Those two limits as user settings, as KOReader has them.
+- [x] One map per book: a reread adds its pages to the map of the whole reading.
+- [ ] Each page read still knowing its session and its read-through (`ReadThrough`).
+- [x] The time on each page only ever its user's, even when the reading is public, and deleted with the reading.
+- [ ] Sessions and pages read exported with the reading.
 - [ ] Recording sessions turned off, as a user setting on by default, and for everyone by the administrator (R10, R11).
 - [ ] Sessions and stretches read offline in the desktop app kept on the computer and sent once the server is reachable. Needs the offline mode, above in Desktop and mobile apps.
-- [ ] Book map: every section of the table of contents, nested by its levels, along the length of the book, each part showing whether it was read, partly read or not.
-- [ ] How long was spent on each part shown on the map, and what this session read apart from earlier sessions, by shape and not by color alone (R117).
-- [ ] The current position, bookmarks, highlights and notes on the book map, each part opening the reader there.
+- [x] Book map: every section of the table of contents, nested by its levels, along the length of the book, each part showing whether it was read, partly read or not.
+- [x] How long was spent on each part shown on the map, and what was read today apart from before, by shape and not by color alone (R117).
+- [x] The current position, bookmarks, highlights and notes on the book map, each part opening the reader there.
 - [ ] Parts outside the book's main flow shown apart on the map.
 - [ ] Book map of a book without a table of contents, by its units, and of a PDF by its pages and outline.
-- [ ] Book map opened from the reader, from the edges of the leaves at its sides (R70), and from the book's own screen.
-- [ ] The book map as the book's table of contents annotated in pencil: a tick beside each section read and half a circle beside one partly read, the time spent written beside its page, the same in every theme, which changes only its material (R113, R114, R123).
-- [ ] Under each section a strip of its pages drawn in pencil, after KOReader's book map: a bar for each page read, taller the longer it took, hatched when read before and filled when read today, with the section's bookmarks, highlights and notes below it and a mark on the current page (R117).
-- [ ] Long books kept short: each slot of a strip holds several pages once a book passes a size, the parts not being read folded to one line and their strip, opened with a click, and the chapters of the open part with their strip on their own line.
-- [ ] The book map's key fixed at the top, under the title and how much was read, folded by default to a button that opens it, and each mark explained when pointed at or focused.
-- [ ] Book map heard and used from the keyboard as a list of sections, each saying whether it was read and for how long (R115).
+- [x] Book map opened from the reader, its button and the L key.
+- [ ] Book map opened from the edges of the leaves at the reader's sides (R70), and from the book's own screen.
+- [x] The book map as the book's table of contents annotated in pencil: a tick beside each section read and half a circle beside one partly read, the time spent written beside its page, the same in every theme, which changes only its material (R113, R114, R123).
+- [x] Under each section a strip of its pages drawn in pencil, after KOReader's book map: a bar for each page read, taller the longer it took, hatched when read before and filled when read today, with the section's bookmarks, highlights and notes below it and a mark on the current page (R117).
+- [x] Long books kept short: each slot of a strip holds several pages once a book passes a size, the parts not being read folded to one line and their strip, opened with a click, and the chapters of the open part with their strip on their own line.
+- [x] The book map's key fixed at the top, under the title and how much was read, folded by default to a button that opens it, and each mark explained when pointed at or focused.
+- [x] Book map heard and used from the keyboard as a list of sections, each saying whether it was read and for how long (R115).
 - [ ] Statistics of a book: time read, days and sessions, the reader's own speed, and the time left in the chapter and the book from it, also offered to the footer (R70).
 - [ ] Statistics of the library: time read per day, week, month and year and books finished, on a calendar of the days read that shares the date stamp's days (R94).
 - [ ] A day's timeline: which books were read and when.

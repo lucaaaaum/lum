@@ -94,6 +94,8 @@ func (Reading) Edges() []ent.Edge {
 			Immutable(),
 		edge.To("read_throughs", ReadThrough.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("page_visits", PageVisit.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

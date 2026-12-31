@@ -30,6 +30,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/pagevisit"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -93,6 +94,8 @@ type Client struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// PageVisit is the client for interacting with the PageVisit builders.
+	PageVisit *PageVisitClient
 	// ReadThrough is the client for interacting with the ReadThrough builders.
 	ReadThrough *ReadThroughClient
 	// ReaderProfile is the client for interacting with the ReaderProfile builders.
@@ -147,6 +150,7 @@ func (c *Client) init() {
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
+	c.PageVisit = NewPageVisitClient(c.config)
 	c.ReadThrough = NewReadThroughClient(c.config)
 	c.ReaderProfile = NewReaderProfileClient(c.config)
 	c.Reading = NewReadingClient(c.config)
@@ -270,6 +274,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		PageVisit:                 NewPageVisitClient(cfg),
 		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
@@ -320,6 +325,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		PageVisit:                 NewPageVisitClient(cfg),
 		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
@@ -365,9 +371,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.PageVisit,
+		c.ReadThrough, c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf,
+		c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
 		c.WorkContribution,
 	} {
 		n.Use(hooks...)
@@ -382,9 +388,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.PageVisit,
+		c.ReadThrough, c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf,
+		c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
 		c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
@@ -432,6 +438,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ManifestationContribution.mutate(ctx, m)
 	case *ManifestationIdentifierMutation:
 		return c.ManifestationIdentifier.mutate(ctx, m)
+	case *PageVisitMutation:
+		return c.PageVisit.mutate(ctx, m)
 	case *ReadThroughMutation:
 		return c.ReadThrough.mutate(ctx, m)
 	case *ReaderProfileMutation:
@@ -3956,6 +3964,155 @@ func (c *ManifestationIdentifierClient) mutate(ctx context.Context, m *Manifesta
 	}
 }
 
+// PageVisitClient is a client for the PageVisit schema.
+type PageVisitClient struct {
+	config
+}
+
+// NewPageVisitClient returns a client for the PageVisit from the given config.
+func NewPageVisitClient(c config) *PageVisitClient {
+	return &PageVisitClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `pagevisit.Hooks(f(g(h())))`.
+func (c *PageVisitClient) Use(hooks ...Hook) {
+	c.hooks.PageVisit = append(c.hooks.PageVisit, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `pagevisit.Intercept(f(g(h())))`.
+func (c *PageVisitClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PageVisit = append(c.inters.PageVisit, interceptors...)
+}
+
+// Create returns a builder for creating a PageVisit entity.
+func (c *PageVisitClient) Create() *PageVisitCreate {
+	mutation := newPageVisitMutation(c.config, OpCreate)
+	return &PageVisitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PageVisit entities.
+func (c *PageVisitClient) CreateBulk(builders ...*PageVisitCreate) *PageVisitCreateBulk {
+	return &PageVisitCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PageVisitClient) MapCreateBulk(slice any, setFunc func(*PageVisitCreate, int)) *PageVisitCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PageVisitCreateBulk{err: fmt.Errorf("calling to PageVisitClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PageVisitCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PageVisitCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PageVisit.
+func (c *PageVisitClient) Update() *PageVisitUpdate {
+	mutation := newPageVisitMutation(c.config, OpUpdate)
+	return &PageVisitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PageVisitClient) UpdateOne(_m *PageVisit) *PageVisitUpdateOne {
+	mutation := newPageVisitMutation(c.config, OpUpdateOne, withPageVisit(_m))
+	return &PageVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PageVisitClient) UpdateOneID(id uuid.UUID) *PageVisitUpdateOne {
+	mutation := newPageVisitMutation(c.config, OpUpdateOne, withPageVisitID(id))
+	return &PageVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PageVisit.
+func (c *PageVisitClient) Delete() *PageVisitDelete {
+	mutation := newPageVisitMutation(c.config, OpDelete)
+	return &PageVisitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PageVisitClient) DeleteOne(_m *PageVisit) *PageVisitDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PageVisitClient) DeleteOneID(id uuid.UUID) *PageVisitDeleteOne {
+	builder := c.Delete().Where(pagevisit.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PageVisitDeleteOne{builder}
+}
+
+// Query returns a query builder for PageVisit.
+func (c *PageVisitClient) Query() *PageVisitQuery {
+	return &PageVisitQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePageVisit},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PageVisit entity by its id.
+func (c *PageVisitClient) Get(ctx context.Context, id uuid.UUID) (*PageVisit, error) {
+	return c.Query().Where(pagevisit.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PageVisitClient) GetX(ctx context.Context, id uuid.UUID) *PageVisit {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReading queries the reading edge of a PageVisit.
+func (c *PageVisitClient) QueryReading(_m *PageVisit) *ReadingQuery {
+	query := (&ReadingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(pagevisit.Table, pagevisit.FieldID, id),
+			sqlgraph.To(entreading.Table, entreading.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, pagevisit.ReadingTable, pagevisit.ReadingColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *PageVisitClient) Hooks() []Hook {
+	return c.hooks.PageVisit
+}
+
+// Interceptors returns the client interceptors.
+func (c *PageVisitClient) Interceptors() []Interceptor {
+	return c.inters.PageVisit
+}
+
+func (c *PageVisitClient) mutate(ctx context.Context, m *PageVisitMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PageVisitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PageVisitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PageVisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PageVisitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PageVisit mutation op: %q", m.Op())
+	}
+}
+
 // ReadThroughClient is a client for the ReadThrough schema.
 type ReadThroughClient struct {
 	config
@@ -4403,6 +4560,22 @@ func (c *ReadingClient) QueryReadThroughs(_m *Reading) *ReadThroughQuery {
 			sqlgraph.From(entreading.Table, entreading.FieldID, id),
 			sqlgraph.To(readthrough.Table, readthrough.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, entreading.ReadThroughsTable, entreading.ReadThroughsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPageVisits queries the page_visits edge of a Reading.
+func (c *ReadingClient) QueryPageVisits(_m *Reading) *PageVisitQuery {
+	query := (&PageVisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(entreading.Table, entreading.FieldID, id),
+			sqlgraph.To(pagevisit.Table, pagevisit.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, entreading.PageVisitsTable, entreading.PageVisitsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6010,8 +6183,8 @@ type (
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		PageVisit, ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf,
+		ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Hook
 	}
 	inters struct {
@@ -6019,8 +6192,8 @@ type (
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		PageVisit, ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf,
+		ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Interceptor
 	}
 )

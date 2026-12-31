@@ -353,6 +353,19 @@ export const annotationsSummaryQuery = (documentId: string) => ({
 
 const mostPerRequest = 100;
 
+async function everyAnnotation(documentId: string, filters: AnnotationFilters) {
+	const found = await annotationsPage(documentId, filters, mostPerRequest, 0);
+	const items = [...(found.items ?? [])];
+	while (items.length < found.total_count) {
+		const next = await annotationsPage(documentId, filters, mostPerRequest, items.length);
+		if (!next.items?.length) {
+			break;
+		}
+		items.push(...next.items);
+	}
+	return items;
+}
+
 /**
  * All of the user's own annotations in the units the reader shows, which only
  * grow with what one person writes in a chapter or a few pages.
@@ -360,19 +373,17 @@ const mostPerRequest = 100;
 export const ownAnnotationsInQuery = (documentId: string, unitIds: string[]) => ({
 	queryKey: [...annotationsKey(documentId), 'own-in', unitIds],
 	enabled: unitIds.length > 0,
-	queryFn: async () => {
-		const filters: AnnotationFilters = { owner: 'me', unit_id: unitIds };
-		const found = await annotationsPage(documentId, filters, mostPerRequest, 0);
-		const items = [...(found.items ?? [])];
-		while (items.length < found.total_count) {
-			const next = await annotationsPage(documentId, filters, mostPerRequest, items.length);
-			if (!next.items?.length) {
-				break;
-			}
-			items.push(...next.items);
-		}
-		return items;
-	}
+	queryFn: () => everyAnnotation(documentId, { owner: 'me', unit_id: unitIds })
+});
+
+/**
+ * All of the user's own annotations in the book, for the book map, which
+ * marks each of them under its page.
+ */
+export const ownAnnotationsQuery = (documentId: string, enabled: boolean) => ({
+	queryKey: [...annotationsKey(documentId), 'own'],
+	enabled,
+	queryFn: () => everyAnnotation(documentId, { owner: 'me' })
 });
 
 /**

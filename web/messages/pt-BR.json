@@ -158,6 +158,55 @@
 	"read_book": "Ler {title}",
 	"reader_back": "Voltar ao documento",
 	"reader_close": "Fechar o livro",
+	"book_map": "Mapa do livro",
+	"book_map_read_share": "lido {share}%",
+	"book_map_total_time": "{time} no total",
+	"book_map_show_key": "Mostrar a legenda",
+	"book_map_hide_key": "Recolher a legenda",
+	"book_map_read": "lido",
+	"book_map_partial": "lido em parte",
+	"book_map_before": "lido antes",
+	"book_map_today": "lido hoje",
+	"book_map_here": "você está aqui",
+	"book_map_where": "onde você está",
+	"book_map_taller": "Barra mais alta, mais tempo.",
+	"book_map_slot_pages": [
+		{
+			"declarations": ["input pages", "local pagesPlural = pages: plural"],
+			"selectors": ["pagesPlural"],
+			"match": {
+				"pagesPlural=one": "Cada casinha da faixa é uma página.",
+				"pagesPlural=other": "Neste livro, cada casinha da faixa vale {pages} páginas."
+			}
+		}
+	],
+	"book_map_sections": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": { "countPlural=one": "{count} capítulo", "countPlural=other": "{count} capítulos" }
+		}
+	],
+	"book_map_open": "Abrir {title}",
+	"book_map_fold": "Recolher {title}",
+	"book_map_page": "página {page}",
+	"book_map_minutes": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "{minutes} minuto",
+				"minutesPlural=other": "{minutes} minutos"
+			}
+		}
+	],
+	"book_map_section_read": "Lido, {time}",
+	"book_map_section_partial": "Lido em parte, {time}",
+	"book_map_section_unread": "Não lido",
+	"book_map_slot_tip": "Página {page}, {time}",
+	"book_map_slot_tip_today": "Página {page}, {time}, lido hoje",
+	"book_map_slot_unread": "Página {page}, não lida",
+	"book_map_no_contents": "Este livro não tem sumário, então o mapa é uma faixa só com as páginas dele.",
 	"reader_contents": "Sumário",
 	"reader_contents_empty": "Este livro não tem sumário.",
 	"reader_settings": "Configurações de leitura",

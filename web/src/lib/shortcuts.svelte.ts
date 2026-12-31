@@ -20,6 +20,7 @@ export const actions = {
 	next_chapter: { keys: ']', where: 'reader', label: () => m.shortcut_next_chapter() },
 	previous_chapter: { keys: '[', where: 'reader', label: () => m.shortcut_previous_chapter() },
 	contents: { keys: 't', where: 'reader', label: () => m.reader_contents() },
+	book_map: { keys: 'l', where: 'reader', label: () => m.book_map() },
 	annotations: { keys: 'a', where: 'reader', label: () => m.annotations() },
 	bookmark: { keys: 'b', where: 'reader', label: () => m.shortcut_bookmark() },
 	bookmarks: { keys: 'm', where: 'reader', label: () => m.bookmarks() },

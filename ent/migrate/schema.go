@@ -776,6 +776,37 @@ var (
 			},
 		},
 	}
+	// PageVisitsColumns holds the columns for the "page_visits" table.
+	PageVisitsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "page", Type: field.TypeInt},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "seconds", Type: field.TypeInt},
+		{Name: "reading_id", Type: field.TypeUUID},
+	}
+	// PageVisitsTable holds the schema information for the "page_visits" table.
+	PageVisitsTable = &schema.Table{
+		Name:       "page_visits",
+		Columns:    PageVisitsColumns,
+		PrimaryKey: []*schema.Column{PageVisitsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "page_visits_readings_page_visits",
+				Columns:    []*schema.Column{PageVisitsColumns[6]},
+				RefColumns: []*schema.Column{ReadingsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "pagevisit_reading_id_page",
+				Unique:  false,
+				Columns: []*schema.Column{PageVisitsColumns[6], PageVisitsColumns[3]},
+			},
+		},
+	}
 	// ReadThroughsColumns holds the columns for the "read_throughs" table.
 	ReadThroughsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1326,6 +1357,7 @@ var (
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
+		PageVisitsTable,
 		ReadThroughsTable,
 		ReaderProfilesTable,
 		ReadingsTable,
@@ -1392,6 +1424,7 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	PageVisitsTable.ForeignKeys[0].RefTable = ReadingsTable
 	ReadThroughsTable.ForeignKeys[0].RefTable = ReadingsTable
 	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
 	ReadingsTable.ForeignKeys[0].RefTable = DocumentsTable

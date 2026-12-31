@@ -136,7 +136,13 @@ test.describe('reader', () => {
 		}
 	}
 
-	for (const panel of ['annotations', 'your_reading', 'reader_contents', 'reader_settings']) {
+	for (const panel of [
+		'annotations',
+		'your_reading',
+		'reader_contents',
+		'book_map',
+		'reader_settings'
+	]) {
 		test(`the ${panel} panel meets WCAG 2.2 AA @axe`, async ({ page }) => {
 			await open(page, screens.reader);
 			await page.getByRole('banner').getByRole('button', { name: en[panel], exact: true }).click();
