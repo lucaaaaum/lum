@@ -15,6 +15,7 @@
 		serverQuery
 	} from '#lib/api/queries.js';
 	import type { components } from '#lib/api/schema.js';
+	import PersonalTokens from '#lib/components/personal-tokens.svelte';
 	import SaveBar from '#lib/components/save-bar.svelte';
 	import SelectField from '#lib/components/select-field.svelte';
 	import PagesField from '#lib/components/pages-field.svelte';
@@ -344,6 +345,11 @@
 	<ShortcutSettings />
 
 	<ProfileList />
+
+	{#if server.data && !server.data.local}
+		<PersonalTokens />
+	{/if}
+
 	{#if draft}
 		<SaveBar
 			form="settings-form"

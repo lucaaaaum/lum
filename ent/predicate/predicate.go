@@ -63,6 +63,9 @@ type ManifestationContribution func(*sql.Selector)
 // ManifestationIdentifier is the predicate function for manifestationidentifier builders.
 type ManifestationIdentifier func(*sql.Selector)
 
+// PersonalToken is the predicate function for personaltoken builders.
+type PersonalToken func(*sql.Selector)
+
 // ReadThrough is the predicate function for readthrough builders.
 type ReadThrough func(*sql.Selector)
 

@@ -25,6 +25,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/personaltoken"
 	"lum/ent/readerprofile"
 	"lum/ent/readthrough"
 	"reflect"
@@ -123,6 +124,7 @@ func checkColumn(t, c string) error {
 			manifestation.Table:             manifestation.ValidColumn,
 			manifestationcontribution.Table: manifestationcontribution.ValidColumn,
 			manifestationidentifier.Table:   manifestationidentifier.ValidColumn,
+			personaltoken.Table:             personaltoken.ValidColumn,
 			readthrough.Table:               readthrough.ValidColumn,
 			readerprofile.Table:             readerprofile.ValidColumn,
 			entreading.Table:                entreading.ValidColumn,

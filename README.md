@@ -113,6 +113,14 @@ Logging in returns a JWT. Passwords are hashed with Argon2id, and usernames are 
 
 See [ROADMAP.md](ROADMAP.md) for what comes next.
 
+### With an AI assistant
+
+An assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io) can search your library, read your books and organize your shelves. In lum's settings, under "AI assistants", create a token and run the command it shows, which for Claude Code is:
+
+```bash
+claude mcp add --scope user --transport http lum http://localhost:8080/mcp --header "Authorization: Bearer <token>"
+```
+
 ## Contributing
 
 We use nix flakes to provide dependencies across developers. The dev shell brings Go, gopls, the Go tools, ent and Node.js.

@@ -770,5 +770,17 @@
 	"color_code": "Code of the color: {color}",
 	"reader_palette_use": "Use these colors",
 	"new_documents_downloadable": "Allow downloads of the documents you add",
-	"new_documents_others_may_identify": "Let others identify the documents you add"
+	"new_documents_others_may_identify": "Let others identify the documents you add",
+	"copy_named": "Copy: {name}",
+	"personal_tokens": "AI assistants",
+	"personal_tokens_description": "Connect an assistant such as Claude Code to your library on {instance}. It can search, read books and annotations, organize your shelves, highlight, and change your readings. It cannot delete books or change settings. What it reads goes to the company that runs it.",
+	"personal_token_new": "Connect an assistant",
+	"personal_token_label_hint": "To recognize it by in this list.",
+	"personal_token_expires_hint": "Optional. The assistant loses access when this day ends.",
+	"personal_token_create": "Create token",
+	"personal_token_created": "Copy it now: the token is shown only once. Whoever has it can use your library as the assistant does.",
+	"personal_token_command": "Command for Claude Code",
+	"personal_token_secret": "Token, for another assistant",
+	"personal_token_used_on": "Last used {date}",
+	"personal_token_never_used": "Never used"
 }

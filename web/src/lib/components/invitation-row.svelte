@@ -5,6 +5,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { lastDayOf } from '#lib/days.js';
 	import { formatDate } from '#lib/documents.js';
 	import { type Invitation, revoke, statusLabel } from '#lib/invitations.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -32,11 +33,6 @@
 				: null
 		].filter((detail) => detail !== null)
 	);
-
-	// A link created to last through a day expires as the next one starts.
-	function lastDayOf(expiresAt: string): string {
-		return new Date(new Date(expiresAt).getTime() - 1).toISOString();
-	}
 </script>
 
 <li class="grid gap-2 py-3">

@@ -236,6 +236,18 @@ func (f ManifestationIdentifierFunc) Mutate(ctx context.Context, m ent.Mutation)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ManifestationIdentifierMutation", m)
 }
 
+// The PersonalTokenFunc type is an adapter to allow the use of ordinary
+// function as PersonalToken mutator.
+type PersonalTokenFunc func(context.Context, *ent.PersonalTokenMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PersonalTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PersonalTokenMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PersonalTokenMutation", m)
+}
+
 // The ReadThroughFunc type is an adapter to allow the use of ordinary
 // function as ReadThrough mutator.
 type ReadThroughFunc func(context.Context, *ent.ReadThroughMutation) (ent.Value, error)

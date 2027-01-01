@@ -776,6 +776,38 @@ var (
 			},
 		},
 	}
+	// PersonalTokensColumns holds the columns for the "personal_tokens" table.
+	PersonalTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "label", Type: field.TypeString, Size: 100},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// PersonalTokensTable holds the schema information for the "personal_tokens" table.
+	PersonalTokensTable = &schema.Table{
+		Name:       "personal_tokens",
+		Columns:    PersonalTokensColumns,
+		PrimaryKey: []*schema.Column{PersonalTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "personal_tokens_users_personal_tokens",
+				Columns:    []*schema.Column{PersonalTokensColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "personaltoken_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{PersonalTokensColumns[7]},
+			},
+		},
+	}
 	// ReadThroughsColumns holds the columns for the "read_throughs" table.
 	ReadThroughsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1326,6 +1358,7 @@ var (
 		ManifestationsTable,
 		ManifestationContributionsTable,
 		ManifestationIdentifiersTable,
+		PersonalTokensTable,
 		ReadThroughsTable,
 		ReaderProfilesTable,
 		ReadingsTable,
@@ -1392,6 +1425,7 @@ func init() {
 	ManifestationContributionsTable.ForeignKeys[0].RefTable = AgentsTable
 	ManifestationContributionsTable.ForeignKeys[1].RefTable = ManifestationsTable
 	ManifestationIdentifiersTable.ForeignKeys[0].RefTable = ManifestationsTable
+	PersonalTokensTable.ForeignKeys[0].RefTable = UsersTable
 	ReadThroughsTable.ForeignKeys[0].RefTable = ReadingsTable
 	ReaderProfilesTable.ForeignKeys[0].RefTable = UsersTable
 	ReadingsTable.ForeignKeys[0].RefTable = DocumentsTable

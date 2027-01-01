@@ -440,10 +440,16 @@ The same object for each action in every theme, which changes only its material 
 
 ### MCP
 
-- [ ] MCP server with every capability of the API, acting with the permissions of the user it authenticates as.
-- [ ] Tokens with narrower permissions than their user's (read-only, no administration), for the MCP and other integrations.
+- [x] MCP server at `/mcp`, over streamable HTTP in the lum binary, acting with the permissions of the user it authenticates as: search and read books, shelves, annotations and readings.
+- [ ] The rest of the API in the MCP server: deleting, uploading, annotation collections, the catalog, accounts and settings.
+- [x] Personal tokens, created and revoked in the settings, that open the MCP server and nothing else.
+- [ ] Tokens with narrower or wider permissions (read-only, administration), for the MCP and other integrations.
 - [ ] Instance setting to turn the MCP server off (on by default).
-- [ ] Decide: MCP transport (streamable HTTP in the lum binary, stdio) and authentication (OAuth 2.1 as the MCP specification asks, or personal tokens).
+- [x] Decide: MCP transport (streamable HTTP in the lum binary) and authentication (personal tokens first, OAuth 2.1 later).
+- [ ] OAuth 2.1 on the MCP server, as the MCP specification asks, for assistants that take no token by hand.
+- [ ] Text of PDFs for the MCP server.
+- [ ] The user's annotations across every book in the MCP server.
+- [ ] MCP server of the desktop app, whose address changes each time it opens.
 
 ### Integrations
 

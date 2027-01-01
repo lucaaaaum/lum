@@ -30,6 +30,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/personaltoken"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -93,6 +94,8 @@ type Client struct {
 	ManifestationContribution *ManifestationContributionClient
 	// ManifestationIdentifier is the client for interacting with the ManifestationIdentifier builders.
 	ManifestationIdentifier *ManifestationIdentifierClient
+	// PersonalToken is the client for interacting with the PersonalToken builders.
+	PersonalToken *PersonalTokenClient
 	// ReadThrough is the client for interacting with the ReadThrough builders.
 	ReadThrough *ReadThroughClient
 	// ReaderProfile is the client for interacting with the ReaderProfile builders.
@@ -147,6 +150,7 @@ func (c *Client) init() {
 	c.Manifestation = NewManifestationClient(c.config)
 	c.ManifestationContribution = NewManifestationContributionClient(c.config)
 	c.ManifestationIdentifier = NewManifestationIdentifierClient(c.config)
+	c.PersonalToken = NewPersonalTokenClient(c.config)
 	c.ReadThrough = NewReadThroughClient(c.config)
 	c.ReaderProfile = NewReaderProfileClient(c.config)
 	c.Reading = NewReadingClient(c.config)
@@ -270,6 +274,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		PersonalToken:             NewPersonalTokenClient(cfg),
 		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
@@ -320,6 +325,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Manifestation:             NewManifestationClient(cfg),
 		ManifestationContribution: NewManifestationContributionClient(cfg),
 		ManifestationIdentifier:   NewManifestationIdentifierClient(cfg),
+		PersonalToken:             NewPersonalTokenClient(cfg),
 		ReadThrough:               NewReadThroughClient(cfg),
 		ReaderProfile:             NewReaderProfileClient(cfg),
 		Reading:                   NewReadingClient(cfg),
@@ -365,9 +371,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.PersonalToken,
+		c.ReadThrough, c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf,
+		c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
 		c.WorkContribution,
 	} {
 		n.Use(hooks...)
@@ -382,9 +388,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AgentProfileText, c.AgentRelation, c.Annotation, c.AnnotationCollection,
 		c.CollectionEntry, c.Country, c.Document, c.Expression,
 		c.ExpressionContribution, c.File, c.Invitation, c.Manifestation,
-		c.ManifestationContribution, c.ManifestationIdentifier, c.ReadThrough,
-		c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf, c.ShelfEntry,
-		c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
+		c.ManifestationContribution, c.ManifestationIdentifier, c.PersonalToken,
+		c.ReadThrough, c.ReaderProfile, c.Reading, c.RemovedDocument, c.Shelf,
+		c.ShelfEntry, c.SystemSettings, c.User, c.UserPassword, c.UserSettings, c.Work,
 		c.WorkContribution,
 	} {
 		n.Intercept(interceptors...)
@@ -432,6 +438,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ManifestationContribution.mutate(ctx, m)
 	case *ManifestationIdentifierMutation:
 		return c.ManifestationIdentifier.mutate(ctx, m)
+	case *PersonalTokenMutation:
+		return c.PersonalToken.mutate(ctx, m)
 	case *ReadThroughMutation:
 		return c.ReadThrough.mutate(ctx, m)
 	case *ReaderProfileMutation:
@@ -3956,6 +3964,155 @@ func (c *ManifestationIdentifierClient) mutate(ctx context.Context, m *Manifesta
 	}
 }
 
+// PersonalTokenClient is a client for the PersonalToken schema.
+type PersonalTokenClient struct {
+	config
+}
+
+// NewPersonalTokenClient returns a client for the PersonalToken from the given config.
+func NewPersonalTokenClient(c config) *PersonalTokenClient {
+	return &PersonalTokenClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `personaltoken.Hooks(f(g(h())))`.
+func (c *PersonalTokenClient) Use(hooks ...Hook) {
+	c.hooks.PersonalToken = append(c.hooks.PersonalToken, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `personaltoken.Intercept(f(g(h())))`.
+func (c *PersonalTokenClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PersonalToken = append(c.inters.PersonalToken, interceptors...)
+}
+
+// Create returns a builder for creating a PersonalToken entity.
+func (c *PersonalTokenClient) Create() *PersonalTokenCreate {
+	mutation := newPersonalTokenMutation(c.config, OpCreate)
+	return &PersonalTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PersonalToken entities.
+func (c *PersonalTokenClient) CreateBulk(builders ...*PersonalTokenCreate) *PersonalTokenCreateBulk {
+	return &PersonalTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PersonalTokenClient) MapCreateBulk(slice any, setFunc func(*PersonalTokenCreate, int)) *PersonalTokenCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PersonalTokenCreateBulk{err: fmt.Errorf("calling to PersonalTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PersonalTokenCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PersonalTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PersonalToken.
+func (c *PersonalTokenClient) Update() *PersonalTokenUpdate {
+	mutation := newPersonalTokenMutation(c.config, OpUpdate)
+	return &PersonalTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PersonalTokenClient) UpdateOne(_m *PersonalToken) *PersonalTokenUpdateOne {
+	mutation := newPersonalTokenMutation(c.config, OpUpdateOne, withPersonalToken(_m))
+	return &PersonalTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PersonalTokenClient) UpdateOneID(id uuid.UUID) *PersonalTokenUpdateOne {
+	mutation := newPersonalTokenMutation(c.config, OpUpdateOne, withPersonalTokenID(id))
+	return &PersonalTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PersonalToken.
+func (c *PersonalTokenClient) Delete() *PersonalTokenDelete {
+	mutation := newPersonalTokenMutation(c.config, OpDelete)
+	return &PersonalTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PersonalTokenClient) DeleteOne(_m *PersonalToken) *PersonalTokenDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PersonalTokenClient) DeleteOneID(id uuid.UUID) *PersonalTokenDeleteOne {
+	builder := c.Delete().Where(personaltoken.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PersonalTokenDeleteOne{builder}
+}
+
+// Query returns a query builder for PersonalToken.
+func (c *PersonalTokenClient) Query() *PersonalTokenQuery {
+	return &PersonalTokenQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePersonalToken},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PersonalToken entity by its id.
+func (c *PersonalTokenClient) Get(ctx context.Context, id uuid.UUID) (*PersonalToken, error) {
+	return c.Query().Where(personaltoken.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PersonalTokenClient) GetX(ctx context.Context, id uuid.UUID) *PersonalToken {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a PersonalToken.
+func (c *PersonalTokenClient) QueryUser(_m *PersonalToken) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(personaltoken.Table, personaltoken.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, personaltoken.UserTable, personaltoken.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *PersonalTokenClient) Hooks() []Hook {
+	return c.hooks.PersonalToken
+}
+
+// Interceptors returns the client interceptors.
+func (c *PersonalTokenClient) Interceptors() []Interceptor {
+	return c.inters.PersonalToken
+}
+
+func (c *PersonalTokenClient) mutate(ctx context.Context, m *PersonalTokenMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PersonalTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PersonalTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PersonalTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PersonalTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PersonalToken mutation op: %q", m.Op())
+	}
+}
+
 // ReadThroughClient is a client for the ReadThrough schema.
 type ReadThroughClient struct {
 	config
@@ -5316,6 +5473,22 @@ func (c *UserClient) QueryInvitations(_m *User) *InvitationQuery {
 	return query
 }
 
+// QueryPersonalTokens queries the personal_tokens edge of a User.
+func (c *UserClient) QueryPersonalTokens(_m *User) *PersonalTokenQuery {
+	query := (&PersonalTokenClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(personaltoken.Table, personaltoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.PersonalTokensTable, user.PersonalTokensColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryInvitation queries the invitation edge of a User.
 func (c *UserClient) QueryInvitation(_m *User) *InvitationQuery {
 	query := (&InvitationClient{config: c.config}).Query()
@@ -6010,8 +6183,8 @@ type (
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		PersonalToken, ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf,
+		ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Hook
 	}
 	inters struct {
@@ -6019,8 +6192,8 @@ type (
 		AgentProfileText, AgentRelation, Annotation, AnnotationCollection,
 		CollectionEntry, Country, Document, Expression, ExpressionContribution, File,
 		Invitation, Manifestation, ManifestationContribution, ManifestationIdentifier,
-		ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf, ShelfEntry,
-		SystemSettings, User, UserPassword, UserSettings, Work,
+		PersonalToken, ReadThrough, ReaderProfile, Reading, RemovedDocument, Shelf,
+		ShelfEntry, SystemSettings, User, UserPassword, UserSettings, Work,
 		WorkContribution []ent.Interceptor
 	}
 )

@@ -470,3 +470,19 @@ export const validInvitationsQuery = (page: number) => ({
 			})
 		)
 });
+
+/** How many personal tokens a page of their list shows. */
+export const personalTokensPerPage = 20;
+
+/** One page of the user's personal tokens, newest first. */
+export const personalTokensQuery = (page: number) => ({
+	queryKey: ['personal-tokens', page],
+	queryFn: () =>
+		bodyOf(
+			api.GET('/users/me/personal-tokens', {
+				params: {
+					query: { limit: personalTokensPerPage, offset: page * personalTokensPerPage }
+				}
+			})
+		)
+});
