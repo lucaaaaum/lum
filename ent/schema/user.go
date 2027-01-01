@@ -81,6 +81,8 @@ func (User) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("invitations", Invitation.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("personal_tokens", PersonalToken.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.From("invitation", Invitation.Type).
 			Ref("users").
 			Field("invitation_id").

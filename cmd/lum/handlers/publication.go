@@ -142,6 +142,14 @@ type publicationRead func(format documents.PublicationFormat, file documents.Sto
 // still reaches the server, which checks that the user may still see the
 // document.
 func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uuid.UUID, notFound string, read publicationRead) (*ContentResponse, error) {
+	content, err := h.contentOf(ctx, documentId, notFound, read)
+	if err != nil {
+		return nil, err
+	}
+	return &ContentResponse{Body: func(ctx huma.Context) { sendContent(ctx, content) }}, nil
+}
+
+func (h *DocumentsHandler) contentOf(ctx context.Context, documentId uuid.UUID, notFound string, read publicationRead) (*documents.Content, error) {
 	var content *documents.Content
 	format, file, err := h.readableFile(ctx, documentId)
 	if err != nil {
@@ -155,10 +163,7 @@ func (h *DocumentsHandler) publicationContent(ctx context.Context, documentId uu
 	if errors.Is(err, documents.ErrNotInPublication) {
 		return nil, huma.Error404NotFound(notFound)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return &ContentResponse{Body: func(ctx huma.Context) { sendContent(ctx, content) }}, nil
+	return content, err
 }
 
 func sendContent(ctx huma.Context, content *documents.Content) {

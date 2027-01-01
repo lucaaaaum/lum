@@ -10,6 +10,7 @@ import (
 	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/invitation"
+	"lum/ent/personaltoken"
 	"lum/ent/predicate"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
@@ -42,6 +43,7 @@ type UserQuery struct {
 	withAnnotationCollections *AnnotationCollectionQuery
 	withShelves               *ShelfQuery
 	withInvitations           *InvitationQuery
+	withPersonalTokens        *PersonalTokenQuery
 	withInvitation            *InvitationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -277,6 +279,28 @@ func (_q *UserQuery) QueryInvitations() *InvitationQuery {
 	return query
 }
 
+// QueryPersonalTokens chains the current query on the "personal_tokens" edge.
+func (_q *UserQuery) QueryPersonalTokens() *PersonalTokenQuery {
+	query := (&PersonalTokenClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(personaltoken.Table, personaltoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.PersonalTokensTable, user.PersonalTokensColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryInvitation chains the current query on the "invitation" edge.
 func (_q *UserQuery) QueryInvitation() *InvitationQuery {
 	query := (&InvitationClient{config: _q.config}).Query()
@@ -500,6 +524,7 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withAnnotationCollections: _q.withAnnotationCollections.Clone(),
 		withShelves:               _q.withShelves.Clone(),
 		withInvitations:           _q.withInvitations.Clone(),
+		withPersonalTokens:        _q.withPersonalTokens.Clone(),
 		withInvitation:            _q.withInvitation.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -606,6 +631,17 @@ func (_q *UserQuery) WithInvitations(opts ...func(*InvitationQuery)) *UserQuery 
 	return _q
 }
 
+// WithPersonalTokens tells the query-builder to eager-load the nodes that are connected to
+// the "personal_tokens" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithPersonalTokens(opts ...func(*PersonalTokenQuery)) *UserQuery {
+	query := (&PersonalTokenClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPersonalTokens = query
+	return _q
+}
+
 // WithInvitation tells the query-builder to eager-load the nodes that are connected to
 // the "invitation" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *UserQuery) WithInvitation(opts ...func(*InvitationQuery)) *UserQuery {
@@ -695,7 +731,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [10]bool{
+		loadedTypes = [11]bool{
 			_q.withDocuments != nil,
 			_q.withPassword != nil,
 			_q.withSettings != nil,
@@ -705,6 +741,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			_q.withAnnotationCollections != nil,
 			_q.withShelves != nil,
 			_q.withInvitations != nil,
+			_q.withPersonalTokens != nil,
 			_q.withInvitation != nil,
 		}
 	)
@@ -786,6 +823,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadInvitations(ctx, query, nodes,
 			func(n *User) { n.Edges.Invitations = []*Invitation{} },
 			func(n *User, e *Invitation) { n.Edges.Invitations = append(n.Edges.Invitations, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPersonalTokens; query != nil {
+		if err := _q.loadPersonalTokens(ctx, query, nodes,
+			func(n *User) { n.Edges.PersonalTokens = []*PersonalToken{} },
+			func(n *User, e *PersonalToken) { n.Edges.PersonalTokens = append(n.Edges.PersonalTokens, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1063,6 +1107,36 @@ func (_q *UserQuery) loadInvitations(ctx context.Context, query *InvitationQuery
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "creator_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadPersonalTokens(ctx context.Context, query *PersonalTokenQuery, nodes []*User, init func(*User), assign func(*User, *PersonalToken)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(personaltoken.FieldUserID)
+	}
+	query.Where(predicate.PersonalToken(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.PersonalTokensColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

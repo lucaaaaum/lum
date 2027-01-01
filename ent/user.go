@@ -62,11 +62,13 @@ type UserEdges struct {
 	Shelves []*Shelf `json:"shelves,omitempty"`
 	// Invitations holds the value of the invitations edge.
 	Invitations []*Invitation `json:"invitations,omitempty"`
+	// PersonalTokens holds the value of the personal_tokens edge.
+	PersonalTokens []*PersonalToken `json:"personal_tokens,omitempty"`
 	// Invitation holds the value of the invitation edge.
 	Invitation *Invitation `json:"invitation,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [10]bool
+	loadedTypes [11]bool
 }
 
 // DocumentsOrErr returns the Documents value or an error if the edge
@@ -154,12 +156,21 @@ func (e UserEdges) InvitationsOrErr() ([]*Invitation, error) {
 	return nil, &NotLoadedError{edge: "invitations"}
 }
 
+// PersonalTokensOrErr returns the PersonalTokens value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) PersonalTokensOrErr() ([]*PersonalToken, error) {
+	if e.loadedTypes[9] {
+		return e.PersonalTokens, nil
+	}
+	return nil, &NotLoadedError{edge: "personal_tokens"}
+}
+
 // InvitationOrErr returns the Invitation value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e UserEdges) InvitationOrErr() (*Invitation, error) {
 	if e.Invitation != nil {
 		return e.Invitation, nil
-	} else if e.loadedTypes[9] {
+	} else if e.loadedTypes[10] {
 		return nil, &NotFoundError{label: invitation.Label}
 	}
 	return nil, &NotLoadedError{edge: "invitation"}
@@ -298,6 +309,11 @@ func (_m *User) QueryShelves() *ShelfQuery {
 // QueryInvitations queries the "invitations" edge of the User entity.
 func (_m *User) QueryInvitations() *InvitationQuery {
 	return NewUserClient(_m.config).QueryInvitations(_m)
+}
+
+// QueryPersonalTokens queries the "personal_tokens" edge of the User entity.
+func (_m *User) QueryPersonalTokens() *PersonalTokenQuery {
+	return NewUserClient(_m.config).QueryPersonalTokens(_m)
 }
 
 // QueryInvitation queries the "invitation" edge of the User entity.

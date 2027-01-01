@@ -29,3 +29,14 @@ export function stampOf(day: string, locale: string = getLocale()): string {
 		.map(({ value }) => value.replace('.', '').toLocaleUpperCase(locale))
 		.join(' ');
 }
+
+/** The moment a day ends where the user is, for what lasts through it. */
+export function endOf(day: string): string {
+	const [year, month, date] = day.split('-').map(Number);
+	return new Date(year, month - 1, date + 1).toISOString();
+}
+
+/** A moment within the last day of what lasts until `end`, which endOf gave. */
+export function lastDayOf(end: string): string {
+	return new Date(new Date(end).getTime() - 1).toISOString();
+}

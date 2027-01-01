@@ -10,6 +10,7 @@ import (
 	"lum/ent/annotationcollection"
 	"lum/ent/document"
 	"lum/ent/invitation"
+	"lum/ent/personaltoken"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/shelf"
@@ -276,6 +277,21 @@ func (_c *UserCreate) AddInvitations(v ...*Invitation) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddInvitationIDs(ids...)
+}
+
+// AddPersonalTokenIDs adds the "personal_tokens" edge to the PersonalToken entity by IDs.
+func (_c *UserCreate) AddPersonalTokenIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddPersonalTokenIDs(ids...)
+	return _c
+}
+
+// AddPersonalTokens adds the "personal_tokens" edges to the PersonalToken entity.
+func (_c *UserCreate) AddPersonalTokens(v ...*PersonalToken) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddPersonalTokenIDs(ids...)
 }
 
 // SetInvitation sets the "invitation" edge to the Invitation entity.
@@ -578,6 +594,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(invitation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PersonalTokensIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PersonalTokensTable,
+			Columns: []string{user.PersonalTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(personaltoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

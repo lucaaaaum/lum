@@ -22,6 +22,7 @@ import (
 	"lum/ent/manifestation"
 	"lum/ent/manifestationcontribution"
 	"lum/ent/manifestationidentifier"
+	"lum/ent/personaltoken"
 	"lum/ent/readerprofile"
 	entreading "lum/ent/reading"
 	"lum/ent/readthrough"
@@ -1260,6 +1261,61 @@ func init() {
 	manifestationidentifierDescID := manifestationidentifierMixinFields0[0].Descriptor()
 	// manifestationidentifier.DefaultID holds the default value on creation for the id field.
 	manifestationidentifier.DefaultID = manifestationidentifierDescID.Default.(func() uuid.UUID)
+	personaltokenMixin := schema.PersonalToken{}.Mixin()
+	personaltokenMixinFields0 := personaltokenMixin[0].Fields()
+	_ = personaltokenMixinFields0
+	personaltokenFields := schema.PersonalToken{}.Fields()
+	_ = personaltokenFields
+	// personaltokenDescCreatedAt is the schema descriptor for created_at field.
+	personaltokenDescCreatedAt := personaltokenMixinFields0[1].Descriptor()
+	// personaltoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	personaltoken.DefaultCreatedAt = personaltokenDescCreatedAt.Default.(func() time.Time)
+	// personaltokenDescUpdatedAt is the schema descriptor for updated_at field.
+	personaltokenDescUpdatedAt := personaltokenMixinFields0[2].Descriptor()
+	// personaltoken.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	personaltoken.DefaultUpdatedAt = personaltokenDescUpdatedAt.Default.(func() time.Time)
+	// personaltoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	personaltoken.UpdateDefaultUpdatedAt = personaltokenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// personaltokenDescTokenHash is the schema descriptor for token_hash field.
+	personaltokenDescTokenHash := personaltokenFields[1].Descriptor()
+	// personaltoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	personaltoken.TokenHashValidator = func() func(string) error {
+		validators := personaltokenDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// personaltokenDescLabel is the schema descriptor for label field.
+	personaltokenDescLabel := personaltokenFields[2].Descriptor()
+	// personaltoken.LabelValidator is a validator for the "label" field. It is called by the builders before save.
+	personaltoken.LabelValidator = func() func(string) error {
+		validators := personaltokenDescLabel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(label string) error {
+			for _, fn := range fns {
+				if err := fn(label); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// personaltokenDescID is the schema descriptor for id field.
+	personaltokenDescID := personaltokenMixinFields0[0].Descriptor()
+	// personaltoken.DefaultID holds the default value on creation for the id field.
+	personaltoken.DefaultID = personaltokenDescID.Default.(func() uuid.UUID)
 	readthroughMixin := schema.ReadThrough{}.Mixin()
 	readthroughMixinFields0 := readthroughMixin[0].Fields()
 	_ = readthroughMixinFields0

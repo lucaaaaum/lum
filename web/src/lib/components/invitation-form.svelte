@@ -12,6 +12,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { endOf, today } from '#lib/days.js';
 	import { linkFor } from '#lib/invitations.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -56,18 +57,6 @@
 
 	let form = $state<HTMLFormElement>();
 	const errors = $derived(fieldErrorsOf(create.error));
-
-	// The link lasts through the chosen day where the user is.
-	function endOf(day: string): string {
-		const [year, month, date] = day.split('-').map(Number);
-		return new Date(year, month - 1, date + 1).toISOString();
-	}
-
-	function today(): string {
-		const now = new Date();
-		const pad = (n: number) => String(n).padStart(2, '0');
-		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-	}
 
 	async function copy() {
 		if (link) {
