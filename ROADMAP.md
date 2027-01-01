@@ -449,6 +449,8 @@ The same object for each action in every theme, which changes only its material 
 - [ ] OAuth 2.1 on the MCP server, as the MCP specification asks, for assistants that take no token by hand.
 - [ ] Text of PDFs for the MCP server.
 - [ ] The user's annotations across every book in the MCP server.
+- [ ] Page count marked as an estimate in the MCP server, for books whose text reflows.
+- [ ] Search inside a book in the MCP server, answering each passage with its chapter.
 - [ ] MCP server of the desktop app, whose address changes each time it opens.
 
 ### Integrations
